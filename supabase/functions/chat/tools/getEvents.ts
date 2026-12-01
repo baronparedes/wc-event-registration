@@ -101,40 +101,55 @@ export function createGetEventsTool({ client, requestId }: ToolContext) {
         return { error: error.message };
       }
 
-      // Concurrently fetch registration counts (both member and public) for each event
-      const eventCounts = await Promise.all(
-        (data ?? []).map(async (event) => {
-          try {
-            const [memberRes, publicRes] = await Promise.all([
-              client.rpc('get_event_registration_count', { p_event_id: event.id }),
-              client.rpc('get_public_event_registration_count', { p_event_id: event.id }),
-            ]);
+      // Batch-fetch active member and public registration counts across all returned events (2 queries total, avoiding N+1)
+      const eventIds = (data ?? []).map((event) => event.id);
+      const memberCounts = new Map<string, number>();
+      const publicCounts = new Map<string, number>();
 
-            const memberCount =
-              typeof memberRes.data === 'number' ? memberRes.data : Number(memberRes.data ?? 0);
-            const publicCount =
-              typeof publicRes.data === 'number' ? publicRes.data : Number(publicRes.data ?? 0);
+      if (eventIds.length > 0) {
+        try {
+          const [memberRowsRes, publicRowsRes] = await Promise.all([
+            client
+              .from('registrations')
+              .select('event_id')
+              .in('event_id', eventIds)
+              .neq('status', 'cancelled'),
+            client
+              .from('public_registrations')
+              .select('event_id')
+              .in('event_id', eventIds)
+              .neq('status', 'cancelled'),
+          ]);
 
-            return {
-              id: event.id,
-              member_registrations: Number.isFinite(memberCount) ? memberCount : 0,
-              public_registrations: Number.isFinite(publicCount) ? publicCount : 0,
-            };
-          } catch (err) {
-            console.warn('[chat:tool:getEvents] Failed to fetch registration counts for event', {
-              eventId: event.id,
-              error: err,
+          if (memberRowsRes.error) {
+            console.warn('[chat:tool:getEvents] Failed to batch-fetch member registration counts', {
+              error: memberRowsRes.error,
             });
-            return {
-              id: event.id,
-              member_registrations: 0,
-              public_registrations: 0,
-            };
+          } else {
+            for (const row of memberRowsRes.data ?? []) {
+              if (row.event_id) {
+                memberCounts.set(row.event_id, (memberCounts.get(row.event_id) ?? 0) + 1);
+              }
+            }
           }
-        }),
-      );
 
-      const countsMap = new Map(eventCounts.map((c) => [c.id, c]));
+          if (publicRowsRes.error) {
+            console.warn('[chat:tool:getEvents] Failed to batch-fetch public registration counts', {
+              error: publicRowsRes.error,
+            });
+          } else {
+            for (const row of publicRowsRes.data ?? []) {
+              if (row.event_id) {
+                publicCounts.set(row.event_id, (publicCounts.get(row.event_id) ?? 0) + 1);
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('[chat:tool:getEvents] Failed to batch-fetch registration counts', {
+            error: err,
+          });
+        }
+      }
 
       const nowMs = Date.now();
       const enrichedEvents = (data ?? []).map((event) => {
@@ -153,9 +168,8 @@ export function createGetEventsTool({ client, requestId }: ToolContext) {
           }
         }
 
-        const counts = countsMap.get(event.id);
-        const member_registrations = counts?.member_registrations ?? 0;
-        const public_registrations = counts?.public_registrations ?? 0;
+        const member_registrations = memberCounts.get(event.id) ?? 0;
+        const public_registrations = publicCounts.get(event.id) ?? 0;
         const total_registrations = member_registrations + public_registrations;
 
         return {
