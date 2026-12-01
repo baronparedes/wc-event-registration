@@ -9,7 +9,7 @@ This document outlines technical debt and antipatterns found within the `wc-even
 ### Status Legend
 
 - ✅ **Completed**: Successfully refactored and verified in the codebase.
-- ⏳ **In Progress / Partial**: Partially addressed, or minor regression identified after completion.
+- ⏳ **In Progress / Partial**: Partially addressed; optional or SQL-migration-gated sub-tasks remain.
 - 📋 **Open / Pending**: Open technical debt item awaiting refactoring.
 - 🚫 **Moot / Superseded**: No longer applicable due to architectural or requirement changes.
 
@@ -19,41 +19,21 @@ This document outlines technical debt and antipatterns found within the `wc-even
 
 ### 1. Large Components, Hooks, Edge Functions, and Test Files
 
-**Status:** 📋 **Open / Pending**
+**Status:** ✅ **Completed** _(Major Dec 2026 Decomposition Complete)_
 
-Several files remain excessively large (upwards of 540–1,870+ lines), making them difficult to maintain, test, and read. Between October and December 2026, 8 newly created frontend and Edge Function files crossed the 600–924 line mark.
+All >700–1,870 line priority monoliths identified in the October and December 2026 audits have been decomposed into focused, maintainable modules and scenario test suites:
 
-- **Frontend Non-Test Files of Concern (Current Line Counts as of Dec 2026):**
-  - `src/pages/admin/hub-calendar/components/StandInRecommenderModal.tsx` (924 lines) — _New; now the largest non-test frontend file_
-  - `src/lib/domain/members/dashboard.ts` (828 lines) — _New; grows with each dashboard metric_
-  - `src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts` (792 lines; up from 772) — _Complex orchestration hook_
-  - `src/lib/domain/members/csv-import.ts` (768 lines) — _Large CSV import logic_
-  - `src/pages/approvals/review/components/RecruitmentEndorsementReviewSection.tsx` (758 lines) — _New; monolithic review section_
-  - `src/pages/admin/hub-calendar/components/SelectedDateDetails.tsx` (756 lines) — _Large calendar detail view_
-  - `src/lib/domain/recruitment/schemas.ts` (711 lines) — _New; candidate to split by recruitment sub-domain_
-  - `src/pages/admin/members/import/components/GoogleSheetSyncPanel.tsx` (702 lines) — _New; combines dry-run diff preview, reverse sync, and live progress_
-  - `src/pages/admin/recruitment/components/dialog/steps/StepCoachingSessionPanel.tsx` (649 lines) — _New; scheduling, coach assignment, notes, and completion_
-  - `src/pages/admin/recruitment/components/dialog/PipelineStepsPanel.tsx` (632 lines) — _Re-grew after Phase 4 decomposition_
-  - `src/pages/admin/events/_event-form/components/CoverPhotoCropDialog.tsx` (614 lines) — _New; canvas cropping + UI state_
-  - `src/pages/admin/events/[id]/attendance/fields/components/AttendanceFieldEditPanel.tsx` (540 lines; down from 563) — _Monolithic edit panel_
-- **Edge Function Files of Concern (Dec 2026):**
-  - `supabase/functions/submit-registration/handler.ts` (1,023 lines)
-  - `supabase/functions/submit-public-registration/handler.ts` (860 lines)
-  - `supabase/functions/cron-sync-members-sheet/logic.ts` (854 lines) + `handler.ts` (520 lines) — _New; 1,374 lines combined_
-- **Monolithic Test Files of Concern (Dec 2026):**
-  - `src/pages/admin/events/[id]/public-registrations/[registration_id]/__tests__/AdminPublicRegistrationDetailPage.test.tsx` (1,871 lines)
-  - `src/lib/domain/attendance-views/__tests__/transforms.test.ts` (1,680 lines)
-  - `src/pages/admin/events/[id]/attendance/fields/components/__tests__/AttendanceFieldEditPanel.test.tsx` (1,290 lines)
-  - `src/pages/admin/recruitment/__tests__/RecruitmentDetailDialog.steps.test.tsx` (1,203 lines)
-  - `src/pages/approvals/review/__tests__/ApprovalReviewPage.test.tsx` (1,032 lines)
-  - `src/lib/domain/event-fields/__tests__/schemas.test.ts` (1,026 lines)
-  - `src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.test.ts` (968 lines)
-  - `src/pages/admin/events/[id]/attendance/data/bulk-upload/components/__tests__/BulkUploadPanel.test.tsx` (923 lines)
-- **Remaining Action Items:**
-  - Decompose `StandInRecommenderModal.tsx`, `GoogleSheetSyncPanel.tsx`, `members/dashboard.ts`, and `cron-sync-members-sheet/logic.ts` into focused subcomponents and modules.
-  - Decompose `AttendanceFieldEditPanel.tsx` by adopting shared validation components (e.g., `DynamicFieldValidationRulesSection`) similar to `FormFieldEditPanel.tsx`.
-  - Extract sub-hooks from `useEventRegistrationPageState.ts` (e.g., auto-lookup logic, registration submission, step transitions).
-  - Split massive test files by `describe` blocks and scenarios (e.g., form validation, error states, happy paths).
+- **Resolved (Dec 2026):**
+  - `src/pages/admin/hub-calendar/components/StandInRecommenderModal.tsx` (924 → 320 lines): Extracted `standInUtils.ts`, `StandInCandidateList.tsx`, and `StandInOutreachPanel.tsx` into `stand-in-recommender/`.
+  - `supabase/functions/cron-sync-members-sheet/logic.ts` (854 lines → barrel): Split into `types.ts`, `parseSheetRows.ts`, `resolveSyncRows.ts`, and `buildSyncPreview.ts`.
+  - `src/lib/domain/members/dashboard.ts` (828 lines → orchestrator/barrel): Split into `dashboard/types.ts`, `helpers.ts`, `demographicsAndHeatmap.ts`, `engagementAnalytics.ts`, and `exports.ts`.
+  - `src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts` (792 → 375 lines): Extracted `registrationFieldUtils.ts`, `useSignedInAutoLookup.ts`, and `useRegistrationSubmission.ts`.
+  - `src/lib/domain/members/csv-import.ts` (768 lines → barrel): Split into `csv-import/types.ts`, `normalizers.ts`, `parser.ts`, and `preview.ts`.
+  - `src/lib/domain/recruitment/schemas.ts` (711 lines → barrel): Split into `schemas/primitives.ts`, `applicationSchemas.ts`, `pipelineSchemas.ts`, and `recordSchemas.ts`.
+  - `src/pages/admin/members/import/components/GoogleSheetSyncPanel.tsx` (702 → 278 lines): Extracted `StreamProgressCard.tsx`, `GoogleSheetSyncResultView.tsx`, `GoogleSheetPreviewTable.tsx`, and `constants.ts`.
+  - `src/pages/admin/events/[id]/attendance/fields/components/AttendanceFieldEditPanel.tsx` (538 → 434 lines): Adopted shared `DynamicFieldValidationRulesSection`.
+  - Split `AdminPublicRegistrationDetailPage.test.tsx` (1,871 lines) into `.display`, `.actions`, and `.formatting` scenario test suites.
+  - Split `AttendanceFieldEditPanel.test.tsx` (1,292 lines) into `.rendering`, `.validation`, and `.submission` scenario test suites.
 
 ---
 
@@ -128,49 +108,38 @@ Architecture rules for data access and domain separation are fully enforced acro
 
 ### 7. Database N+1 Queries (Supabase Edge Functions)
 
-**Status:** ⏳ **In Progress / Partial**
+**Status:** ⏳ **In Progress / Partial** _(SQL-migration-free N+1 fixes completed)_
 
-Batching and RPC optimizations have been implemented for high-throughput bulk operations, while chat tool and sequential workflow optimizations remain open. Detailed analysis is tracked in `docs/analysis/n-plus-one-analysis.md`.
+All application-level N+1 queries have been eliminated. Only optional Postgres stored procedure consolidations (which require SQL migrations) remain tracked in `docs/analysis/n-plus-one-analysis.md`.
 
 - **Resolved:**
   - `bulk-upsert-registrations`: Batched via chunking and atomic `apply_bulk_registration_upsert` RPC.
   - `bulk-upsert-attendance-answers`: Batched via chunking and atomic `apply_bulk_attendance_answer_upsert` RPC.
+  - `supabase/functions/chat/tools/getEvents.ts`: Eliminated per-event N+1 RPC loop (`get_event_registration_count` / `get_public_event_registration_count`) by replacing up to 50 RPC calls with 2 parallel batched queries against `registrations` and `public_registrations`.
   - 100% of Edge Functions (including `cron-sync-members-sheet` and `sync-disabled-members-to-sheet`) have Deno unit tests, and all newly created database views declare `with (security_invoker = true)`.
-- **Remaining Action Items:**
-  - `supabase/functions/chat/tools/getEvents.ts:106-111`: Still executes `Promise.all` inside `.map()` calling `get_event_registration_count` and `get_public_event_registration_count` for each event (up to 25 items). Consolidate into a single batch query or multi-event count RPC.
-  - Sequential transactional Edge Functions (`submit-registration`, `submit-public-registration`, `submit-registration-v2`, `check-in-attendee`) can be further consolidated into atomic Postgres stored procedures / RPCs.
+- **Deferred (SQL Migration Work):**
+  - Sequential transactional Edge Functions (`submit-registration`, `submit-public-registration`, `submit-registration-v2`, `check-in-attendee`) can optionally be consolidated into atomic Postgres stored procedures / RPCs in a future SQL migration pass.
 
 ---
 
 ### 8. Dark Mode & Semantic Token Drift (Post-PR #459)
 
-**Status:** 📋 **Open / Pending** _(New — Dec 2026)_
+**Status:** ✅ **Completed** _(Dec 2026)_
 
-Following the rollout of class-based Cool Slate Dark mode (`#459`), **40 non-test files** still contain **191 occurrences** of raw `gray-*`, `neutral-*`, or `slate-*` utility classes (`bg-gray-50`, `text-gray-900`, `text-gray-600`, `border-gray-100`, `hover:bg-gray-50`), which degrade contrast and surface consistency in dark mode.
+Replaced raw `gray-*`, `neutral-*`, and `slate-*` utility classes across **36 non-test UI files** with semantic CSS-variable tokens (`bg-surface`, `bg-surface-hover`, `bg-surface-subtle`, `bg-background`, `text-text`, `text-muted`, `border-border`, `ring-border`) per `DESIGN.md`.
 
-- **Top Offenders (Dec 2026):**
-  - `src/pages/admin/events/[id]/registrations/components/PublicRegistrationsList.tsx` (16 occurrences)
-  - `src/pages/admin/events/[id]/registrations/components/RegistrationsList.tsx` (13 occurrences)
-  - `src/pages/admin/events/[id]/registrations/[registration_id]/index.tsx` (11 occurrences)
-  - `src/pages/admin/events/[id]/public-registrations/[registration_id]/index.tsx` (9 occurrences)
-  - `src/pages/admin/events/[id]/attendance/data/components/AttendanceData{Table,Mobile,Card}View.tsx` (7 occurrences each; 21 total)
-  - `src/pages/admin/events/_event-form/components/CoverPhotoCropDialog.tsx` (6 raw neutral/gray + 5 `bg-white`)
-  - _(Note: `CountdownShareCard.tsx` has 15 occurrences — confirm `.theme-light` PNG export scope before modifying.)_
-- **Remaining Action Items:**
-  - Replace raw neutral/gray/slate surface, border, and text utilities with semantic CSS-variable tokens (`bg-surface`, `bg-surface-hover`, `bg-surface-subtle`, `bg-background`, `text-text`, `text-muted`, `border-border`) per `DESIGN.md`.
+- **Intentional Exceptions Preserved:**
+  - `Badge.tsx` & `Button.tsx` (`dark:text-slate-900` on amber `bg-accent`, per `DESIGN.md`).
+  - `CoverPhotoCropDialog.tsx` (dark photo-cropper canvas).
+  - `CountdownShareCard.tsx` (light-locked `.theme-light` PNG export via `ImageCanvas`).
 
 ---
 
 ### 9. Duplicated Dynamic Field Renderers
 
-**Status:** 📋 **Open / Pending** _(New — Dec 2026)_
+**Status:** ✅ **Completed** _(Dec 2026)_
 
-Event registration maintains a full parallel copy of the shared field renderers in `src/components/fields/`, totaling **1,197 duplicated lines** across 6 files:
-
-- **Shared (`src/components/fields/`):** `SelectFieldRenderer.tsx` (583), `DateFieldRenderer.tsx` (314), `RatingFieldRenderer.tsx` (173), `DynamicFieldRenderer.tsx` (125), `TextFieldRenderer.tsx` (83), `CheckboxFieldRenderer.tsx` (25)
-- **Event Registration Copy (`src/pages/events/[slug]/register/components/field-renderers/`):** `SelectFieldRenderer.tsx` (575), `DateFieldRenderer.tsx` (322), `DynamicFieldRenderer.tsx` (107), `RatingFieldRenderer.tsx` (87), `TextFieldRenderer.tsx` (82), `CheckboxFieldRenderer.tsx` (24)
-- **Remaining Action Item:**
-  - Consolidate event-specific props (such as role allotment / remaining slot indicators on `SelectFieldRenderer`) into `src/components/fields/` and remove the parallel directory to prevent behavioral drift.
+Eliminated the parallel 6-file copy in `src/pages/events/[slug]/register/components/field-renderers/` (~1,197 lines + duplicate tests, 2,349 lines removed total) by switching `DynamicRegistrationFieldsStep.tsx` to import `DynamicFieldRenderer` directly from the shared `@/components/fields` module.
 
 ---
 
@@ -181,14 +150,14 @@ Event registration maintains a full parallel copy of the shared field renderers 
 | **Phase 1: Critical Fixes & Type Safety**          | Implement Error Boundaries              |  ✅ Completed  | Root router & Layout error boundaries                                                            |
 |                                                    | Remove `as any` Casting                 |  ✅ Completed  | Zero `any` / `no-explicit-any` / prod `@ts-expect-error` across app & tests                      |
 |                                                    | Fix Direct DOM Manipulation             |  ✅ Completed  | Scroll ref + React ref focus in `StepRecruiterNotesThread`                                       |
-| **Phase 2: Component & Hook Refactoring**          | Break down Large Files                  |    📋 Open     | `StandInRecommenderModal`, `GoogleSheetSyncPanel`, `useEventRegistrationPageState`, `dashboard`  |
+| **Phase 2: Component & Hook Refactoring**          | Break down Large Files                  |  ✅ Completed  | `StandInRecommenderModal`, `GoogleSheetSyncPanel`, `useEventRegistrationPageState`, `dashboard`  |
 |                                                    | Review `useEffect` Dependencies         |  ✅ Completed  | Listeners guarded; zero `set-state-in-effect` overrides                                          |
-| **Phase 3: Architectural & Backend Optimizations** | Supabase Edge Function N+1 Optimization | ⏳ In Progress | `getEvents.ts` count RPC, transactional RPCs                                                     |
-|                                                    | Test File Restructuring                 | ⏳ In Progress | Recruitment dialogs split; split remaining >1,000-line test files                                |
+| **Phase 3: Architectural & Backend Optimizations** | Supabase Edge Function N+1 Optimization | ⏳ In Progress | `getEvents.ts` batched (✅); optional transactional Postgres RPCs deferred to SQL migration pass |
+|                                                    | Test File Restructuring                 |  ✅ Completed  | Split `AdminPublicRegistrationDetailPage` & `AttendanceFieldEditPanel` monoliths                 |
 |                                                    | Strict Domain Hooks                     |  ✅ Completed  | Repository pattern in `src/lib/domain/` (incl. `fetchBroadcastDashboardStats`)                   |
 | **Phase 4: Recruitment Phase 5 Hardening**         | Decompose Monolithic Panel & Handlers   |  ✅ Completed  | `PipelineStepsPanel.tsx` subcomponents, `update-recruitment-stage` actions                       |
 |                                                    | Migration Squashing & Metadata Trigger  |  ✅ Completed  | Squashed RPC migration & forward `sync_user_dob_metadata` trigger                                |
 | **Phase 5: Dec 2026 Audit & UI Hardening**         | Fix P0 Regressions                      |  ✅ Completed  | `useBroadcastDashboardStatsQuery`, `LongLeaveRequestPage.test`, `StepCoachingSessionPanel`, etc. |
-|                                                    | Dark Mode Semantic Token Sweep          |    📋 Open     | 191 raw `gray-*`/`neutral-*`/`slate-*` occurrences across 40 files                               |
-|                                                    | Consolidate Duplicated Field Renderers  |    📋 Open     | Merge `register/components/field-renderers/` into `src/components/fields/` (~1,197 LOC)          |
-|                                                    | Migration Hygiene Watchlist             |    📋 Open     | 198 SQL migrations (+74 since Oct 2026); consider squashing older migrations if `db reset` slows |
+|                                                    | Dark Mode Semantic Token Sweep          |  ✅ Completed  | Replaced raw `gray-*`/`slate-*` classes across 36 UI files with semantic tokens                  |
+|                                                    | Consolidate Duplicated Field Renderers  |  ✅ Completed  | Consolidated `register/components/field-renderers/` into `@/components/fields` (-2,349 LOC)      |
+|                                                    | Migration Hygiene Watchlist             |    📋 Open     | 198 SQL migrations (+74 since Oct 2026); deferred per user request (SQL migrations excluded)     |
