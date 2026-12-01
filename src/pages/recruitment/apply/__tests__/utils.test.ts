@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   calculateAge,
@@ -9,6 +9,14 @@ import {
 } from '../utils';
 
 describe('recruitment application date helpers', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 2));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it('calculates age around the birthday boundary', () => {
     expect(calculateAge('2000-11-03', new Date(2026, 10, 2))).toBe(25);
     expect(calculateAge('2000-11-02', new Date(2026, 10, 2))).toBe(26);
