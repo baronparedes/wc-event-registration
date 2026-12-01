@@ -297,3 +297,27 @@ Deno.test(
     assertEquals(skipped[1].member_id, 'RFID-DUP');
   },
 );
+
+Deno.test('parseSheetRows skips rows whose RFID ends with _deleted (case-insensitive)', () => {
+  const { parsedRows, skipped, totalDataRows } = parseSheetRows([
+    ['RFID', 'Role', 'Category', 'Surname', 'Firstname', 'Nickname'],
+    ['RFID-001', 'Prayer Coach', 'Adults', 'Dela Cruz', 'Juan', 'Johnny'],
+    ['RFID-002_deleted', 'Usher', 'Adults', 'Santos', 'Maria', 'Mia'],
+    ['RFID-003_DELETED', '', '', '', '', ''],
+  ]);
+
+  assertEquals(totalDataRows, 3);
+  assertEquals(parsedRows.length, 1);
+  assertEquals(parsedRows[0].member_id, 'RFID-001');
+  assertEquals(skipped.length, 2);
+  assertEquals(skipped[0], {
+    row_number: 3,
+    member_id: 'RFID-002_deleted',
+    reasons: ['RFID is marked as _deleted; skipped during sync.'],
+  });
+  assertEquals(skipped[1], {
+    row_number: 4,
+    member_id: 'RFID-003_DELETED',
+    reasons: ['RFID is marked as _deleted; skipped during sync.'],
+  });
+});

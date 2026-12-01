@@ -328,6 +328,15 @@ export function parseSheetRows(values: string[][]): {
 
     prepared.clear_metadata_keys = Array.from(clearKeySet);
 
+    if (prepared.member_id.toLowerCase().endsWith('_deleted')) {
+      skipped.push({
+        row_number: rowNumber,
+        member_id: prepared.member_id,
+        reasons: ['RFID is marked as _deleted; skipped during sync.'],
+      });
+      continue;
+    }
+
     const reasons: string[] = [];
     if (!prepared.member_id) reasons.push('RFID/Member ID is required.');
     if (!prepared.first_name) reasons.push('Firstname is required.');

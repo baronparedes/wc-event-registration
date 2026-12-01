@@ -25,6 +25,10 @@ export {
   useGoogleSheetMembersPreviewQuery,
   GOOGLE_SHEET_MEMBERS_PREVIEW_QUERY_KEY,
 } from './queries/useGoogleSheetMembersPreviewQuery';
+export {
+  useGoogleSheetReverseSyncPreviewQuery,
+  GOOGLE_SHEET_REVERSE_SYNC_PREVIEW_QUERY_KEY,
+} from './queries/useGoogleSheetReverseSyncPreviewQuery';
 
 // Mutations
 export { useUpdateMemberMutation } from './mutations/useUpdateMemberMutation';
@@ -36,6 +40,7 @@ export { useSoftDeleteMemberMutation } from './mutations/useSoftDeleteMemberMuta
 export { useRestoreMemberMutation } from './mutations/useRestoreMemberMutation';
 export { useUploadMemberAvatarMutation } from './mutations/useUploadMemberAvatarMutation';
 export { useSyncMembersFromSheetMutation } from './mutations/useSyncMembersFromSheetMutation';
+export { useReverseSyncDisabledMembersMutation } from './mutations/useReverseSyncDisabledMembersMutation';
 
 // State
 export {

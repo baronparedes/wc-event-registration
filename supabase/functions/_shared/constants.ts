@@ -165,6 +165,10 @@ export const RATE_LIMIT_PRESETS = {
     windowMs: 60_000,
     maxHits: 60,
   },
+  syncDisabledMembersToSheet: {
+    windowMs: 60_000,
+    maxHits: 10,
+  },
   cron: {
     upcomingSundayExcusedExportEmail: {
       windowMs: 60_000,

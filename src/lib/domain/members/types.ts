@@ -165,3 +165,52 @@ export type GoogleMemberSyncPreviewStreamEvent =
   | ({ type: 'progress' } & GoogleMemberSyncProgress)
   | { type: 'complete'; result: GoogleMemberSyncPreviewResult }
   | { type: 'error'; message: string };
+
+export type GoogleSheetReverseSyncRowStatus =
+  | 'will_update'
+  | 'already_marked'
+  | 'not_found_in_sheet';
+
+export type GoogleSheetReverseSyncRow = {
+  status: GoogleSheetReverseSyncRowStatus;
+  member_uuid: string;
+  row_number: number | null;
+  cell_range: string | null;
+  current_rfid: string;
+  next_rfid: string | null;
+  first_name: string;
+  last_name: string;
+  nickname: string;
+  email: string | null;
+};
+
+export type GoogleSheetReverseSyncSummary = {
+  total_disabled_members: number;
+  total_sheet_rows: number;
+  to_update_count: number;
+  already_marked_count: number;
+  not_found_count: number;
+};
+
+export type GoogleSheetReverseSyncPreviewResult = {
+  success: boolean;
+  dry_run: true;
+  sheet_title: string;
+  rfid_column_letter: string;
+  summary: GoogleSheetReverseSyncSummary;
+  rows: GoogleSheetReverseSyncRow[];
+  timestamp: string;
+};
+
+export type GoogleSheetReverseSyncResult = {
+  success: boolean;
+  dry_run: false;
+  sheet_title: string;
+  rfid_column_letter: string;
+  updated_count: number;
+  already_marked_count: number;
+  not_found_count: number;
+  total_disabled_members: number;
+  updated_rows: GoogleSheetReverseSyncRow[];
+  timestamp: string;
+};

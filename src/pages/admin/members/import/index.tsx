@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 
-import { ChevronDown, ChevronRight, RefreshCw, Upload } from 'lucide-react';
+import { ChevronDown, ChevronRight, RefreshCw, Upload, UploadCloud } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -29,7 +29,12 @@ import {
   parseMemberCsvText,
 } from '@/lib/domain/members';
 
-import { CsvFormatGuideCard, GoogleSheetSyncPanel, ImportPreviewRowDetails } from './components';
+import {
+  CsvFormatGuideCard,
+  GoogleSheetReverseSyncPanel,
+  GoogleSheetSyncPanel,
+  ImportPreviewRowDetails,
+} from './components';
 import {
   extractBulkImportErrors,
   getOperationBadgeClass,
@@ -37,13 +42,18 @@ import {
   getRowSummaryNote,
 } from './utils';
 
-type ImportSource = 'csv' | 'google-sheet';
+type ImportSource = 'csv' | 'google-sheet' | 'google-sheet-reverse';
 
 export function AdminMembersImportPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeSource: ImportSource =
-    searchParams.get('source') === 'google-sheet' ? 'google-sheet' : 'csv';
+  const rawSource = searchParams.get('source');
+  let activeSource: ImportSource = 'csv';
+  if (rawSource === 'google-sheet') {
+    activeSource = 'google-sheet';
+  } else if (rawSource === 'google-sheet-reverse') {
+    activeSource = 'google-sheet-reverse';
+  }
 
   const membersSnapshotQuery = useAdminMembersImportSnapshotQuery();
   const bulkUpsertMutation = useBulkUpsertMembersMutation();
@@ -172,11 +182,26 @@ export function AdminMembersImportPage() {
 
   function handleSourceChange(nextSource: ImportSource) {
     if (nextSource === activeSource) return;
-    if (nextSource === 'google-sheet') {
-      setSearchParams({ source: 'google-sheet' }, { replace: true });
+    if (nextSource === 'google-sheet' || nextSource === 'google-sheet-reverse') {
+      setSearchParams({ source: nextSource }, { replace: true });
     } else {
       setSearchParams({}, { replace: true });
     }
+  }
+
+  let breadcrumbLabel = 'Import CSV';
+  let pageTitle = 'Import Members CSV';
+  let pageDescription = 'Preview inserts and updates before committing an atomic batch upsert.';
+  if (activeSource === 'google-sheet') {
+    breadcrumbLabel = 'Sync Google Sheet';
+    pageTitle = 'Sync Members from Google Sheet';
+    pageDescription =
+      'Preview member inserts, field updates, and skipped rows from Google Sheets before syncing.';
+  } else if (activeSource === 'google-sheet-reverse') {
+    breadcrumbLabel = 'Reverse Sync Disabled';
+    pageTitle = 'Reverse Sync Disabled Members to Google Sheet';
+    pageDescription =
+      'Preview disabled Hub members matched by RFID and append _deleted to their RFID cells in Google Sheets.';
   }
 
   return (
@@ -184,16 +209,10 @@ export function AdminMembersImportPage() {
       <AdminPageShell.Header
         breadcrumbs={[
           { label: 'Members', to: ROUTE_PATHS.adminMembers },
-          { label: activeSource === 'google-sheet' ? 'Sync Google Sheet' : 'Import CSV' },
+          { label: breadcrumbLabel },
         ]}
-        title={
-          activeSource === 'google-sheet' ? 'Sync Members from Google Sheet' : 'Import Members CSV'
-        }
-        description={
-          activeSource === 'google-sheet'
-            ? 'Preview member inserts, field updates, and skipped rows from Google Sheets before syncing.'
-            : 'Preview inserts and updates before committing an atomic batch upsert.'
-        }
+        title={pageTitle}
+        description={pageDescription}
       />
 
       <AdminPageShell.Content
@@ -217,11 +236,17 @@ export function AdminMembersImportPage() {
                   label: 'Sync from Google Sheet',
                   icon: <RefreshCw className="h-4 w-4" />,
                 },
+                {
+                  value: 'google-sheet-reverse',
+                  label: 'Reverse Sync Disabled',
+                  icon: <UploadCloud className="h-4 w-4" />,
+                },
               ]}
             />
           </div>
 
           {activeSource === 'google-sheet' && <GoogleSheetSyncPanel />}
+          {activeSource === 'google-sheet-reverse' && <GoogleSheetReverseSyncPanel />}
           {activeSource === 'csv' && membersSnapshotQuery.isError && (
             <AlertBanner variant="error" description="Failed to load members for preview." />
           )}
