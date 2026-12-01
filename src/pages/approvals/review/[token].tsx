@@ -134,7 +134,7 @@ export function ApprovalReviewPage() {
                   : approval.status === 'rejected'
                     ? 'border border-rose-200 bg-rose-100 text-rose-800'
                     : approval.is_expired
-                      ? 'border border-slate-200 bg-slate-100 text-slate-800'
+                      ? 'border border-border bg-surface-subtle text-text'
                       : 'border border-amber-200 bg-amber-100 text-amber-800'
               }`}
             >

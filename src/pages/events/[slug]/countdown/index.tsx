@@ -198,13 +198,13 @@ export function EventCountdownPage() {
             </div>
           )}
           <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-center gap-3 pt-2">
-            <div className="inline-flex items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-slate-100/90 px-5 py-3 shadow-2xs">
+            <div className="inline-flex items-center gap-2.5 rounded-2xl border border-border/90 bg-surface-subtle/90 px-5 py-3 shadow-2xs">
               <Calendar className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
               <p className="font-bold text-text text-base sm:text-lg">
                 {formatEventSchedule(event.starts_at, event.ends_at)}
               </p>
             </div>
-            <div className="inline-flex max-w-full items-center gap-2.5 rounded-2xl border border-slate-200/90 bg-slate-100/90 px-5 py-3 shadow-2xs">
+            <div className="inline-flex max-w-full items-center gap-2.5 rounded-2xl border border-border/90 bg-surface-subtle/90 px-5 py-3 shadow-2xs">
               <MapPin className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
               <p className="min-w-0 break-words font-bold text-text text-base sm:text-lg">
                 {event.location || 'Venue to be announced'}

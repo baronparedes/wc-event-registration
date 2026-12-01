@@ -316,7 +316,7 @@ export function AdminRegistrationDetailPage() {
                     {fieldResponses.map((response: (typeof fieldResponses)[number]) => (
                       <div
                         key={response.field_id}
-                        className="border-b border-gray-100 pb-3 last:border-0"
+                        className="border-b border-border pb-3 last:border-0"
                       >
                         <p className="text-sm font-medium text-muted">{response.field_label}</p>
                         <p className="mt-1 text-base text-text">
@@ -353,13 +353,13 @@ export function AdminRegistrationDetailPage() {
           title="Cancel Registration"
           description={
             <div className="space-y-4">
-              <p className="text-gray-700">
+              <p className="text-text">
                 Are you sure you want to cancel this registration? This action cannot be undone.
               </p>
-              <div className="rounded-lg bg-gray-50 p-3">
-                <p className="text-sm font-medium text-gray-900">{member.full_name}</p>
-                <p className="text-sm text-gray-600">{member.member_id}</p>
-                <p className="text-sm text-gray-600">{member.email}</p>
+              <div className="rounded-lg bg-surface-subtle p-3">
+                <p className="text-sm font-medium text-text">{member.full_name}</p>
+                <p className="text-sm text-muted">{member.member_id}</p>
+                <p className="text-sm text-muted">{member.email}</p>
               </div>
             </div>
           }
@@ -378,11 +378,11 @@ export function AdminRegistrationDetailPage() {
           title="Reactivate Registration"
           description={
             <div className="space-y-4">
-              <p className="text-gray-700">Restore this registration to active status?</p>
-              <div className="rounded-lg bg-gray-50 p-3">
-                <p className="text-sm font-medium text-gray-900">{member.full_name}</p>
-                <p className="text-sm text-gray-600">{member.member_id}</p>
-                <p className="text-sm text-gray-600">{member.email}</p>
+              <p className="text-text">Restore this registration to active status?</p>
+              <div className="rounded-lg bg-surface-subtle p-3">
+                <p className="text-sm font-medium text-text">{member.full_name}</p>
+                <p className="text-sm text-muted">{member.member_id}</p>
+                <p className="text-sm text-muted">{member.email}</p>
               </div>
             </div>
           }

@@ -97,7 +97,7 @@ export function MissedCommitmentsMobileList({
                 <MobileCardContentItem label="Missed Commitments" colSpan={2}>
                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                     {volunteer.commitments.length > 1 && (
-                      <span className="rounded px-2 py-0.5 text-xs font-semibold bg-gray-100 text-gray-700 dark:bg-surface-hover dark:text-text border border-border/40">
+                      <span className="rounded px-2 py-0.5 text-xs font-semibold bg-surface-subtle text-text border border-border/40">
                         {volunteer.commitments.length}×
                       </span>
                     )}

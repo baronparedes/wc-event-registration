@@ -69,7 +69,7 @@ export function RatingFieldRenderer({ field, dynamicForm }: RatingFieldRendererP
               className={`h-8 w-8 transition-colors ${
                 isFilled
                   ? 'fill-amber-400 text-amber-400'
-                  : 'fill-transparent text-gray-300 hover:text-amber-300'
+                  : 'fill-transparent text-muted/50 hover:text-amber-300'
               }`}
               viewBox="0 0 24 24"
               stroke="currentColor"

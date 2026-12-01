@@ -35,7 +35,7 @@ export function VisibilityRuleSection<TFieldValues extends FieldValues = FieldVa
             id="val_visibility_depends_on_field_key"
             disabled={isLocked || availableParentFields.length === 0}
             {...register('val_visibility_depends_on_field_key' as Path<TFieldValues>)}
-            className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-gray-100 disabled:text-gray-500"
+            className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-surface-subtle disabled:text-muted"
           >
             <option value="">-- Always Visible (No Dependency) --</option>
             {availableParentFields.map((f) => (
@@ -65,7 +65,7 @@ export function VisibilityRuleSection<TFieldValues extends FieldValues = FieldVa
               disabled={isLocked}
               placeholder="e.g., Others"
               {...register('val_visibility_equals_value' as Path<TFieldValues>)}
-              className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-gray-100 disabled:text-gray-500"
+              className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-surface-subtle disabled:text-muted"
             />
             <p className="mt-1 text-xs text-muted">
               This field will only be shown when the parent field equals this value

@@ -83,7 +83,7 @@ type AttendanceFieldEditPanelProps = {
 };
 
 const inputClass =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600';
+  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-muted';
 
 /** Panel for creating or editing an attendance field. Matches the event field panel UX. */
 export function AttendanceFieldEditPanel({
@@ -261,12 +261,10 @@ export function AttendanceFieldEditPanel({
             </SectionCard>
           ) : (
             <div className="rounded-lg border border-border bg-background px-4 py-3">
-              <p className="text-xs text-gray-600">Field Type</p>
+              <p className="text-xs text-muted">Field Type</p>
               <p className="mt-0.5 text-sm font-medium text-text">
                 {ATTENDANCE_FIELD_TYPE_LABELS[field.field_type] ?? field.field_type}
-                <span className="ml-2 text-xs text-gray-600">
-                  (cannot be changed after creation)
-                </span>
+                <span className="ml-2 text-xs text-muted">(cannot be changed after creation)</span>
               </p>
             </div>
           )}
@@ -287,9 +285,9 @@ export function AttendanceFieldEditPanel({
               ) : (
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-text">Field Key</p>
-                  <p className="rounded-md border border-border bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                  <p className="rounded-md border border-border bg-surface-subtle px-3 py-2 text-sm text-text">
                     {field.field_key}
-                    <span className="ml-2 text-xs text-gray-600">(cannot be changed)</span>
+                    <span className="ml-2 text-xs text-muted">(cannot be changed)</span>
                   </p>
                 </div>
               )}

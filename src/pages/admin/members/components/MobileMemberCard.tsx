@@ -54,7 +54,7 @@ export function MobileMemberCard({ member, canWrite }: MobileMemberCardProps) {
           <MobileCardContentItem label="Contact Number" colSpan={2}>
             {member.phone ? (
               <div className="flex items-center gap-2 pt-0.5">
-                <span className="text-[15px] font-medium text-slate-700">{member.phone}</span>
+                <span className="text-[15px] font-medium text-text">{member.phone}</span>
                 <ContactButtons phone={member.phone} size="sm" variant="icon" />
               </div>
             ) : undefined}

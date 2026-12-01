@@ -100,7 +100,7 @@ export function ShareSundayForecastDialog({
             )}
 
             {/* Scrollable Preview Area */}
-            <div className="flex w-full justify-center overflow-x-auto rounded-xl border border-border bg-slate-50 p-2 sm:p-5">
+            <div className="flex w-full justify-center overflow-x-auto rounded-xl border border-border bg-surface-subtle p-2 sm:p-5">
               <div className="shrink-0">
                 <SundayForecastShareCard sunday={selectedSunday} roleGroupLabel={roleGroupLabel} />
               </div>

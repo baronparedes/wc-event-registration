@@ -125,7 +125,7 @@ export function SlotTabPanel({ rows, slotLabel, selectedFields }: SlotTabPanelPr
                           <span
                             className={
                               fieldToken === 'member:member_id'
-                                ? 'rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700'
+                                ? 'rounded bg-surface-subtle px-2 py-0.5 font-mono text-xs text-text'
                                 : 'text-sm text-text'
                             }
                           >

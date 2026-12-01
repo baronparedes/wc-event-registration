@@ -118,7 +118,7 @@ export function AttendanceDataCardView({
                       className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center self-center rounded-full print:hidden ${
                         isCheckedIn
                           ? 'bg-primary text-white'
-                          : 'bg-slate-200 text-slate-700 ring-1 ring-slate-300'
+                          : 'bg-surface-subtle text-text ring-1 ring-border'
                       }`}
                     >
                       {isCheckedIn ? <Check className="h-2 w-2" /> : <Minus className="h-2 w-2" />}
@@ -141,7 +141,7 @@ export function AttendanceDataCardView({
                           key={`${rowKey}:compact:${field.source}:${field.fieldKey}`}
                           className={
                             toDynamicFieldToken(field) === 'member:member_id'
-                              ? 'rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700'
+                              ? 'rounded bg-surface-subtle px-2 py-0.5 font-mono text-xs text-text'
                               : 'rounded bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-700'
                           }
                         >
@@ -181,9 +181,9 @@ export function AttendanceDataCardView({
                   return (
                     <div
                       key={`${rowKey}:${field.source}:${field.fieldKey}`}
-                      className="min-w-[110px] flex-1 rounded-lg border border-border/70 bg-slate-50/50 px-2.5 py-1.5 print:px-1.5 print:py-0.5"
+                      className="min-w-[110px] flex-1 rounded-lg border border-border/70 bg-surface-subtle/60 px-2.5 py-1.5 print:px-1.5 print:py-0.5"
                     >
-                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                      <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                         {field.label}
                       </dt>
                       <dd className="mt-0.5 break-words whitespace-normal print:mt-0">
@@ -193,14 +193,14 @@ export function AttendanceDataCardView({
                               {checkedInSlotLabels.map((label, labelIndex) => (
                                 <span
                                   key={`${rowKey}:card-checked-slot:${label}:${labelIndex}`}
-                                  className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                                  className="rounded border border-border bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text"
                                 >
                                   {label}
                                 </span>
                               ))}
                             </div>
                           ) : (
-                            <span className="text-sm text-slate-500">—</span>
+                            <span className="text-sm text-muted">—</span>
                           ))}
 
                         {isColorPickerField && !isCheckedInSlotField && (
@@ -214,7 +214,7 @@ export function AttendanceDataCardView({
                           <span
                             className={
                               fieldToken === 'member:member_id'
-                                ? 'rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700 break-words whitespace-normal'
+                                ? 'rounded bg-surface-subtle px-2 py-0.5 font-mono text-xs text-text break-words whitespace-normal'
                                 : 'text-sm text-text break-words whitespace-normal'
                             }
                           >

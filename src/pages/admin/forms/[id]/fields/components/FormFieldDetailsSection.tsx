@@ -55,9 +55,9 @@ export function FormFieldDetailsSection({
         ) : (
           <div className="space-y-1">
             <p className="text-xs font-medium text-text">Field Key</p>
-            <p className="rounded-md border border-border bg-gray-100 px-3 py-2 text-sm text-gray-700">
+            <p className="rounded-md border border-border bg-surface-subtle px-3 py-2 text-sm text-text">
               {field?.field_key}
-              <span className="ml-2 text-xs text-gray-600">(cannot be changed)</span>
+              <span className="ml-2 text-xs text-muted">(cannot be changed)</span>
             </p>
           </div>
         )}

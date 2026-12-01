@@ -85,7 +85,7 @@ function AdminEventTableActions({
               e.stopPropagation();
               setIsMenuOpen((isOpen) => !isOpen);
             }}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface-hover hover:text-text focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
             aria-label={`More actions for ${event.title}`}
             title="More actions"
           >
