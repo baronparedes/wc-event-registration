@@ -17,6 +17,11 @@ export type {
   GoogleMemberSyncPreviewResult,
   GoogleMemberSyncStreamEvent,
   GoogleMemberSyncPreviewStreamEvent,
+  GoogleSheetReverseSyncRowStatus,
+  GoogleSheetReverseSyncRow,
+  GoogleSheetReverseSyncSummary,
+  GoogleSheetReverseSyncPreviewResult,
+  GoogleSheetReverseSyncResult,
 } from './types';
 export {
   updateMemberSchema,
@@ -67,6 +72,8 @@ export {
   deleteMemberNote,
   syncMembersFromGoogleSheet,
   previewMembersFromGoogleSheet,
+  previewReverseSyncDisabledMembers,
+  executeReverseSyncDisabledMembers,
 } from './api';
 export type {
   MemberRoleStat,

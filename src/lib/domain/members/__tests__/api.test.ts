@@ -4,33 +4,45 @@ import {
   type MemberUpdatePayload,
   addMemberNote,
   deleteMemberNote,
+  executeReverseSyncDisabledMembers,
   fetchActiveMembers,
   fetchMemberEventHistory,
   fetchMemberMetadata,
   fetchMembersAttendanceScores,
   fetchMembersImportSnapshot,
   previewMembersFromGoogleSheet,
+  previewReverseSyncDisabledMembers,
   setMemberActiveStatus,
   syncMembersFromGoogleSheet,
   updateMember,
 } from '@/lib/domain/members/api';
 
-const { mockFrom, mockRpc, mockNdjsonCaller, mockCreateEdgeFunctionNdjsonStreamCaller } =
-  vi.hoisted(() => {
-    const ndjsonCaller = vi.fn();
-    return {
-      mockFrom: vi.fn(),
-      mockRpc: vi.fn(),
-      mockNdjsonCaller: ndjsonCaller,
-      mockCreateEdgeFunctionNdjsonStreamCaller: vi.fn(() => ndjsonCaller),
-    };
-  });
+const {
+  mockFrom,
+  mockRpc,
+  mockEdgeCaller,
+  mockCreateEdgeFunctionCaller,
+  mockNdjsonCaller,
+  mockCreateEdgeFunctionNdjsonStreamCaller,
+} = vi.hoisted(() => {
+  const edgeCaller = vi.fn();
+  const ndjsonCaller = vi.fn();
+  return {
+    mockFrom: vi.fn(),
+    mockRpc: vi.fn(),
+    mockEdgeCaller: edgeCaller,
+    mockCreateEdgeFunctionCaller: vi.fn(() => edgeCaller),
+    mockNdjsonCaller: ndjsonCaller,
+    mockCreateEdgeFunctionNdjsonStreamCaller: vi.fn(() => ndjsonCaller),
+  };
+});
 
 vi.mock('@/lib/infrastructure', () => ({
   supabase: {
     from: mockFrom,
     rpc: mockRpc,
   },
+  createEdgeFunctionCaller: mockCreateEdgeFunctionCaller,
   createEdgeFunctionNdjsonStreamCaller: mockCreateEdgeFunctionNdjsonStreamCaller,
 }));
 
@@ -605,6 +617,55 @@ describe('Members Domain API', () => {
       await expect(previewMembersFromGoogleSheet(vi.fn())).rejects.toThrow(
         'Preview stream ended before a result was received.',
       );
+    });
+  });
+
+  describe('previewReverseSyncDisabledMembers & executeReverseSyncDisabledMembers', () => {
+    it('calls sync-disabled-members-to-sheet with dry_run: true for preview', async () => {
+      const mockPreview = {
+        success: true,
+        dry_run: true as const,
+        sheet_title: 'Masterlist',
+        rfid_column_letter: 'B',
+        summary: {
+          total_disabled_members: 2,
+          total_sheet_rows: 50,
+          to_update_count: 1,
+          already_marked_count: 1,
+          not_found_count: 0,
+        },
+        rows: [],
+        timestamp: '2026-12-01T08:00:00.000Z',
+      };
+      mockEdgeCaller.mockResolvedValueOnce(mockPreview);
+
+      const result = await previewReverseSyncDisabledMembers();
+
+      expect(mockCreateEdgeFunctionCaller).toHaveBeenCalledWith('sync-disabled-members-to-sheet');
+      expect(mockEdgeCaller).toHaveBeenCalledWith({ dry_run: true });
+      expect(result).toEqual(mockPreview);
+    });
+
+    it('calls sync-disabled-members-to-sheet with dry_run: false for execution', async () => {
+      const mockExecution = {
+        success: true,
+        dry_run: false as const,
+        sheet_title: 'Masterlist',
+        rfid_column_letter: 'B',
+        updated_count: 1,
+        already_marked_count: 1,
+        not_found_count: 0,
+        total_disabled_members: 2,
+        updated_rows: [],
+        timestamp: '2026-12-01T08:05:00.000Z',
+      };
+      mockEdgeCaller.mockResolvedValueOnce(mockExecution);
+
+      const result = await executeReverseSyncDisabledMembers();
+
+      expect(mockCreateEdgeFunctionCaller).toHaveBeenCalledWith('sync-disabled-members-to-sheet');
+      expect(mockEdgeCaller).toHaveBeenCalledWith({ dry_run: false });
+      expect(result).toEqual(mockExecution);
     });
   });
 });

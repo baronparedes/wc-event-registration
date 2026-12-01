@@ -258,10 +258,11 @@ describe('RecruitmentDetailDialog - Pipeline Steps', () => {
     const dateTrigger = screen.getByRole('button', { name: /select sunday date & time/i });
     await user.click(dateTrigger);
     const popover = screen.getByRole('dialog', { name: /select sunday session date/i });
-    const sundayBtn = within(popover).getByRole('button', {
-      name: /Sunday, November 8/i,
-    });
-    await user.click(sundayBtn);
+    const sundayBtn = within(popover)
+      .getAllByRole('button', { name: /Sunday,/i })
+      .find((btn) => !(btn as HTMLButtonElement).disabled);
+    expect(sundayBtn).toBeDefined();
+    await user.click(sundayBtn!);
     await user.click(within(popover).getByRole('button', { name: 'Done' }));
 
     // Reviewer and Date are set, Note exists, but session is NOT saved yet
@@ -304,10 +305,11 @@ describe('RecruitmentDetailDialog - Pipeline Steps', () => {
     const dateTrigger = screen.getByRole('button', { name: /select sunday date & time/i });
     await user.click(dateTrigger);
     const popover = screen.getByRole('dialog', { name: /select sunday session date/i });
-    const sundayBtn = within(popover).getByRole('button', {
-      name: /Sunday, November 8/i,
-    });
-    await user.click(sundayBtn);
+    const sundayBtn = within(popover)
+      .getAllByRole('button', { name: /Sunday,/i })
+      .find((btn) => !(btn as HTMLButtonElement).disabled);
+    expect(sundayBtn).toBeDefined();
+    await user.click(sundayBtn!);
     await user.click(within(popover).getByRole('button', { name: 'Done' }));
 
     // Now Save Schedule button is enabled even though reviewer is blank!

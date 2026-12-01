@@ -1,6 +1,7 @@
 import { DEFAULT_MEMBER_TURNUP_RATE } from '@/lib/domain/hub-calendar/constants';
 import {
   type StreamCallerOptions,
+  createEdgeFunctionCaller,
   createEdgeFunctionNdjsonStreamCaller,
   supabase,
 } from '@/lib/infrastructure';
@@ -11,6 +12,8 @@ import type {
   GoogleMemberSyncProgress,
   GoogleMemberSyncResult,
   GoogleMemberSyncStreamEvent,
+  GoogleSheetReverseSyncPreviewResult,
+  GoogleSheetReverseSyncResult,
   MemberNote,
 } from './types';
 
@@ -512,4 +515,18 @@ export async function previewMembersFromGoogleSheet(
   }
 
   return finalPreview;
+}
+
+export async function previewReverseSyncDisabledMembers(): Promise<GoogleSheetReverseSyncPreviewResult> {
+  const caller = createEdgeFunctionCaller<{ dry_run: true }, GoogleSheetReverseSyncPreviewResult>(
+    'sync-disabled-members-to-sheet',
+  );
+  return caller({ dry_run: true });
+}
+
+export async function executeReverseSyncDisabledMembers(): Promise<GoogleSheetReverseSyncResult> {
+  const caller = createEdgeFunctionCaller<{ dry_run: false }, GoogleSheetReverseSyncResult>(
+    'sync-disabled-members-to-sheet',
+  );
+  return caller({ dry_run: false });
 }

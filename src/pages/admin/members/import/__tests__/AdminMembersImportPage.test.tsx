@@ -51,6 +51,20 @@ vi.mock('@/hooks/domain/members', async () => {
       error: null,
       progress: null,
     }),
+    useGoogleSheetReverseSyncPreviewQuery: () => ({
+      data: undefined,
+      isFetching: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    }),
+    useReverseSyncDisabledMembersMutation: () => ({
+      mutateAsync: vi.fn(),
+      reset: vi.fn(),
+      isPending: false,
+      data: undefined,
+      error: null,
+    }),
   };
 });
 
@@ -692,6 +706,30 @@ describe('AdminMembersImportPage Component', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sync from Google Sheet/i }));
     expect(
       screen.getByRole('heading', { name: 'Sync Members from Google Sheet' }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Reverse Sync Disabled/i }));
+    expect(
+      screen.getByRole('heading', { name: 'Reverse Sync Disabled Members to Google Sheet' }),
+    ).toBeInTheDocument();
+  });
+
+  it('opens directly to Reverse Sync Disabled when source=google-sheet-reverse', () => {
+    mockUseAdminMembersImportSnapshotQuery.mockReturnValue({
+      isLoading: false,
+      isError: false,
+      isSuccess: true,
+      data: [],
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/admin/members/import?source=google-sheet-reverse']}>
+        <AdminMembersImportPage />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: 'Reverse Sync Disabled Members to Google Sheet' }),
     ).toBeInTheDocument();
   });
 });
