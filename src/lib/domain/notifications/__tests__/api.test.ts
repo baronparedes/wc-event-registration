@@ -4,6 +4,7 @@ import { supabase } from '@/lib/infrastructure';
 
 import {
   dispatchSundayReminders,
+  fetchBroadcastDashboardStats,
   fetchUserNotifications,
   generateBroadcastDraft,
   getBroadcastAudienceStats,
@@ -555,6 +556,29 @@ describe('Notifications Domain API', () => {
           tone: 'urgent',
         }),
       ).rejects.toThrow('Failed to generate broadcast draft');
+    });
+  });
+
+  describe('fetchBroadcastDashboardStats', () => {
+    it('returns broadcast dashboard stats from the RPC', async () => {
+      const mockStats = {
+        total_users: 42,
+        subscribed_users: 18,
+        campaigns: [],
+      };
+      vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: mockStats, error: null } as never);
+
+      const result = await fetchBroadcastDashboardStats();
+
+      expect(supabase.rpc).toHaveBeenCalledWith('get_broadcast_dashboard_stats');
+      expect(result).toEqual(mockStats);
+    });
+
+    it('throws when the RPC returns an error', async () => {
+      const rpcError = new Error('Dashboard stats unavailable');
+      vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: rpcError } as never);
+
+      await expect(fetchBroadcastDashboardStats()).rejects.toBe(rpcError);
     });
   });
 });

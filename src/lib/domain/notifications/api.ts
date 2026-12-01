@@ -3,6 +3,7 @@ import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
 import type {
   AppNotificationRecipient,
   BroadcastAudienceStats,
+  BroadcastDashboardStats,
   DispatchSundayRemindersPayload,
   DispatchSundayRemindersResponse,
   GenerateBroadcastDraftPayload,
@@ -211,6 +212,12 @@ export async function dispatchSundayReminders(
   }
 
   return data as unknown as DispatchSundayRemindersResponse;
+}
+
+export async function fetchBroadcastDashboardStats(): Promise<BroadcastDashboardStats> {
+  const { data, error } = await supabase.rpc('get_broadcast_dashboard_stats');
+  if (error) throw error;
+  return data as unknown as BroadcastDashboardStats;
 }
 
 export async function generateBroadcastDraft(

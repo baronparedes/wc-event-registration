@@ -55,6 +55,23 @@ export type BroadcastAudienceStats = {
   public_registrants_count: number;
 };
 
+export type BroadcastCampaignStat = {
+  id: string;
+  title: string;
+  message: string;
+  target_type: 'all' | 'role' | 'user';
+  target_role: string | null;
+  created_at: string;
+  total_recipients: number;
+  read_count: number;
+};
+
+export type BroadcastDashboardStats = {
+  total_users: number;
+  subscribed_users: number;
+  campaigns: BroadcastCampaignStat[];
+};
+
 export type SundayVolunteerRecipient = {
   user_id: string;
   member_id: string | null;

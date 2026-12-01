@@ -114,6 +114,7 @@ export function StepCoachingSessionPanel({
 
   const [isAttemptsDialogOpen, setIsAttemptsDialogOpen] = useState(false);
   const [isNotesDialogOpen, setIsNotesDialogOpen] = useState(false);
+  const [shouldFocusNoteComposer, setShouldFocusNoteComposer] = useState(false);
 
   const targetReviewerId = latestStepTransaction?.assigned_reviewer_id ?? '';
   const targetReviewerName = latestStepTransaction?.assigned_reviewer_name ?? '';
@@ -491,10 +492,8 @@ export function StepCoachingSessionPanel({
             } else if (firstMissing.includes('Date')) {
               focusFirstError(['sessionDateTime']);
             } else if (firstMissing.includes('Note')) {
+              setShouldFocusNoteComposer(true);
               setIsNotesDialogOpen(true);
-              setTimeout(() => {
-                document.getElementById('addRecruiterNote')?.focus();
-              }, 100);
             } else if (firstMissing.includes('Role')) {
               focusFirstError(['confirmedRole']);
             } else {
@@ -636,12 +635,16 @@ export function StepCoachingSessionPanel({
       {isNotesDialogOpen && (
         <StepRecruiterNotesDialog
           isOpen={isNotesDialogOpen}
-          onClose={() => setIsNotesDialogOpen(false)}
+          onClose={() => {
+            setIsNotesDialogOpen(false);
+            setShouldFocusNoteComposer(false);
+          }}
           applicationId={application.id}
           stepNumber={stepNumber}
           stepTitle={stepMeta?.title ?? `Step ${stepNumber}`}
           notes={currentStepNotes}
           isCompletedStep={isCompletedStep}
+          autoFocusComposer={shouldFocusNoteComposer}
         />
       )}
     </div>

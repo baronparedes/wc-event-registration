@@ -15,6 +15,7 @@ export interface StepRecruiterNotesDialogProps {
   stepTitle: string;
   notes: RecruiterNote[];
   isCompletedStep?: boolean;
+  autoFocusComposer?: boolean;
 }
 
 export function StepRecruiterNotesDialog({
@@ -25,6 +26,7 @@ export function StepRecruiterNotesDialog({
   stepTitle,
   notes,
   isCompletedStep = false,
+  autoFocusComposer = false,
 }: StepRecruiterNotesDialogProps) {
   return (
     <Dialog
@@ -58,6 +60,7 @@ export function StepRecruiterNotesDialog({
           isCompletedStep={isCompletedStep}
           hideHeader
           hideBorder
+          autoFocusComposer={autoFocusComposer}
         />
       </Dialog.Body>
 

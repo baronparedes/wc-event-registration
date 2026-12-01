@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 import { MessageSquare, Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -19,6 +19,7 @@ export interface StepRecruiterNotesThreadProps {
   isCompletedStep?: boolean;
   hideHeader?: boolean;
   hideBorder?: boolean;
+  autoFocusComposer?: boolean;
 }
 
 function formatNoteDate(dateStr: string): string {
@@ -45,9 +46,19 @@ export function StepRecruiterNotesThread({
   notes,
   hideHeader = false,
   hideBorder = false,
+  autoFocusComposer = false,
 }: StepRecruiterNotesThreadProps) {
   const [content, setContent] = useState('');
+  const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
   const addNoteMutation = useAddRecruiterNoteMutation();
+
+  useEffect(() => {
+    if (!autoFocusComposer) return;
+    const timer = setTimeout(() => {
+      composerTextareaRef.current?.focus();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, [autoFocusComposer]);
 
   const handleAddNote = (event: React.FormEvent) => {
     event.preventDefault();
@@ -125,6 +136,7 @@ export function StepRecruiterNotesThread({
       <form onSubmit={handleAddNote} className="space-y-1.5 pt-1">
         <FormTextareaField
           id="addRecruiterNote"
+          textareaRef={composerTextareaRef}
           label="Add Recruiter Note"
           placeholder={`Type internal feedback, candidate observations, or notes for Step ${stepNumber}...`}
           rows={2}

@@ -4,18 +4,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { supabase } from '@/lib/infrastructure';
+import { fetchBroadcastDashboardStats } from '@/lib/domain/notifications';
 
 import { useBroadcastDashboardStatsQuery } from '../useBroadcastDashboardStatsQuery';
 
-vi.mock('@/lib/infrastructure', async () => {
-  const actual =
-    await vi.importActual<typeof import('@/lib/infrastructure')>('@/lib/infrastructure');
+vi.mock('@/lib/domain/notifications', async () => {
+  const actual = await vi.importActual<typeof import('@/lib/domain/notifications')>(
+    '@/lib/domain/notifications',
+  );
   return {
     ...actual,
-    supabase: {
-      rpc: vi.fn(),
-    },
+    fetchBroadcastDashboardStats: vi.fn(),
   };
 });
 
@@ -36,13 +35,13 @@ describe('useBroadcastDashboardStatsQuery', () => {
     vi.clearAllMocks();
   });
 
-  it('returns broadcast dashboard stats from the RPC', async () => {
+  it('returns broadcast dashboard stats from the domain API', async () => {
     const stats = {
       total_users: 10,
       subscribed_users: 3,
       campaigns: [],
     };
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: stats, error: null } as never);
+    vi.mocked(fetchBroadcastDashboardStats).mockResolvedValueOnce(stats);
 
     const { result } = renderHook(() => useBroadcastDashboardStatsQuery(), {
       wrapper: createWrapper(),
@@ -51,12 +50,12 @@ describe('useBroadcastDashboardStatsQuery', () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
 
     expect(result.current.data).toEqual(stats);
-    expect(supabase.rpc).toHaveBeenCalledWith('get_broadcast_dashboard_stats');
+    expect(fetchBroadcastDashboardStats).toHaveBeenCalledTimes(1);
   });
 
-  it('exposes RPC errors through the query result', async () => {
+  it('exposes API errors through the query result', async () => {
     const rpcError = new Error('Dashboard stats unavailable');
-    vi.mocked(supabase.rpc).mockResolvedValueOnce({ data: null, error: rpcError } as never);
+    vi.mocked(fetchBroadcastDashboardStats).mockRejectedValueOnce(rpcError);
 
     const { result } = renderHook(() => useBroadcastDashboardStatsQuery(), {
       wrapper: createWrapper(),
