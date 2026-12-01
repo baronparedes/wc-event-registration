@@ -231,8 +231,8 @@ describe('AttendanceFieldEditPanel', () => {
 
       render(<AttendanceFieldEditPanel eventId="event-1" field={field} onClose={() => {}} />);
 
-      expect(screen.getByLabelText(/Earliest Date/i)).toBeInTheDocument();
-      expect(screen.getByLabelText(/Latest Date/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Earliest Allowed Date/i)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Latest Allowed Date/i)).toBeInTheDocument();
     });
   });
 
@@ -299,10 +299,12 @@ describe('AttendanceFieldEditPanel', () => {
 
       render(<AttendanceFieldEditPanel eventId="event-1" field={field} onClose={() => {}} />);
 
-      expect((screen.getByLabelText(/Earliest Date/i) as HTMLInputElement).value).toBe(
+      expect((screen.getByLabelText(/Earliest Allowed Date/i) as HTMLInputElement).value).toBe(
         '2026-01-01',
       );
-      expect((screen.getByLabelText(/Latest Date/i) as HTMLInputElement).value).toBe('2026-12-31');
+      expect((screen.getByLabelText(/Latest Allowed Date/i) as HTMLInputElement).value).toBe(
+        '2026-12-31',
+      );
     });
   });
 
@@ -843,7 +845,7 @@ describe('AttendanceFieldEditPanel', () => {
 
       render(<AttendanceFieldEditPanel eventId="event-1" field={field} onClose={() => {}} />);
 
-      const minDateInput = screen.getByLabelText(/Earliest Date/i);
+      const minDateInput = screen.getByLabelText(/Earliest Allowed Date/i);
       act(() => {
         fireEvent.change(minDateInput, { target: { value: '2026-06-15' } });
       });
@@ -965,8 +967,8 @@ describe('AttendanceFieldEditPanel', () => {
 
       // Verify validation rules for date field now display
       await waitFor(() => {
-        expect(screen.getByLabelText(/Earliest Date/i)).toBeInTheDocument();
-        expect(screen.getByLabelText(/Latest Date/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/Earliest Allowed Date/i)).toBeInTheDocument();
+        expect(screen.getByLabelText(/Latest Allowed Date/i)).toBeInTheDocument();
       });
     });
 
