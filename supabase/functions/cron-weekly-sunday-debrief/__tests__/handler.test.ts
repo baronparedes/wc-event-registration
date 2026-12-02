@@ -463,7 +463,7 @@ Deno.test('hasAttendanceData returns false when no present or walk-in records ex
 Deno.test(
   'handleCronWeeklySundayDebrief skips AI generation, DB save, and notifications when no attendance data exists (cron)',
   async () => {
-    const calledEndpoints: string[] = [];
+    const calledUrls: URL[] = [];
     const emptyStatsResponse = {
       time_slots: {
         '9AM': { committed: 40, present: 0, walk_ins: 0, late_tardy: 0 },
@@ -479,7 +479,7 @@ Deno.test(
       {
         apiKey: 'fake-google-api-key',
         statsResponse: emptyStatsResponse,
-        onFetch: (url) => calledEndpoints.push(`${url.hostname}${url.pathname}`),
+        onFetch: (url) => calledUrls.push(url),
       },
       async (handle) => {
         const res = await handle(
@@ -499,19 +499,19 @@ Deno.test(
         assertEquals(body.emailDeliveries, 0);
 
         assertEquals(
-          calledEndpoints.some((e) => e.includes('googleapis.com')),
+          calledUrls.some((u) => isHostnameAllowed(u.hostname, 'googleapis.com')),
           false,
         );
         assertEquals(
-          calledEndpoints.some((e) => e.includes('/rest/v1/service_weekly_briefs')),
+          calledUrls.some((u) => u.pathname === '/rest/v1/service_weekly_briefs'),
           false,
         );
         assertEquals(
-          calledEndpoints.some((e) => e.includes('/rest/v1/rpc/broadcast_app_notification')),
+          calledUrls.some((u) => u.pathname === '/rest/v1/rpc/broadcast_app_notification'),
           false,
         );
         assertEquals(
-          calledEndpoints.some((e) => e.includes('/rest/v1/rpc/enqueue_email_notification')),
+          calledUrls.some((u) => u.pathname === '/rest/v1/rpc/enqueue_email_notification'),
           false,
         );
       },
