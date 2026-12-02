@@ -335,68 +335,71 @@ Deno.test('getEvents truncates event description to 160 chars', async () => {
   assertEquals(result.events[0].admin_url, '/admin/events/event-1');
 });
 
-Deno.test('getEvents batch-aggregates member and public registration counts without N+1 RPCs', async () => {
-  const mockEvents = [
-    {
-      id: 'event-1',
-      title: 'Annual Retreat',
-      slug: 'annual-retreat',
-      description: 'Retreat',
-      starts_at: '2026-11-01T08:00:00Z',
-      ends_at: '2026-11-02T17:00:00Z',
-      registration_opens_at: null,
-      registration_closes_at: null,
-      status: 'published',
-      registration_mode: 'open',
-      location: 'Main Hall',
-    },
-    {
-      id: 'event-2',
-      title: 'Volunteer Night',
-      slug: 'volunteer-night',
-      description: 'Night',
-      starts_at: '2026-11-10T08:00:00Z',
-      ends_at: '2026-11-10T17:00:00Z',
-      registration_opens_at: null,
-      registration_closes_at: null,
-      status: 'published',
-      registration_mode: 'open',
-      location: 'Main Hall',
-    },
-  ];
+Deno.test(
+  'getEvents batch-aggregates member and public registration counts without N+1 RPCs',
+  async () => {
+    const mockEvents = [
+      {
+        id: 'event-1',
+        title: 'Annual Retreat',
+        slug: 'annual-retreat',
+        description: 'Retreat',
+        starts_at: '2026-11-01T08:00:00Z',
+        ends_at: '2026-11-02T17:00:00Z',
+        registration_opens_at: null,
+        registration_closes_at: null,
+        status: 'published',
+        registration_mode: 'open',
+        location: 'Main Hall',
+      },
+      {
+        id: 'event-2',
+        title: 'Volunteer Night',
+        slug: 'volunteer-night',
+        description: 'Night',
+        starts_at: '2026-11-10T08:00:00Z',
+        ends_at: '2026-11-10T17:00:00Z',
+        registration_opens_at: null,
+        registration_closes_at: null,
+        status: 'published',
+        registration_mode: 'open',
+        location: 'Main Hall',
+      },
+    ];
 
-  const client = createMockClient({
-    events: mockEvents,
-    registrations: [
-      { event_id: 'event-1', status: 'registered' },
-      { event_id: 'event-1', status: 'registered' },
-      { event_id: 'event-2', status: 'registered' },
-    ],
-    public_registrations: [{ event_id: 'event-1', status: 'registered' }],
-  });
-  const tool = createGetEventsTool({ client, requestId: 'test-req', userId: 'test-admin' });
+    const client = createMockClient({
+      events: mockEvents,
+      registrations: [
+        { event_id: 'event-1', status: 'registered' },
+        { event_id: 'event-1', status: 'registered' },
+        { event_id: 'event-2', status: 'registered' },
+      ],
+      public_registrations: [{ event_id: 'event-1', status: 'registered' }],
+    });
+    const tool = createGetEventsTool({ client, requestId: 'test-req', userId: 'test-admin' });
 
-  const result = (await tool.execute(
-    { limit: 10, status: 'all', timeframe: 'all' },
-    mockOptions,
-  )) as {
-    events: Array<{
-      id: string;
-      member_registrations: number;
-      public_registrations: number;
-      total_registrations: number;
-    }>;
-  };
+    const result = (await tool.execute(
+      { limit: 10, status: 'all', timeframe: 'all' },
+      mockOptions,
+    )) as {
+      events: Array<{
+        id: string;
+        member_registrations: number;
+        public_registrations: number;
+        total_registrations: number;
+      }>;
+    };
 
-  const e1 = result.events.find((e) => e.id === 'event-1');
-  const e2 = result.events.find((e) => e.id === 'event-2');
-  assertEquals(e1?.member_registrations, 2);
-  assertEquals(e1?.public_registrations, 1);
-  assertEquals(e1?.total_registrations, 3);
-  assertEquals(e2?.member_registrations, 1);
-  assertEquals(e2?.public_registrations, 0);
-  assertEquals(e2?.total_registrations, 1);
-});
+    const e1 = result.events.find((e) => e.id === 'event-1');
+    const e2 = result.events.find((e) => e.id === 'event-2');
+    assertEquals(e1?.member_registrations, 2);
+    assertEquals(e1?.public_registrations, 1);
+    assertEquals(e1?.total_registrations, 3);
+    assertEquals(e2?.member_registrations, 1);
+    assertEquals(e2?.public_registrations, 0);
+    assertEquals(e2?.total_registrations, 1);
+  },
+);
 
 Deno.test(
   'getEvents batch-aggregates member and public registration counts without N+1 RPCs',
