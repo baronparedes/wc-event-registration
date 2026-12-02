@@ -45,7 +45,7 @@ export function AddToCalendarDialog({ event, className }: AddToCalendarDialogPro
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Button
               variant="outline"
-              className="flex h-auto flex-col items-center justify-center gap-3 p-6 hover:scale-100 hover:bg-slate-50 transition-colors"
+              className="flex h-auto flex-col items-center justify-center gap-3 p-6 hover:scale-100 hover:bg-surface-hover transition-colors"
               onClick={() => {
                 window.open(getGoogleCalendarUrl(event), '_blank', 'noopener,noreferrer');
                 setIsOpen(false);
@@ -56,7 +56,7 @@ export function AddToCalendarDialog({ event, className }: AddToCalendarDialogPro
             </Button>
             <Button
               variant="outline"
-              className="flex h-auto flex-col items-center justify-center gap-3 p-6 hover:scale-100 hover:bg-slate-50 transition-colors"
+              className="flex h-auto flex-col items-center justify-center gap-3 p-6 hover:scale-100 hover:bg-surface-hover transition-colors"
               onClick={() => {
                 window.open(getOutlookCalendarUrl(event), '_blank', 'noopener,noreferrer');
                 setIsOpen(false);
@@ -67,7 +67,7 @@ export function AddToCalendarDialog({ event, className }: AddToCalendarDialogPro
             </Button>
             <Button
               variant="outline"
-              className="flex h-auto flex-col items-center justify-center gap-3 p-6 hover:scale-100 hover:bg-slate-50 transition-colors"
+              className="flex h-auto flex-col items-center justify-center gap-3 p-6 hover:scale-100 hover:bg-surface-hover transition-colors"
               onClick={() => {
                 window.open(getYahooCalendarUrl(event), '_blank', 'noopener,noreferrer');
                 setIsOpen(false);
@@ -78,13 +78,13 @@ export function AddToCalendarDialog({ event, className }: AddToCalendarDialogPro
             </Button>
             <Button
               variant="outline"
-              className="flex h-auto flex-col items-center justify-center gap-3 p-6 hover:scale-100 hover:bg-slate-50 transition-colors"
+              className="flex h-auto flex-col items-center justify-center gap-3 p-6 hover:scale-100 hover:bg-surface-hover transition-colors"
               onClick={() => {
                 downloadIcsFile(event);
                 setIsOpen(false);
               }}
             >
-              <SiApple className="h-8 w-8 text-slate-800" />
+              <SiApple className="h-8 w-8 text-text" />
               <span className="font-semibold">Apple Calendar (.ics)</span>
             </Button>
           </div>

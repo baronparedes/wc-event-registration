@@ -112,7 +112,7 @@ export function AttendanceDataMobileView({
                       className={`mt-0.5 inline-flex h-3.5 w-3.5 shrink-0 items-center self-center justify-center rounded-full print:hidden ${
                         isCheckedIn
                           ? 'bg-primary text-white'
-                          : 'bg-slate-200 text-slate-700 ring-1 ring-slate-300'
+                          : 'bg-surface-subtle text-text ring-1 ring-border'
                       }`}
                     >
                       {isCheckedIn ? <Check className="h-2 w-2" /> : <Minus className="h-2 w-2" />}
@@ -135,7 +135,7 @@ export function AttendanceDataMobileView({
                           key={`${rowKey}:compact:${field.source}:${field.fieldKey}`}
                           className={
                             toDynamicFieldToken(field) === 'member:member_id'
-                              ? 'rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700'
+                              ? 'rounded bg-surface-subtle px-2 py-0.5 font-mono text-xs text-text'
                               : 'rounded bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-700'
                           }
                         >
@@ -169,14 +169,15 @@ export function AttendanceDataMobileView({
               {remainingFields.map((field) => (
                 <div
                   key={`${rowKey}:${field.source}:${field.fieldKey}`}
-                  className="rounded-lg border border-border/70 bg-slate-50/50 px-2.5 py-1.5"
+                  className="rounded-lg border border-border/70 bg-surface-subtle/60 px-2.5 py-1.5"
                 >
-                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                  <dt className="text-[11px] font-semibold uppercase tracking-wide text-muted">
                     {field.label}
                   </dt>
                   <dd className="mt-0.5 break-words whitespace-normal">
-                    {toDynamicFieldToken(field) === 'member:checked_in_slot' ? (
-                      (() => {
+                    {(() => {
+                      const token = toDynamicFieldToken(field);
+                      if (token === 'member:checked_in_slot') {
                         const rawValue = getVisibleFieldValue(attendee, field);
                         const slotLabels =
                           rawValue === '—'
@@ -187,7 +188,7 @@ export function AttendanceDataMobileView({
                                 .filter((value) => value.length > 0);
 
                         if (slotLabels.length === 0) {
-                          return <span className="text-sm text-slate-500">—</span>;
+                          return <span className="text-sm text-muted">—</span>;
                         }
 
                         return (
@@ -195,27 +196,36 @@ export function AttendanceDataMobileView({
                             {slotLabels.map((label, labelIndex) => (
                               <span
                                 key={`${rowKey}:mobile-checked-slot:${label}:${labelIndex}`}
-                                className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                                className="rounded border border-border bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text"
                               >
                                 {label}
                               </span>
                             ))}
                           </div>
                         );
-                      })()
-                    ) : field.fieldType === 'color_picker' ? (
-                      <ColorSwatchDisplay value={getVisibleFieldValue(attendee, field)} fullWidth />
-                    ) : (
-                      <span
-                        className={
-                          toDynamicFieldToken(field) === 'member:member_id'
-                            ? 'rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700 break-words whitespace-normal'
-                            : 'text-sm text-text break-words whitespace-normal'
-                        }
-                      >
-                        {getVisibleFieldValue(attendee, field)}
-                      </span>
-                    )}
+                      }
+
+                      if (field.fieldType === 'color_picker') {
+                        return (
+                          <ColorSwatchDisplay
+                            value={getVisibleFieldValue(attendee, field)}
+                            fullWidth
+                          />
+                        );
+                      }
+
+                      return (
+                        <span
+                          className={
+                            token === 'member:member_id'
+                              ? 'rounded bg-surface-subtle px-2 py-0.5 font-mono text-xs text-text break-words whitespace-normal'
+                              : 'text-sm text-text break-words whitespace-normal'
+                          }
+                        >
+                          {getVisibleFieldValue(attendee, field)}
+                        </span>
+                      );
+                    })()}
                   </dd>
                 </div>
               ))}

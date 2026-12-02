@@ -27,7 +27,7 @@ type FieldOptionsCapacityEditorProps = {
 };
 
 const inputClass =
-  'w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-text focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600';
+  'w-full rounded-md border border-border bg-background px-2.5 py-1.5 text-sm text-text focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-muted';
 
 const ROLE_ALLOTMENTS_TOOLTIP =
   'Role matching is case-insensitive. Use * as a wildcard to match all roles (including public). Wildcard is universal and cannot be combined with other role allotments. When role allotments are set, max slots are derived from their total.';
@@ -130,7 +130,7 @@ export function FieldOptionsCapacityEditor({
                     <ListTableRow
                       key={`allotment-${index}-${allotmentIndex}`}
                       hover="none"
-                      className="align-middle border-b border-gray-100 transition-colors hover:bg-gray-50"
+                      className="align-middle border-b border-border transition-colors hover:bg-surface-hover"
                     >
                       <ListTableCell className="px-2 py-1.5 text-center align-middle">
                         <input

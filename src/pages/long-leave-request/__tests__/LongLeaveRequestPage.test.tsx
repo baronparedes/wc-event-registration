@@ -32,8 +32,12 @@ vi.mock('../hooks/useLongLeaveRequestPageState', () => ({
 }));
 
 // A wrapper to inject real useForm instance into the mocked state
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const TestWrapper = ({ mockStateOverride }: { mockStateOverride: any }) => {
+type MockLongLeaveStateOverride = Omit<
+  Partial<ReturnType<typeof useLongLeaveRequestPageState>>,
+  'lookupForm' | 'longLeaveForm'
+>;
+
+const TestWrapper = ({ mockStateOverride }: { mockStateOverride: MockLongLeaveStateOverride }) => {
   const lookupForm = useForm();
   const longLeaveForm = useForm();
 
@@ -59,7 +63,7 @@ describe('LongLeaveRequestPage', () => {
     );
   };
 
-  const defaultMockState = {
+  const defaultMockState: MockLongLeaveStateOverride = {
     activeWizardStep: 1,
     setActiveWizardStep: vi.fn(),
     isVerifyingSignedInMember: false,
@@ -117,11 +121,12 @@ describe('LongLeaveRequestPage', () => {
           ...defaultMockState,
           activeWizardStep: 2,
           matchedMember: {
-            id: '123',
+            member_token: 'tok-123',
+            role: 'Prayer Coach',
             first_name: 'Test John',
             last_name: 'Test Doe',
+            last_initial: 'D',
             full_name: 'Test John Doe',
-            member_id: 'M123',
           },
         }}
       />,

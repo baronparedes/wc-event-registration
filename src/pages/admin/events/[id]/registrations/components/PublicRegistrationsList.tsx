@@ -145,7 +145,7 @@ export function PublicRegistrationsList({
           {registrations.map((registration) => (
             <ListTableRow
               key={registration.id}
-              className="cursor-pointer border-b border-gray-100 transition-colors hover:bg-gray-50"
+              className="cursor-pointer border-b border-border transition-colors hover:bg-surface-hover"
               onClick={() =>
                 navigate(
                   toRoute('adminPublicRegistrationDetail', {
@@ -155,14 +155,14 @@ export function PublicRegistrationsList({
                 )
               }
             >
-              <ListTableCell className="text-gray-600">Public</ListTableCell>
-              <ListTableCell className="text-gray-900">{fullName(registration)}</ListTableCell>
-              <ListTableCell className="text-gray-600">{registration.email}</ListTableCell>
-              <ListTableCell className="text-gray-600">{registration.phone ?? '-'}</ListTableCell>
+              <ListTableCell className="text-muted">Public</ListTableCell>
+              <ListTableCell className="text-text">{fullName(registration)}</ListTableCell>
+              <ListTableCell className="text-muted">{registration.email}</ListTableCell>
+              <ListTableCell className="text-muted">{registration.phone ?? '-'}</ListTableCell>
               <ListTableCell>
                 <RegistrationStatusBadge status={registration.status} />
               </ListTableCell>
-              <ListTableCell className="text-gray-600">
+              <ListTableCell className="text-muted">
                 {formatDate(registration.submitted_at)}
               </ListTableCell>
               <ListTableCell>
@@ -182,7 +182,7 @@ export function PublicRegistrationsList({
                         disabled={isEventArchived}
                         className={`text-sm font-medium ${
                           isEventArchived
-                            ? 'cursor-not-allowed text-gray-400'
+                            ? 'cursor-not-allowed text-muted/50'
                             : 'text-green-700 hover:text-green-800'
                         }`}
                         title={
@@ -199,7 +199,7 @@ export function PublicRegistrationsList({
                         disabled={isEventArchived}
                         className={`text-sm font-medium ${
                           isEventArchived
-                            ? 'cursor-not-allowed text-gray-400'
+                            ? 'cursor-not-allowed text-muted/50'
                             : 'text-red-600 hover:text-red-700'
                         }`}
                         title={
@@ -226,15 +226,13 @@ export function PublicRegistrationsList({
           title="Cancel Public Registration"
           description={
             <div className="space-y-4">
-              <p className="text-gray-700">
+              <p className="text-text">
                 Are you sure you want to cancel this public registration? This action cannot be
                 undone.
               </p>
-              <div className="rounded-lg bg-gray-50 p-3">
-                <p className="text-sm font-medium text-gray-900">
-                  {fullName(selectedRegistration)}
-                </p>
-                <p className="text-sm text-gray-600">{selectedRegistration.email}</p>
+              <div className="rounded-lg bg-surface-subtle p-3">
+                <p className="text-sm font-medium text-text">{fullName(selectedRegistration)}</p>
+                <p className="text-sm text-muted">{selectedRegistration.email}</p>
               </div>
             </div>
           }
@@ -256,12 +254,10 @@ export function PublicRegistrationsList({
           title="Reactivate Public Registration"
           description={
             <div className="space-y-4">
-              <p className="text-gray-700">Restore this public registration to active status?</p>
-              <div className="rounded-lg bg-gray-50 p-3">
-                <p className="text-sm font-medium text-gray-900">
-                  {fullName(selectedRegistration)}
-                </p>
-                <p className="text-sm text-gray-600">{selectedRegistration.email}</p>
+              <p className="text-text">Restore this public registration to active status?</p>
+              <div className="rounded-lg bg-surface-subtle p-3">
+                <p className="text-sm font-medium text-text">{fullName(selectedRegistration)}</p>
+                <p className="text-sm text-muted">{selectedRegistration.email}</p>
               </div>
             </div>
           }

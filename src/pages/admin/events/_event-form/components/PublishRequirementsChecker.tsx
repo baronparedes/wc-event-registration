@@ -30,7 +30,7 @@ export function PublishRequirementsChecker({ formValues }: PublishRequirementsCh
             {req.filled ? (
               <span className="text-green-600">✓</span>
             ) : (
-              <span className="text-gray-400">○</span>
+              <span className="text-muted/50">○</span>
             )}
             <span className={req.filled ? 'text-text' : 'text-muted'}>{req.label}</span>
           </li>

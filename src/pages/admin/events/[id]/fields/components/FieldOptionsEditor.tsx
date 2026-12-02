@@ -29,7 +29,7 @@ type FieldOptionsEditorProps = {
 };
 
 const inputClass =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600';
+  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-muted';
 
 /** Manages the options list for select, radio, and multi_select field types. */
 export function FieldOptionsEditor({
@@ -163,13 +163,12 @@ export function FieldOptionsEditor({
                       <span className="block text-xs text-muted">Default toggle</span>
                       <FormSelectField
                         ariaLabel={`Option ${index + 1} toggle default`}
-                        value={
-                          watchedOptions[index]?.toggle_default === true
-                            ? 'true'
-                            : watchedOptions[index]?.toggle_default === false
-                              ? 'false'
-                              : ''
-                        }
+                        value={(() => {
+                          const toggleDefault = watchedOptions[index]?.toggle_default;
+                          if (toggleDefault === true) return 'true';
+                          if (toggleDefault === false) return 'false';
+                          return '';
+                        })()}
                         registration={register(`options.${index}.toggle_default`, {
                           setValueAs: (value) => {
                             if (value === '') {

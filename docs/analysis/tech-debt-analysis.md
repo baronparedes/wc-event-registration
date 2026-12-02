@@ -4,12 +4,12 @@
 
 This document outlines technical debt and antipatterns found within the `wc-event-registration` codebase. It also acts as an active refactoring roadmap for tracking and addressing these issues systematically.
 
-**Last Audit:** October 6, 2026
+**Last Audit:** December 2, 2026 (Previous Audit: October 6, 2026)
 
 ### Status Legend
 
 - ✅ **Completed**: Successfully refactored and verified in the codebase.
-- ⏳ **In Progress / Partial**: Partially addressed; specific remaining sub-tasks identified.
+- ⏳ **In Progress / Partial**: Partially addressed; optional or SQL-migration-gated sub-tasks remain.
 - 📋 **Open / Pending**: Open technical debt item awaiting refactoring.
 - 🚫 **Moot / Superseded**: No longer applicable due to architectural or requirement changes.
 
@@ -17,23 +17,23 @@ This document outlines technical debt and antipatterns found within the `wc-even
 
 ## Antipatterns Identified & Analysis
 
-### 1. Large Components, Hooks, and Test Files
+### 1. Large Components, Hooks, Edge Functions, and Test Files
 
-**Status:** 📋 **Open / Pending**
+**Status:** ✅ **Completed** _(Major Dec 2026 Decomposition Complete)_
 
-Several files remain excessively large (upwards of 500–1,800+ lines), making them difficult to maintain, test, and read.
+All >700–1,870 line priority monoliths identified in the October and December 2026 audits have been decomposed into focused, maintainable modules and scenario test suites:
 
-- **Files of concern (Current Line Counts as of Oct 2026):**
-  - `src/pages/admin/events/[id]/public-registrations/[registration_id]/__tests__/AdminPublicRegistrationDetailPage.test.tsx` (1,854 lines) — _Large monolithic test file_
-  - `src/pages/admin/events/[id]/attendance/fields/components/__tests__/AttendanceFieldEditPanel.test.tsx` (1,290 lines) — _Large form test file_
-  - `src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.test.ts` (946 lines) — _Large hook test file_
-  - `src/pages/admin/events/[id]/attendance/data/bulk-upload/components/__tests__/BulkUploadPanel.test.tsx` (923 lines) — _Large component test file_
-  - `src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts` (772 lines) — _Complex orchestration hook_
-  - `src/pages/admin/events/[id]/attendance/fields/components/AttendanceFieldEditPanel.tsx` (563 lines) — _Monolithic edit panel_
-- **Remaining Action Items:**
-  - Decompose `AttendanceFieldEditPanel.tsx` by adopting shared validation components (e.g., `DynamicFieldValidationRulesSection`) similar to `FormFieldEditPanel.tsx` (335 lines).
-  - Extract sub-hooks from `useEventRegistrationPageState.ts` (e.g., auto-lookup logic, registration submission, step transitions).
-  - Split massive test files by `describe` blocks and scenarios (e.g., form validation, error states, happy paths).
+- **Resolved (Dec 2026):**
+  - `src/pages/admin/hub-calendar/components/StandInRecommenderModal.tsx` (924 → 320 lines): Extracted `standInUtils.ts`, `StandInCandidateList.tsx`, and `StandInOutreachPanel.tsx` into `stand-in-recommender/`.
+  - `supabase/functions/cron-sync-members-sheet/logic.ts` (854 lines → barrel): Split into `types.ts`, `parseSheetRows.ts`, `resolveSyncRows.ts`, and `buildSyncPreview.ts`.
+  - `src/lib/domain/members/dashboard.ts` (828 lines → orchestrator/barrel): Split into `dashboard/types.ts`, `helpers.ts`, `demographicsAndHeatmap.ts`, `engagementAnalytics.ts`, and `exports.ts`.
+  - `src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts` (792 → 375 lines): Extracted `registrationFieldUtils.ts`, `useSignedInAutoLookup.ts`, and `useRegistrationSubmission.ts`.
+  - `src/lib/domain/members/csv-import.ts` (768 lines → barrel): Split into `csv-import/types.ts`, `normalizers.ts`, `parser.ts`, and `preview.ts`.
+  - `src/lib/domain/recruitment/schemas.ts` (711 lines → barrel): Split into `schemas/primitives.ts`, `applicationSchemas.ts`, `pipelineSchemas.ts`, and `recordSchemas.ts`.
+  - `src/pages/admin/members/import/components/GoogleSheetSyncPanel.tsx` (702 → 278 lines): Extracted `StreamProgressCard.tsx`, `GoogleSheetSyncResultView.tsx`, `GoogleSheetPreviewTable.tsx`, and `constants.ts`.
+  - `src/pages/admin/events/[id]/attendance/fields/components/AttendanceFieldEditPanel.tsx` (538 → 434 lines): Adopted shared `DynamicFieldValidationRulesSection`.
+  - Split `AdminPublicRegistrationDetailPage.test.tsx` (1,871 lines) into `.display`, `.actions`, and `.formatting` scenario test suites.
+  - Split `AttendanceFieldEditPanel.test.tsx` (1,292 lines) into `.rendering`, `.validation`, and `.submission` scenario test suites.
 
 ---
 
@@ -50,18 +50,19 @@ Global and route-level error boundaries have been implemented across the applica
 
 ---
 
-### 3. Improper TypeScript Types and Casting
+### 3. Improper TypeScript Types, Casting, and Suppressions
 
 **Status:** ✅ **Completed**
 
-All unsafe type assertions (`as any`, `: any`) and `@typescript-eslint/no-explicit-any` overrides have been completely eliminated across the entire application and test suites.
+All unsafe type assertions (`as any`, `: any`), `@typescript-eslint/no-explicit-any` overrides, and production `@ts-expect-error` suppressions have been eliminated across the application and test suites:
 
 - **Resolved:**
   - `src/hooks/domain/forms/queries/useFormSubmissionsQuery.ts`: Unsafe `as unknown as FormSubmission[]` removed; now delegates strictly to typed API function `fetchFormSubmissions`.
-  - `FormFieldEditPanel.tsx`, `EventFieldEditPanel.tsx`, and `AttendanceFieldEditPanel.tsx` refactored to use strongly typed Zod schemas, alignment with React Hook Form, and elimination of `as any` casting on resolvers and submit handlers.
+  - `FormFieldEditPanel.tsx`, `EventFieldEditPanel.tsx`, and `AttendanceFieldEditPanel.tsx` refactored to use strongly typed Zod schemas and React Hook Form alignment.
   - `VisibilityRuleSection.tsx` refactored with generic `TFieldValues extends FieldValues` and `Path<TFieldValues>`.
-  - Replaced all loose `: any` and `any[]` declarations in `src/__tests__/integration.test.ts` and `src/__tests__/test-utils.ts` with explicit `TestEventRecord` and `SubmitRegistrationResult` models.
-  - 0 instances of `@typescript-eslint/no-explicit-any` ESLint overrides remaining in the codebase.
+  - Replaced loose `: any` and `any[]` declarations in `src/__tests__/integration.test.ts` and `src/__tests__/test-utils.ts` with explicit models.
+  - `src/pages/long-leave-request/__tests__/LongLeaveRequestPage.test.tsx`: Removed `eslint-disable-next-line @typescript-eslint/no-explicit-any` and typed `TestWrapper` with `Partial<ReturnType<typeof useLongLeaveRequestPageState>>`.
+  - `src/pages/admin/hub-calendar/components/VolunteerStaffingTargetsModal.tsx`: Replaced `z.coerce.number()` with `z.number()` + `z.infer`, eliminating the `@ts-expect-error` suppression on `zodResolver`.
 
 ---
 
@@ -69,23 +70,24 @@ All unsafe type assertions (`as any`, `: any`) and `@typescript-eslint/no-explic
 
 **Status:** ✅ **Completed**
 
-Direct DOM element queries have been eliminated in favor of React Refs and standard container scrolling.
+Direct DOM element queries have been eliminated in favor of React Refs and standard container scrolling:
 
 - **Resolved:**
-  - `src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts`: Replaced `document.getElementById('app-shell-title-anchor')` lookups in `onFadeStart` and `scrollToTitleAnchor` with `titleAnchorRef` (with fallback to `window.scrollTo`).
+  - `src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts`: Replaced `document.getElementById('app-shell-title-anchor')` lookups with `titleAnchorRef` (with fallback to `window.scrollTo`).
   - `src/pages/events/[slug]/register/index.tsx`: Attached `titleAnchorRef` to the root `<section>` container.
-  - Test suites updated to verify ref-based scrolling without artificial DOM mutations.
+  - `src/pages/admin/recruitment/components/dialog/steps/StepCoachingSessionPanel.tsx`: Replaced `document.getElementById('addRecruiterNote')?.focus()` with an `autoFocusComposer` prop + `useRef<HTMLTextAreaElement>` in `StepRecruiterNotesThread`.
 
 ---
 
-### 5. Improper `useEffect` Dependencies
+### 5. Improper `useEffect` Dependencies & Effect Hygiene
 
 **Status:** ✅ **Completed**
 
-All utility hooks and component effects have been audited and aligned with `eslint-plugin-react-hooks` (`exhaustive-deps`).
+All utility hooks and component effects align with `eslint-plugin-react-hooks` (`exhaustive-deps`) with zero `set-state-in-effect` overrides, and all audited dropdown/picker `document.addEventListener` hooks (`ApproverSelectField`, `ReviewerUserPicker`, `BroadcastRoleMultiSelect`, `BroadcastUserPicker`) properly guard on `if (!isOpen) return;`.
 
 - **Resolved:**
-  - `useWizardStepScroll`, `useStepCountdown`, and `useErrorAutoDismiss` utilize clean dependency arrays, proper timer cleanup on unmount, and `useCallback`/`useRef` for stable closures.
+  - `useWizardStepScroll` and `useStepCountdown` utilize clean dependency arrays, proper timer cleanup on unmount, and `useCallback`/`useRef` for stable closures.
+  - `src/hooks/utils/useErrorAutoDismiss.ts`: Refactored to derive initial countdown/reset state during render and only update state inside the interval callback, eliminating both `eslint-disable-next-line react-hooks/set-state-in-effect` overrides.
   - Strict CI lint gate enforces exhaustive dependencies on all effect hooks.
 
 ---
@@ -94,42 +96,68 @@ All utility hooks and component effects have been audited and aligned with `esli
 
 **Status:** ✅ **Completed**
 
-Architecture rules for data access and domain separation have been fully established and enforced:
+Architecture rules for data access and domain separation are fully enforced across the codebase (zero direct `supabase.functions.invoke` calls in `src/`):
 
 - **Resolved:**
-  - Supabase database operations (`.from`, `.rpc`) have been extracted to `src/lib/domain/<feature>/api.ts` (repository pattern) and re-exported from feature barrels.
-  - Domain hooks in `src/hooks/domain/` call API functions cleanly without importing `supabase` directly.
-  - Realtime subscription hooks (`useAttendanceCheckInRealtime`, `useAttendanceSlotRecordRealtime`) reside in `src/hooks/domain/attendance/state/` with well-defined lifecycle listeners.
+  - Supabase database operations (`.from`, `.rpc`) extracted to `src/lib/domain/<feature>/api.ts` (repository pattern) and re-exported from feature barrels.
+  - `src/hooks/domain/notifications/useBroadcastDashboardStatsQuery.ts`: Extracted `get_broadcast_dashboard_stats` RPC to `fetchBroadcastDashboardStats` in `src/lib/domain/notifications/api.ts`.
+  - Realtime subscription hooks (`useAttendanceCheckInRealtime`, `useAttendanceSlotRecordRealtime`, `useServiceAttendanceRealtime`) reside in `state/` with well-defined lifecycle listeners.
   - Edge function invocations use `createEdgeFunctionCaller` from `@/lib/infrastructure`.
 
 ---
 
 ### 7. Database N+1 Queries (Supabase Edge Functions)
 
-**Status:** ⏳ **In Progress / Partial**
+**Status:** ⏳ **In Progress / Partial** _(SQL-migration-free N+1 fixes completed)_
 
-Batching and RPC optimizations have been implemented for high-throughput bulk operations, while chat tool and sequential workflow optimizations remain open. Detailed analysis is tracked in `docs/analysis/n-plus-one-analysis.md`.
+All application-level N+1 queries have been eliminated. Only optional Postgres stored procedure consolidations (which require SQL migrations) remain tracked in `docs/analysis/n-plus-one-analysis.md`.
 
 - **Resolved:**
   - `bulk-upsert-registrations`: Batched via chunking and atomic `apply_bulk_registration_upsert` RPC.
   - `bulk-upsert-attendance-answers`: Batched via chunking and atomic `apply_bulk_attendance_answer_upsert` RPC.
-- **Remaining Action Items:**
-  - `supabase/functions/chat/tools/getEvents.ts`: Currently executes `Promise.all` inside `.map()` calling `get_event_registration_count` and `get_public_event_registration_count` for each event (up to 25 items). Needs consolidation into a single batch query or multi-event count RPC.
-  - Sequential transactional Edge Functions (`submit-registration`, `submit-public-registration`, `submit-registration-v2`, `check-in-attendee`) can be further consolidated into atomic Postgres stored procedures / RPCs.
+  - `supabase/functions/chat/tools/getEvents.ts`: Eliminated per-event N+1 RPC loop (`get_event_registration_count` / `get_public_event_registration_count`) by replacing up to 50 RPC calls with 2 parallel batched queries against `registrations` and `public_registrations`.
+  - 100% of Edge Functions (including `cron-sync-members-sheet` and `sync-disabled-members-to-sheet`) have Deno unit tests, and all newly created database views declare `with (security_invoker = true)`.
+- **Deferred (SQL Migration Work):**
+  - Sequential transactional Edge Functions (`submit-registration`, `submit-public-registration`, `submit-registration-v2`, `check-in-attendee`) can optionally be consolidated into atomic Postgres stored procedures / RPCs in a future SQL migration pass.
+
+---
+
+### 8. Dark Mode & Semantic Token Drift (Post-PR #459)
+
+**Status:** ✅ **Completed** _(Dec 2026)_
+
+Replaced raw `gray-*`, `neutral-*`, and `slate-*` utility classes across **36 non-test UI files** with semantic CSS-variable tokens (`bg-surface`, `bg-surface-hover`, `bg-surface-subtle`, `bg-background`, `text-text`, `text-muted`, `border-border`, `ring-border`) per `DESIGN.md`.
+
+- **Intentional Exceptions Preserved:**
+  - `Badge.tsx` & `Button.tsx` (`dark:text-slate-900` on amber `bg-accent`, per `DESIGN.md`).
+  - `CoverPhotoCropDialog.tsx` (dark photo-cropper canvas).
+  - `CountdownShareCard.tsx` (light-locked `.theme-light` PNG export via `ImageCanvas`).
+
+---
+
+### 9. Duplicated Dynamic Field Renderers
+
+**Status:** ✅ **Completed** _(Dec 2026)_
+
+Eliminated the parallel 6-file copy in `src/pages/events/[slug]/register/components/field-renderers/` (~1,197 lines + duplicate tests, 2,349 lines removed total) by switching `DynamicRegistrationFieldsStep.tsx` to import `DynamicFieldRenderer` directly from the shared `@/components/fields` module.
 
 ---
 
 ## Multi-Phase Refactoring Roadmap
 
-| Phase                                              | Task                                    |     Status     | Target Area                                                                |
-| :------------------------------------------------- | :-------------------------------------- | :------------: | :------------------------------------------------------------------------- |
-| **Phase 1: Critical Fixes & Type Safety**          | Implement Error Boundaries              |  ✅ Completed  | Root router & Layout error boundaries                                      |
-|                                                    | Remove `as any` Casting                 |  ✅ Completed  | `AttendanceFieldEditPanel.tsx`, `VisibilityRuleSection`                    |
-|                                                    | Fix Direct DOM Manipulation             |  ✅ Completed  | `useEventRegistrationPageState.ts` scroll ref                              |
-| **Phase 2: Component & Hook Refactoring**          | Break down Large Files                  |    📋 Open     | `useEventRegistrationPageState.ts`, `AttendanceFieldEditPanel.tsx`         |
-|                                                    | Review `useEffect` Dependencies         |  ✅ Completed  | Audit all utility and state hooks                                          |
-| **Phase 3: Architectural & Backend Optimizations** | Supabase Edge Function N+1 Optimization | ⏳ In Progress | `getEvents.ts` count RPC, transactional RPCs                               |
-|                                                    | Test File Restructuring                 |  ✅ Completed  | Decomposed monolithic recruitment dialog test suites into scenario files   |
-|                                                    | Strict Domain Hooks                     |  ✅ Completed  | Repository pattern in `src/lib/domain/`                                    |
-| **Phase 4: Recruitment Phase 5 Hardening**         | Decompose Monolithic Panel & Handlers   |  ✅ Completed  | `PipelineStepsPanel.tsx` subcomponents, `update-recruitment-stage` actions |
-|                                                    | Migration Squashing & Metadata Trigger  |  ✅ Completed  | Squashed RPC migration & forward `sync_user_dob_metadata` trigger          |
+| Phase                                              | Task                                    |     Status     | Target Area                                                                                      |
+| :------------------------------------------------- | :-------------------------------------- | :------------: | :----------------------------------------------------------------------------------------------- |
+| **Phase 1: Critical Fixes & Type Safety**          | Implement Error Boundaries              |  ✅ Completed  | Root router & Layout error boundaries                                                            |
+|                                                    | Remove `as any` Casting                 |  ✅ Completed  | Zero `any` / `no-explicit-any` / prod `@ts-expect-error` across app & tests                      |
+|                                                    | Fix Direct DOM Manipulation             |  ✅ Completed  | Scroll ref + React ref focus in `StepRecruiterNotesThread`                                       |
+| **Phase 2: Component & Hook Refactoring**          | Break down Large Files                  |  ✅ Completed  | `StandInRecommenderModal`, `GoogleSheetSyncPanel`, `useEventRegistrationPageState`, `dashboard`  |
+|                                                    | Review `useEffect` Dependencies         |  ✅ Completed  | Listeners guarded; zero `set-state-in-effect` overrides                                          |
+| **Phase 3: Architectural & Backend Optimizations** | Supabase Edge Function N+1 Optimization | ⏳ In Progress | `getEvents.ts` batched (✅); optional transactional Postgres RPCs deferred to SQL migration pass |
+|                                                    | Test File Restructuring                 |  ✅ Completed  | Split `AdminPublicRegistrationDetailPage` & `AttendanceFieldEditPanel` monoliths                 |
+|                                                    | Strict Domain Hooks                     |  ✅ Completed  | Repository pattern in `src/lib/domain/` (incl. `fetchBroadcastDashboardStats`)                   |
+| **Phase 4: Recruitment Phase 5 Hardening**         | Decompose Monolithic Panel & Handlers   |  ✅ Completed  | `PipelineStepsPanel.tsx` subcomponents, `update-recruitment-stage` actions                       |
+|                                                    | Migration Squashing & Metadata Trigger  |  ✅ Completed  | Squashed RPC migration & forward `sync_user_dob_metadata` trigger                                |
+| **Phase 5: Dec 2026 Audit & UI Hardening**         | Fix P0 Regressions                      |  ✅ Completed  | `useBroadcastDashboardStatsQuery`, `LongLeaveRequestPage.test`, `StepCoachingSessionPanel`, etc. |
+|                                                    | Dark Mode Semantic Token Sweep          |  ✅ Completed  | Replaced raw `gray-*`/`slate-*` classes across 36 UI files with semantic tokens                  |
+|                                                    | Consolidate Duplicated Field Renderers  |  ✅ Completed  | Consolidated `register/components/field-renderers/` into `@/components/fields` (-2,349 LOC)      |
+|                                                    | Migration Hygiene Watchlist             |    📋 Open     | 198 SQL migrations (+74 since Oct 2026); deferred per user request (SQL migrations excluded)     |

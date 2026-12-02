@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { Button, CheckboxField, Dialog, FormInputField, SectionCard } from '@/components/ui';
+import { DynamicFieldValidationRulesSection } from '@/components/ui/DynamicFieldValidationRulesSection';
 import { VALIDATION_PATTERNS } from '@/config/constants';
 import {
   useAttendanceFieldsQuery,
@@ -24,11 +25,12 @@ import type { AttendanceField, AttendanceFieldTypeEnum } from '@/lib/domain/atte
 import { VisibilityRuleSection } from '@/pages/admin/events/[id]/fields/components/VisibilityRuleSection';
 
 import { AttendanceFieldTypeSelector } from './AttendanceFieldTypeSelector';
-import { RuleInput } from './RuleInput';
 
-const optionalNumber = z
-  .union([z.number(), z.nan(), z.undefined()])
-  .transform((v) => (typeof v === 'number' && !Number.isNaN(v) ? v : undefined));
+function parseOptionalNumber(value: string | undefined): number | undefined {
+  if (value === undefined || value.trim() === '') return undefined;
+  const parsed = Number(value);
+  return Number.isNaN(parsed) ? undefined : parsed;
+}
 
 const attendanceFieldPanelSchema = z
   .object({
@@ -50,21 +52,22 @@ const attendanceFieldPanelSchema = z
         value: z.string().min(1, 'Option value is required'),
       }),
     ),
-    val_min_length: optionalNumber,
-    val_max_length: optionalNumber,
+    val_min_length: z.string().optional(),
+    val_max_length: z.string().optional(),
     val_pattern: z.string().optional().or(z.literal('')),
-    val_min: optionalNumber,
-    val_max: optionalNumber,
-    val_min_selections: optionalNumber,
-    val_max_selections: optionalNumber,
+    val_min: z.string().optional(),
+    val_max: z.string().optional(),
+    val_min_selections: z.string().optional(),
+    val_max_selections: z.string().optional(),
     val_min_date: z.string().optional().or(z.literal('')),
     val_max_date: z.string().optional().or(z.literal('')),
     val_visibility_depends_on_field_key: z.string().optional().or(z.literal('')),
     val_visibility_equals_value: z.string().optional().or(z.literal('')),
   })
   .superRefine((values, context) => {
-    if (values.field_type === 'rating' && values.val_max !== undefined) {
-      if (!Number.isInteger(values.val_max) || values.val_max < 1 || values.val_max > 10) {
+    const parsedMax = parseOptionalNumber(values.val_max);
+    if (values.field_type === 'rating' && parsedMax !== undefined) {
+      if (!Number.isInteger(parsedMax) || parsedMax < 1 || parsedMax > 10) {
         context.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'Rating scale must be a whole number between 1 and 10.',
@@ -83,7 +86,7 @@ type AttendanceFieldEditPanelProps = {
 };
 
 const inputClass =
-  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-600';
+  'w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-text focus:outline-none focus:ring-2 focus:border-primary focus:ring-primary/30 disabled:cursor-not-allowed disabled:bg-surface-subtle disabled:text-muted';
 
 /** Panel for creating or editing an attendance field. Matches the event field panel UX. */
 export function AttendanceFieldEditPanel({
@@ -117,13 +120,27 @@ export function AttendanceFieldEditPanel({
           is_required: field.is_required,
           is_active: field.is_active,
           options: (field.options ?? []).map((o) => ({ label: o.label, value: o.value })),
-          val_min_length: field.validation_rules?.min_length,
-          val_max_length: field.validation_rules?.max_length,
+          val_min_length:
+            field.validation_rules?.min_length !== undefined
+              ? String(field.validation_rules.min_length)
+              : '',
+          val_max_length:
+            field.validation_rules?.max_length !== undefined
+              ? String(field.validation_rules.max_length)
+              : '',
           val_pattern: field.validation_rules?.pattern ?? '',
-          val_min: field.validation_rules?.min,
-          val_max: field.validation_rules?.max,
-          val_min_selections: field.validation_rules?.min_selections,
-          val_max_selections: field.validation_rules?.max_selections,
+          val_min:
+            field.validation_rules?.min !== undefined ? String(field.validation_rules.min) : '',
+          val_max:
+            field.validation_rules?.max !== undefined ? String(field.validation_rules.max) : '',
+          val_min_selections:
+            field.validation_rules?.min_selections !== undefined
+              ? String(field.validation_rules.min_selections)
+              : '',
+          val_max_selections:
+            field.validation_rules?.max_selections !== undefined
+              ? String(field.validation_rules.max_selections)
+              : '',
           val_min_date: field.validation_rules?.min_date ?? '',
           val_max_date: field.validation_rules?.max_date ?? '',
           val_visibility_depends_on_field_key:
@@ -137,13 +154,13 @@ export function AttendanceFieldEditPanel({
           is_required: false,
           is_active: true,
           options: [],
-          val_min_length: undefined,
-          val_max_length: undefined,
+          val_min_length: '',
+          val_max_length: '',
           val_pattern: '',
-          val_min: undefined,
-          val_max: undefined,
-          val_min_selections: undefined,
-          val_max_selections: undefined,
+          val_min: '',
+          val_max: '',
+          val_min_selections: '',
+          val_max_selections: '',
           val_min_date: '',
           val_max_date: '',
           val_visibility_depends_on_field_key: '',
@@ -172,19 +189,21 @@ export function AttendanceFieldEditPanel({
       : undefined;
 
     const isRating = attendanceFieldTypeHasRatingValidation(selectedFieldType);
+    const minLength = parseOptionalNumber(values.val_min_length);
+    const maxLength = parseOptionalNumber(values.val_max_length);
+    const minVal = parseOptionalNumber(values.val_min);
+    const maxVal = parseOptionalNumber(values.val_max);
+    const minSelections = parseOptionalNumber(values.val_min_selections);
+    const maxSelections = parseOptionalNumber(values.val_max_selections);
 
     const validationRules = {
-      ...(values.val_min_length !== undefined && { min_length: values.val_min_length }),
-      ...(values.val_max_length !== undefined && { max_length: values.val_max_length }),
+      ...(minLength !== undefined && { min_length: minLength }),
+      ...(maxLength !== undefined && { max_length: maxLength }),
       ...(values.val_pattern && { pattern: values.val_pattern }),
-      ...(!isRating && values.val_min !== undefined && { min: values.val_min }),
-      ...(values.val_max !== undefined && { max: values.val_max }),
-      ...(values.val_min_selections !== undefined && {
-        min_selections: values.val_min_selections,
-      }),
-      ...(values.val_max_selections !== undefined && {
-        max_selections: values.val_max_selections,
-      }),
+      ...(!isRating && minVal !== undefined && { min: minVal }),
+      ...(maxVal !== undefined && { max: maxVal }),
+      ...(minSelections !== undefined && { min_selections: minSelections }),
+      ...(maxSelections !== undefined && { max_selections: maxSelections }),
       ...(values.val_min_date && { min_date: values.val_min_date }),
       ...(values.val_max_date && { max_date: values.val_max_date }),
       ...(visibilityRule && { visibility_rule: visibilityRule }),
@@ -261,12 +280,10 @@ export function AttendanceFieldEditPanel({
             </SectionCard>
           ) : (
             <div className="rounded-lg border border-border bg-background px-4 py-3">
-              <p className="text-xs text-gray-600">Field Type</p>
+              <p className="text-xs text-muted">Field Type</p>
               <p className="mt-0.5 text-sm font-medium text-text">
                 {ATTENDANCE_FIELD_TYPE_LABELS[field.field_type] ?? field.field_type}
-                <span className="ml-2 text-xs text-gray-600">
-                  (cannot be changed after creation)
-                </span>
+                <span className="ml-2 text-xs text-muted">(cannot be changed after creation)</span>
               </p>
             </div>
           )}
@@ -287,9 +304,9 @@ export function AttendanceFieldEditPanel({
               ) : (
                 <div className="space-y-1">
                   <p className="text-xs font-medium text-text">Field Key</p>
-                  <p className="rounded-md border border-border bg-gray-100 px-3 py-2 text-sm text-gray-700">
+                  <p className="rounded-md border border-border bg-surface-subtle px-3 py-2 text-sm text-text">
                     {field.field_key}
-                    <span className="ml-2 text-xs text-gray-600">(cannot be changed)</span>
+                    <span className="ml-2 text-xs text-muted">(cannot be changed)</span>
                   </p>
                 </div>
               )}
@@ -386,119 +403,16 @@ export function AttendanceFieldEditPanel({
           )}
 
           {/* Validation Rules */}
-          {(attendanceFieldTypeHasTextValidation(selectedFieldType) ||
-            attendanceFieldTypeHasNumberValidation(selectedFieldType) ||
-            attendanceFieldTypeHasMultiSelectValidation(selectedFieldType) ||
-            attendanceFieldTypeHasDateValidation(selectedFieldType)) && (
-            <SectionCard
-              title="Validation Rules"
-              subtitle="Optional constraints applied when the form is submitted."
-            >
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {attendanceFieldTypeHasTextValidation(selectedFieldType) && (
-                  <>
-                    <RuleInput
-                      id="val_min_length"
-                      label="Minimum Length"
-                      type="number"
-                      registration={register('val_min_length', { valueAsNumber: true })}
-                      placeholder="e.g., 3"
-                      helperText="Minimum number of characters required."
-                    />
-                    <RuleInput
-                      id="val_max_length"
-                      label="Maximum Length"
-                      type="number"
-                      registration={register('val_max_length', { valueAsNumber: true })}
-                      placeholder="e.g., 100"
-                      helperText="Maximum number of characters allowed."
-                    />
-                    <div className="sm:col-span-2">
-                      <RuleInput
-                        id="val_pattern"
-                        label="Pattern (Regex)"
-                        type="text"
-                        registration={register('val_pattern')}
-                        placeholder="e.g., ^[A-Za-z\\s]+$"
-                        helperText="Optional regular expression the value must match."
-                      />
-                    </div>
-                  </>
-                )}
-                {attendanceFieldTypeHasNumberValidation(selectedFieldType) && (
-                  <>
-                    <RuleInput
-                      id="val_min"
-                      label="Minimum Value"
-                      type="number"
-                      registration={register('val_min', { valueAsNumber: true })}
-                      placeholder="e.g., 0"
-                    />
-                    <RuleInput
-                      id="val_max"
-                      label="Maximum Value"
-                      type="number"
-                      registration={register('val_max', { valueAsNumber: true })}
-                      placeholder="e.g., 10"
-                    />
-                  </>
-                )}
-                {attendanceFieldTypeHasRatingValidation(selectedFieldType) && (
-                  <div className="sm:col-span-2">
-                    <RuleInput
-                      id="val_max"
-                      label="Max Stars / Rating Scale"
-                      type="number"
-                      registration={register('val_max', { valueAsNumber: true })}
-                      min={1}
-                      max={10}
-                      step={1}
-                      placeholder="5"
-                      helperText="Number of stars to display (1–10, default 5)."
-                    />
-                  </div>
-                )}
-                {attendanceFieldTypeHasMultiSelectValidation(selectedFieldType) && (
-                  <>
-                    <RuleInput
-                      id="val_min_selections"
-                      label="Minimum Selections"
-                      type="number"
-                      registration={register('val_min_selections', { valueAsNumber: true })}
-                      placeholder="e.g., 1"
-                      helperText="Minimum number of options the user must select."
-                    />
-                    <RuleInput
-                      id="val_max_selections"
-                      label="Maximum Selections"
-                      type="number"
-                      registration={register('val_max_selections', { valueAsNumber: true })}
-                      placeholder="e.g., 5"
-                      helperText="Maximum number of options the user can select."
-                    />
-                  </>
-                )}
-                {attendanceFieldTypeHasDateValidation(selectedFieldType) && (
-                  <>
-                    <RuleInput
-                      id="val_min_date"
-                      label="Earliest Date"
-                      type="date"
-                      registration={register('val_min_date')}
-                      helperText="Earliest date the user can select."
-                    />
-                    <RuleInput
-                      id="val_max_date"
-                      label="Latest Date"
-                      type="date"
-                      registration={register('val_max_date')}
-                      helperText="Latest date the user can select."
-                    />
-                  </>
-                )}
-              </div>
-            </SectionCard>
-          )}
+          <DynamicFieldValidationRulesSection
+            showTextValidation={attendanceFieldTypeHasTextValidation(selectedFieldType)}
+            showNumberValidation={attendanceFieldTypeHasNumberValidation(selectedFieldType)}
+            showRatingValidation={attendanceFieldTypeHasRatingValidation(selectedFieldType)}
+            showMultiSelectValidation={attendanceFieldTypeHasMultiSelectValidation(
+              selectedFieldType,
+            )}
+            showDateValidation={attendanceFieldTypeHasDateValidation(selectedFieldType)}
+            register={register}
+          />
 
           {/* Conditional Visibility */}
           <VisibilityRuleSection
@@ -530,7 +444,10 @@ export function AttendanceFieldEditPanel({
               Cancel
             </Button>
             <Button type="submit" variant="default" size="md" disabled={!canSave}>
-              {isPending ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Field'}
+              {(() => {
+                if (isPending) return 'Saving...';
+                return isEditing ? 'Save Changes' : 'Add Field';
+              })()}
             </Button>
           </div>
         </Dialog.Footer>

@@ -51,13 +51,13 @@ export function CancelRegistrationDialog({
       title="Cancel Registration"
       description={
         <div className="space-y-4">
-          <p className="text-gray-700">
+          <p className="text-text">
             Are you sure you want to cancel this registration for {registration.full_name}? This
             action cannot be undone.
           </p>
-          <div className="rounded-lg bg-gray-50 p-3">
-            <p className="text-sm font-medium text-gray-900">{registration.full_name}</p>
-            <p className="text-sm text-gray-600">{registration.email}</p>
+          <div className="rounded-lg bg-surface-subtle p-3">
+            <p className="text-sm font-medium text-text">{registration.full_name}</p>
+            <p className="text-sm text-muted">{registration.email}</p>
           </div>
           <div className="space-y-1.5 text-left">
             <label

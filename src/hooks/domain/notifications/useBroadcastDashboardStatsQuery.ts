@@ -1,31 +1,16 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { supabase } from '@/lib/infrastructure';
+import {
+  type BroadcastCampaignStat,
+  type BroadcastDashboardStats,
+  fetchBroadcastDashboardStats,
+} from '@/lib/domain/notifications';
 
-export type BroadcastCampaignStat = {
-  id: string;
-  title: string;
-  message: string;
-  target_type: 'all' | 'role' | 'user';
-  target_role: string | null;
-  created_at: string;
-  total_recipients: number;
-  read_count: number;
-};
-
-export type BroadcastDashboardStats = {
-  total_users: number;
-  subscribed_users: number;
-  campaigns: BroadcastCampaignStat[];
-};
+export type { BroadcastCampaignStat, BroadcastDashboardStats };
 
 export const useBroadcastDashboardStatsQuery = () => {
   return useQuery({
     queryKey: ['admin', 'broadcast-dashboard-stats'],
-    queryFn: async (): Promise<BroadcastDashboardStats> => {
-      const { data, error } = await supabase.rpc('get_broadcast_dashboard_stats');
-      if (error) throw error;
-      return data as BroadcastDashboardStats;
-    },
+    queryFn: fetchBroadcastDashboardStats,
   });
 };

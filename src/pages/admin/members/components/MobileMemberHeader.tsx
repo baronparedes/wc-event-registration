@@ -25,9 +25,7 @@ export function MobileMemberHeader({ member, className }: MobileMemberHeaderProp
           <h2 className="truncate text-[17px] font-semibold leading-snug text-[#0f172a]">
             {member.full_name}
           </h2>
-          {member.nickname && (
-            <p className="truncate text-sm text-slate-500">({member.nickname})</p>
-          )}
+          {member.nickname && <p className="truncate text-sm text-muted">({member.nickname})</p>}
           <div className="flex flex-wrap gap-2 pt-1 pb-2 text-xs text-muted">
             <p>
               {member.role} • {member.category}

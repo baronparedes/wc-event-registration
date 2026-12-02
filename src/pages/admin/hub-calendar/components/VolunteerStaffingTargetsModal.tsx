@@ -38,7 +38,7 @@ const TIME_SLOTS: { slot: TimeSlot; label: string }[] = [
   { slot: '3PM', label: '3:00 PM' },
 ];
 
-const RoleTargetsSchema = z.record(z.string(), z.coerce.number().min(0));
+const RoleTargetsSchema = z.record(z.string(), z.number().min(0));
 
 const StaffingTargetsSchema = z.object({
   quotas: z.object({
@@ -47,26 +47,13 @@ const StaffingTargetsSchema = z.object({
     '3PM': RoleTargetsSchema,
   }),
   thresholds: z.object({
-    solid: z.coerce.number().min(0).max(100),
-    moderate: z.coerce.number().min(0).max(100),
-    defaultTurnupRate: z.coerce.number().min(0).max(100),
+    solid: z.number().min(0).max(100),
+    moderate: z.number().min(0).max(100),
+    defaultTurnupRate: z.number().min(0).max(100),
   }),
 });
 
-// Since z.coerce.number() coupled with z.record() can result in TS getting confused
-// about the resolver's compatibility, we export an explicit type for react-hook-form
-type StaffingTargetsFormData = {
-  quotas: {
-    '9AM': Record<string, number>;
-    '12NN': Record<string, number>;
-    '3PM': Record<string, number>;
-  };
-  thresholds: {
-    solid: number;
-    moderate: number;
-    defaultTurnupRate: number;
-  };
-};
+type StaffingTargetsFormData = z.infer<typeof StaffingTargetsSchema>;
 
 function VolunteerStaffingTargetsModalContent({
   onClose,
@@ -94,7 +81,6 @@ function VolunteerStaffingTargetsModalContent({
   };
 
   const methods = useForm<StaffingTargetsFormData>({
-    // @ts-expect-error - zodResolver types can mismatch with complex nested records and coerce
     resolver: zodResolver(StaffingTargetsSchema),
     defaultValues: {
       quotas: {
@@ -144,12 +130,11 @@ function VolunteerStaffingTargetsModalContent({
     e.preventDefault();
     if (!canWrite) return;
     handleSubmit(async (data) => {
-      const typedData = data as unknown as StaffingTargetsFormData;
-      const newTargets = typedData.quotas as VolunteerTargetsBySlot;
+      const newTargets = data.quotas as VolunteerTargetsBySlot;
       const newThresholds: ConfidenceThresholds = {
-        solid: typedData.thresholds.solid / 100,
-        moderate: typedData.thresholds.moderate / 100,
-        defaultTurnupRate: typedData.thresholds.defaultTurnupRate / 100,
+        solid: data.thresholds.solid / 100,
+        moderate: data.thresholds.moderate / 100,
+        defaultTurnupRate: data.thresholds.defaultTurnupRate / 100,
       };
 
       try {

@@ -2,6 +2,12 @@ import { useEffect, useState } from 'react';
 
 import { TIMING } from '@/config/constants';
 
+type CountdownState = {
+  activeMessage: string | null;
+  remaining: number;
+  faded: boolean;
+};
+
 /**
  * Hook for managing error alert auto-dismiss behavior with countdown.
  * Resets fade state when a new message arrives and provides countdown timer.
@@ -16,41 +22,49 @@ export function useErrorAutoDismiss(
   suppress: boolean = false,
   onDismiss?: () => void,
 ) {
-  const [shouldFade, setShouldFade] = useState(false);
-  const [errorCountdown, setErrorCountdown] = useState(0);
+  const activeMessage = message && !suppress ? message : null;
+  const initialSeconds = TIMING.errorClearDelayMs / 1000;
 
-  // Reset fade state when a new message arrives
-  useEffect(() => {
-    if (message && !suppress) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setShouldFade(false);
-      setErrorCountdown(0);
-    }
-  }, [message, suppress]);
+  const [countdownState, setCountdownState] = useState<CountdownState>({
+    activeMessage: null,
+    remaining: 0,
+    faded: false,
+  });
+
+  const isCurrentMessage = activeMessage !== null && countdownState.activeMessage === activeMessage;
+  const shouldFade = isCurrentMessage ? countdownState.faded : false;
+  let errorCountdown = 0;
+  if (activeMessage !== null) {
+    errorCountdown = isCurrentMessage ? countdownState.remaining : initialSeconds;
+  }
 
   // Countdown timer with auto-dismiss
   useEffect(() => {
-    if (!message || suppress || shouldFade) {
+    if (!activeMessage) {
       return;
     }
 
-    let remaining = TIMING.errorClearDelayMs / 1000;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setErrorCountdown(remaining);
+    let remaining = initialSeconds;
 
     const interval = setInterval(() => {
       remaining -= 1;
-      setErrorCountdown(remaining);
+      const didFinish = remaining <= 0;
+      const nextRemaining = didFinish ? 0 : remaining;
 
-      if (remaining <= 0) {
+      setCountdownState({
+        activeMessage,
+        remaining: nextRemaining,
+        faded: didFinish,
+      });
+
+      if (didFinish) {
         clearInterval(interval);
-        setShouldFade(true);
         onDismiss?.();
       }
     }, 1000);
 
     return () => clearInterval(interval);
-  }, [message, suppress, shouldFade, onDismiss]);
+  }, [activeMessage, initialSeconds, onDismiss]);
 
   return { shouldFade, errorCountdown };
 }

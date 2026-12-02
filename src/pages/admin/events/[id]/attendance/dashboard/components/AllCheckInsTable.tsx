@@ -88,7 +88,7 @@ export function AllCheckInsTable({
                       {slotRecordLabels.map((label, labelIndex) => (
                         <span
                           key={`${row.registration_id}:slot-record:${label}:${labelIndex}`}
-                          className="rounded border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                          className="rounded border border-border bg-surface-subtle px-2 py-0.5 text-[11px] font-medium text-text"
                         >
                           {label}
                         </span>
@@ -113,7 +113,7 @@ export function AllCheckInsTable({
                       <span
                         className={
                           fieldToken === 'member:member_id'
-                            ? 'rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700'
+                            ? 'rounded bg-surface-subtle px-2 py-0.5 font-mono text-xs text-text'
                             : 'text-sm text-text'
                         }
                       >

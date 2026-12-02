@@ -38,10 +38,12 @@ function formatAnswer(answer: unknown, fieldType: string): string {
     if (typeof answer === 'object' && answer !== null && !Array.isArray(answer)) {
       const entries = Object.entries(answer as Record<string, unknown>);
       return entries
-        .map(
-          ([key, value]) =>
-            `${key}: ${value === true ? 'Yes' : value === false ? 'No' : String(value)}`,
-        )
+        .map(([key, value]) => {
+          let formattedValue = String(value);
+          if (value === true) formattedValue = 'Yes';
+          else if (value === false) formattedValue = 'No';
+          return `${key}: ${formattedValue}`;
+        })
         .join(', ');
     }
     return String(answer);
@@ -52,7 +54,9 @@ function formatAnswer(answer: unknown, fieldType: string): string {
   }
 
   if (fieldType === 'boolean') {
-    return answer === true ? 'Yes' : answer === false ? 'No' : String(answer);
+    if (answer === true) return 'Yes';
+    if (answer === false) return 'No';
+    return String(answer);
   }
 
   if (fieldType === 'multi_select' || fieldType === 'checkbox') {
@@ -171,8 +175,9 @@ export function AdminPublicRegistrationDetailPage() {
     }
   };
 
-  const pageActions = canWrite ? (
-    canCancel ? (
+  let pageActions: React.ReactNode;
+  if (canWrite) {
+    pageActions = canCancel ? (
       <Button variant="destructive" onClick={() => setShowCancelDialog(true)}>
         Cancel Registration
       </Button>
@@ -180,8 +185,8 @@ export function AdminPublicRegistrationDetailPage() {
       <Button variant="default" onClick={() => setShowReactivateDialog(true)}>
         Reactivate Registration
       </Button>
-    )
-  ) : undefined;
+    );
+  }
 
   return (
     <>
@@ -270,7 +275,7 @@ export function AdminPublicRegistrationDetailPage() {
                   {fieldResponses.map((response) => (
                     <div
                       key={response.field_id}
-                      className="border-b border-gray-100 pb-3 last:border-0"
+                      className="border-b border-border pb-3 last:border-0"
                     >
                       <p className="text-sm font-medium text-muted">{response.field_label}</p>
                       <p className="mt-1 text-base text-text">
@@ -297,15 +302,15 @@ export function AdminPublicRegistrationDetailPage() {
           title="Cancel Public Registration"
           description={
             <div className="space-y-4">
-              <p className="text-gray-700">
+              <p className="text-text">
                 Are you sure you want to cancel this public registration? This action cannot be
                 undone.
               </p>
-              <div className="rounded-lg bg-gray-50 p-3">
-                <p className="text-sm font-medium text-gray-900">
+              <div className="rounded-lg bg-surface-subtle p-3">
+                <p className="text-sm font-medium text-text">
                   {registration.first_name} {registration.last_name}
                 </p>
-                <p className="text-sm text-gray-600">{registration.email}</p>
+                <p className="text-sm text-muted">{registration.email}</p>
               </div>
             </div>
           }
@@ -324,12 +329,12 @@ export function AdminPublicRegistrationDetailPage() {
           title="Reactivate Public Registration"
           description={
             <div className="space-y-4">
-              <p className="text-gray-700">Restore this public registration to active status?</p>
-              <div className="rounded-lg bg-gray-50 p-3">
-                <p className="text-sm font-medium text-gray-900">
+              <p className="text-text">Restore this public registration to active status?</p>
+              <div className="rounded-lg bg-surface-subtle p-3">
+                <p className="text-sm font-medium text-text">
                   {registration.first_name} {registration.last_name}
                 </p>
-                <p className="text-sm text-gray-600">{registration.email}</p>
+                <p className="text-sm text-muted">{registration.email}</p>
               </div>
             </div>
           }
