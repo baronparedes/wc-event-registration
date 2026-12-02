@@ -30,7 +30,7 @@ import {
   type ServiceDashboardRpcResponse,
   cronWeeklySundayDebriefPayloadSchema,
 } from './types.ts';
-import { computeSundayMetrics, resolvePreviousSunday } from './utils.ts';
+import { computeSundayMetrics, hasAttendanceData, resolvePreviousSunday } from './utils.ts';
 
 export async function handleCronWeeklySundayDebrief(req: Request): Promise<Response> {
   const startTime = performance.now();
@@ -102,6 +102,44 @@ export async function handleCronWeeklySundayDebrief(req: Request): Promise<Respo
 
   const dashboardStats = (statsData ?? {}) as ServiceDashboardRpcResponse;
   const metrics = computeSundayMetrics(sundayDate, dashboardStats);
+
+  // Guard: Skip entire debrief (AI generation, persistence, and all notifications)
+  // when no attendance data was recorded for the target Sunday (e.g., sync failure).
+  if (!hasAttendanceData(metrics)) {
+    const durationMs = Math.round(performance.now() - startTime);
+    const skipMessage = `No attendance data recorded for ${metrics.sundayDate}. Debrief generation and notifications were skipped.`;
+
+    console.warn(
+      '[cron-weekly-sunday-debrief] Skipping debrief generation: no attendance data recorded',
+      {
+        requestId,
+        durationMs,
+        sundayDate: metrics.sundayDate,
+        totalCommitted: metrics.totalCommitted,
+        totalPresent: metrics.totalPresent,
+        totalWalkIns: metrics.totalWalkIns,
+      },
+    );
+
+    return jsonResponse(corsHeaders, {
+      success: true,
+      skipped: true,
+      reason: 'no_attendance_data',
+      message: skipMessage,
+      brief: null,
+      metrics: {
+        sundayDate: metrics.sundayDate,
+        turnupRate: metrics.turnupRate,
+        peakSlot: metrics.peakSlot,
+        totalCommitted: metrics.totalCommitted,
+        totalPresent: metrics.totalPresent,
+        totalWalkIns: metrics.totalWalkIns,
+      },
+      broadcastId: null,
+      pushDeliveries: 0,
+      emailDeliveries: 0,
+    });
+  }
 
   // 2. Configure Google AI / Gemini
   const apiKey = getGoogleAiApiKey();

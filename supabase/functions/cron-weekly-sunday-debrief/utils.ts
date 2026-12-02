@@ -146,3 +146,12 @@ export function computeSundayMetrics(
     overallDeficitRoles,
   };
 }
+
+/**
+ * Returns true if at least one attendance record (scheduled present or walk-in)
+ * was recorded for the Sunday. Committed counts alone do not count as attendance
+ * because volunteer commitments exist even when attendance sync fails.
+ */
+export function hasAttendanceData(metrics: ComputedSundayMetrics): boolean {
+  return metrics.totalPresent > 0 || metrics.totalWalkIns > 0;
+}

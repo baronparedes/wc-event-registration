@@ -156,7 +156,10 @@ export type TriggerWeeklyDebriefParams = {
 
 export type TriggerWeeklyDebriefResponse = {
   success: boolean;
-  brief: ServiceWeeklyBrief;
+  skipped?: boolean;
+  reason?: string;
+  message?: string;
+  brief: ServiceWeeklyBrief | null;
   metrics: {
     sundayDate: string;
     turnupRate: number;
@@ -167,4 +170,5 @@ export type TriggerWeeklyDebriefResponse = {
   };
   broadcastId?: string | null;
   pushDeliveries?: number;
+  emailDeliveries?: number;
 };
