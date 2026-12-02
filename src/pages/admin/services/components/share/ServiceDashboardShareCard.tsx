@@ -27,6 +27,29 @@ export type ServiceDashboardShareCardProps = {
   selectedMonth: number;
 };
 
+function formatDashboardDisplayDate(
+  filterMode: 'sunday' | 'month' | 'annual',
+  selectedSunday: string,
+  selectedYear: number,
+  selectedMonth: number,
+): string {
+  try {
+    if (filterMode === 'sunday') {
+      if (!selectedSunday) return 'Sunday Service';
+      const parsed = parseISO(selectedSunday);
+      return isValid(parsed) ? format(parsed, 'MMMM d, yyyy') : selectedSunday;
+    }
+    if (filterMode === 'month') {
+      if (!selectedYear || !selectedMonth) return 'Monthly Summary';
+      const d = new Date(selectedYear, selectedMonth - 1, 1);
+      return isValid(d) ? format(d, 'MMMM yyyy') : `Month ${selectedMonth}, ${selectedYear}`;
+    }
+    return selectedYear ? `Year ${selectedYear}` : 'Annual Summary';
+  } catch {
+    return 'Services Dashboard';
+  }
+}
+
 export function ServiceDashboardShareCard({
   stats,
   filterMode,
@@ -59,23 +82,12 @@ export function ServiceDashboardShareCard({
     return Array.from(set).sort();
   }, [stats.roles, stats.committed_roles]);
 
-  const displayDate = () => {
-    try {
-      if (filterMode === 'sunday') {
-        if (!selectedSunday) return 'Sunday Service';
-        const parsed = parseISO(selectedSunday);
-        return isValid(parsed) ? format(parsed, 'MMMM d, yyyy') : selectedSunday;
-      }
-      if (filterMode === 'month') {
-        if (!selectedYear || !selectedMonth) return 'Monthly Summary';
-        const d = new Date(selectedYear, selectedMonth - 1, 1);
-        return isValid(d) ? format(d, 'MMMM yyyy') : `Month ${selectedMonth}, ${selectedYear}`;
-      }
-      return selectedYear ? `Year ${selectedYear}` : 'Annual Summary';
-    } catch {
-      return 'Services Dashboard';
-    }
-  };
+  const displayDate = formatDashboardDisplayDate(
+    filterMode,
+    selectedSunday,
+    selectedYear,
+    selectedMonth,
+  );
 
   return (
     <div
@@ -90,7 +102,7 @@ export function ServiceDashboardShareCard({
             <h1 className="text-2xl font-bold tracking-tight text-text">Services Dashboard</h1>
             <div className="mt-1 flex items-center gap-2 text-sm font-medium text-muted">
               <CalendarDays className="h-4 w-4 text-primary" />
-              <span>{displayDate()}</span>
+              <span>{displayDate}</span>
             </div>
           </div>
         </div>

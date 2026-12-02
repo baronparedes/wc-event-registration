@@ -20,6 +20,10 @@ const CAMERA_VIDEO_CONSTRAINTS: MediaTrackConstraints = {
   height: { ideal: MAX_IMAGE_DIMENSION },
 };
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
 export function ApplicantAvatarPicker({
   value,
   onChange,
@@ -38,11 +42,10 @@ export function ApplicantAvatarPicker({
       const dataUrl = await fileToJpegDataUrl(file);
       onChange(dataUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not process the selected image.');
-    } finally {
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      setError(getErrorMessage(err, 'Could not process the selected image.'));
+    }
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
     }
   };
 

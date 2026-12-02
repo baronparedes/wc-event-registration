@@ -35,6 +35,10 @@ export interface EndorsementActionDialogProps {
   isEndorsed?: boolean;
 }
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
 export function EndorsementActionDialog({
   isOpen,
   onClose,
@@ -77,24 +81,25 @@ export function EndorsementActionDialog({
   const isChangeLeader = mode === 'change_leader';
 
   const onSubmit = async (values: EndorsementActionFormData) => {
-    try {
-      await updateStageMutation.mutateAsync({
-        action: 'request_endorsement',
-        application_id: applicationId,
-        leader_name: values.leader_name.trim(),
-        leader_email: values.leader_email.trim().toLowerCase(),
-        leader_contact_number: values.leader_contact_number?.trim() || null,
-        notes: values.notes?.trim() || null,
-      });
+    const payload = {
+      action: 'request_endorsement' as const,
+      application_id: applicationId,
+      leader_name: values.leader_name.trim(),
+      leader_email: values.leader_email.trim().toLowerCase(),
+      leader_contact_number: values.leader_contact_number?.trim() || null,
+      notes: values.notes?.trim() || null,
+    };
+    const successMessage = isChangeLeader
+      ? `Endorsement request dispatched to ${values.leader_name} (${values.leader_email}).`
+      : `Endorsement re-requested for ${applicantName}.`;
 
-      toast.success(
-        isChangeLeader
-          ? `Endorsement request dispatched to ${values.leader_name} (${values.leader_email}).`
-          : `Endorsement re-requested for ${applicantName}.`,
-      );
+    try {
+      await updateStageMutation.mutateAsync(payload);
+
+      toast.success(successMessage);
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to send endorsement request');
+      toast.error(getErrorMessage(err, 'Failed to send endorsement request'));
     }
   };
 

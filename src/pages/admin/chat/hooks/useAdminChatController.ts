@@ -27,6 +27,121 @@ export function loadStoredChatMessages(): ChatMessageItemData[] {
   return [];
 }
 
+interface ExecuteChatStreamParams {
+  contextMessages: Array<{ id: string; role: ChatMessageItemData['role']; content: string }>;
+  assistantMessageId: string;
+  streamRequest: (
+    payload: {
+      messages: Array<{ id: string; role: ChatMessageItemData['role']; content: string }>;
+    },
+    onChunk: (textBuffer: string) => void,
+  ) => Promise<unknown>;
+  setMessages: React.Dispatch<React.SetStateAction<ChatMessageItemData[]>>;
+  saveMessagesToStorage: (msgs: ChatMessageItemData[]) => void;
+  scrollToBottom: (force?: boolean) => void;
+  onFinally: () => void;
+}
+
+async function executeChatStream({
+  contextMessages,
+  assistantMessageId,
+  streamRequest,
+  setMessages,
+  saveMessagesToStorage,
+  scrollToBottom,
+  onFinally,
+}: ExecuteChatStreamParams): Promise<void> {
+  let pendingBuffer = '';
+  let rafId: number | null = null;
+
+  const flushBuffer = () => {
+    if (pendingBuffer !== '') {
+      const text = pendingBuffer;
+      setMessages((prev) =>
+        prev.map((msg) => (msg.id === assistantMessageId ? { ...msg, content: text } : msg)),
+      );
+      scrollToBottom(false);
+      rafId = null;
+    }
+  };
+
+  try {
+    await streamRequest({ messages: contextMessages }, (textBuffer: string) => {
+      pendingBuffer = textBuffer;
+      if (!rafId) {
+        rafId =
+          typeof requestAnimationFrame === 'function'
+            ? requestAnimationFrame(flushBuffer)
+            : (flushBuffer(), null);
+      }
+    });
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    flushBuffer();
+
+    setMessages((prev) => {
+      const finalMessages = prev.map((msg) =>
+        msg.id === assistantMessageId && !msg.content.trim()
+          ? { ...msg, content: "I'm on a coffee break, you can come back later." }
+          : msg,
+      );
+      saveMessagesToStorage(finalMessages);
+      return finalMessages;
+    });
+  } catch (error) {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    flushBuffer();
+
+    console.error('Chat error:', error);
+    const isAbortError =
+      (error instanceof DOMException && error.name === 'AbortError') ||
+      (error instanceof Error && error.name === 'AbortError');
+
+    if (isAbortError) {
+      setMessages((prev) => {
+        const nextMsgs = prev.map((msg) =>
+          msg.id === assistantMessageId && !msg.content.trim()
+            ? { ...msg, content: '[Request aborted]' }
+            : msg,
+        );
+        saveMessagesToStorage(nextMsgs);
+        return nextMsgs;
+      });
+    } else {
+      const errMsg = error instanceof Error ? error.message : String(error);
+      const isQuota = /429|quota|resource_exhausted|rate\s*limit/i.test(errMsg);
+
+      const isLowLevelError =
+        !errMsg ||
+        errMsg === 'Network error' ||
+        errMsg === 'Failed to fetch' ||
+        errMsg.startsWith('Edge function failed:');
+
+      let fallbackContent = errMsg;
+      if (isQuota) {
+        fallbackContent = "I'm on a coffee break, you can come back later.";
+      } else if (isLowLevelError) {
+        fallbackContent = 'Sorry, I encountered an error.';
+      }
+
+      setMessages((prev) => {
+        const nextMsgs = prev.map((msg) =>
+          msg.id === assistantMessageId ? { ...msg, content: fallbackContent } : msg,
+        );
+        saveMessagesToStorage(nextMsgs);
+        return nextMsgs;
+      });
+    }
+  } finally {
+    onFinally();
+  }
+}
+
 export function useAdminChatController() {
   const { data: userTokenMap = {} } = useUserTokenMapQuery();
   const [messages, setMessages] = useState<ChatMessageItemData[]>(loadStoredChatMessages);
@@ -124,96 +239,18 @@ export function useAdminChatController() {
         content: msg.role === 'user' ? tokenizeUserText(msg.content, userTokenMap) : msg.content,
       }));
 
-      let pendingBuffer = '';
-      let rafId: number | null = null;
-
-      const flushBuffer = () => {
-        if (pendingBuffer !== '') {
-          const text = pendingBuffer;
-          setMessages((prev) =>
-            prev.map((msg) => (msg.id === assistantMessageId ? { ...msg, content: text } : msg)),
-          );
-          scrollToBottom(false);
-          rafId = null;
-        }
-      };
-
-      try {
-        await streamRequest({ messages: contextMessages }, (textBuffer: string) => {
-          pendingBuffer = textBuffer;
-          if (!rafId) {
-            rafId =
-              typeof requestAnimationFrame === 'function'
-                ? requestAnimationFrame(flushBuffer)
-                : (flushBuffer(), null);
-          }
-        });
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-        flushBuffer();
-
-        setMessages((prev) => {
-          const finalMessages = prev.map((msg) =>
-            msg.id === assistantMessageId && !msg.content.trim()
-              ? { ...msg, content: "I'm on a coffee break, you can come back later." }
-              : msg,
-          );
-          saveMessagesToStorage(finalMessages);
-          return finalMessages;
-        });
-      } catch (error) {
-        if (rafId) {
-          cancelAnimationFrame(rafId);
-          rafId = null;
-        }
-        flushBuffer();
-
-        console.error('Chat error:', error);
-        const isAbortError =
-          (error instanceof DOMException && error.name === 'AbortError') ||
-          (error instanceof Error && error.name === 'AbortError');
-
-        if (isAbortError) {
-          setMessages((prev) => {
-            const nextMsgs = prev.map((msg) =>
-              msg.id === assistantMessageId && !msg.content.trim()
-                ? { ...msg, content: '[Request aborted]' }
-                : msg,
-            );
-            saveMessagesToStorage(nextMsgs);
-            return nextMsgs;
-          });
-        } else {
-          const errMsg = error instanceof Error ? error.message : String(error);
-          const isQuota = /429|quota|resource_exhausted|rate\s*limit/i.test(errMsg);
-
-          const isLowLevelError =
-            !errMsg ||
-            errMsg === 'Network error' ||
-            errMsg === 'Failed to fetch' ||
-            errMsg.startsWith('Edge function failed:');
-
-          let fallbackContent = errMsg;
-          if (isQuota) {
-            fallbackContent = "I'm on a coffee break, you can come back later.";
-          } else if (isLowLevelError) {
-            fallbackContent = 'Sorry, I encountered an error.';
-          }
-
-          setMessages((prev) => {
-            const nextMsgs = prev.map((msg) =>
-              msg.id === assistantMessageId ? { ...msg, content: fallbackContent } : msg,
-            );
-            saveMessagesToStorage(nextMsgs);
-            return nextMsgs;
-          });
-        }
-      } finally {
-        isSubmittingRef.current = false;
-        saveMessagesToStorage(messagesRef.current);
-      }
+      await executeChatStream({
+        contextMessages,
+        assistantMessageId,
+        streamRequest,
+        setMessages,
+        saveMessagesToStorage,
+        scrollToBottom,
+        onFinally: () => {
+          isSubmittingRef.current = false;
+          saveMessagesToStorage(messagesRef.current);
+        },
+      });
     },
     [isLoading, messages, saveMessagesToStorage, scrollToBottom, streamRequest, userTokenMap],
   );

@@ -37,6 +37,8 @@ export function ExportMissedCommitmentsButton({
     let exportFailed = false;
     let exportError: unknown;
 
+    const label = records.length === 1 ? 'record' : 'records';
+
     try {
       const { csvText, filename } = buildMissedServiceCommitmentsCsvExport({
         records,
@@ -54,7 +56,6 @@ export function ExportMissedCommitmentsButton({
       document.body.appendChild(link);
       link.click();
 
-      const label = records.length === 1 ? 'record' : 'records';
       toast.success(`Successfully exported ${records.length} missed commitment ${label}.`);
     } catch (error) {
       exportFailed = true;

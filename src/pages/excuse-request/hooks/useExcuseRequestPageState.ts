@@ -31,6 +31,18 @@ function getSundayOrdinalKeyForDate(date: Date): ExcuseSundayOrdinalKey {
   return SUNDAY_ORDINAL_KEYS[idx] ?? 'fifth_sunday';
 }
 
+function resolveVolunteerName(
+  matchedMember: {
+    first_name?: string | null;
+    last_initial?: string | null;
+    full_name?: string | null;
+  } | null,
+): string {
+  if (!matchedMember) return 'Volunteer';
+  const shortName = `${matchedMember.first_name ?? ''} ${matchedMember.last_initial ?? ''}`.trim();
+  return shortName || matchedMember.full_name || 'Verified Volunteer';
+}
+
 export const excuseFormSchema = z.object({
   request_date: z
     .string()
@@ -351,11 +363,7 @@ export function useExcuseRequestPageState() {
   };
 
   // Volunteer name and id helper
-  const volunteerName = matchedMember
-    ? `${matchedMember.first_name ?? ''} ${matchedMember.last_initial ?? ''}`.trim() ||
-      matchedMember.full_name ||
-      'Verified Volunteer'
-    : 'Volunteer';
+  const volunteerName = resolveVolunteerName(matchedMember);
   const volunteerMemberId = currentProfile?.member_id ?? '';
 
   return {

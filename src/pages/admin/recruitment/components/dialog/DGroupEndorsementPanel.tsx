@@ -32,6 +32,10 @@ import { RecruitmentEndorsementInspectSection } from '@/pages/admin/approvals/co
 
 import { EndorsementActionDialog } from './EndorsementActionDialog';
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
 const getEndorsementStatusBadge = (isApproved: boolean, isDeclined: boolean) => {
   if (isApproved) {
     return {
@@ -98,8 +102,8 @@ export function DGroupEndorsementPanel({
   const canResend = isPending && application.status === 'active';
 
   const handleResendMagicLink = async () => {
+    setIsResending(true);
     try {
-      setIsResending(true);
       await updateStageMutation.mutateAsync({
         action: 'resend_endorsement',
         application_id: application.id,
@@ -108,10 +112,9 @@ export function DGroupEndorsementPanel({
         `A fresh secure endorsement link has been emailed to ${application.dgroup_info.leader_email}.`,
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Please try again later.');
-    } finally {
-      setIsResending(false);
+      toast.error(getErrorMessage(err, 'Please try again later.'));
     }
+    setIsResending(false);
   };
 
   const hasMultipleAttempts = endorsementHistory.length > 1;

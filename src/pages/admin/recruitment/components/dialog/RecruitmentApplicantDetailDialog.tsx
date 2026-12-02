@@ -43,6 +43,10 @@ const TAB_OPTIONS: Array<{ value: DialogTab; label: string }> = [
   { value: 'history', label: 'Transaction History' },
 ];
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
 export function RecruitmentApplicantDetailDialog({
   application,
   isOpen,
@@ -75,20 +79,23 @@ export function RecruitmentApplicantDetailDialog({
   };
 
   const handleConfirmArchive = async (notes?: string) => {
+    const action = archiveMode === 'archive' ? 'archive_applicant' : 'restore_applicant';
+    const normalizedNotes = notes || undefined;
+    const successMessage =
+      archiveMode === 'archive'
+        ? `Archived ${currentApp.full_name}`
+        : `Restored ${currentApp.full_name} to active`;
+
     try {
       await updateStageMutation.mutateAsync({
-        action: archiveMode === 'archive' ? 'archive_applicant' : 'restore_applicant',
+        action,
         application_id: currentApp.id,
-        notes: notes || undefined,
+        notes: normalizedNotes,
       });
-      toast.success(
-        archiveMode === 'archive'
-          ? `Archived ${currentApp.full_name}`
-          : `Restored ${currentApp.full_name} to active`,
-      );
+      toast.success(successMessage);
       setIsArchiveDialogOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Action failed');
+      toast.error(getErrorMessage(err, 'Action failed'));
     }
   };
 

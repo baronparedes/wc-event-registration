@@ -11,6 +11,10 @@ import { useSlodUsersQuery } from '@/hooks/domain/approvals';
 import { useSubmitExcuseMutation } from '@/hooks/domain/services';
 import { MATRIX_TIME_SLOTS } from '@/lib/domain/services';
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
 function isSundayDateString(val?: string): boolean {
   if (!val) return true;
   const [y, m, d] = val.split('-').map(Number);
@@ -156,6 +160,11 @@ export function RequestLongLeaveModal({
   }, [isOpen, reset]);
 
   const onSubmit = async (values: LongLeaveFormValues) => {
+    const assignedToEmail = isAdminView ? values.assigned_to_email?.trim() || null : null;
+    const successMessage = isAdminView
+      ? `Long leave request filed for ${memberName || 'member'}`
+      : 'Long leave request submitted for approval';
+
     try {
       await submitMutation.mutateAsync({
         user_id: userId,
@@ -164,18 +173,13 @@ export function RequestLongLeaveModal({
         is_long_leave: true,
         services: [...MATRIX_TIME_SLOTS],
         reason: values.reason.trim(),
-        assigned_to_email: isAdminView ? values.assigned_to_email?.trim() || null : null,
+        assigned_to_email: assignedToEmail,
       });
 
-      toast.success(
-        isAdminView
-          ? `Long leave request filed for ${memberName || 'member'}`
-          : 'Long leave request submitted for approval',
-      );
+      toast.success(successMessage);
       onClose();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to submit long leave request';
-      toast.error(message);
+      toast.error(getErrorMessage(err, 'Failed to submit long leave request'));
     }
   };
 
