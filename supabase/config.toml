@@ -332,6 +332,10 @@ import_map = "./functions/deno.json"
 verify_jwt = false
 import_map = "./functions/deno.json"
 
+[functions.get-excuse-sunday-forecast]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
 [functions.sync-kiosk-attendance]
 verify_jwt = false
 import_map = "./functions/deno.json"

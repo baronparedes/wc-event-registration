@@ -115,3 +115,14 @@ export const submitServiceExcuseSchema = z
   });
 
 export type SubmitServiceExcuseInput = z.infer<typeof submitServiceExcuseSchema>;
+
+export const excuseSundayForecastRequestSchema = z.object({
+  member_token: z.string().trim().min(1).optional(),
+  request_date: z
+    .string()
+    .trim()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, 'Request date must be in YYYY-MM-DD format')
+    .optional(),
+});
+
+export type ExcuseSundayForecastRequest = z.infer<typeof excuseSundayForecastRequestSchema>;

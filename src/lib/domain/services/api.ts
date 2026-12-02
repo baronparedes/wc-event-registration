@@ -4,13 +4,16 @@ import {
   type CreateServiceAttendanceInput,
   type CreateServiceLayoutInput,
   type CreateServiceSeatInput,
+  type ExcuseSundayForecastRequest,
   type SubmitServiceExcuseInput,
   type UpdateServiceAttendanceInput,
   type UpdateServiceLayoutInput,
   type UpdateServiceSeatInput,
+  excuseSundayForecastRequestSchema,
   submitServiceExcuseSchema,
 } from './schemas';
 import type {
+  ExcuseSundayForecastResponse,
   MissedServiceCommitment,
   ServiceAttendance,
   ServiceExceptionDate,
@@ -514,6 +517,18 @@ export async function submitServiceExcuse(
   const validated = submitServiceExcuseSchema.parse(input);
   const response = await callSubmitServiceExcuse(validated);
   return response.excuse;
+}
+
+const callGetExcuseSundayForecast = createEdgeFunctionCaller<
+  ExcuseSundayForecastRequest,
+  ExcuseSundayForecastResponse
+>('get-excuse-sunday-forecast');
+
+export async function fetchExcuseSundayForecast(
+  input: ExcuseSundayForecastRequest,
+): Promise<ExcuseSundayForecastResponse> {
+  const validated = excuseSundayForecastRequestSchema.parse(input);
+  return await callGetExcuseSundayForecast(validated);
 }
 
 export async function cancelServiceExcuse(id: string): Promise<void> {
