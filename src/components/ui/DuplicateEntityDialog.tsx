@@ -62,10 +62,7 @@ export function DuplicateEntityDialog({
 
   const capitalizedEntityType = entityType.charAt(0).toUpperCase() + entityType.slice(1);
 
-  const titleRegistration = register('title');
-
-  const handleTitleChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    await titleRegistration.onChange(e);
+  const handleTitleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newTitle = String(e.target.value);
     const generatedSlug = newTitle
       .toLowerCase()
@@ -73,6 +70,10 @@ export function DuplicateEntityDialog({
       .replace(/^-+|-+$/g, '');
     setValue('slug', generatedSlug, { shouldValidate: true });
   };
+
+  const titleRegistration = register('title', {
+    onChange: handleTitleChange,
+  });
 
   return (
     <Dialog isOpen={isOpen} onClose={onClose} size="lg">
@@ -91,12 +92,7 @@ export function DuplicateEntityDialog({
             id={`duplicate-${entityType.toLowerCase()}-title`}
             label={`New ${capitalizedEntityType} Name`}
             placeholder={`e.g. ${sourceItem?.title || 'New Item'} - Copy`}
-            registration={{
-              ...titleRegistration,
-              onChange: async (e) => {
-                await handleTitleChange(e as unknown as React.ChangeEvent<HTMLInputElement>);
-              },
-            }}
+            registration={titleRegistration}
             error={errors.title?.message}
             disabled={isPending}
             required

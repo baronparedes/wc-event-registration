@@ -342,8 +342,7 @@ export function SundayForecastShareCard({ sunday, roleGroupLabel }: SundayForeca
                   {slotGroup.roleBreakdown.map((item) => {
                     const isFilled = item.needed === 0 && item.target > 0;
                     const roleDeficit = item.needed > 0;
-                    const committedCount =
-                      item.committed ?? (item as unknown as { scheduled?: number }).scheduled ?? 0;
+                    const committedCount = item.committed ?? item.scheduled ?? 0;
                     const percent =
                       item.fulfillmentPercentage ??
                       (item.target > 0

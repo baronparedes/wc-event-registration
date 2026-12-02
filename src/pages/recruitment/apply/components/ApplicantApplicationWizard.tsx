@@ -76,8 +76,6 @@ const applicationSections = [
 function getDefaultValues(): DefaultValues<RecruitmentStep1Input> {
   return {
     avatar_image_base64: null,
-    desired_role: '' as unknown as RecruitmentStep1Input['desired_role'],
-    gender: '' as unknown as RecruitmentStep1Input['gender'],
     life_stage: '',
     email: '',
     first_name: '',

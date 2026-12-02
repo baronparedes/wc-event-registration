@@ -520,12 +520,7 @@ Deno.serve(async (req) => {
       );
     }
 
-    const rpc = adminClient.rpc.bind(adminClient) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => PromiseLike<{ error: { message?: string } | null }>;
-
-    const { error: upsertError } = await rpc('apply_bulk_attendance_answer_upsert', {
+    const { error: upsertError } = await adminClient.rpc('apply_bulk_attendance_answer_upsert', {
       p_event_id: event_id,
       p_rows: rows.map((row) => ({
         attendee_kind: row.attendee_kind,

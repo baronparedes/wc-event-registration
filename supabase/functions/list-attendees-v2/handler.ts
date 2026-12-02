@@ -72,14 +72,11 @@ export async function handleListAttendeesV2(req: Request): Promise<Response> {
 
     const { event_id }: ListAttendeesRequest = guard.data;
     const adminClient = guard.client;
-    const rpc = adminClient.rpc.bind(adminClient) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => { single: () => PromiseLike<{ data: unknown; error: unknown }> };
-
-    const { data: rpcData, error: rpcError } = await rpc('list_event_attendees_v2', {
-      p_event_id: event_id,
-    }).single();
+    const { data: rpcData, error: rpcError } = await adminClient
+      .rpc('list_event_attendees_v2', {
+        p_event_id: event_id,
+      })
+      .single();
 
     if (rpcError) {
       logListAttendeesError('load_attendee_payload', rpcError, { event_id });

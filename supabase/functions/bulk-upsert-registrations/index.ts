@@ -148,24 +148,22 @@ Deno.serve(async (req) => {
       }
     });
 
-    const rpc = adminClient.rpc.bind(adminClient) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
-
-    const { data: upsertResult, error: upsertError } = await rpc('apply_bulk_registration_upsert', {
-      p_event_id: event_id,
-      p_rows: resolvedRows.map(({ rowIndex, userId }) => ({
-        row_index: rowIndex,
-        user_id: userId,
-      })),
-      p_field_ids: targetFields.map((field) => field.id),
-      p_answers: preparedAnswers.map((answer) => ({
-        row_index: answer.rowIndex,
-        event_field_id: answer.eventFieldId,
-        answer_text: answer.answerText,
-      })),
-    });
+    const { data: upsertResult, error: upsertError } = await adminClient.rpc(
+      'apply_bulk_registration_upsert',
+      {
+        p_event_id: event_id,
+        p_rows: resolvedRows.map(({ rowIndex, userId }) => ({
+          row_index: rowIndex,
+          user_id: userId,
+        })),
+        p_field_ids: targetFields.map((field) => field.id),
+        p_answers: preparedAnswers.map((answer) => ({
+          row_index: answer.rowIndex,
+          event_field_id: answer.eventFieldId,
+          answer_text: answer.answerText,
+        })),
+      },
+    );
 
     if (upsertError) {
       return errorResponse(

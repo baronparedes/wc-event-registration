@@ -119,6 +119,8 @@ export interface RoleStaffingNeed {
   role: string;
   target: number;
   committed: number;
+  /** @deprecated Legacy alias for committed used by historical forecast snapshots/tests */
+  scheduled?: number;
   excused: number;
   expectedTurnup: number;
   needed: number;
