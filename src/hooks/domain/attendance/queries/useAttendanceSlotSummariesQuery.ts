@@ -90,17 +90,17 @@ export function useAttendanceSlotSummariesQuery(eventId: string | undefined, ena
         const checkIn = checkInById.get(record.check_in_id);
         if (!checkIn) continue;
 
-        const attendeeProfile =
-          checkIn.attendee_kind === 'registered'
-            ? (() => {
-                if (!checkIn.registration_id) return null;
-                const userId = registrationById.get(checkIn.registration_id);
-                if (!userId) return null;
-                return userById.get(userId) ?? null;
-              })()
-            : checkIn.public_registration_id
-              ? (publicRegistrationById.get(checkIn.public_registration_id) ?? null)
-              : null;
+        let attendeeProfile = null;
+        if (checkIn.attendee_kind === 'registered') {
+          if (checkIn.registration_id) {
+            const userId = registrationById.get(checkIn.registration_id);
+            if (userId) {
+              attendeeProfile = userById.get(userId) ?? null;
+            }
+          }
+        } else if (checkIn.public_registration_id) {
+          attendeeProfile = publicRegistrationById.get(checkIn.public_registration_id) ?? null;
+        }
 
         if (!attendeeProfile) continue;
 
@@ -127,7 +127,11 @@ export function useAttendanceSlotSummariesQuery(eventId: string | undefined, ena
         attendees: attendees.sort((a, b) => a.full_name.localeCompare(b.full_name)),
       }));
 
-      return summaries.sort((a, b) => (a.slot < b.slot ? -1 : a.slot > b.slot ? 1 : 0));
+      return summaries.sort((a, b) => {
+        if (a.slot < b.slot) return -1;
+        if (a.slot > b.slot) return 1;
+        return 0;
+      });
     },
     enabled: Boolean(eventId) && enabled,
   });

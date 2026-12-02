@@ -71,12 +71,12 @@ export function BroadcastRoleMultiSelect({
     onChange([]);
   };
 
-  const summaryText =
-    selectedRoles.length === 0
-      ? 'Select target roles...'
-      : selectedRoles.length === 1
-        ? getBroadcastRoleLabel(selectedRoles[0])
-        : `${selectedRoles.length} roles selected`;
+  let summaryText = `${selectedRoles.length} roles selected`;
+  if (selectedRoles.length === 0) {
+    summaryText = 'Select target roles...';
+  } else if (selectedRoles.length === 1) {
+    summaryText = getBroadcastRoleLabel(selectedRoles[0]);
+  }
 
   return (
     <div className="space-y-2" ref={containerRef}>

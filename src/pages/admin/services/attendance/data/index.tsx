@@ -144,7 +144,11 @@ export function AdminServiceAttendanceDataPage() {
     // Second pass: sort dates asc, members within each date by full_name asc,
     // and individual check-ins within each member group by time_slot asc.
     return Array.from(dateMap.entries())
-      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .sort(([a], [b]) => {
+        if (a < b) return -1;
+        if (a > b) return 1;
+        return 0;
+      })
       .map(([date, memberMap]) => ({
         date,
         memberGroups: Array.from(memberMap.values())
@@ -163,7 +167,9 @@ export function AdminServiceAttendanceDataPage() {
               // Impact: Reduces CPU time and memory overhead during client-side sorting of large attendance lists.
               const aTime = a.checked_in_at || '9999-99-99';
               const bTime = b.checked_in_at || '9999-99-99';
-              return aTime < bTime ? -1 : aTime > bTime ? 1 : 0;
+              if (aTime < bTime) return -1;
+              if (aTime > bTime) return 1;
+              return 0;
             }),
           })),
       }));
@@ -277,90 +283,103 @@ export function AdminServiceAttendanceDataPage() {
               : 'overflow-hidden rounded-2xl border border-border bg-surface shadow-xs'
           }
         >
-          {isLoading ? (
-            <div
-              className={`flex h-64 items-center justify-center ${isMobileViewport ? 'rounded-2xl border border-border bg-surface shadow-xs' : ''}`}
-            >
-              <Spinner size="lg" className="text-primary" />
-            </div>
-          ) : isMobileViewport ? (
-            <div className="space-y-4 pb-4">
-              {filteredData.length === 0 ? (
-                <div className="rounded-2xl border border-border bg-surface shadow-xs py-12 text-center text-sm text-muted">
-                  No attendance records found matching filters.
+          {(() => {
+            if (isLoading) {
+              return (
+                <div
+                  className={`flex h-64 items-center justify-center ${isMobileViewport ? 'rounded-2xl border border-border bg-surface shadow-xs' : ''}`}
+                >
+                  <Spinner size="lg" className="text-primary" />
                 </div>
-              ) : (
-                groupedByDate.map(({ date, memberGroups }) => {
-                  const totalRecords = memberGroups.reduce((sum, mg) => sum + mg.records.length, 0);
+              );
+            }
 
-                  return (
-                    <div key={`group-${date}`} className="mb-6 last:mb-0">
-                      <AttendanceDateMobileGroupHeader
-                        date={date}
-                        memberCount={memberGroups.length}
-                        totalRecords={totalRecords}
-                      />
-                      <div className="space-y-4">
-                        {memberGroups.map(({ memberKey, records }) => (
-                          <AttendanceMobileCard
+            if (isMobileViewport) {
+              return (
+                <div className="space-y-4 pb-4">
+                  {filteredData.length === 0 ? (
+                    <div className="rounded-2xl border border-border bg-surface shadow-xs py-12 text-center text-sm text-muted">
+                      No attendance records found matching filters.
+                    </div>
+                  ) : (
+                    groupedByDate.map(({ date, memberGroups }) => {
+                      const totalRecords = memberGroups.reduce(
+                        (sum, mg) => sum + mg.records.length,
+                        0,
+                      );
+
+                      return (
+                        <div key={`group-${date}`} className="mb-6 last:mb-0">
+                          <AttendanceDateMobileGroupHeader
+                            date={date}
+                            memberCount={memberGroups.length}
+                            totalRecords={totalRecords}
+                          />
+                          <div className="space-y-4">
+                            {memberGroups.map(({ memberKey, records }) => (
+                              <AttendanceMobileCard
+                                key={memberKey}
+                                memberKey={memberKey}
+                                records={records}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              );
+            }
+
+            return (
+              <ListTable>
+                <ListTableHead>
+                  <ListTableHeaderRow>
+                    <ListTableHeaderCell>Name</ListTableHeaderCell>
+                    <ListTableHeaderCell>RFID</ListTableHeaderCell>
+                    <ListTableHeaderCell>Role</ListTableHeaderCell>
+                    <ListTableHeaderCell>Date</ListTableHeaderCell>
+                    <ListTableHeaderCell>Time Slot</ListTableHeaderCell>
+                    <ListTableHeaderCell>Status</ListTableHeaderCell>
+                    <ListTableHeaderCell>Checked In</ListTableHeaderCell>
+                    <ListTableHeaderCell>Table</ListTableHeaderCell>
+                  </ListTableHeaderRow>
+                </ListTableHead>
+                <ListTableBody>
+                  {filteredData.length === 0 ? (
+                    <ListTableRow>
+                      <ListTableCell colSpan={8} className="py-8 text-center text-sm text-muted">
+                        No attendance records found matching filters.
+                      </ListTableCell>
+                    </ListTableRow>
+                  ) : (
+                    groupedByDate.flatMap(({ date, memberGroups }) => {
+                      const totalRecords = memberGroups.reduce(
+                        (sum, mg) => sum + mg.records.length,
+                        0,
+                      );
+                      return [
+                        <AttendanceDateGroupHeader
+                          key={`group-${date}`}
+                          date={date}
+                          memberCount={memberGroups.length}
+                          totalRecords={totalRecords}
+                        />,
+                        ...memberGroups.map(({ memberKey, records }) => (
+                          <AttendanceTableRow
                             key={memberKey}
                             memberKey={memberKey}
                             records={records}
                           />
-                        ))}
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          ) : (
-            <ListTable>
-              <ListTableHead>
-                <ListTableHeaderRow>
-                  <ListTableHeaderCell>Name</ListTableHeaderCell>
-                  <ListTableHeaderCell>RFID</ListTableHeaderCell>
-                  <ListTableHeaderCell>Role</ListTableHeaderCell>
-                  <ListTableHeaderCell>Date</ListTableHeaderCell>
-                  <ListTableHeaderCell>Time Slot</ListTableHeaderCell>
-                  <ListTableHeaderCell>Status</ListTableHeaderCell>
-                  <ListTableHeaderCell>Checked In</ListTableHeaderCell>
-                  <ListTableHeaderCell>Table</ListTableHeaderCell>
-                </ListTableHeaderRow>
-              </ListTableHead>
-              <ListTableBody>
-                {filteredData.length === 0 ? (
-                  <ListTableRow>
-                    <ListTableCell colSpan={8} className="py-8 text-center text-sm text-muted">
-                      No attendance records found matching filters.
-                    </ListTableCell>
-                  </ListTableRow>
-                ) : (
-                  groupedByDate.flatMap(({ date, memberGroups }) => {
-                    const totalRecords = memberGroups.reduce(
-                      (sum, mg) => sum + mg.records.length,
-                      0,
-                    );
-                    return [
-                      <AttendanceDateGroupHeader
-                        key={`group-${date}`}
-                        date={date}
-                        memberCount={memberGroups.length}
-                        totalRecords={totalRecords}
-                      />,
-                      ...memberGroups.map(({ memberKey, records }) => (
-                        <AttendanceTableRow
-                          key={memberKey}
-                          memberKey={memberKey}
-                          records={records}
-                        />
-                      )),
-                    ];
-                  })
-                )}
-              </ListTableBody>
-            </ListTable>
-          )}
+                        )),
+                      ];
+                    })
+                  )}
+                </ListTableBody>
+              </ListTable>
+            );
+          })()}
 
           {filteredData.length === 0 ? (
             <div ref={sentinelRef} className="h-1" />

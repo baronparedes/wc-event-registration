@@ -71,6 +71,13 @@ export function SundayCommitmentTable({
             const isNegative = session.overShort < 0;
             const isPositive = session.overShort > 0;
 
+            let sessionVarianceClass = 'bg-muted/10 text-muted font-semibold';
+            if (isNegative) {
+              sessionVarianceClass = 'bg-danger/10 text-danger';
+            } else if (isPositive) {
+              sessionVarianceClass = 'bg-primary/10 text-primary';
+            }
+
             return (
               <ListTableRow key={session.slot} hover="muted">
                 <ListTableCell className="w-1/5 text-center text-sm font-semibold text-text">
@@ -87,13 +94,7 @@ export function SundayCommitmentTable({
                 </ListTableCell>
                 <ListTableCell className="w-1/5 text-center text-sm font-semibold tabular-nums">
                   <span
-                    className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-sm font-bold tabular-nums ${
-                      isNegative
-                        ? 'bg-danger/10 text-danger'
-                        : isPositive
-                          ? 'bg-primary/10 text-primary'
-                          : 'bg-muted/10 text-muted font-semibold'
-                    }`}
+                    className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-sm font-bold tabular-nums ${sessionVarianceClass}`}
                   >
                     {isPositive ? `+${session.overShort}` : session.overShort}
                   </span>
@@ -120,30 +121,37 @@ export function SundayCommitmentTable({
               {totalConfirmed}
             </ListTableCell>
             <ListTableCell className="w-1/5 text-center text-sm font-bold tabular-nums">
-              {totalDeficit !== undefined && totalDeficit > 0 ? (
-                <div className="flex flex-col items-center justify-center gap-0.5">
-                  <span className="inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums bg-danger/15 text-danger">
-                    -{totalDeficit} Short
+              {(() => {
+                if (totalDeficit !== undefined && totalDeficit > 0) {
+                  return (
+                    <div className="flex flex-col items-center justify-center gap-0.5">
+                      <span className="inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums bg-danger/15 text-danger">
+                        -{totalDeficit} Short
+                      </span>
+                      {totalSurplus !== undefined && totalSurplus > 0 && (
+                        <span className="text-[10px] text-muted font-medium">
+                          (+{totalSurplus} surplus)
+                        </span>
+                      )}
+                    </div>
+                  );
+                }
+
+                let totalVarianceClass = 'bg-muted/15 text-text font-bold';
+                if (isTotalNegative) {
+                  totalVarianceClass = 'bg-danger/15 text-danger';
+                } else if (isTotalPositive) {
+                  totalVarianceClass = 'bg-primary/15 text-primary';
+                }
+
+                return (
+                  <span
+                    className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-sm font-bold tabular-nums ${totalVarianceClass}`}
+                  >
+                    {isTotalPositive ? `+${totalOverShort}` : totalOverShort}
                   </span>
-                  {totalSurplus !== undefined && totalSurplus > 0 && (
-                    <span className="text-[10px] text-muted font-medium">
-                      (+{totalSurplus} surplus)
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <span
-                  className={`inline-flex items-center justify-center rounded-full px-3 py-1 text-sm font-bold tabular-nums ${
-                    isTotalNegative
-                      ? 'bg-danger/15 text-danger'
-                      : isTotalPositive
-                        ? 'bg-primary/15 text-primary'
-                        : 'bg-muted/15 text-text font-bold'
-                  }`}
-                >
-                  {isTotalPositive ? `+${totalOverShort}` : totalOverShort}
-                </span>
-              )}
+                );
+              })()}
             </ListTableCell>
           </ListTableRow>
         </ListTableBody>

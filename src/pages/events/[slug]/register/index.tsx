@@ -246,13 +246,10 @@ export function EventRegistrationPage() {
                   onSubmit={handleSubmitRegistration}
                   fieldErrorMessage={fieldErrorMessage}
                   isSubmitPending={submitMutation.isPending}
-                  submitButtonLabel={
-                    memberLookup.isUpdateMode
-                      ? 'Update'
-                      : activeFields.length === 0
-                        ? 'Confirm Registration'
-                        : 'Submit Registration'
-                  }
+                  submitButtonLabel={getRegisterSubmitButtonLabel(
+                    memberLookup.isUpdateMode,
+                    activeFields.length === 0,
+                  )}
                   submitErrorMessage={submitErrorMessage}
                   submitSuccessMessage={submitSuccessMessage}
                   isRegistrationConfirmed={isRegistrationConfirmed}
@@ -294,4 +291,9 @@ export function EventRegistrationPage() {
       )}
     </section>
   );
+}
+
+function getRegisterSubmitButtonLabel(isUpdateMode: boolean, hasNoFields: boolean): string {
+  if (isUpdateMode) return 'Update';
+  return hasNoFields ? 'Confirm Registration' : 'Submit Registration';
 }

@@ -68,8 +68,14 @@ Deno.test(
       let capturedPayload: unknown = null;
 
       globalThis.fetch = (input: string | URL | Request, init?: RequestInit) => {
-        const url =
-          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        let url: string;
+        if (typeof input === 'string') {
+          url = input;
+        } else if (input instanceof URL) {
+          url = input.href;
+        } else {
+          url = input.url;
+        }
         if (url === 'https://api.resend.com/emails') {
           capturedPayload = JSON.parse((init?.body as string) || '{}');
           return Promise.resolve(
@@ -116,8 +122,14 @@ Deno.test(
       const originalFetch = globalThis.fetch;
 
       globalThis.fetch = (input: string | URL | Request, init?: RequestInit) => {
-        const url =
-          typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        let url: string;
+        if (typeof input === 'string') {
+          url = input;
+        } else if (input instanceof URL) {
+          url = input.href;
+        } else {
+          url = input.url;
+        }
         if (url === 'https://api.resend.com/emails') {
           return Promise.resolve(
             new Response('Domain unverified', {

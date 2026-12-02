@@ -160,13 +160,14 @@ export function renderEndorsementAnswerValue(
     const isAttested = strVal === 'I attest' || strVal === 'Yes';
     const isDeclined = strVal === 'I DO NOT attest' || strVal.startsWith('No');
     const isReservation = strVal.includes('reservations');
-    const variant = isAttested
-      ? 'default'
-      : isDeclined
-        ? 'destructive'
-        : isReservation
-          ? 'accent'
-          : 'outline';
+    let variant: 'default' | 'destructive' | 'accent' | 'outline' = 'outline';
+    if (isAttested) {
+      variant = 'default';
+    } else if (isDeclined) {
+      variant = 'destructive';
+    } else if (isReservation) {
+      variant = 'accent';
+    }
     return <Badge variant={variant}>{strVal}</Badge>;
   }
 
@@ -377,14 +378,15 @@ export function renderFormResponseRow(entry: FormResponseEntry): ReactNode {
   }
 
   const strVal = String(value ?? '');
-  const isStatus = ['approved', 'rejected', 'declined', 'pending'].includes(strVal.toLowerCase());
+  const lowerVal = strVal.toLowerCase();
+  const isStatus = ['approved', 'rejected', 'declined', 'pending'].includes(lowerVal);
   if (isStatus) {
-    const variant =
-      strVal.toLowerCase() === 'approved'
-        ? 'default'
-        : strVal.toLowerCase() === 'pending'
-          ? 'secondary'
-          : 'destructive';
+    let variant: 'default' | 'secondary' | 'destructive' = 'destructive';
+    if (lowerVal === 'approved') {
+      variant = 'default';
+    } else if (lowerVal === 'pending') {
+      variant = 'secondary';
+    }
     return (
       <div
         key={key}
@@ -430,4 +432,12 @@ export function renderFormResponseRow(entry: FormResponseEntry): ReactNode {
       <span className="text-xs font-semibold text-text sm:text-right break-words">{strVal}</span>
     </div>
   );
+}
+
+export function getApprovalStatusBadgeVariant(
+  status: string,
+): 'default' | 'destructive' | 'accent' {
+  if (status === 'approved') return 'default';
+  if (status === 'rejected') return 'destructive';
+  return 'accent';
 }

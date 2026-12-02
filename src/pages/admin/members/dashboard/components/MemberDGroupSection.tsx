@@ -181,93 +181,92 @@ export function MemberDGroupSection({ analytics }: MemberDGroupSectionProps) {
         </div>
 
         {/* Member listings */}
-        {filteredMembers.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border py-12 text-center text-sm text-muted">
-            {searchTerm
-              ? 'No members found matching your search criteria.'
-              : 'No members found in this view.'}
-          </div>
-        ) : isMobile ? (
-          /* Mobile cards */
-          <div className="flex flex-col gap-3">
-            {paginatedMembers.map((member) => (
-              <MobileMemberDGroupCard key={member.id} member={member} />
-            ))}
-          </div>
-        ) : (
-          /* Desktop table */
-          <div className="overflow-hidden rounded-xl border border-border">
-            <ListTable>
-              <ListTableHead>
-                <ListTableHeaderRow>
-                  <ListTableHeaderCell>Member</ListTableHeaderCell>
-                  <ListTableHeaderCell>Role</ListTableHeaderCell>
-                  <ListTableHeaderCell>DGroup Leader</ListTableHeaderCell>
-                  <ListTableHeaderCell>Status</ListTableHeaderCell>
-                  <ListTableHeaderCell>Member Since</ListTableHeaderCell>
-                  <ListTableHeaderCell className="text-right">Action</ListTableHeaderCell>
-                </ListTableHeaderRow>
-              </ListTableHead>
-              <ListTableBody>
+        {(() => {
+          if (filteredMembers.length === 0) {
+            return (
+              <div className="rounded-xl border border-dashed border-border py-12 text-center text-sm text-muted">
+                {searchTerm
+                  ? 'No members found matching your search criteria.'
+                  : 'No members found in this view.'}
+              </div>
+            );
+          }
+
+          if (isMobile) {
+            return (
+              <div className="flex flex-col gap-3">
                 {paginatedMembers.map((member) => (
-                  <ListTableRow key={member.id} className="hover:bg-background/60">
-                    <ListTableCell>
-                      <div className="flex items-center gap-3">
-                        <Avatar
-                          avatarObjectKey={member.avatarObjectKey}
-                          name={member.fullName}
-                          size="sm"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-text">{member.fullName}</p>
-                          <p className="text-xs text-muted">{member.memberId}</p>
-                        </div>
-                      </div>
-                    </ListTableCell>
-                    <ListTableCell>
-                      <Badge variant="primaryOutline" className="text-xs font-normal">
-                        {member.role}
-                      </Badge>
-                    </ListTableCell>
-                    <ListTableCell>
-                      {member.dgroupLeader ? (
-                        <span className="text-sm text-text font-medium">{member.dgroupLeader}</span>
-                      ) : member.isDGroupLeader ? (
-                        <Badge variant="accent" className="gap-1 font-semibold">
-                          <ShieldCheck className="h-3 w-3" />
-                          <span>DGroup Leader</span>
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-muted italic">None</span>
-                      )}
-                    </ListTableCell>
-                    <ListTableCell>
-                      {member.dgroupStatus ? (
-                        <Badge variant={getDGroupStatusBadgeVariant(member.dgroupStatus)}>
-                          {member.dgroupStatus}
-                        </Badge>
-                      ) : (
-                        <span className="text-xs text-muted italic">—</span>
-                      )}
-                    </ListTableCell>
-                    <ListTableCell>
-                      <span className="text-xs text-muted">{member.dgroupMemberSince || '—'}</span>
-                    </ListTableCell>
-                    <ListTableCell className="text-right">
-                      <Link
-                        to={toRoute('adminMemberDetail', { id: member.id })}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                      >
-                        <span>View</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </Link>
-                    </ListTableCell>
-                  </ListTableRow>
+                  <MobileMemberDGroupCard key={member.id} member={member} />
                 ))}
-              </ListTableBody>
-            </ListTable>
-          </div>
-        )}
+              </div>
+            );
+          }
+
+          return (
+            <div className="overflow-hidden rounded-xl border border-border">
+              <ListTable>
+                <ListTableHead>
+                  <ListTableHeaderRow>
+                    <ListTableHeaderCell>Member</ListTableHeaderCell>
+                    <ListTableHeaderCell>Role</ListTableHeaderCell>
+                    <ListTableHeaderCell>DGroup Leader</ListTableHeaderCell>
+                    <ListTableHeaderCell>Status</ListTableHeaderCell>
+                    <ListTableHeaderCell>Member Since</ListTableHeaderCell>
+                    <ListTableHeaderCell className="text-right">Action</ListTableHeaderCell>
+                  </ListTableHeaderRow>
+                </ListTableHead>
+                <ListTableBody>
+                  {paginatedMembers.map((member) => (
+                    <ListTableRow key={member.id} className="hover:bg-background/60">
+                      <ListTableCell>
+                        <div className="flex items-center gap-3">
+                          <Avatar
+                            avatarObjectKey={member.avatarObjectKey}
+                            name={member.fullName}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-text">{member.fullName}</p>
+                            <p className="text-xs text-muted">{member.memberId}</p>
+                          </div>
+                        </div>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <Badge variant="primaryOutline" className="text-xs font-normal">
+                          {member.role}
+                        </Badge>
+                      </ListTableCell>
+                      <ListTableCell>{renderDGroupLeader(member, 'table')}</ListTableCell>
+                      <ListTableCell>
+                        {member.dgroupStatus ? (
+                          <Badge variant={getDGroupStatusBadgeVariant(member.dgroupStatus)}>
+                            {member.dgroupStatus}
+                          </Badge>
+                        ) : (
+                          <span className="text-xs text-muted italic">—</span>
+                        )}
+                      </ListTableCell>
+                      <ListTableCell>
+                        <span className="text-xs text-muted">
+                          {member.dgroupMemberSince || '—'}
+                        </span>
+                      </ListTableCell>
+                      <ListTableCell className="text-right">
+                        <Link
+                          to={toRoute('adminMemberDetail', { id: member.id })}
+                          className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                        >
+                          <span>View</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      </ListTableCell>
+                    </ListTableRow>
+                  ))}
+                </ListTableBody>
+              </ListTable>
+            </div>
+          );
+        })()}
 
         {/* Pagination buttons */}
         {totalPages > 1 && (
@@ -297,15 +296,52 @@ export function MemberDGroupSection({ analytics }: MemberDGroupSectionProps) {
   );
 }
 
+function renderDGroupLeader(member: MemberDGroupRow, variant: 'table' | 'card') {
+  if (member.dgroupLeader) {
+    return (
+      <span
+        className={variant === 'table' ? 'text-sm text-text font-medium' : 'font-medium text-text'}
+      >
+        {member.dgroupLeader}
+      </span>
+    );
+  }
+  if (member.isDGroupLeader) {
+    return (
+      <Badge
+        variant="accent"
+        className={variant === 'table' ? 'gap-1 font-semibold' : 'gap-1 font-semibold text-xs'}
+      >
+        <ShieldCheck className="h-3 w-3" />
+        <span>DGroup Leader</span>
+      </Badge>
+    );
+  }
+  return (
+    <span className={variant === 'table' ? 'text-xs text-muted italic' : 'text-muted italic'}>
+      None
+    </span>
+  );
+}
+
 function MobileMemberDGroupCard({ member }: { member: MemberDGroupRow }) {
-  const statusBadgeVariant = member.dgroupStatus
-    ? getDGroupStatusBadgeVariant(member.dgroupStatus)
-    : member.isDGroupLeader
-      ? 'default'
-      : 'outline';
-  const statusLabel =
-    member.dgroupStatus ||
-    (member.isDGroupLeader ? 'Leader' : member.hasDGroup ? 'In DGroup' : 'No DGroup');
+  let statusBadgeVariant: ReturnType<typeof getDGroupStatusBadgeVariant> = 'outline';
+  if (member.dgroupStatus) {
+    statusBadgeVariant = getDGroupStatusBadgeVariant(member.dgroupStatus);
+  } else if (member.isDGroupLeader) {
+    statusBadgeVariant = 'default';
+  }
+
+  let statusLabel: string;
+  if (member.dgroupStatus) {
+    statusLabel = member.dgroupStatus;
+  } else if (member.isDGroupLeader) {
+    statusLabel = 'Leader';
+  } else if (member.hasDGroup) {
+    statusLabel = 'In DGroup';
+  } else {
+    statusLabel = 'No DGroup';
+  }
 
   return (
     <MobileCard>
@@ -339,21 +375,7 @@ function MobileMemberDGroupCard({ member }: { member: MemberDGroupRow }) {
         <MobileCardDivider />
 
         <MobileCardContent>
-          <MobileCardContentItem
-            label="DGroup Leader"
-            value={
-              member.dgroupLeader ? (
-                <span className="font-medium text-text">{member.dgroupLeader}</span>
-              ) : member.isDGroupLeader ? (
-                <Badge variant="accent" className="gap-1 font-semibold text-xs">
-                  <ShieldCheck className="h-3 w-3" />
-                  <span>DGroup Leader</span>
-                </Badge>
-              ) : (
-                <span className="text-muted italic">None</span>
-              )
-            }
-          />
+          <MobileCardContentItem label="DGroup Leader" value={renderDGroupLeader(member, 'card')} />
           <MobileCardContentItem label="Member Since" value={member.dgroupMemberSince || '—'} />
         </MobileCardContent>
       </MobileCardBody>

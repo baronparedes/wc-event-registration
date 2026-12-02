@@ -72,7 +72,12 @@ export function getGoogleCalendarUrl(event: AdminEvent): string {
     end = formatGoogleCalendarDate(startDate.toISOString());
   }
 
-  const dates = start && end ? `&dates=${start}/${end}` : start ? `&dates=${start}/${start}` : '';
+  let dates = '';
+  if (start && end) {
+    dates = `&dates=${start}/${end}`;
+  } else if (start) {
+    dates = `&dates=${start}/${start}`;
+  }
   const text = `&text=${encodeURIComponent(event.title)}`;
   const details = event.description ? `&details=${encodeURIComponent(event.description)}` : '';
   const location = event.location ? `&location=${encodeURIComponent(event.location)}` : '';

@@ -53,10 +53,7 @@ function formatJsonAnswerValue(value: unknown): string {
 
   if (typeof value === 'object') {
     return Object.entries(value as Record<string, unknown>)
-      .map(
-        ([key, entry]) =>
-          `${key}:${entry === true ? 'true' : entry === false ? 'false' : String(entry)}`,
-      )
+      .map(([key, entry]) => `${key}:${String(entry)}`)
       .join('|');
   }
 

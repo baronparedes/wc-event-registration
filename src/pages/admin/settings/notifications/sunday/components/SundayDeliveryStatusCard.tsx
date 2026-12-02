@@ -192,23 +192,7 @@ export function SundayDeliveryStatusCard({
             </div>
             <span className="text-sm font-semibold text-text">Scheduled Audience</span>
           </div>
-          {hasAnyFailure ? (
-            <Badge variant="destructive" className="text-xs">
-              Partial Failure
-            </Badge>
-          ) : isFullySent ? (
-            <Badge variant="default" className="text-xs">
-              Complete
-            </Badge>
-          ) : isPartiallySent ? (
-            <Badge variant="accent" className="text-xs">
-              Partial
-            </Badge>
-          ) : (
-            <Badge variant="outline" className="text-xs">
-              Pending
-            </Badge>
-          )}
+          {renderAudienceStatusBadge({ hasAnyFailure, isFullySent, isPartiallySent })}
         </div>
         <div>
           <p className="text-2xl font-bold text-text">{totalVolunteers}</p>
@@ -229,5 +213,42 @@ export function SundayDeliveryStatusCard({
         )}
       </div>
     </div>
+  );
+}
+
+function renderAudienceStatusBadge({
+  hasAnyFailure,
+  isFullySent,
+  isPartiallySent,
+}: {
+  hasAnyFailure: boolean;
+  isFullySent: boolean;
+  isPartiallySent: boolean;
+}) {
+  if (hasAnyFailure) {
+    return (
+      <Badge variant="destructive" className="text-xs">
+        Partial Failure
+      </Badge>
+    );
+  }
+  if (isFullySent) {
+    return (
+      <Badge variant="default" className="text-xs">
+        Complete
+      </Badge>
+    );
+  }
+  if (isPartiallySent) {
+    return (
+      <Badge variant="accent" className="text-xs">
+        Partial
+      </Badge>
+    );
+  }
+  return (
+    <Badge variant="outline" className="text-xs">
+      Pending
+    </Badge>
   );
 }

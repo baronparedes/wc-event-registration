@@ -47,7 +47,10 @@ export function EventFormActions(props: EventFormActionsProps) {
         className="w-full sm:w-auto"
       >
         {isPending && <Spinner size="sm" className="mr-2" aria-hidden="true" />}
-        {isPending ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Event'}
+        {(() => {
+          if (isPending) return 'Saving...';
+          return isEditMode ? 'Save Changes' : 'Create Event';
+        })()}
       </Button>
     </div>
   );

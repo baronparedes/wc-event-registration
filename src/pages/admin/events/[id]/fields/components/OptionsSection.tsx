@@ -37,17 +37,15 @@ export function OptionsSection({
   remove,
   selectedFieldType,
 }: OptionsSectionProps) {
+  let subtitle = 'Define the choices available to registrants.';
+  if (isOptionStructureLocked) {
+    subtitle = isCapacityLocked
+      ? 'Options and capacity are locked on archived events.'
+      : 'Option labels/values are locked on published events, but capacity can still be adjusted.';
+  }
+
   return (
-    <SectionCard
-      title="Options"
-      subtitle={
-        isOptionStructureLocked
-          ? isCapacityLocked
-            ? 'Options and capacity are locked on archived events.'
-            : 'Option labels/values are locked on published events, but capacity can still be adjusted.'
-          : 'Define the choices available to registrants.'
-      }
-    >
+    <SectionCard title="Options" subtitle={subtitle}>
       <FieldOptionsEditor
         fields={optionFields}
         register={register}

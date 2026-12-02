@@ -9,7 +9,12 @@ type RegistrationStatusPanelProps = {
 export function RegistrationStatusPanel(props: RegistrationStatusPanelProps) {
   const { isRegistrationBlocked, isUpdateMode, registrationStatusRef } = props;
 
-  const panelVariant = isRegistrationBlocked ? 'blocked' : isUpdateMode ? 'update' : 'new';
+  let panelVariant: 'blocked' | 'update' | 'new' = 'new';
+  if (isRegistrationBlocked) {
+    panelVariant = 'blocked';
+  } else if (isUpdateMode) {
+    panelVariant = 'update';
+  }
 
   const panelClassNameByVariant = {
     blocked:

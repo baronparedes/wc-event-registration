@@ -209,19 +209,27 @@ export function SundayForecastShareCard({ sunday, roleGroupLabel }: SundayForeca
                     {theme.tag}
                   </span>
                 </div>
-                {sessionDeficit ? (
-                  <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums bg-danger/15 text-danger">
-                    {session.overShort} Short
-                  </span>
-                ) : sessionSurplus ? (
-                  <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums bg-primary/15 text-primary">
-                    +{session.overShort} Surplus
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums bg-muted/15 text-muted">
-                    Target Met
-                  </span>
-                )}
+                {(() => {
+                  if (sessionDeficit) {
+                    return (
+                      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums bg-danger/15 text-danger">
+                        {session.overShort} Short
+                      </span>
+                    );
+                  }
+                  if (sessionSurplus) {
+                    return (
+                      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums bg-primary/15 text-primary">
+                        +{session.overShort} Surplus
+                      </span>
+                    );
+                  }
+                  return (
+                    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums bg-muted/15 text-muted">
+                      Target Met
+                    </span>
+                  );
+                })()}
               </div>
 
               <div className="grid grid-cols-3 gap-1 pt-2.5 text-center">
@@ -316,25 +324,33 @@ export function SundayForecastShareCard({ sunday, roleGroupLabel }: SundayForeca
                         )}
                       </span>
                     )}
-                    {slotDeficit ? (
-                      <Badge
-                        variant="accent"
-                        className="text-xs px-2.5 py-1 font-bold whitespace-nowrap"
-                      >
-                        {slotNeeded} Short
-                      </Badge>
-                    ) : isSlotFilled ? (
-                      <Badge className="text-xs px-2.5 py-1 font-bold whitespace-nowrap">
-                        Target Met
-                      </Badge>
-                    ) : (
-                      <Badge
-                        variant="primaryOutline"
-                        className="text-xs px-2.5 py-1 whitespace-nowrap"
-                      >
-                        No Target
-                      </Badge>
-                    )}
+                    {(() => {
+                      if (slotDeficit) {
+                        return (
+                          <Badge
+                            variant="accent"
+                            className="text-xs px-2.5 py-1 font-bold whitespace-nowrap"
+                          >
+                            {slotNeeded} Short
+                          </Badge>
+                        );
+                      }
+                      if (isSlotFilled) {
+                        return (
+                          <Badge className="text-xs px-2.5 py-1 font-bold whitespace-nowrap">
+                            Target Met
+                          </Badge>
+                        );
+                      }
+                      return (
+                        <Badge
+                          variant="primaryOutline"
+                          className="text-xs px-2.5 py-1 whitespace-nowrap"
+                        >
+                          No Target
+                        </Badge>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -349,6 +365,34 @@ export function SundayForecastShareCard({ sunday, roleGroupLabel }: SundayForeca
                         ? Math.min(100, Math.round((item.expectedTurnup / item.target) * 100))
                         : 100);
 
+                    let roleStatusBadge = (
+                      <Badge
+                        variant="primaryOutline"
+                        className="text-xs px-2 py-0.5 shrink-0 font-medium self-start whitespace-nowrap"
+                      >
+                        No Target
+                      </Badge>
+                    );
+                    let progressBarClass = 'bg-muted';
+                    if (roleDeficit) {
+                      roleStatusBadge = (
+                        <Badge
+                          variant="accent"
+                          className="text-xs px-2 py-0.5 shrink-0 font-bold self-start whitespace-nowrap"
+                        >
+                          Need {item.needed}
+                        </Badge>
+                      );
+                      progressBarClass = 'bg-accent';
+                    } else if (isFilled) {
+                      roleStatusBadge = (
+                        <Badge className="text-xs px-2 py-0.5 shrink-0 font-bold self-start whitespace-nowrap">
+                          Filled
+                        </Badge>
+                      );
+                      progressBarClass = 'bg-primary';
+                    }
+
                     return (
                       <div
                         key={item.role}
@@ -362,25 +406,7 @@ export function SundayForecastShareCard({ sunday, roleGroupLabel }: SundayForeca
                           >
                             {item.role}
                           </span>
-                          {roleDeficit ? (
-                            <Badge
-                              variant="accent"
-                              className="text-xs px-2 py-0.5 shrink-0 font-bold self-start whitespace-nowrap"
-                            >
-                              Need {item.needed}
-                            </Badge>
-                          ) : isFilled ? (
-                            <Badge className="text-xs px-2 py-0.5 shrink-0 font-bold self-start whitespace-nowrap">
-                              Filled
-                            </Badge>
-                          ) : (
-                            <Badge
-                              variant="primaryOutline"
-                              className="text-xs px-2 py-0.5 shrink-0 font-medium self-start whitespace-nowrap"
-                            >
-                              No Target
-                            </Badge>
-                          )}
+                          {roleStatusBadge}
                         </div>
 
                         {/* Hub Calendar Layout: Target/Expected, Progress Bar, Scheduled • Excused */}
@@ -399,9 +425,7 @@ export function SundayForecastShareCard({ sunday, roleGroupLabel }: SundayForeca
 
                           <div className="h-2 w-full rounded-full bg-border/60 overflow-hidden">
                             <div
-                              className={`h-full rounded-full transition-all duration-300 ${
-                                roleDeficit ? 'bg-accent' : isFilled ? 'bg-primary' : 'bg-muted'
-                              }`}
+                              className={`h-full rounded-full transition-all duration-300 ${progressBarClass}`}
                               style={{
                                 width: `${Math.min(100, Math.max(0, percent))}%`,
                               }}

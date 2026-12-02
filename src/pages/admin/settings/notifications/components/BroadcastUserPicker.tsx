@@ -43,13 +43,14 @@ export function BroadcastUserPicker({
     includesPlaceholder: true,
   });
 
-  const effectiveSelectedUser = value
-    ? selectedUserCache?.id === value
-      ? selectedUserCache.has_member_profile
-        ? selectedUserCache
-        : null
-      : (authUsers.find((u) => u.id === value) ?? null)
-    : null;
+  let effectiveSelectedUser: AuthUserItem | null = null;
+  if (value) {
+    if (selectedUserCache?.id === value) {
+      effectiveSelectedUser = selectedUserCache.has_member_profile ? selectedUserCache : null;
+    } else {
+      effectiveSelectedUser = authUsers.find((u) => u.id === value) ?? null;
+    }
+  }
 
   // Click outside to close dropdown
   useEffect(() => {

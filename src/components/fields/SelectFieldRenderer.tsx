@@ -459,6 +459,12 @@ export function MultiSelectToggleFieldRenderer({
           option.label,
         );
         const compactRoleRemainingLabel = optionRoleRemainingLabel?.replace(/,\s+/g, ' | ');
+        let optionCardToneClass = 'border-border/70 bg-transparent';
+        if (isSelected) {
+          optionCardToneClass = 'border-primary/50 bg-primary/5 shadow-xs';
+        } else if (isToggleChoicePending) {
+          optionCardToneClass = 'border-accent/60 bg-accent/5';
+        }
 
         return (
           <div
@@ -466,13 +472,7 @@ export function MultiSelectToggleFieldRenderer({
             data-slot-option-card="true"
             className={`rounded-xl border px-3 py-2 text-sm text-text transition-all ${
               isDisabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
-            } ${
-              isSelected
-                ? 'border-primary/50 bg-primary/5 shadow-xs'
-                : isToggleChoicePending
-                  ? 'border-accent/60 bg-accent/5'
-                  : 'border-border/70 bg-transparent'
-            }`}
+            } ${optionCardToneClass}`}
             onClick={(event) => {
               const target = event.target as HTMLElement;
 

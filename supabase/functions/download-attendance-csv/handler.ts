@@ -100,10 +100,7 @@ function formatAnswerValue(
       const parsed = JSON.parse(answerText);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         return Object.entries(parsed as Record<string, unknown>)
-          .map(
-            ([key, value]) =>
-              `${key}:${value === true ? 'true' : value === false ? 'false' : String(value)}`,
-          )
+          .map(([key, value]) => `${key}:${String(value)}`)
           .join('|');
       }
     } catch {

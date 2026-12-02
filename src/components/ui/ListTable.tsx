@@ -146,10 +146,33 @@ export function SortableTableHeaderCell({
   density,
   ...props
 }: SortableTableHeaderCellProps) {
-  const alignClass =
-    align === 'center' ? 'text-center' : align === 'right' ? 'text-right' : 'text-left';
-  const buttonJustifyClass =
-    align === 'center' ? 'justify-center' : align === 'right' ? 'justify-end' : 'justify-start';
+  const alignClassMap = {
+    left: 'text-left',
+    center: 'text-center',
+    right: 'text-right',
+  } as const;
+  const buttonJustifyClassMap = {
+    left: 'justify-start',
+    center: 'justify-center',
+    right: 'justify-end',
+  } as const;
+  const alignClass = alignClassMap[align];
+  const buttonJustifyClass = buttonJustifyClassMap[align];
+
+  let sortIcon = (
+    <ArrowUpDown
+      className="h-3.5 w-3.5 text-muted/40 group-hover:text-muted transition-colors"
+      aria-hidden="true"
+    />
+  );
+  if (active) {
+    sortIcon =
+      direction === 'asc' ? (
+        <ArrowUp className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+      ) : (
+        <ArrowDown className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+      );
+  }
 
   return (
     <ListTableHeaderCell
@@ -167,18 +190,7 @@ export function SortableTableHeaderCell({
         )}
       >
         <span>{children}</span>
-        {active ? (
-          direction === 'asc' ? (
-            <ArrowUp className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          ) : (
-            <ArrowDown className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-          )
-        ) : (
-          <ArrowUpDown
-            className="h-3.5 w-3.5 text-muted/40 group-hover:text-muted transition-colors"
-            aria-hidden="true"
-          />
-        )}
+        {sortIcon}
       </button>
     </ListTableHeaderCell>
   );

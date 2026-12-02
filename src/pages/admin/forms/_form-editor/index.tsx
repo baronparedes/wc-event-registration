@@ -124,8 +124,9 @@ export function FormEditorPage() {
   const navLinks =
     isEditing && id ? <FormNavigationLinks formId={id} currentSection="form" /> : undefined;
 
-  const headerActions =
-    isEditing && existingForm ? (
+  let headerActions;
+  if (isEditing && existingForm) {
+    headerActions = (
       <div className="flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-center md:w-auto md:justify-end">
         {existingForm.status !== 'published' && (
           <>
@@ -206,7 +207,9 @@ export function FormEditorPage() {
           />
         )}
       </div>
-    ) : !isEditing ? (
+    );
+  } else if (!isEditing) {
+    headerActions = (
       <Button
         type="button"
         variant="outline"
@@ -216,7 +219,8 @@ export function FormEditorPage() {
         <AiBrandIcon className="mr-1.5 h-4 w-4 text-primary" />
         Draft with Hub AI
       </Button>
-    ) : undefined;
+    );
+  }
 
   const watchedStatus = useWatch({ control, name: 'status' });
   const watchedTitle = useWatch({ control, name: 'title' });
@@ -347,11 +351,10 @@ export function FormEditorPage() {
               disabled={saveFormMutation.isPending}
               className="w-full sm:w-auto"
             >
-              {saveFormMutation.isPending
-                ? 'Saving...'
-                : isEditing
-                  ? 'Save Changes'
-                  : 'Next: Manage Fields'}
+              {(() => {
+                if (saveFormMutation.isPending) return 'Saving...';
+                return isEditing ? 'Save Changes' : 'Next: Manage Fields';
+              })()}
             </Button>
           </div>
         </form>

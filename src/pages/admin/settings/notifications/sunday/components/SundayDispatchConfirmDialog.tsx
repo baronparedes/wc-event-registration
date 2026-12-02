@@ -108,9 +108,7 @@ export function SundayDispatchConfirmDialog({
               <Calendar className="h-3.5 w-3.5" />
               <span>
                 {formatDateOnly(sundayDate)}
-                {ordinal
-                  ? ` (${ordinal === 1 ? '1st' : ordinal === 2 ? '2nd' : ordinal === 3 ? '3rd' : ordinal === 4 ? '4th' : '5th'} Sunday)`
-                  : ''}
+                {ordinal ? ` (${getSundayOrdinalLabel(ordinal)} Sunday)` : ''}
               </span>
             </div>
           </div>
@@ -188,4 +186,15 @@ export function SundayDispatchConfirmDialog({
       </Dialog.Footer>
     </Dialog>
   );
+}
+
+const SUNDAY_ORDINAL_LABELS: Record<number, string> = {
+  1: '1st',
+  2: '2nd',
+  3: '3rd',
+  4: '4th',
+};
+
+function getSundayOrdinalLabel(ordinal: number): string {
+  return SUNDAY_ORDINAL_LABELS[ordinal] ?? '5th';
 }

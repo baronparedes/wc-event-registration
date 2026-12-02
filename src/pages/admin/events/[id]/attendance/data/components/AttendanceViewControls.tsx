@@ -84,12 +84,12 @@ export function AttendanceViewControls({
   const [customFilterJsonError, setCustomFilterJsonError] = useState<string | null>(null);
 
   const selectedRoleCount = viewConfig.role.length;
-  const selectedRoleLabel =
-    selectedRoleCount === 0
-      ? 'All roles'
-      : selectedRoleCount === 1
-        ? viewConfig.role[0]
-        : `${selectedRoleCount} roles selected`;
+  let selectedRoleLabel = `${selectedRoleCount} roles selected`;
+  if (selectedRoleCount === 0) {
+    selectedRoleLabel = 'All roles';
+  } else if (selectedRoleCount === 1) {
+    selectedRoleLabel = viewConfig.role[0];
+  }
 
   function toggleRoleSelection(role: string) {
     const isSelected = viewConfig.role.includes(role);

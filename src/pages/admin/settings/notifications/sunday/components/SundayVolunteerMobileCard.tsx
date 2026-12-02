@@ -75,42 +75,58 @@ export function SundayVolunteerMobileCard({ volunteer }: SundayVolunteerMobileCa
           />
           <MobileCardContentItem
             label="Push Status"
-            value={
-              volunteer.excuse_status === 'full' ? (
-                <span className="inline-flex items-center gap-1.5 text-xs text-muted whitespace-nowrap">
-                  <BellOff className="h-3.5 w-3.5" /> Suppressed
-                </span>
-              ) : volunteer.has_push ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 whitespace-nowrap">
-                  <Bell className="h-3.5 w-3.5" /> Subscribed
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs text-muted whitespace-nowrap">
-                  <BellOff className="h-3.5 w-3.5" /> No Device
-                </span>
-              )
-            }
+            value={renderVolunteerPushStatus(volunteer.excuse_status, volunteer.has_push)}
           />
           <MobileCardContentItem
             label="Email Status"
-            value={
-              volunteer.excuse_status === 'full' ? (
-                <span className="inline-flex items-center gap-1.5 text-xs text-muted whitespace-nowrap">
-                  <XCircle className="h-3.5 w-3.5" /> Suppressed
-                </span>
-              ) : volunteer.has_email ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 whitespace-nowrap">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Reachable
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs text-amber-500 font-medium whitespace-nowrap">
-                  <XCircle className="h-3.5 w-3.5" /> Missing Email
-                </span>
-              )
-            }
+            value={renderVolunteerEmailStatus(volunteer.excuse_status, volunteer.has_email)}
           />
         </MobileCardContent>
       </MobileCardBody>
     </MobileCard>
+  );
+}
+
+function renderVolunteerPushStatus(excuseStatus: string | undefined, hasPush: boolean) {
+  if (excuseStatus === 'full') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs text-muted whitespace-nowrap">
+        <BellOff className="h-3.5 w-3.5" /> Suppressed
+      </span>
+    );
+  }
+  if (hasPush) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 whitespace-nowrap">
+        <Bell className="h-3.5 w-3.5" /> Subscribed
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted whitespace-nowrap">
+      <BellOff className="h-3.5 w-3.5" /> No Device
+    </span>
+  );
+}
+
+function renderVolunteerEmailStatus(excuseStatus: string | undefined, hasEmail: boolean) {
+  if (excuseStatus === 'full') {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs text-muted whitespace-nowrap">
+        <XCircle className="h-3.5 w-3.5" /> Suppressed
+      </span>
+    );
+  }
+  if (hasEmail) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-600 whitespace-nowrap">
+        <CheckCircle2 className="h-3.5 w-3.5" /> Reachable
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 text-xs text-amber-500 font-medium whitespace-nowrap">
+      <XCircle className="h-3.5 w-3.5" /> Missing Email
+    </span>
   );
 }

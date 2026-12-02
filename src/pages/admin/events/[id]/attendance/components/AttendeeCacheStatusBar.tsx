@@ -28,6 +28,13 @@ export function AttendeeCacheStatusBar(props: AttendeeCacheStatusBarProps) {
     .filter(Boolean)
     .join(' ');
 
+  let refreshTitle = 'Refresh';
+  if (disabled) {
+    refreshTitle = 'Refresh unavailable while offline';
+  } else if (isRefreshing) {
+    refreshTitle = 'Refreshing...';
+  }
+
   return (
     <div className={wrapperClassName}>
       <span className={`min-w-0 flex-1 truncate ${isError ? 'text-red-600' : ''}`.trim()}>
@@ -39,13 +46,7 @@ export function AttendeeCacheStatusBar(props: AttendeeCacheStatusBarProps) {
         variant="ghost"
         aria-label={isRefreshing ? 'Refreshing attendee cache' : 'Refresh attendee cache'}
         aria-busy={isRefreshing}
-        title={
-          disabled
-            ? 'Refresh unavailable while offline'
-            : isRefreshing
-              ? 'Refreshing...'
-              : 'Refresh'
-        }
+        title={refreshTitle}
         onClick={onRefresh}
         disabled={isRefreshing || disabled}
       >

@@ -234,10 +234,16 @@ export function ApplicantApplicationWizard({
     surveyForm.getValues(),
   ).map((field) => {
     const answer = surveyForm.getValues()[field.field_key];
+    let formattedAnswer = 'Not answered';
+    if (answer === 'true') {
+      formattedAnswer = 'True';
+    } else if (answer === 'false') {
+      formattedAnswer = 'False';
+    }
     return {
       fieldKey: field.field_key,
       question: field.label,
-      answer: answer === 'true' ? 'True' : answer === 'false' ? 'False' : 'Not answered',
+      answer: formattedAnswer,
     };
   });
 

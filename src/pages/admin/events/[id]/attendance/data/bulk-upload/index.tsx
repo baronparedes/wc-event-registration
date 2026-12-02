@@ -166,7 +166,7 @@ export function AdminAttendanceDataBulkUploadPage() {
       )}
 
       <AdminPageShell.Content isLoading={isLoading} loadingMessage="Loading bulk upload...">
-        {!event ? (
+        {!event && (
           <AlertBanner
             variant="error"
             description={
@@ -178,7 +178,8 @@ export function AdminAttendanceDataBulkUploadPage() {
               </>
             }
           />
-        ) : canRunBulkOps ? (
+        )}
+        {event && canRunBulkOps && (
           <BulkUploadPanel
             eventId={id ?? ''}
             fields={fields}
@@ -187,7 +188,7 @@ export function AdminAttendanceDataBulkUploadPage() {
             }
             displayMode="page"
           />
-        ) : null}
+        )}
       </AdminPageShell.Content>
     </AdminPageShell>
   );

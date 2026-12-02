@@ -195,20 +195,8 @@ export function EventCard({ event }: EventCardProps) {
             <span />
           )}
           <div className="flex shrink-0 flex-col items-end gap-2 [@container(min-width:340px)]:flex-row [@container(min-width:340px)]:items-center">
-            <Badge
-              variant={
-                event.listingStatus === 'open'
-                  ? 'default'
-                  : event.listingStatus === 'upcoming'
-                    ? 'secondary'
-                    : 'outline'
-              }
-            >
-              {event.listingStatus === 'open'
-                ? 'Open'
-                : event.listingStatus === 'upcoming'
-                  ? 'Upcoming'
-                  : 'Past'}
+            <Badge variant={getEventListingBadgeVariant(event.listingStatus)}>
+              {getEventListingBadgeLabel(event.listingStatus)}
             </Badge>
             <button
               type="button"
@@ -363,4 +351,16 @@ export function EventCard({ event }: EventCardProps) {
       </div>
     </div>
   );
+}
+
+function getEventListingBadgeVariant(status: string): 'default' | 'secondary' | 'outline' {
+  if (status === 'open') return 'default';
+  if (status === 'upcoming') return 'secondary';
+  return 'outline';
+}
+
+function getEventListingBadgeLabel(status: string): string {
+  if (status === 'open') return 'Open';
+  if (status === 'upcoming') return 'Upcoming';
+  return 'Past';
 }

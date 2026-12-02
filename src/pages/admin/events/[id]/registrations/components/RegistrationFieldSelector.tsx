@@ -60,7 +60,7 @@ export function RegistrationFieldSelector({
           </Grid>
         </div>
 
-        {answerFieldOptions.length > 0 ? (
+        {answerFieldOptions.length > 0 && (
           <div className="space-y-2 rounded-xl border border-border p-3">
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-semibold text-text">Dynamic fields</p>
@@ -95,14 +95,13 @@ export function RegistrationFieldSelector({
               )}
             </div>
           </div>
-        ) : isFetching ? (
-          <div className="rounded-xl border border-border p-3">
-            <p className="text-xs text-muted">Loading event answer fields...</p>
-          </div>
-        ) : (
+        )}
+        {answerFieldOptions.length === 0 && (
           <div className="rounded-xl border border-border p-3">
             <p className="text-xs text-muted">
-              No event answer fields are available for this event.
+              {isFetching
+                ? 'Loading event answer fields...'
+                : 'No event answer fields are available for this event.'}
             </p>
           </div>
         )}

@@ -42,7 +42,7 @@ export function ServiceAttendanceDesktopMatrix({
               <ListTableHeaderCell key={slot} className="w-1/3 px-3 py-3 text-left font-semibold">
                 <span className="font-bold">{slot}</span>
                 <span className="ml-1 text-sm text-muted font-normal">
-                  ({slot === '9AM' ? '9:00 AM' : slot === '12NN' ? '12:00 NN' : '3:00 PM'})
+                  ({SLOT_FULL_TIME_LABELS[slot] ?? '3:00 PM'})
                 </span>
               </ListTableHeaderCell>
             ))}
@@ -83,3 +83,9 @@ export function ServiceAttendanceDesktopMatrix({
     </div>
   );
 }
+
+const SLOT_FULL_TIME_LABELS: Record<string, string> = {
+  '9AM': '9:00 AM',
+  '12NN': '12:00 NN',
+  '3PM': '3:00 PM',
+};

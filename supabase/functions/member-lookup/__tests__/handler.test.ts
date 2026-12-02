@@ -92,15 +92,11 @@ function mockFetch(options: FetchOptions = {}) {
       );
     }
     if (url.pathname === '/rest/v1/users') {
-      return Promise.resolve(
-        Response.json(
-          url.searchParams.has('member_id')
-            ? options.member === undefined
-              ? MEMBER
-              : options.member
-            : (options.nameMatches ?? []),
-        ),
-      );
+      let usersPayload: unknown = options.nameMatches ?? [];
+      if (url.searchParams.has('member_id')) {
+        usersPayload = options.member === undefined ? MEMBER : options.member;
+      }
+      return Promise.resolve(Response.json(usersPayload));
     }
     if (url.pathname === '/rest/v1/registrations') {
       return Promise.resolve(Response.json(options.registration ?? null));

@@ -258,13 +258,15 @@ export function SubmissionDetailDialog({
                       </div>
                       {isApproval ? (
                         <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
-                          {ans.answer_text === 'approved' ? (
-                            <Badge variant="default">Approved</Badge>
-                          ) : ans.answer_text === 'rejected' || ans.answer_text === 'declined' ? (
-                            <Badge variant="destructive">Rejected</Badge>
-                          ) : (
-                            <Badge variant="secondary">Pending Approval</Badge>
-                          )}
+                          {(() => {
+                            if (ans.answer_text === 'approved') {
+                              return <Badge variant="default">Approved</Badge>;
+                            }
+                            if (ans.answer_text === 'rejected' || ans.answer_text === 'declined') {
+                              return <Badge variant="destructive">Rejected</Badge>;
+                            }
+                            return <Badge variant="secondary">Pending Approval</Badge>;
+                          })()}
                           {reviewerLabel && (
                             <span className="text-xs text-muted">
                               Designated Reviewer:{' '}

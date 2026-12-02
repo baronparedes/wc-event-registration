@@ -335,12 +335,12 @@ export async function fetchMembersAttendanceScores(
     const attended = Number(row.attended ?? 0);
     const excused = Number(row.excused ?? 0);
     const effectiveCommitted = Math.max(0, committed - excused);
-    const turnupRate =
-      effectiveCommitted > 0
-        ? Math.min(1, Math.max(0, attended / effectiveCommitted))
-        : attended > 0
-          ? 1
-          : DEFAULT_MEMBER_TURNUP_RATE;
+    let turnupRate = DEFAULT_MEMBER_TURNUP_RATE;
+    if (effectiveCommitted > 0) {
+      turnupRate = Math.min(1, Math.max(0, attended / effectiveCommitted));
+    } else if (attended > 0) {
+      turnupRate = 1;
+    }
 
     statsMap.set(row.user_id, {
       attendanceScore: Number(row.attendance_score),

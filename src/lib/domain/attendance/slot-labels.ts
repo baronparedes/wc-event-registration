@@ -55,12 +55,11 @@ function formatCompactSlotLabel(date: Date, includeDatePrefix: boolean): string 
   ).toUpperCase();
   const fallbackHourLabel = MANILA_HOUR_FORMATTER.format(date).replace(/\s+/g, '').toUpperCase();
 
-  const timeLabel =
-    hour && dayPeriod
-      ? minute === '00' || minute === ''
-        ? `${hour}${dayPeriod}`
-        : `${hour}:${minute}${dayPeriod}`
-      : fallbackHourLabel;
+  let timeLabel = fallbackHourLabel;
+  if (hour && dayPeriod) {
+    timeLabel =
+      minute === '00' || minute === '' ? `${hour}${dayPeriod}` : `${hour}:${minute}${dayPeriod}`;
+  }
 
   if (!includeDatePrefix) {
     return timeLabel;
@@ -93,7 +92,9 @@ export function formatCompactSlotLabelsFromSlotRecords(
     .sort((left, right) => {
       const l = left.parsed.getTime();
       const r = right.parsed.getTime();
-      return l < r ? -1 : l > r ? 1 : 0;
+      if (l < r) return -1;
+      if (l > r) return 1;
+      return 0;
     });
 
   if (normalizedSlots.length === 0) {

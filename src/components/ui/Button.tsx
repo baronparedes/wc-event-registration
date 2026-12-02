@@ -74,11 +74,18 @@ export function Button(props: ButtonProps) {
     ...buttonProps
   } = props;
 
+  let widthClass: string | false = false;
+  if (fullWidth) {
+    widthClass = 'w-full';
+  } else if (fullWidthMobile) {
+    widthClass = 'w-full sm:w-auto';
+  }
+
   const classes = cx(
     'inline-flex items-center justify-center gap-2 rounded-md font-medium leading-snug transition-all hover:shadow-md hover:scale-[1.02] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50',
     variantClassName[variant],
     sizeClassName[size],
-    fullWidth ? 'w-full' : fullWidthMobile ? 'w-full sm:w-auto' : false,
+    widthClass,
     className,
   );
 

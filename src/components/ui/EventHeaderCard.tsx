@@ -26,18 +26,15 @@ export function EventHeaderCard(props: EventHeaderCardProps) {
   const coverUrl = getEventCoverPublicUrl(event?.cover_image_key);
 
   const title = event?.title ?? 'Register for This Event';
-  const statusBadgeVariant =
-    availability?.status === 'available'
-      ? 'default'
-      : availability?.status === 'unavailable' && availability.reason === 'not_open_yet'
-        ? 'secondary'
-        : 'outline';
-  const statusBadgeLabel =
-    availability?.status === 'available'
-      ? 'Open'
-      : availability?.status === 'unavailable' && availability.reason === 'not_open_yet'
-        ? 'Opens Soon'
-        : 'Closed';
+  let statusBadgeVariant: 'default' | 'secondary' | 'outline' = 'outline';
+  let statusBadgeLabel = 'Closed';
+  if (availability?.status === 'available') {
+    statusBadgeVariant = 'default';
+    statusBadgeLabel = 'Open';
+  } else if (availability?.status === 'unavailable' && availability.reason === 'not_open_yet') {
+    statusBadgeVariant = 'secondary';
+    statusBadgeLabel = 'Opens Soon';
+  }
   const titleContent = event ? (
     <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <span className="min-w-0 flex-1 break-words font-heading text-lg font-semibold text-text sm:text-xl">

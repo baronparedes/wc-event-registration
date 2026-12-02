@@ -63,10 +63,7 @@ function formatAnswerForCsv(rawAnswerText: string | null): string {
 
     if (parsed && typeof parsed === 'object') {
       return Object.entries(parsed as Record<string, unknown>)
-        .map(
-          ([key, value]) =>
-            `${key}:${value === true ? 'true' : value === false ? 'false' : String(value)}`,
-        )
+        .map(([key, value]) => `${key}:${String(value)}`)
         .join('|');
     }
 

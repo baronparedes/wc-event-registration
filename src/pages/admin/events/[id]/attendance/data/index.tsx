@@ -159,15 +159,17 @@ export function AdminAttendanceDataPage() {
   );
 
   const isUsingSnapshot = offlineSnapshot.isUsingSnapshot;
-  const isLoading = isUsingSnapshot
-    ? false
-    : offlineSnapshot.isOnline
-      ? eventLoading ||
-        settingsLoading ||
-        fieldsLoading ||
-        registrationFieldsLoading ||
-        attendeesLoading
-      : offlineSnapshot.isLoadingSnapshot;
+  let isLoading = offlineSnapshot.isLoadingSnapshot;
+  if (isUsingSnapshot) {
+    isLoading = false;
+  } else if (offlineSnapshot.isOnline) {
+    isLoading =
+      eventLoading ||
+      settingsLoading ||
+      fieldsLoading ||
+      registrationFieldsLoading ||
+      attendeesLoading;
+  }
 
   const cacheStatusMessage = useMemo(() => {
     const displayedCachedAt = offlineSnapshot.snapshotCreatedAt ?? cachedAt;

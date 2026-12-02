@@ -89,14 +89,15 @@ export function MemberQuickViewDialog({
   const isInactive = isMemberInactiveWithoutAttendance(member, stats);
   const avatarTurnupRate = isInactive ? undefined : stats?.turnupRate;
 
-  const confidenceTier: ConfidenceTier = isExcused
-    ? 'excused'
-    : isInactive
-      ? 'inactive'
-      : getConfidenceTierFromRate(
-          stats !== undefined ? stats.turnupRate : effectiveThresholds.defaultTurnupRate,
-          effectiveThresholds,
-        );
+  let confidenceTier: ConfidenceTier;
+  if (isExcused) {
+    confidenceTier = 'excused';
+  } else if (isInactive) {
+    confidenceTier = 'inactive';
+  } else {
+    const rate = stats !== undefined ? stats.turnupRate : effectiveThresholds.defaultTurnupRate;
+    confidenceTier = getConfidenceTierFromRate(rate, effectiveThresholds);
+  }
 
   const confidenceNote = getMemberConfidenceTooltip(isExcused, stats, effectiveThresholds, member);
 
@@ -160,15 +161,17 @@ export function MemberQuickViewDialog({
                 {tierConfig.label}
               </Badge>
             </div>
-            {stats !== undefined && !isExcused && !isInactive ? (
-              <span className="text-xs font-bold text-text">
-                {Math.round(stats.turnupRate * 100)}% Turnup
-              </span>
-            ) : !isExcused && !isInactive ? (
-              <span className="text-xs font-medium text-muted">
-                {Math.round(effectiveThresholds.defaultTurnupRate * 100)}% Turnup (Baseline)
-              </span>
-            ) : null}
+            {!isExcused &&
+              !isInactive &&
+              (stats !== undefined ? (
+                <span className="text-xs font-bold text-text">
+                  {Math.round(stats.turnupRate * 100)}% Turnup
+                </span>
+              ) : (
+                <span className="text-xs font-medium text-muted">
+                  {Math.round(effectiveThresholds.defaultTurnupRate * 100)}% Turnup (Baseline)
+                </span>
+              ))}
           </div>
           <p className="mt-2 text-xs leading-relaxed text-text/90 font-medium">{confidenceNote}</p>
         </div>

@@ -129,11 +129,12 @@ export function PublicEventRegistrationPage() {
     return fieldResponses;
   }, [registrationDetailQuery.data, fieldResponses]);
 
-  const attendeeEmailErrorMessage = isDuplicateBlocked
-    ? 'This email is already registered for this event.'
-    : attendeeCheckQuery.error instanceof Error
-      ? attendeeCheckQuery.error.message
-      : null;
+  let attendeeEmailErrorMessage: string | null = null;
+  if (isDuplicateBlocked) {
+    attendeeEmailErrorMessage = 'This email is already registered for this event.';
+  } else if (attendeeCheckQuery.error instanceof Error) {
+    attendeeEmailErrorMessage = attendeeCheckQuery.error.message;
+  }
 
   const currentStep: Step = useMemo(() => {
     if (stepOverride) return stepOverride;
@@ -237,12 +238,12 @@ export function PublicEventRegistrationPage() {
       try {
         schema.parse(requestData);
       } catch (error) {
-        const message =
-          error instanceof z.ZodError
-            ? error.issues[0]?.message || TOAST_MESSAGES.registration.submitFailed
-            : error instanceof Error
-              ? error.message
-              : TOAST_MESSAGES.registration.submitFailed;
+        let message: string = TOAST_MESSAGES.registration.submitFailed;
+        if (error instanceof z.ZodError) {
+          message = error.issues[0]?.message || TOAST_MESSAGES.registration.submitFailed;
+        } else if (error instanceof Error) {
+          message = error.message;
+        }
         toast.error(parseErrorToJsonOrString(message));
         return;
       }

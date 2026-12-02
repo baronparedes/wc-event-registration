@@ -82,7 +82,10 @@ export function ServiceScheduleAvatar({
 
   const isPending = excusedStatus === 'pending';
   const badgeBgClass = isPending ? 'bg-amber-500 text-white' : 'bg-danger text-white';
-  const badgeTitle = tooltip ? undefined : isPending ? 'Pending Approval' : 'Excused';
+  let badgeTitle: string | undefined;
+  if (!tooltip) {
+    badgeTitle = isPending ? 'Pending Approval' : 'Excused';
+  }
   const IconComponent = isPending ? Clock : CalendarOff;
 
   return (

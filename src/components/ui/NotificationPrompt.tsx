@@ -73,12 +73,13 @@ export function NotificationPrompt({
   showProgressBar = false,
   ...props
 }: NotificationPromptProps) {
-  const positionClass =
-    position === 'fixed'
-      ? 'fixed bottom-4 left-4 right-4 z-30 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-md animate-fadeIn select-none'
-      : position === 'relative'
-        ? 'relative w-full max-w-md select-none'
-        : 'w-full select-none';
+  let positionClass = 'w-full select-none';
+  if (position === 'fixed') {
+    positionClass =
+      'fixed bottom-4 left-4 right-4 z-30 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-md animate-fadeIn select-none';
+  } else if (position === 'relative') {
+    positionClass = 'relative w-full max-w-md select-none';
+  }
 
   const defaultCardClass =
     'relative flex flex-col gap-3 rounded-2xl border bg-surface p-4 shadow-xl select-none overflow-hidden';

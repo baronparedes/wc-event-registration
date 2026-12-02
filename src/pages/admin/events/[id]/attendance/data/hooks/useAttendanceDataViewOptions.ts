@@ -48,6 +48,14 @@ function getUniqueValues(attendees: AttendeeSearchResult[], field: keyof Attende
   ].sort((a, b) => a.localeCompare(b));
 }
 
+const MEMBER_UNIQUE_VALUE_FIELDS: Partial<Record<string, keyof AttendeeSearchResult>> = {
+  member_id: 'member_id',
+  role: 'role',
+  category: 'category',
+  email: 'email',
+  phone: 'phone',
+};
+
 export function useAttendanceDataViewOptions({
   attendees,
   attendanceFields,
@@ -55,22 +63,14 @@ export function useAttendanceDataViewOptions({
 }: UseAttendanceDataViewOptionsParams): AttendanceDataViewOptions {
   const memberDynamicFieldOptions = useMemo(
     () =>
-      memberFieldDefinitions.map((field) => ({
-        ...field,
-        token: `${field.source}:${field.fieldKey}`,
-        values:
-          field.fieldKey === 'member_id'
-            ? getUniqueValues(attendees, 'member_id')
-            : field.fieldKey === 'role'
-              ? getUniqueValues(attendees, 'role')
-              : field.fieldKey === 'category'
-                ? getUniqueValues(attendees, 'category')
-                : field.fieldKey === 'email'
-                  ? getUniqueValues(attendees, 'email')
-                  : field.fieldKey === 'phone'
-                    ? getUniqueValues(attendees, 'phone')
-                    : [],
-      })),
+      memberFieldDefinitions.map((field) => {
+        const attendeeKey = MEMBER_UNIQUE_VALUE_FIELDS[field.fieldKey];
+        return {
+          ...field,
+          token: `${field.source}:${field.fieldKey}`,
+          values: attendeeKey ? getUniqueValues(attendees, attendeeKey) : [],
+        };
+      }),
     [attendees],
   );
 

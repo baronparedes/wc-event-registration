@@ -22,12 +22,12 @@ export async function handleSendAppNotification(req: Request): Promise<Response>
   const { client: supabase, data: payload, userId, corsHeaders } = hook;
 
   try {
-    const resolvedRoles =
-      payload.targetRoles && payload.targetRoles.length > 0
-        ? payload.targetRoles
-        : payload.targetRole
-          ? [payload.targetRole]
-          : null;
+    let resolvedRoles: string[] | null = null;
+    if (payload.targetRoles && payload.targetRoles.length > 0) {
+      resolvedRoles = payload.targetRoles;
+    } else if (payload.targetRole) {
+      resolvedRoles = [payload.targetRole];
+    }
 
     const channels = payload.channels ?? ['push'];
     const shouldSendPush = channels.includes('push');
@@ -67,12 +67,12 @@ export async function handleSendAppNotification(req: Request): Promise<Response>
       emailRecipientCount = emailResult.emailCount;
     }
 
-    const totalCount =
-      shouldSendPush && shouldSendEmail
-        ? Math.max(pushRecipientCount, emailRecipientCount)
-        : shouldSendEmail
-          ? emailRecipientCount
-          : pushRecipientCount;
+    let totalCount = pushRecipientCount;
+    if (shouldSendPush && shouldSendEmail) {
+      totalCount = Math.max(pushRecipientCount, emailRecipientCount);
+    } else if (shouldSendEmail) {
+      totalCount = emailRecipientCount;
+    }
 
     return jsonResponse(corsHeaders, {
       success: true,

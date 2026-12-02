@@ -68,6 +68,16 @@ function MonthlyTrendTooltip({ active, payload }: TrendTooltipProps) {
   const isNegative = data.hasDeficit;
   const isPositive = data.overShort > 0;
 
+  let varianceBadgeClass = 'bg-muted/10 text-muted';
+  let varianceBadgeLabel = 'Target Met';
+  if (isNegative) {
+    varianceBadgeClass = 'bg-danger/10 text-danger';
+    varianceBadgeLabel = `${data.overShort} Short`;
+  } else if (isPositive) {
+    varianceBadgeClass = 'bg-primary/10 text-primary';
+    varianceBadgeLabel = `+${data.overShort} Surplus`;
+  }
+
   return (
     <div className="rounded-xl border border-border bg-surface p-3 text-xs shadow-md space-y-2 min-w-[220px]">
       <div className="flex items-center justify-between border-b border-border pb-1.5 font-bold">
@@ -79,19 +89,9 @@ function MonthlyTrendTooltip({ active, payload }: TrendTooltipProps) {
           <div className="text-[11px] text-primary font-semibold mt-0.5">{data.sessionLabel}</div>
         </div>
         <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
-            isNegative
-              ? 'bg-danger/10 text-danger'
-              : isPositive
-                ? 'bg-primary/10 text-primary'
-                : 'bg-muted/10 text-muted'
-          }`}
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${varianceBadgeClass}`}
         >
-          {isNegative
-            ? `${data.overShort} Short`
-            : isPositive
-              ? `+${data.overShort} Surplus`
-              : 'Target Met'}
+          {varianceBadgeLabel}
         </span>
       </div>
 
@@ -321,9 +321,15 @@ export function ForecastMonthlyTrendChart({
         const overShort = sess.overShort;
         const hasDeficit = overShort < 0;
         const fulfillmentRate = target > 0 ? Math.round((expected / target) * 100) : 100;
-        const slotShort = sess.slot === '9AM' ? '9A' : sess.slot === '12NN' ? '12N' : '3P';
-        const sessionDisplay =
-          sess.slot === '9AM' ? '9 AM' : sess.slot === '12NN' ? '12 NN' : '3 PM';
+        let slotShort = '3P';
+        let sessionDisplay = '3 PM';
+        if (sess.slot === '9AM') {
+          slotShort = '9A';
+          sessionDisplay = '9 AM';
+        } else if (sess.slot === '12NN') {
+          slotShort = '12N';
+          sessionDisplay = '12 NN';
+        }
 
         points.push({
           id: `${s.isoDateKey}-${sess.slot}`,
