@@ -22,6 +22,18 @@ function isSundayDateString(val?: string): boolean {
   return date.getDay() === 0;
 }
 
+function resolveVolunteerName(
+  matchedMember: {
+    first_name?: string | null;
+    last_initial?: string | null;
+    full_name?: string | null;
+  } | null,
+): string {
+  if (!matchedMember) return 'Volunteer';
+  const shortName = `${matchedMember.first_name ?? ''} ${matchedMember.last_initial ?? ''}`.trim();
+  return shortName || matchedMember.full_name || 'Verified Volunteer';
+}
+
 export function createLongLeaveFormSchema(minDays = 28, minWeeks = 4) {
   return z
     .object({
@@ -252,11 +264,7 @@ export function useLongLeaveRequestPageState() {
   };
 
   // Volunteer name and id helper
-  const volunteerName = matchedMember
-    ? `${matchedMember.first_name ?? ''} ${matchedMember.last_initial ?? ''}`.trim() ||
-      matchedMember.full_name ||
-      'Verified Volunteer'
-    : 'Volunteer';
+  const volunteerName = resolveVolunteerName(matchedMember);
   const volunteerMemberId = currentProfile?.member_id ?? '';
 
   return {

@@ -75,11 +75,12 @@ export function StandInOutreachPanel({
     const { text, subject } = getMessage(member);
     const textToCopy =
       activeChannel === 'email' && subject ? `Subject: ${subject}\n\n${text}` : text;
+    const memberLabel = member.nickname || member.first_name;
 
     try {
       await navigator.clipboard.writeText(textToCopy);
       setCopiedMemberId(member.id);
-      toast.success(`Copied invite for ${member.nickname || member.first_name}`);
+      toast.success(`Copied invite for ${memberLabel}`);
       setTimeout(() => setCopiedMemberId(null), 2000);
     } catch {
       toast.error('Failed to copy to clipboard');
@@ -103,14 +104,13 @@ export function StandInOutreachPanel({
           : `${header}\n${text}`;
       })
       .join('\n\n');
+    const volunteerCountLabel = `${selectedMembers.length} volunteer${
+      selectedMembers.length === 1 ? '' : 's'
+    }`;
 
     try {
       await navigator.clipboard.writeText(combined);
-      toast.success(
-        `Copied personalized invites for ${selectedMembers.length} volunteer${
-          selectedMembers.length === 1 ? '' : 's'
-        }`,
-      );
+      toast.success(`Copied personalized invites for ${volunteerCountLabel}`);
     } catch {
       toast.error('Failed to copy to clipboard');
     }

@@ -58,6 +58,14 @@ function formatMemberName(row: GoogleSheetReverseSyncRow): string {
   return row.nickname ? `${fullName} (${row.nickname})` : fullName;
 }
 
+function formatReverseSyncSuccessMessage(updatedCount: number): string {
+  return `Updated ${updatedCount} disabled ${updatedCount === 1 ? 'member' : 'members'} in Google Sheet.`;
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
 export function GoogleSheetReverseSyncPanel() {
   const navigate = useNavigate();
   const isMobileViewport = useIsMobileViewport();
@@ -99,15 +107,11 @@ export function GoogleSheetReverseSyncPanel() {
       if (result.updated_count === 0) {
         toast.info('No Google Sheet RFID cells needed updating.');
       } else {
-        toast.success(
-          `Updated ${result.updated_count} disabled ${result.updated_count === 1 ? 'member' : 'members'} in Google Sheet.`,
-        );
+        toast.success(formatReverseSyncSuccessMessage(result.updated_count));
       }
     } catch (error) {
       toast.error(
-        error instanceof Error
-          ? error.message
-          : 'Failed to reverse sync disabled members to Google Sheet.',
+        getErrorMessage(error, 'Failed to reverse sync disabled members to Google Sheet.'),
       );
     }
   }

@@ -32,6 +32,37 @@ import {
 } from './hooks/useAttendanceForecastData';
 import { buildSundayForecastCsvExport } from './utils/forecastCsvExport';
 
+function exportSundayForecastCsv(params: Parameters<typeof buildSundayForecastCsvExport>[0]): void {
+  let url: string | null = null;
+  let link: HTMLAnchorElement | null = null;
+
+  try {
+    const { csvText, filename } = buildSundayForecastCsvExport(params);
+
+    const blob = new Blob([csvText], { type: 'text/csv; charset=utf-8' });
+    url = URL.createObjectURL(blob);
+    link = document.createElement('a');
+
+    link.href = url;
+    link.download = filename;
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    toast.success('Attendance forecast exported to CSV');
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : 'Failed to export attendance forecast CSV.';
+    toast.error(message);
+  } finally {
+    if (link && document.body.contains(link)) {
+      document.body.removeChild(link);
+    }
+    if (url) {
+      URL.revokeObjectURL(url);
+    }
+  }
+}
+
 export function AdminServiceAttendanceForecastPage() {
   const [viewDate, setViewDate] = useState(() => new Date());
   const [activeRoleGroup, setActiveRoleGroup] = useState<ForecastRoleGroup>('ALL');
@@ -92,39 +123,12 @@ export function AdminServiceAttendanceForecastPage() {
   const handleExportCsv = () => {
     if (!sundayForecasts.length) return;
 
-    let url: string | null = null;
-    let link: HTMLAnchorElement | null = null;
-
-    try {
-      const { csvText, filename } = buildSundayForecastCsvExport({
-        sundays: sundayForecasts,
-        year: viewYear,
-        monthIndex: viewMonthIndex,
-        selectedSundayKey: activeSundayKey,
-      });
-
-      const blob = new Blob([csvText], { type: 'text/csv; charset=utf-8' });
-      url = URL.createObjectURL(blob);
-      link = document.createElement('a');
-
-      link.href = url;
-      link.download = filename;
-      link.style.visibility = 'hidden';
-      document.body.appendChild(link);
-      link.click();
-      toast.success('Attendance forecast exported to CSV');
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Failed to export attendance forecast CSV.';
-      toast.error(message);
-    } finally {
-      if (link && document.body.contains(link)) {
-        document.body.removeChild(link);
-      }
-      if (url) {
-        URL.revokeObjectURL(url);
-      }
-    }
+    exportSundayForecastCsv({
+      sundays: sundayForecasts,
+      year: viewYear,
+      monthIndex: viewMonthIndex,
+      selectedSundayKey: activeSundayKey,
+    });
   };
 
   const displayedSundays =

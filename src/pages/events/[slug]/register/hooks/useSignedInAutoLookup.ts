@@ -8,6 +8,19 @@ type LookupSubmitResult =
   | { success: true; mode: 'new_registration' | 'update_registration' }
   | { success: false; error?: string; reason?: LookupFailureReason };
 
+function getLookupFailureDetails(result: LookupSubmitResult | undefined): {
+  error: string;
+  autoFadeOut: boolean;
+  reason?: LookupFailureReason;
+} | null {
+  if (result?.success) return null;
+  return {
+    error: result?.error || FORM_MESSAGES.memberLookupFailed,
+    autoFadeOut: result?.reason === 'already_registered',
+    reason: result?.reason,
+  };
+}
+
 export interface UseSignedInAutoLookupParams {
   isGateReady: boolean;
   isPublicOnly: boolean;
@@ -77,12 +90,9 @@ export function useSignedInAutoLookup({
 
         setAutoLookupStatus('completed');
 
-        if (!result || !result.success) {
-          onLookupFailure(
-            result?.error || FORM_MESSAGES.memberLookupFailed,
-            result?.reason === 'already_registered',
-            result?.reason,
-          );
+        const failure = getLookupFailureDetails(result);
+        if (failure) {
+          onLookupFailure(failure.error, failure.autoFadeOut, failure.reason);
           return;
         }
 

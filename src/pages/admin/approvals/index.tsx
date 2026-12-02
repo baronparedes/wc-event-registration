@@ -87,11 +87,11 @@ export function AdminApprovalsPage() {
     let approved = 0;
     let rejected = 0;
 
-    allRequests.forEach((r) => {
-      if (r.status === 'pending') pending++;
-      else if (r.status === 'approved') approved++;
-      else if (r.status === 'rejected') rejected++;
-    });
+    for (const r of allRequests) {
+      if (r.status === 'pending') pending += 1;
+      else if (r.status === 'approved') approved += 1;
+      else if (r.status === 'rejected') rejected += 1;
+    }
 
     return { total, pending, approved, rejected };
   }, [allRequests]);

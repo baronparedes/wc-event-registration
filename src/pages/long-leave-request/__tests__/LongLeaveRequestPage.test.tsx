@@ -5,8 +5,12 @@ import { useForm } from 'react-hook-form';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 
-import { useLongLeaveRequestPageState } from '../hooks/useLongLeaveRequestPageState';
+import type { useLongLeaveRequestPageState } from '../hooks/useLongLeaveRequestPageState';
 import { LongLeaveRequestPage } from '../index';
+
+const { mockLongLeaveRequestPageState } = vi.hoisted(() => ({
+  mockLongLeaveRequestPageState: vi.fn(),
+}));
 
 vi.mock('@/hooks/domain/members', () => ({
   useCurrentProfileQuery: vi.fn(),
@@ -28,7 +32,7 @@ vi.mock('sonner', () => ({
 // We'll wrap the component in a test wrapper to provide the real react-hook-form methods
 // but still use the mocked useLongLeaveRequestPageState to control the page level state.
 vi.mock('../hooks/useLongLeaveRequestPageState', () => ({
-  useLongLeaveRequestPageState: vi.fn(),
+  useLongLeaveRequestPageState: mockLongLeaveRequestPageState,
 }));
 
 // A wrapper to inject real useForm instance into the mocked state
@@ -47,7 +51,7 @@ const TestWrapper = ({ mockStateOverride }: { mockStateOverride: MockLongLeaveSt
     longLeaveForm,
   };
 
-  (useLongLeaveRequestPageState as ReturnType<typeof vi.fn>).mockReturnValue(injectedState);
+  mockLongLeaveRequestPageState.mockReturnValue(injectedState);
 
   return <LongLeaveRequestPage />;
 };

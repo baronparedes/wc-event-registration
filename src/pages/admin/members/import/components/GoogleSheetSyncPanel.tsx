@@ -21,6 +21,14 @@ import {
   isRowUnchanged,
 } from './google-sheet-sync/constants';
 
+function formatSyncSkippedMessage(skippedCount: number): string {
+  return `Google Sheet sync completed with ${skippedCount} skipped ${skippedCount === 1 ? 'row' : 'rows'}.`;
+}
+
+function getErrorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
+}
+
 export function GoogleSheetSyncPanel() {
   const navigate = useNavigate();
   const previewQuery = useGoogleSheetMembersPreviewQuery({ enabled: true });
@@ -110,18 +118,14 @@ export function GoogleSheetSyncPanel() {
     try {
       const result = await syncMutation.mutateAsync();
       if (result.skipped_count > 0) {
-        toast.warning(
-          `Google Sheet sync completed with ${result.skipped_count} skipped ${result.skipped_count === 1 ? 'row' : 'rows'}.`,
-        );
+        toast.warning(formatSyncSkippedMessage(result.skipped_count));
       } else {
         toast.success(
           `Synced ${result.inserted_count + result.updated_count} members from Google Sheet.`,
         );
       }
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : 'Failed to sync members from Google Sheet.',
-      );
+      toast.error(getErrorMessage(error, 'Failed to sync members from Google Sheet.'));
     }
   }
 

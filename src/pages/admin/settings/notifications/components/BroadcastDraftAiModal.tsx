@@ -102,14 +102,13 @@ export function BroadcastDraftAiModal({
 
   const handleCopy = async () => {
     if (!generatedDraft) return;
+    if (typeof navigator === 'undefined' || !navigator.clipboard?.writeText) return;
+    const textToCopy = `${generatedDraft.title}\n\n${generatedDraft.message}`;
     try {
-      const textToCopy = `${generatedDraft.title}\n\n${generatedDraft.message}`;
-      if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(textToCopy);
-        setIsCopied(true);
-        toast.success('Copied draft to clipboard!');
-        setTimeout(() => setIsCopied(false), 2000);
-      }
+      await navigator.clipboard.writeText(textToCopy);
+      setIsCopied(true);
+      toast.success('Copied draft to clipboard!');
+      setTimeout(() => setIsCopied(false), 2000);
     } catch {
       toast.error('Failed to copy to clipboard.');
     }

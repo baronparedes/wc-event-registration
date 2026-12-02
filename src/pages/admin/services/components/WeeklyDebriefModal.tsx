@@ -26,6 +26,19 @@ export interface WeeklyDebriefModalProps {
   selectedSunday: string;
 }
 
+function getDebriefSkippedMessage(
+  result: { skipped?: boolean; message?: string } | null | undefined,
+): string | null {
+  if (!result?.skipped) return null;
+  return (
+    result.message || 'No attendance data recorded for this Sunday. Debrief generation was skipped.'
+  );
+}
+
+function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
 export function WeeklyDebriefModal({ isOpen, onClose, selectedSunday }: WeeklyDebriefModalProps) {
   const [copied, setCopied] = useState(false);
   const [notifyOic, setNotifyOic] = useState(true);
@@ -46,16 +59,15 @@ export function WeeklyDebriefModal({ isOpen, onClose, selectedSunday }: WeeklyDe
 
   const handleCopy = async () => {
     if (!brief) return;
-    try {
-      const uniqueVolunteersVal =
-        brief.unique_volunteers ??
-        ((brief.metrics_snapshot as Record<string, unknown> | undefined)?.uniqueVolunteers as
-          | number
-          | undefined);
-      const uniqueLine =
-        uniqueVolunteersVal !== undefined ? ` | Unique Volunteers: ${uniqueVolunteersVal}` : '';
+    const uniqueVolunteersVal =
+      brief.unique_volunteers ??
+      ((brief.metrics_snapshot as Record<string, unknown> | undefined)?.uniqueVolunteers as
+        | number
+        | undefined);
+    const uniqueLine =
+      uniqueVolunteersVal !== undefined ? ` | Unique Volunteers: ${uniqueVolunteersVal}` : '';
 
-      const fullText = `CCF Welcome Center — Sunday Executive Debrief (${brief.sunday_date})
+    const fullText = `CCF Welcome Center — Sunday Executive Debrief (${brief.sunday_date})
 Turn-up Rate: ${brief.turnup_rate}% | Peak: ${brief.peak_slot}${uniqueLine}
 Present: ${brief.total_present} / ${brief.total_committed} | Walk-ins: +${brief.total_walk_ins}
 
@@ -64,6 +76,7 @@ ${brief.summary}
 Highlights:
 ${brief.key_highlights.map((h) => `• ${h}`).join('\n')}`;
 
+    try {
       await navigator.clipboard.writeText(fullText);
       setCopied(true);
       toast.success('Executive debrief copied to clipboard');
@@ -74,6 +87,10 @@ ${brief.key_highlights.map((h) => `• ${h}`).join('\n')}`;
   };
 
   const handleGenerate = async () => {
+    const successMessage = brief
+      ? 'Debrief regenerated and saved successfully'
+      : 'Debrief generated successfully and dispatched to OIC role';
+
     try {
       const result = await triggerDebrief({
         sunday_date: selectedSunday,
@@ -81,23 +98,15 @@ ${brief.key_highlights.map((h) => `• ${h}`).join('\n')}`;
         notify: notifyOic,
       });
 
-      if (result?.skipped) {
-        toast.warning(
-          result.message ||
-            'No attendance data recorded for this Sunday. Debrief generation was skipped.',
-        );
+      const skippedMessage = getDebriefSkippedMessage(result);
+      if (skippedMessage) {
+        toast.warning(skippedMessage);
         return;
       }
 
-      toast.success(
-        brief
-          ? 'Debrief regenerated and saved successfully'
-          : 'Debrief generated successfully and dispatched to OIC role',
-      );
+      toast.success(successMessage);
     } catch (err) {
-      toast.error(
-        err instanceof Error ? err.message : 'Failed to generate Sunday debrief. Please try again.',
-      );
+      toast.error(getErrorMessage(err, 'Failed to generate Sunday debrief. Please try again.'));
     }
   };
 

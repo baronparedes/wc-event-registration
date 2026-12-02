@@ -28,6 +28,10 @@ const LIFE_STAGE_OPTIONS = [
   { value: 'Married', label: 'Married' },
 ];
 
+function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error ? err.message : fallback;
+}
+
 export function EditApplicantDetailsDialog({
   isOpen,
   onClose,
@@ -67,38 +71,40 @@ export function EditApplicantDetailsDialog({
   const watchedLifeStage = useWatch({ control, name: 'life_stage' });
 
   const onSubmit = async (values: EditApplicantProfileInput) => {
+    const profile = {
+      first_name: values.first_name.trim(),
+      middle_name: values.middle_name?.trim() || null,
+      last_name: values.last_name.trim(),
+      nickname: values.nickname.trim(),
+      email: values.email.trim().toLowerCase(),
+      phone: values.phone.trim(),
+      date_of_birth: values.date_of_birth,
+      gender: values.gender,
+      life_stage: values.life_stage,
+      personal_details: {
+        occupation: values.occupation.trim(),
+        company_name: values.company_name?.trim() || null,
+        wedding_anniversary:
+          values.life_stage === 'Married' ? values.wedding_anniversary?.trim() || null : null,
+      },
+      emergency_contact: {
+        name: values.emergency_name.trim(),
+        phone: values.emergency_phone.trim(),
+        relation: values.emergency_relation.trim(),
+      },
+    };
+
     try {
       await updateStageMutation.mutateAsync({
         action: 'update_profile',
         application_id: application.id,
-        profile: {
-          first_name: values.first_name.trim(),
-          middle_name: values.middle_name?.trim() || null,
-          last_name: values.last_name.trim(),
-          nickname: values.nickname.trim(),
-          email: values.email.trim().toLowerCase(),
-          phone: values.phone.trim(),
-          date_of_birth: values.date_of_birth,
-          gender: values.gender,
-          life_stage: values.life_stage,
-          personal_details: {
-            occupation: values.occupation.trim(),
-            company_name: values.company_name?.trim() || null,
-            wedding_anniversary:
-              values.life_stage === 'Married' ? values.wedding_anniversary?.trim() || null : null,
-          },
-          emergency_contact: {
-            name: values.emergency_name.trim(),
-            phone: values.emergency_phone.trim(),
-            relation: values.emergency_relation.trim(),
-          },
-        },
+        profile,
       });
 
       toast.success('Applicant details updated successfully');
       onClose();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to update applicant details');
+      toast.error(getErrorMessage(err, 'Failed to update applicant details'));
     }
   };
 
