@@ -145,22 +145,33 @@ Eliminated the parallel 6-file copy in `src/pages/events/[slug]/register/compone
 
 ### 10. Post-PR #463 Remaining Non-SQL Hardening (Phase 6)
 
-**Status:** ⏳ **In Progress** _(Dec 2026)_
+**Status:** ✅ **Completed** _(Dec 2026)_
 
-Follow-up audit after PR #463 surfaced remaining non-SQL polish and decomposition opportunities:
+All remaining non-SQL findings surfaced by the post-PR #463 full-codebase audit have been resolved:
 
 - **UI Design System & Dialog Ergonomics**:
-  - Replace custom raw checkbox toggle in `GeneralSettingsTab.tsx` with shared `Switch`.
-  - Move `overflow-y-auto` off `Dialog.Body` onto inner list containers in `FiledExcusesModal.tsx`.
+  - Replaced custom raw checkbox toggle in `GeneralSettingsTab.tsx` with the shared `Switch` component.
+  - Moved `overflow-y-auto` off `Dialog.Body` onto the inner excuses list container in `FiledExcusesModal.tsx`.
+  - Updated `docs/analysis/n-plus-one-analysis.md` to mark `getEvents.ts` as resolved.
 - **Production `as unknown as` Double Casts**:
-  - Tighten 5 frontend UI double casts (`SundayForecastCard`, `SundayForecastShareCard`, `ApplicantApplicationWizard`, `DuplicateEntityDialog`) and sync `database.types.ts` to eliminate RPC wrapper casts where possible.
+  - Eliminated all 5 frontend UI double casts (`SundayForecastCard`, `SundayForecastShareCard`, `ApplicantApplicationWizard`, `DuplicateEntityDialog`).
+  - Eliminated all 7 redundant `adminClient.rpc.bind(adminClient) as unknown as` casts across Edge Functions (`duplicate-event`, `duplicate-form`, `list-attendees-v2`, `download-attendance-csv`, `bulk-upsert-registrations`, `bulk-upsert-public-registrations`, `bulk-upsert-attendance-answers`).
 - **Next-Tier >700 LOC Source & Edge Files**:
-  - Frontend: `RecruitmentEndorsementReviewSection.tsx` (758 LOC), `SelectedDateDetails.tsx` (756 LOC).
-  - Edge Functions: `submit-registration/handler.ts` (1,023 LOC), `submit-public-registration/handler.ts` (860 LOC), `_shared/validation.ts` (821 LOC), `member-lookup/handler.ts` (748 LOC), `process-approval-decision/handler.ts` (722 LOC).
+  - `RecruitmentEndorsementReviewSection.tsx` (758 → 219 LOC): extracted `recruitment-endorsement/` subcomponents and shared cards.
+  - `SelectedDateDetails.tsx` (756 → 325 LOC): extracted `DateMilestonesSection.tsx` and `ServiceMemberDirectory.tsx` into `selected-date-details/`.
+  - `supabase/functions/_shared/validation.ts` (821 → 27 LOC barrel): split into 6 focused modules under `_shared/validation/`.
+  - `supabase/functions/member-lookup/handler.ts` (748 → 229 LOC): extracted `types.ts`, `lookupHelpers.ts`, and `existingStateHelpers.ts`.
+  - `supabase/functions/process-approval-decision/handler.ts` (722 → 100 LOC): extracted `types.ts`, `endorsementHelpers.ts`, `reviewDataHandler.ts`, and `decisionHandler.ts`.
+  - `supabase/functions/submit-registration/handler.ts` (1,023 → 340 LOC): extracted `types.ts`, `validationHelpers.ts`, and `persistenceHelpers.ts`.
+  - `supabase/functions/submit-public-registration/handler.ts` (860 → 275 LOC): extracted `types.ts`, `validationHelpers.ts`, and `persistenceHelpers.ts`.
 - **Monolithic Test Suites (>1,000 LOC)**:
-  - `update-recruitment-stage/__tests__/handler.test.ts` (2,086 LOC), `attendance-views/__tests__/transforms.test.ts` (1,680 LOC), `RecruitmentDetailDialog.steps.test.tsx` (1,203 LOC), `ApprovalReviewPage.test.tsx` (1,032 LOC), `event-fields/__tests__/schemas.test.ts` (1,026 LOC).
-- **Repo-Wide ESLint `no-nested-ternary` Warnings**:
-  - Eliminate all 191 remaining `no-nested-ternary` warnings across ~110 files for a 0-error, 0-warning lint baseline.
+  - Split `update-recruitment-stage/__tests__/handler.test.ts` (2,086 LOC, deduplicating 11 verbatim duplicate test blocks) into 4 scenario files + `testHelpers.ts`.
+  - Split `attendance-views/__tests__/transforms.test.ts` (1,680 LOC) into 3 scenario files + `transforms.test-helpers.ts`.
+  - Split `RecruitmentDetailDialog.steps.test.tsx` (1,203 LOC) into 3 scenario files + `recruitmentDetailDialogTestUtils.tsx`.
+  - Split `ApprovalReviewPage.test.tsx` (1,032 LOC) into 2 scenario files + `approvalReviewPageTestUtils.tsx`.
+  - Split `event-fields/__tests__/schemas.test.ts` (1,026 LOC) into 2 scenario files.
+- **Zero-Warning ESLint Baseline**:
+  - Eliminated all **191 remaining `no-nested-ternary` ESLint warnings** across 110 files — `npm run lint` now passes with **0 errors, 0 warnings** repo-wide.
 
 ---
 
@@ -182,7 +193,7 @@ Follow-up audit after PR #463 surfaced remaining non-SQL polish and decompositio
 |                                                    | Dark Mode Semantic Token Sweep          |  ✅ Completed  | Replaced raw `gray-*`/`slate-*` classes across 36 UI files with semantic tokens                  |
 |                                                    | Consolidate Duplicated Field Renderers  |  ✅ Completed  | Consolidated `register/components/field-renderers/` into `@/components/fields` (-2,349 LOC)      |
 |                                                    | Migration Hygiene Watchlist             |    📋 Open     | 198 SQL migrations (+74 since Oct 2026); deferred per user request (SQL migrations excluded)     |
-| **Phase 6: Post-PR #463 Full Hardening**           | UI Quick Wins & Doc Sync                | ⏳ In Progress | `GeneralSettingsTab` `Switch`, `FiledExcusesModal` scroll ergonomics, `n-plus-one-analysis.md`   |
-|                                                    | Eliminate `as unknown as` Double Casts  | ⏳ In Progress | UI double casts + `database.types.ts` sync for RPC wrappers                                      |
-|                                                    | Next-Tier >700 LOC & >1,000 LOC Splits  | ⏳ In Progress | 2 frontend components, 5 Edge Function files, 5 monolithic test suites                           |
-|                                                    | Zero-Warning ESLint Baseline            | ⏳ In Progress | Eliminate all 191 `no-nested-ternary` warnings across ~110 files                                 |
+| **Phase 6: Post-PR #463 Full Hardening**           | UI Quick Wins & Doc Sync                |  ✅ Completed  | `GeneralSettingsTab` `Switch`, `FiledExcusesModal` scroll ergonomics, `n-plus-one-analysis.md`   |
+|                                                    | Eliminate `as unknown as` Double Casts  |  ✅ Completed  | 5 UI double casts + 7 Edge Function `rpc.bind` double casts removed                              |
+|                                                    | Next-Tier >700 LOC & >1,000 LOC Splits  |  ✅ Completed  | 2 frontend components, 5 Edge Function files, 5 monolithic test suites                           |
+|                                                    | Zero-Warning ESLint Baseline            |  ✅ Completed  | All 191 `no-nested-ternary` warnings eliminated repo-wide (0 errors, 0 warnings)                 |
