@@ -18,6 +18,7 @@ description: 'Use when adding or improving tests for Supabase Edge Functions in 
 - Import the tested source module from the parent directory (for example, `../utils.ts`).
 - Use the existing `@std/assert` and Deno test conventions unless the function already uses another local pattern.
 - Preserve strict typing. Do not introduce `any` or use casts to silence an unresolved test seam.
+- **CodeQL-safe URL assertions (fetch mocks):** When routing or asserting against intercepted fetch URLs, parse into `URL` objects and check `url.hostname` strictly (e.g., `hostname === domain || hostname.endsWith('.' + domain)`) and `url.pathname === '...'`. Never use substring checks like `urlString.includes('googleapis.com')` or `.indexOf(...)` on URL strings, as GitHub CodeQL flags them with `js/incomplete-url-substring-sanitization`.
 - Keep `index.ts` as the deployed entry point. If importing it starts `Deno.serve` and prevents direct handler tests, extract the smallest useful handler boundary; do not broadly restructure the function just for tests.
 
 ## Test Layers
