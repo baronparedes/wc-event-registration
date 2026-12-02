@@ -18,6 +18,9 @@ export function useTriggerWeeklyDebriefMutation() {
       return triggerWeeklySundayDebrief(params);
     },
     onSuccess: (data) => {
+      if (data?.skipped) {
+        return;
+      }
       queryClient.invalidateQueries({ queryKey: SERVICE_WEEKLY_BRIEFS_QUERY_KEY });
       if (data?.brief?.sunday_date) {
         queryClient.setQueryData(

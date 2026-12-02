@@ -75,11 +75,20 @@ ${brief.key_highlights.map((h) => `• ${h}`).join('\n')}`;
 
   const handleGenerate = async () => {
     try {
-      await triggerDebrief({
+      const result = await triggerDebrief({
         sunday_date: selectedSunday,
         force: true,
         notify: notifyOic,
       });
+
+      if (result?.skipped) {
+        toast.warning(
+          result.message ||
+            'No attendance data recorded for this Sunday. Debrief generation was skipped.',
+        );
+        return;
+      }
+
       toast.success(
         brief
           ? 'Debrief regenerated and saved successfully'

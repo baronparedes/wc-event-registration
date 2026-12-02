@@ -60,6 +60,40 @@ describe('useTriggerWeeklyDebriefMutation', () => {
     );
   });
 
+  it('does not invalidate or overwrite queries when debrief generation is skipped', async () => {
+    const mockSkippedResponse = {
+      success: true,
+      skipped: true,
+      reason: 'no_attendance_data',
+      message: 'No attendance data recorded for 2026-10-18.',
+      brief: null,
+      metrics: {
+        sundayDate: '2026-10-18',
+        turnupRate: 0,
+        peakSlot: '9AM',
+        totalCommitted: 75,
+        totalPresent: 0,
+        totalWalkIns: 0,
+      },
+      broadcastId: null,
+      pushDeliveries: 0,
+      emailDeliveries: 0,
+    };
+
+    vi.mocked(triggerWeeklySundayDebrief).mockResolvedValue(mockSkippedResponse);
+
+    const { result, queryClient } = renderHookWithClient(() => useTriggerWeeklyDebriefMutation());
+
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    const setQueryDataSpy = vi.spyOn(queryClient, 'setQueryData');
+
+    const response = await result.current.mutateAsync({ sunday_date: '2026-10-18', force: true });
+
+    expect(response.skipped).toBe(true);
+    expect(invalidateQueriesSpy).not.toHaveBeenCalled();
+    expect(setQueryDataSpy).not.toHaveBeenCalled();
+  });
+
   it('handles failure without invalidating queries', async () => {
     vi.mocked(triggerWeeklySundayDebrief).mockRejectedValue(new Error('Generation failed'));
 

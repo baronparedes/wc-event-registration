@@ -3,7 +3,7 @@ import { assertEquals, assertMatch } from '@std/assert';
 import { formatKeyHighlightsHtml, formatSundayDebriefEmailText } from '@/shared/emailTemplate.ts';
 
 import { getSystemPrompt, getUserPrompt, parseDebriefResponse } from '../prompt.ts';
-import { computeSundayMetrics, resolvePreviousSunday } from '../utils.ts';
+import { computeSundayMetrics, hasAttendanceData, resolvePreviousSunday } from '../utils.ts';
 
 const ORIGIN = 'https://app.example.com';
 
@@ -17,6 +17,8 @@ async function withEnv(
     role?: string;
     adminId?: string;
     cronKey?: string;
+    statsResponse?: Record<string, unknown>;
+    onFetch?: (url: URL) => void;
   } = {},
   run: (handle: (req: Request) => Promise<Response>) => Promise<void>,
 ) {
@@ -45,6 +47,7 @@ async function withEnv(
   const originalFetch = globalThis.fetch;
   globalThis.fetch = (input) => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
+    options.onFetch?.(url);
 
     // Supabase auth user lookup
     if (url.pathname === '/auth/v1/user') {
@@ -64,6 +67,9 @@ async function withEnv(
     }
     // RPC: get_service_dashboard_stats
     if (url.pathname === '/rest/v1/rpc/get_service_dashboard_stats') {
+      if (options.statsResponse) {
+        return Promise.resolve(Response.json(options.statsResponse));
+      }
       return Promise.resolve(
         Response.json({
           time_slots: {
@@ -423,5 +429,123 @@ Deno.test(
       assertEquals(body.brief.sunday_date, '2026-10-18');
       assertEquals(body.metrics.turnupRate, 90);
     });
+  },
+);
+
+Deno.test('hasAttendanceData returns false when no present or walk-in records exist', () => {
+  const emptyMetrics = computeSundayMetrics('2026-10-18', {
+    time_slots: {
+      '9AM': { committed: 40, present: 0, walk_ins: 0, late_tardy: 0 },
+      '12NN': { committed: 30, present: 0, walk_ins: 0, late_tardy: 0 },
+      '3PM': { committed: 20, present: 0, walk_ins: 0, late_tardy: 0 },
+    },
+    unique_volunteers: 0,
+  });
+  assertEquals(hasAttendanceData(emptyMetrics), false);
+
+  const presentOnlyMetrics = computeSundayMetrics('2026-10-18', {
+    time_slots: {
+      '9AM': { committed: 40, present: 1, walk_ins: 0, late_tardy: 0 },
+    },
+    unique_volunteers: 1,
+  });
+  assertEquals(hasAttendanceData(presentOnlyMetrics), true);
+
+  const walkInOnlyMetrics = computeSundayMetrics('2026-10-18', {
+    time_slots: {
+      '9AM': { committed: 0, present: 0, walk_ins: 2, late_tardy: 0 },
+    },
+    unique_volunteers: 2,
+  });
+  assertEquals(hasAttendanceData(walkInOnlyMetrics), true);
+});
+
+Deno.test(
+  'handleCronWeeklySundayDebrief skips AI generation, DB save, and notifications when no attendance data exists (cron)',
+  async () => {
+    const calledUrls: URL[] = [];
+    const emptyStatsResponse = {
+      time_slots: {
+        '9AM': { committed: 40, present: 0, walk_ins: 0, late_tardy: 0 },
+        '12NN': { committed: 30, present: 0, walk_ins: 0, late_tardy: 0 },
+        '3PM': { committed: 20, present: 0, walk_ins: 0, late_tardy: 0 },
+      },
+      roles: [],
+      committed_roles: ['Usher', 'Greeter'],
+      unique_volunteers: 0,
+    };
+
+    await withEnv(
+      {
+        apiKey: 'fake-google-api-key',
+        statsResponse: emptyStatsResponse,
+        onFetch: (url) => calledUrls.push(url),
+      },
+      async (handle) => {
+        const res = await handle(
+          request({ sunday_date: '2026-10-18' }, { cronKey: 'valid-cron-key', omitOrigin: true }),
+        );
+        assertEquals(res.status, 200);
+        const body = await res.json();
+        assertEquals(body.success, true);
+        assertEquals(body.skipped, true);
+        assertEquals(body.reason, 'no_attendance_data');
+        assertEquals(body.brief, null);
+        assertEquals(body.metrics.totalCommitted, 90);
+        assertEquals(body.metrics.totalPresent, 0);
+        assertEquals(body.metrics.totalWalkIns, 0);
+        assertEquals(body.broadcastId, null);
+        assertEquals(body.pushDeliveries, 0);
+        assertEquals(body.emailDeliveries, 0);
+
+        assertEquals(
+          calledUrls.some((u) => isHostnameAllowed(u.hostname, 'googleapis.com')),
+          false,
+        );
+        assertEquals(
+          calledUrls.some((u) => u.pathname === '/rest/v1/service_weekly_briefs'),
+          false,
+        );
+        assertEquals(
+          calledUrls.some((u) => u.pathname === '/rest/v1/rpc/broadcast_app_notification'),
+          false,
+        );
+        assertEquals(
+          calledUrls.some((u) => u.pathname === '/rest/v1/rpc/enqueue_email_notification'),
+          false,
+        );
+      },
+    );
+  },
+);
+
+Deno.test(
+  'handleCronWeeklySundayDebrief skips when triggered manually by admin on a day with no attendance data',
+  async () => {
+    const emptyStatsResponse = {
+      time_slots: {
+        '9AM': { committed: 10, present: 0, walk_ins: 0, late_tardy: 0 },
+      },
+      unique_volunteers: 0,
+    };
+
+    await withEnv(
+      {
+        apiKey: 'fake-google-api-key',
+        role: 'admin',
+        statsResponse: emptyStatsResponse,
+      },
+      async (handle) => {
+        const res = await handle(
+          request({ sunday_date: '2026-10-18' }, { authHeader: 'Bearer admin-token' }),
+        );
+        assertEquals(res.status, 200);
+        const body = await res.json();
+        assertEquals(body.success, true);
+        assertEquals(body.skipped, true);
+        assertEquals(body.reason, 'no_attendance_data');
+        assertEquals(body.brief, null);
+      },
+    );
   },
 );

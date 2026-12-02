@@ -10,6 +10,7 @@ import { WeeklyDebriefModal } from '../WeeklyDebriefModal';
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
+    warning: vi.fn(),
     error: vi.fn(),
   },
 }));
@@ -167,6 +168,33 @@ describe('WeeklyDebriefModal', () => {
         notify: true,
       });
       expect(toast.success).toHaveBeenCalledWith('Debrief regenerated and saved successfully');
+    });
+  });
+
+  it('shows warning toast when debrief generation is skipped due to no attendance data', async () => {
+    mockUseServiceWeeklyBriefByDateQuery.mockReturnValue({
+      data: null,
+      isLoading: false,
+    });
+    mockTriggerDebriefMutateAsync.mockResolvedValue({
+      success: true,
+      skipped: true,
+      reason: 'no_attendance_data',
+      message:
+        'No attendance data recorded for 2026-10-18. Debrief generation and notifications were skipped.',
+      brief: null,
+    });
+
+    renderModal(<WeeklyDebriefModal isOpen={true} onClose={vi.fn()} selectedSunday="2026-10-18" />);
+
+    const generateBtn = screen.getByText('Generate with Hub AI');
+    fireEvent.click(generateBtn);
+
+    await waitFor(() => {
+      expect(toast.warning).toHaveBeenCalledWith(
+        'No attendance data recorded for 2026-10-18. Debrief generation and notifications were skipped.',
+      );
+      expect(toast.success).not.toHaveBeenCalled();
     });
   });
 
