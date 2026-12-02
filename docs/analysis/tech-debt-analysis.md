@@ -143,6 +143,27 @@ Eliminated the parallel 6-file copy in `src/pages/events/[slug]/register/compone
 
 ---
 
+### 10. Post-PR #463 Remaining Non-SQL Hardening (Phase 6)
+
+**Status:** ⏳ **In Progress** _(Dec 2026)_
+
+Follow-up audit after PR #463 surfaced remaining non-SQL polish and decomposition opportunities:
+
+- **UI Design System & Dialog Ergonomics**:
+  - Replace custom raw checkbox toggle in `GeneralSettingsTab.tsx` with shared `Switch`.
+  - Move `overflow-y-auto` off `Dialog.Body` onto inner list containers in `FiledExcusesModal.tsx`.
+- **Production `as unknown as` Double Casts**:
+  - Tighten 5 frontend UI double casts (`SundayForecastCard`, `SundayForecastShareCard`, `ApplicantApplicationWizard`, `DuplicateEntityDialog`) and sync `database.types.ts` to eliminate RPC wrapper casts where possible.
+- **Next-Tier >700 LOC Source & Edge Files**:
+  - Frontend: `RecruitmentEndorsementReviewSection.tsx` (758 LOC), `SelectedDateDetails.tsx` (756 LOC).
+  - Edge Functions: `submit-registration/handler.ts` (1,023 LOC), `submit-public-registration/handler.ts` (860 LOC), `_shared/validation.ts` (821 LOC), `member-lookup/handler.ts` (748 LOC), `process-approval-decision/handler.ts` (722 LOC).
+- **Monolithic Test Suites (>1,000 LOC)**:
+  - `update-recruitment-stage/__tests__/handler.test.ts` (2,086 LOC), `attendance-views/__tests__/transforms.test.ts` (1,680 LOC), `RecruitmentDetailDialog.steps.test.tsx` (1,203 LOC), `ApprovalReviewPage.test.tsx` (1,032 LOC), `event-fields/__tests__/schemas.test.ts` (1,026 LOC).
+- **Repo-Wide ESLint `no-nested-ternary` Warnings**:
+  - Eliminate all 191 remaining `no-nested-ternary` warnings across ~110 files for a 0-error, 0-warning lint baseline.
+
+---
+
 ## Multi-Phase Refactoring Roadmap
 
 | Phase                                              | Task                                    |     Status     | Target Area                                                                                      |
@@ -161,3 +182,7 @@ Eliminated the parallel 6-file copy in `src/pages/events/[slug]/register/compone
 |                                                    | Dark Mode Semantic Token Sweep          |  ✅ Completed  | Replaced raw `gray-*`/`slate-*` classes across 36 UI files with semantic tokens                  |
 |                                                    | Consolidate Duplicated Field Renderers  |  ✅ Completed  | Consolidated `register/components/field-renderers/` into `@/components/fields` (-2,349 LOC)      |
 |                                                    | Migration Hygiene Watchlist             |    📋 Open     | 198 SQL migrations (+74 since Oct 2026); deferred per user request (SQL migrations excluded)     |
+| **Phase 6: Post-PR #463 Full Hardening**           | UI Quick Wins & Doc Sync                | ⏳ In Progress | `GeneralSettingsTab` `Switch`, `FiledExcusesModal` scroll ergonomics, `n-plus-one-analysis.md`   |
+|                                                    | Eliminate `as unknown as` Double Casts  | ⏳ In Progress | UI double casts + `database.types.ts` sync for RPC wrappers                                      |
+|                                                    | Next-Tier >700 LOC & >1,000 LOC Splits  | ⏳ In Progress | 2 frontend components, 5 Edge Function files, 5 monolithic test suites                           |
+|                                                    | Zero-Warning ESLint Baseline            | ⏳ In Progress | Eliminate all 191 `no-nested-ternary` warnings across ~110 files                                 |
