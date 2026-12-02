@@ -94,6 +94,109 @@ export function AssignRoleDialog({ isOpen, onClose, assignedAuthUserIds }: Assig
     }
   }
 
+  const renderAuthUsersResults = () => {
+    if (isSearching) {
+      return <p className="p-3 text-xs text-muted">Searching auth users...</p>;
+    }
+
+    if (filteredAuthUsers.length === 0) {
+      return (
+        <p className="p-3 text-xs text-muted">
+          {searchTerm || filterType !== 'all'
+            ? 'No matching auth users found.'
+            : 'Type to search auth users...'}
+        </p>
+      );
+    }
+
+    if (isMobileViewport) {
+      return (
+        <div className="space-y-3 p-3 bg-background border-none shadow-none">
+          {filteredAuthUsers.map((user) => {
+            const isAssigned = assignedAuthUserIds.has(user.id);
+            const isSelected = selectedUser?.id === user.id;
+
+            return (
+              <MobileAuthUserCard
+                key={user.id}
+                user={user}
+                isAssigned={isAssigned}
+                isSelected={isSelected}
+                onSelect={setSelectedUser}
+              />
+            );
+          })}
+        </div>
+      );
+    }
+
+    return (
+      <ListTable density="dense">
+        <ListTableHead>
+          <ListTableHeaderRow>
+            <ListTableHeaderCell>Name</ListTableHeaderCell>
+            <ListTableHeaderCell>User Email & ID</ListTableHeaderCell>
+            <ListTableHeaderCell>Status</ListTableHeaderCell>
+          </ListTableHeaderRow>
+        </ListTableHead>
+        <ListTableBody>
+          {filteredAuthUsers.map((user) => {
+            const isAssigned = assignedAuthUserIds.has(user.id);
+            const isSelected = selectedUser?.id === user.id;
+
+            return (
+              <ListTableRow
+                key={user.id}
+                hover="muted"
+                tabIndex={0}
+                aria-selected={isSelected}
+                className={`cursor-pointer ${isSelected ? 'bg-primary/10 ring-1 ring-inset ring-primary/40' : ''}`}
+                onClick={() => setSelectedUser(user)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    setSelectedUser(user);
+                  }
+                }}
+              >
+                <ListTableCell>
+                  <div className="flex min-w-0 items-center gap-2">
+                    <Avatar
+                      name={user.name}
+                      avatarObjectKey={user.avatar_object_key}
+                      size="sm"
+                      className="h-8 w-8 shrink-0 text-xs"
+                    />
+                    <span className="truncate font-medium text-text">{user.name}</span>
+                  </div>
+                </ListTableCell>
+                <ListTableCell>
+                  <div className="min-w-0">
+                    <p className="flex items-center gap-1.5 truncate font-medium text-text">
+                      {user.email}
+                      {user.has_member_profile && (
+                        <span title="Verified Member Profile">
+                          <ShieldCheck
+                            className="h-4 w-4 text-primary shrink-0"
+                            aria-label="Verified Member Profile"
+                          />
+                        </span>
+                      )}
+                    </p>
+                    <p className="truncate font-mono text-[10px] text-muted">{user.id}</p>
+                  </div>
+                </ListTableCell>
+                <ListTableCell>
+                  {isAssigned && <Badge variant="outline">Assigned</Badge>}
+                </ListTableCell>
+              </ListTableRow>
+            );
+          })}
+        </ListTableBody>
+      </ListTable>
+    );
+  };
+
   return (
     <Dialog isOpen={isOpen} onClose={handleClose} size="3xl">
       <Dialog.Header showCloseButton>
@@ -127,96 +230,7 @@ export function AssignRoleDialog({ isOpen, onClose, assignedAuthUserIds }: Assig
 
         {/* User Search Results List */}
         <div className="flex-1 overflow-y-auto rounded-lg border border-border bg-surface">
-          {isSearching ? (
-            <p className="p-3 text-xs text-muted">Searching auth users...</p>
-          ) : filteredAuthUsers.length === 0 ? (
-            <p className="p-3 text-xs text-muted">
-              {searchTerm || filterType !== 'all'
-                ? 'No matching auth users found.'
-                : 'Type to search auth users...'}
-            </p>
-          ) : isMobileViewport ? (
-            <div className="space-y-3 p-3 bg-background border-none shadow-none">
-              {filteredAuthUsers.map((user) => {
-                const isAssigned = assignedAuthUserIds.has(user.id);
-                const isSelected = selectedUser?.id === user.id;
-
-                return (
-                  <MobileAuthUserCard
-                    key={user.id}
-                    user={user}
-                    isAssigned={isAssigned}
-                    isSelected={isSelected}
-                    onSelect={setSelectedUser}
-                  />
-                );
-              })}
-            </div>
-          ) : (
-            <ListTable density="dense">
-              <ListTableHead>
-                <ListTableHeaderRow>
-                  <ListTableHeaderCell>Name</ListTableHeaderCell>
-                  <ListTableHeaderCell>User Email & ID</ListTableHeaderCell>
-                  <ListTableHeaderCell>Status</ListTableHeaderCell>
-                </ListTableHeaderRow>
-              </ListTableHead>
-              <ListTableBody>
-                {filteredAuthUsers.map((user) => {
-                  const isAssigned = assignedAuthUserIds.has(user.id);
-                  const isSelected = selectedUser?.id === user.id;
-
-                  return (
-                    <ListTableRow
-                      key={user.id}
-                      hover="muted"
-                      tabIndex={0}
-                      aria-selected={isSelected}
-                      className={`cursor-pointer ${isSelected ? 'bg-primary/10 ring-1 ring-inset ring-primary/40' : ''}`}
-                      onClick={() => setSelectedUser(user)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' || event.key === ' ') {
-                          event.preventDefault();
-                          setSelectedUser(user);
-                        }
-                      }}
-                    >
-                      <ListTableCell>
-                        <div className="flex min-w-0 items-center gap-2">
-                          <Avatar
-                            name={user.name}
-                            avatarObjectKey={user.avatar_object_key}
-                            size="sm"
-                            className="h-8 w-8 shrink-0 text-xs"
-                          />
-                          <span className="truncate font-medium text-text">{user.name}</span>
-                        </div>
-                      </ListTableCell>
-                      <ListTableCell>
-                        <div className="min-w-0">
-                          <p className="flex items-center gap-1.5 truncate font-medium text-text">
-                            {user.email}
-                            {user.has_member_profile && (
-                              <span title="Verified Member Profile">
-                                <ShieldCheck
-                                  className="h-4 w-4 text-primary shrink-0"
-                                  aria-label="Verified Member Profile"
-                                />
-                              </span>
-                            )}
-                          </p>
-                          <p className="truncate font-mono text-[10px] text-muted">{user.id}</p>
-                        </div>
-                      </ListTableCell>
-                      <ListTableCell>
-                        {isAssigned && <Badge variant="outline">Assigned</Badge>}
-                      </ListTableCell>
-                    </ListTableRow>
-                  );
-                })}
-              </ListTableBody>
-            </ListTable>
-          )}
+          {renderAuthUsersResults()}
         </div>
 
         {/* Selected User Summary & Role Selection */}

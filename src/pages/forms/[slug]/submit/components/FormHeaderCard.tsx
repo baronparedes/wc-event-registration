@@ -22,12 +22,12 @@ export function FormHeaderCard({
   const title = form?.title ?? 'Form Submission';
   const isOpen = form?.status === 'published';
 
-  const audienceLabel =
-    form?.audience === 'members'
-      ? 'Members Only'
-      : form?.audience === 'members_and_public'
-        ? 'Open to Guests'
-        : 'Public';
+  let audienceLabel = 'Public';
+  if (form?.audience === 'members') {
+    audienceLabel = 'Members Only';
+  } else if (form?.audience === 'members_and_public') {
+    audienceLabel = 'Open to Guests';
+  }
 
   const titleContent = form ? (
     <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-4">

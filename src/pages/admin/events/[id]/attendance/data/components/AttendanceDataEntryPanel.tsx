@@ -423,18 +423,15 @@ export function AttendanceDataEntryPanel({
             }
 
             const isRating = field.field_type === 'rating';
-            const htmlType =
-              field.field_type === 'number' || isRating
-                ? 'number'
-                : field.field_type === 'email'
-                  ? 'email'
-                  : field.field_type === 'date'
-                    ? 'date'
-                    : field.field_type === 'datetime'
-                      ? 'datetime-local'
-                      : field.field_type === 'color_picker'
-                        ? 'color'
-                        : 'text';
+            const htmlTypeByFieldType: Record<string, string> = {
+              number: 'number',
+              rating: 'number',
+              email: 'email',
+              date: 'date',
+              datetime: 'datetime-local',
+              color_picker: 'color',
+            };
+            const htmlType = htmlTypeByFieldType[field.field_type] ?? 'text';
 
             return (
               <div key={field.id} className="space-y-1">

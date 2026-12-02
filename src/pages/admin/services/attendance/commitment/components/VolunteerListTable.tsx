@@ -125,7 +125,13 @@ export const VolunteerListTable = forwardRef<HTMLDivElement, VolunteerListTableP
             // to avoid significant overhead in the sorting loop.
             const aDate = a.start_date || '';
             const bDate = b.start_date || '';
-            comparison = aDate < bDate ? -1 : aDate > bDate ? 1 : 0;
+            if (aDate < bDate) {
+              comparison = -1;
+            } else if (aDate > bDate) {
+              comparison = 1;
+            } else {
+              comparison = 0;
+            }
             break;
           }
           case 'committed':

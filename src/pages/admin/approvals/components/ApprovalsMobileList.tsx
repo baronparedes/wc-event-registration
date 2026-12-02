@@ -12,7 +12,11 @@ import {
 import type { ApprovalRequest } from '@/lib/domain/approvals';
 import { formatDateOnly } from '@/lib/infrastructure';
 
-import { getApprovalEntityTypeBadgeVariant, getApprovalEntityTypeLabel } from './helpers';
+import {
+  getApprovalEntityTypeBadgeVariant,
+  getApprovalEntityTypeLabel,
+  getApprovalStatusBadgeVariant,
+} from './helpers';
 
 export interface ApprovalsMobileListProps {
   requests: ApprovalRequest[];
@@ -36,17 +40,7 @@ export function ApprovalsMobileList({ requests, onInspect }: ApprovalsMobileList
                   </Badge>
                   <h3 className="font-heading font-semibold text-text truncate">{req.title}</h3>
                 </div>
-                <Badge
-                  variant={
-                    req.status === 'approved'
-                      ? 'default'
-                      : req.status === 'rejected'
-                        ? 'destructive'
-                        : 'accent'
-                  }
-                >
-                  {req.status}
-                </Badge>
+                <Badge variant={getApprovalStatusBadgeVariant(req.status)}>{req.status}</Badge>
               </div>
             </MobileCardHeader>
 

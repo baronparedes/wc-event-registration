@@ -123,15 +123,14 @@ function mockFetch(options: MockOptions = {}) {
       if (options.publicRegistrationError) {
         return Promise.resolve(Response.json(options.publicRegistrationError, { status: 500 }));
       }
-      return Promise.resolve(
-        Response.json(
-          options.publicRegistration === undefined
-            ? options.registration === undefined
-              ? { id: REGISTRATION_ID, status: 'submitted' }
-              : options.registration
-            : options.publicRegistration,
-        ),
-      );
+      let publicRegistrationPayload = options.publicRegistration;
+      if (publicRegistrationPayload === undefined) {
+        publicRegistrationPayload =
+          options.registration === undefined
+            ? { id: REGISTRATION_ID, status: 'submitted' }
+            : options.registration;
+      }
+      return Promise.resolve(Response.json(publicRegistrationPayload));
     }
     if (url.pathname === '/rest/v1/attendance_check_ins') {
       if (method === 'POST') {

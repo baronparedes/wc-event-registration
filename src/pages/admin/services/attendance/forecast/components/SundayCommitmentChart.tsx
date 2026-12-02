@@ -54,18 +54,19 @@ function SundayChartTooltip({ active, payload }: ChartTooltipProps) {
   const isNegative = data.overShort < 0;
   const isPositive = data.overShort > 0;
 
+  let varianceBadgeClass = 'bg-muted/10 text-muted';
+  if (isNegative) {
+    varianceBadgeClass = 'bg-danger/10 text-danger';
+  } else if (isPositive) {
+    varianceBadgeClass = 'bg-primary/10 text-primary';
+  }
+
   return (
     <div className="rounded-xl border border-border bg-surface p-3 text-xs shadow-md space-y-2 min-w-[180px]">
       <div className="flex items-center justify-between border-b border-border pb-1.5 font-bold">
         <span className="text-text">{data.session} Session</span>
         <span
-          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
-            isNegative
-              ? 'bg-danger/10 text-danger'
-              : isPositive
-                ? 'bg-primary/10 text-primary'
-                : 'bg-muted/10 text-muted'
-          }`}
+          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${varianceBadgeClass}`}
         >
           {isPositive ? `+${data.overShort}` : data.overShort} var
         </span>
@@ -194,6 +195,25 @@ export function SundayCommitmentChart({ title, sessions }: SundayCommitmentChart
             const theme = getSessionTheme(session.slot);
             const sessionLabel = theme.slotLabel;
 
+            let varianceStatusBadge = (
+              <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums bg-muted/15 text-muted">
+                Target Met
+              </span>
+            );
+            if (hasDeficit) {
+              varianceStatusBadge = (
+                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums bg-danger/15 text-danger">
+                  {session.overShort} Short
+                </span>
+              );
+            } else if (hasSurplus) {
+              varianceStatusBadge = (
+                <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums bg-primary/15 text-primary">
+                  +{session.overShort} Surplus
+                </span>
+              );
+            }
+
             return (
               <div
                 key={session.slot}
@@ -212,19 +232,7 @@ export function SundayCommitmentChart({ title, sessions }: SundayCommitmentChart
                       {theme.tag}
                     </span>
                   </div>
-                  {hasDeficit ? (
-                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums bg-danger/15 text-danger">
-                      {session.overShort} Short
-                    </span>
-                  ) : hasSurplus ? (
-                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums bg-primary/15 text-primary">
-                      +{session.overShort} Surplus
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold tabular-nums bg-muted/15 text-muted">
-                      Target Met
-                    </span>
-                  )}
+                  {varianceStatusBadge}
                 </div>
 
                 {/* Slot Metrics Row */}

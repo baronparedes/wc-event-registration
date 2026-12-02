@@ -220,37 +220,19 @@ export function FormSubmissionPage() {
 
             {activeWizardStep === 3 && (
               <div ref={stepThreeRef} className="space-y-4 scroll-mt-24">
-                {fieldsLoading ? (
-                  <SectionCard
-                    title={
-                      <span className="inline-flex items-center gap-2">
-                        <Spinner size="sm" className="text-primary" aria-hidden="true" />
-                        <span>Loading Questions...</span>
-                      </span>
-                    }
-                  >
-                    <div className="animate-pulse space-y-3">
-                      <div className="h-4 w-full rounded bg-muted" />
-                      <div className="h-4 w-5/6 rounded bg-muted" />
-                    </div>
-                  </SectionCard>
-                ) : fieldsError ? (
-                  <SectionCard title="Error">
-                    <p className="text-sm text-destructive">Failed to load form questions.</p>
-                  </SectionCard>
-                ) : (
-                  <FormFieldsStepCard
-                    fields={fields}
-                    dynamicForm={dynamicForm}
-                    onSubmit={handleSubmitForm}
-                    isSubmitting={isSubmitting}
-                    submitErrorMessage={submitErrorMessage}
-                    submitButtonLabel={
-                      memberLookup.isUpdateMode ? 'Update Submission' : 'Submit Form'
-                    }
-                    onBack={isSignedIn ? undefined : handleBackToStepTwo}
-                  />
-                )}
+                {renderFormQuestionsStep({
+                  fieldsLoading,
+                  fieldsError,
+                  fields,
+                  dynamicForm,
+                  onSubmit: handleSubmitForm,
+                  isSubmitting,
+                  submitErrorMessage,
+                  submitButtonLabel: memberLookup.isUpdateMode
+                    ? 'Update Submission'
+                    : 'Submit Form',
+                  onBack: isSignedIn ? undefined : handleBackToStepTwo,
+                })}
               </div>
             )}
           </>
@@ -272,40 +254,82 @@ export function FormSubmissionPage() {
 
             {activeWizardStep === 2 && (
               <div ref={stepTwoRef} className="space-y-4 scroll-mt-24">
-                {fieldsLoading ? (
-                  <SectionCard
-                    title={
-                      <span className="inline-flex items-center gap-2">
-                        <Spinner size="sm" className="text-primary" aria-hidden="true" />
-                        <span>Loading Questions...</span>
-                      </span>
-                    }
-                  >
-                    <div className="animate-pulse space-y-3">
-                      <div className="h-4 w-full rounded bg-muted" />
-                      <div className="h-4 w-5/6 rounded bg-muted" />
-                    </div>
-                  </SectionCard>
-                ) : fieldsError ? (
-                  <SectionCard title="Error">
-                    <p className="text-sm text-destructive">Failed to load form questions.</p>
-                  </SectionCard>
-                ) : (
-                  <FormFieldsStepCard
-                    fields={fields}
-                    dynamicForm={dynamicForm}
-                    onSubmit={handleSubmitForm}
-                    isSubmitting={isSubmitting}
-                    submitErrorMessage={submitErrorMessage}
-                    submitButtonLabel="Submit Form"
-                    onBack={handleBackToStepOne}
-                  />
-                )}
+                {renderFormQuestionsStep({
+                  fieldsLoading,
+                  fieldsError,
+                  fields,
+                  dynamicForm,
+                  onSubmit: handleSubmitForm,
+                  isSubmitting,
+                  submitErrorMessage,
+                  submitButtonLabel: 'Submit Form',
+                  onBack: handleBackToStepOne,
+                })}
               </div>
             )}
           </>
         )}
       </div>
     </section>
+  );
+}
+
+function renderFormQuestionsStep({
+  fieldsLoading,
+  fieldsError,
+  fields,
+  dynamicForm,
+  onSubmit,
+  isSubmitting,
+  submitErrorMessage,
+  submitButtonLabel,
+  onBack,
+}: {
+  fieldsLoading: boolean;
+  fieldsError: boolean;
+  fields: React.ComponentProps<typeof FormFieldsStepCard>['fields'];
+  dynamicForm: React.ComponentProps<typeof FormFieldsStepCard>['dynamicForm'];
+  onSubmit: React.ComponentProps<typeof FormFieldsStepCard>['onSubmit'];
+  isSubmitting: boolean;
+  submitErrorMessage: string | null;
+  submitButtonLabel: string;
+  onBack?: () => void;
+}) {
+  if (fieldsLoading) {
+    return (
+      <SectionCard
+        title={
+          <span className="inline-flex items-center gap-2">
+            <Spinner size="sm" className="text-primary" aria-hidden="true" />
+            <span>Loading Questions...</span>
+          </span>
+        }
+      >
+        <div className="animate-pulse space-y-3">
+          <div className="h-4 w-full rounded bg-muted" />
+          <div className="h-4 w-5/6 rounded bg-muted" />
+        </div>
+      </SectionCard>
+    );
+  }
+
+  if (fieldsError) {
+    return (
+      <SectionCard title="Error">
+        <p className="text-sm text-destructive">Failed to load form questions.</p>
+      </SectionCard>
+    );
+  }
+
+  return (
+    <FormFieldsStepCard
+      fields={fields}
+      dynamicForm={dynamicForm}
+      onSubmit={onSubmit}
+      isSubmitting={isSubmitting}
+      submitErrorMessage={submitErrorMessage}
+      submitButtonLabel={submitButtonLabel}
+      onBack={onBack}
+    />
   );
 }

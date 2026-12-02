@@ -1,7 +1,7 @@
 import type { Control, FieldErrors, UseFormRegister } from 'react-hook-form';
 import { Controller } from 'react-hook-form';
 
-import { Badge, FormInputField, FormTextareaField } from '@/components/ui';
+import { Badge, FormInputField, FormTextareaField, Switch } from '@/components/ui';
 import type { RecruitmentSettingsInput } from '@/lib/domain/recruitment';
 
 interface GeneralSettingsTabProps {
@@ -38,16 +38,11 @@ export function GeneralSettingsTab({
           name="is_recruitment_open"
           control={control}
           render={({ field }) => (
-            <label className="relative inline-flex cursor-pointer items-center">
-              <input
-                type="checkbox"
-                checked={field.value}
-                onChange={(event) => field.onChange(event.target.checked)}
-                className="peer sr-only"
-                aria-label="Toggle recruitment intake status"
-              />
-              <div className="peer h-6 w-11 rounded-full bg-border peer-checked:bg-primary peer-focus:outline-none after:absolute after:left-[2px] after:top-[2px] after:h-5 after:w-5 after:rounded-full after:border after:border-border after:bg-white after:transition-all after:content-[''] peer-checked:after:translate-x-full peer-checked:after:border-white" />
-            </label>
+            <Switch
+              checked={field.value}
+              onCheckedChange={field.onChange}
+              ariaLabel="Toggle recruitment intake status"
+            />
           )}
         />
       </div>

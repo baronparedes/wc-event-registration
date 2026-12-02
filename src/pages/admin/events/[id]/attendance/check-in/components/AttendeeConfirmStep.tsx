@@ -242,11 +242,12 @@ export function AttendeeConfirmStep(props: AttendeeConfirmStepProps) {
           {checkInResult && (
             <div
               className={`rounded-xl border px-3 py-2 text-sm lg:col-span-2 ${
-                checkInResult.status === 'checked_in'
-                  ? 'border-green-200 bg-green-50 text-green-800'
-                  : checkInResult.status === 'already_checked_in'
-                    ? 'border-amber-200 bg-amber-50 text-amber-800'
-                    : 'border-red-200 bg-red-50 text-red-700'
+                (
+                  {
+                    checked_in: 'border-green-200 bg-green-50 text-green-800',
+                    already_checked_in: 'border-amber-200 bg-amber-50 text-amber-800',
+                  } as Record<string, string>
+                )[checkInResult.status] ?? 'border-red-200 bg-red-50 text-red-700'
               }`}
             >
               <p className="font-medium">{checkInResult.message}</p>

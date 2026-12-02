@@ -74,7 +74,9 @@ function buildSlotSummaries(
     // ⚡ Bolt: Performance Improvement
     // Use native string comparison for ISO-8601 dates instead of Date.parse
     // to avoid significant overhead in the sorting loop.
-    return a.slot < b.slot ? -1 : a.slot > b.slot ? 1 : 0;
+    if (a.slot < b.slot) return -1;
+    if (a.slot > b.slot) return 1;
+    return 0;
   });
 }
 
@@ -207,7 +209,9 @@ export function AdminAttendanceDashboardPage() {
       [...checkedInAttendees].sort((a, b) => {
         const aTime = a.official_check_in_time || '0';
         const bTime = b.official_check_in_time || '0';
-        return aTime > bTime ? -1 : aTime < bTime ? 1 : 0;
+        if (aTime > bTime) return -1;
+        if (aTime < bTime) return 1;
+        return 0;
       }),
     [checkedInAttendees],
   );

@@ -154,6 +154,16 @@ export function VolunteerStaffingModeler({
             const isFilled = item.needed === 0 && item.target > 0;
             const hasDeficit = item.needed > 0;
 
+            let statusBadge = <Badge variant="primaryOutline">No Target</Badge>;
+            let progressBarClass = 'bg-muted';
+            if (hasDeficit) {
+              statusBadge = <Badge variant="accent">Need {item.needed}</Badge>;
+              progressBarClass = 'bg-accent';
+            } else if (isFilled) {
+              statusBadge = <Badge>Filled</Badge>;
+              progressBarClass = 'bg-primary';
+            }
+
             return (
               <div
                 key={item.role}
@@ -163,13 +173,7 @@ export function VolunteerStaffingModeler({
                   <span className="font-semibold text-xs text-text truncate" title={item.role}>
                     {item.role}
                   </span>
-                  {hasDeficit ? (
-                    <Badge variant="accent">Need {item.needed}</Badge>
-                  ) : isFilled ? (
-                    <Badge>Filled</Badge>
-                  ) : (
-                    <Badge variant="primaryOutline">No Target</Badge>
-                  )}
+                  {statusBadge}
                 </div>
 
                 <div className="mt-3.5 space-y-1.5 text-xs">
@@ -180,9 +184,7 @@ export function VolunteerStaffingModeler({
 
                   <div className="h-1.5 w-full rounded-full bg-border/60 overflow-hidden">
                     <div
-                      className={`h-full rounded-full transition-all duration-300 ${
-                        hasDeficit ? 'bg-accent' : isFilled ? 'bg-primary' : 'bg-muted'
-                      }`}
+                      className={`h-full rounded-full transition-all duration-300 ${progressBarClass}`}
                       style={{
                         width: `${Math.min(100, Math.max(0, item.fulfillmentPercentage))}%`,
                       }}

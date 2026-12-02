@@ -105,12 +105,12 @@ async function resolveOutlookBatchItem(
     return null;
   }
 
-  const rawUrl =
-    typeof payload.metadata?.url === 'string'
-      ? payload.metadata.url
-      : typeof payload.metadata?.action_url === 'string'
-        ? payload.metadata.action_url
-        : undefined;
+  let rawUrl: string | undefined;
+  if (typeof payload.metadata?.url === 'string') {
+    rawUrl = payload.metadata.url;
+  } else if (typeof payload.metadata?.action_url === 'string') {
+    rawUrl = payload.metadata.action_url;
+  }
 
   const rawBodyText =
     typeof payload.metadata?.broadcast_message === 'string' &&
@@ -146,11 +146,15 @@ async function dispatchSingleOutlookBatch(
 ): Promise<void> {
   const isSundayBatch = category === 'sunday_reminder';
   const isApprovalBatch = category === 'approval';
-  const typeTag = isSundayBatch
-    ? '[SUNDAY-REMINDER]'
-    : isApprovalBatch
-      ? '[APPROVAL]'
-      : '[BROADCAST]';
+  let typeTag = '[BROADCAST]';
+  let batchLabel = 'broadcast';
+  if (isSundayBatch) {
+    typeTag = '[SUNDAY-REMINDER]';
+    batchLabel = 'Sunday schedule reminder';
+  } else if (isApprovalBatch) {
+    typeTag = '[APPROVAL]';
+    batchLabel = 'approval notification';
+  }
   // Use cryptographically secure randomness instead of Math.random()
   const batchId = `batch_${Date.now()}_${crypto.randomUUID().split('-')[0]}`;
   const batchPayload: PowerAutomateBatchPayload = {
@@ -166,8 +170,8 @@ async function dispatchSingleOutlookBatch(
   const sendResult = await sendResendEmail({
     to: targetDispatchEmail,
     subject: `[WC-BROADCAST-DISPATCH] ${typeTag} ${batchId} (${items.length} emails)`,
-    text: `Automated ${isSundayBatch ? 'Sunday schedule reminder' : isApprovalBatch ? 'approval notification' : 'broadcast'} batch for Power Automate processing.\nBatch ID: ${batchId}\nBatch Type: ${category}\nEmail Count: ${items.length}\nCreated At: ${batchPayload.created_at}`,
-    html: `<p>Automated <strong>${isSundayBatch ? 'Sunday schedule reminder' : isApprovalBatch ? 'approval notification' : 'broadcast'}</strong> batch for Power Automate processing.</p><ul><li><strong>Batch ID:</strong> ${batchId}</li><li><strong>Batch Type:</strong> ${category}</li><li><strong>Count:</strong> ${items.length}</li><li><strong>Timestamp:</strong> ${batchPayload.created_at}</li></ul><p>Please ensure your Power Automate flow is active to process the attached <code>batch-emails.json</code> file.</p>`,
+    text: `Automated ${batchLabel} batch for Power Automate processing.\nBatch ID: ${batchId}\nBatch Type: ${category}\nEmail Count: ${items.length}\nCreated At: ${batchPayload.created_at}`,
+    html: `<p>Automated <strong>${batchLabel}</strong> batch for Power Automate processing.</p><ul><li><strong>Batch ID:</strong> ${batchId}</li><li><strong>Batch Type:</strong> ${category}</li><li><strong>Count:</strong> ${items.length}</li><li><strong>Timestamp:</strong> ${batchPayload.created_at}</li></ul><p>Please ensure your Power Automate flow is active to process the attached <code>batch-emails.json</code> file.</p>`,
     attachments: [
       {
         filename: 'batch-emails.json',

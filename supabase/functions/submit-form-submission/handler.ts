@@ -528,11 +528,12 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
       }
     }
 
-    const successMessage = requiresApproval
-      ? 'Form submitted successfully and is pending approval'
-      : isNew
-        ? 'Form submitted successfully'
-        : 'Form submission updated successfully';
+    let successMessage = 'Form submission updated successfully';
+    if (requiresApproval) {
+      successMessage = 'Form submitted successfully and is pending approval';
+    } else if (isNew) {
+      successMessage = 'Form submitted successfully';
+    }
 
     const finalStatus: 'submitted' | 'updated' | 'pending_approval' = requiresApproval
       ? 'pending_approval'

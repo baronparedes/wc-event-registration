@@ -68,7 +68,9 @@ function compareTimeslotConfig(
   left: AttendanceTimeslotConfig,
   right: AttendanceTimeslotConfig,
 ): number {
-  return left.slot_at < right.slot_at ? -1 : left.slot_at > right.slot_at ? 1 : 0;
+  if (left.slot_at < right.slot_at) return -1;
+  if (left.slot_at > right.slot_at) return 1;
+  return 0;
 }
 
 export function normalizeAttendanceTimeslots(

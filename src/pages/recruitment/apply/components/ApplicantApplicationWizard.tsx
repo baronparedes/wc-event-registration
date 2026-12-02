@@ -76,8 +76,6 @@ const applicationSections = [
 function getDefaultValues(): DefaultValues<RecruitmentStep1Input> {
   return {
     avatar_image_base64: null,
-    desired_role: '' as unknown as RecruitmentStep1Input['desired_role'],
-    gender: '' as unknown as RecruitmentStep1Input['gender'],
     life_stage: '',
     email: '',
     first_name: '',
@@ -236,10 +234,16 @@ export function ApplicantApplicationWizard({
     surveyForm.getValues(),
   ).map((field) => {
     const answer = surveyForm.getValues()[field.field_key];
+    let formattedAnswer = 'Not answered';
+    if (answer === 'true') {
+      formattedAnswer = 'True';
+    } else if (answer === 'false') {
+      formattedAnswer = 'False';
+    }
     return {
       fieldKey: field.field_key,
       question: field.label,
-      answer: answer === 'true' ? 'True' : answer === 'false' ? 'False' : 'Not answered',
+      answer: formattedAnswer,
     };
   });
 

@@ -236,11 +236,16 @@ function EmailTemplateBuilderForm({ template, onClose, onSuccess }: FormProps) {
           disabled={isSubmitting || mutation.isPending || (isEditMode && !isDirty)}
         >
           {mutation.isPending && <Spinner size="sm" className="mr-2" aria-hidden="true" />}
-          {mutation.isPending ? 'Saving...' : isEditMode ? 'Save Changes' : 'Create Template'}
+          {getTemplateSubmitLabel(mutation.isPending, isEditMode)}
         </Button>
       </Dialog.Footer>
     </form>
   );
+}
+
+function getTemplateSubmitLabel(isPending: boolean, isEditMode: boolean): string {
+  if (isPending) return 'Saving...';
+  return isEditMode ? 'Save Changes' : 'Create Template';
 }
 
 export function EmailTemplateBuilderDialog({

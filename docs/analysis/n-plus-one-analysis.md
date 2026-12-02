@@ -1,8 +1,8 @@
 # N+1 Analysis of Supabase Edge Functions
 
-1. `supabase/functions/chat/tools/getEvents.ts`
-   - Line 114: `Promise.all` inside a `.map()` iterates over event `data` (up to 25 items based on schema limit) and fires two RPC calls (`get_event_registration_count` and `get_public_event_registration_count`) per iteration.
-   - **Optimization:** These counts can be gathered in a single query by fetching group counts from `registrations` and `public_registrations` grouped by `event_id`, or by creating a unified RPC that takes an array of event IDs and returns both member and public counts in a single payload.
+1. ~~`supabase/functions/chat/tools/getEvents.ts`~~ ✅ **Resolved (Dec 2026, PR #463)**
+   - Previously fired up to 50 per-event RPC calls (`get_event_registration_count` / `get_public_event_registration_count`) inside a `.map()`.
+   - Replaced with 2 parallel batched `.in('event_id', eventIds)` queries against `registrations` and `public_registrations`.
 
 2. `supabase/functions/list-attendees/index.ts`
    - Line 237: `Promise.all` grouping `registrations` and `public_registrations`. (Concurrent queries, but not N+1 per se).

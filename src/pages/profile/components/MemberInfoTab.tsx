@@ -133,15 +133,16 @@ export function MemberInfoTab({ member }: MemberInfoTabProps) {
               }}
               disabled={push.isLoading}
             >
-              {push.isLoading
-                ? 'Updating...'
-                : push.isSubscribed
-                  ? 'Unsubscribe Device'
-                  : 'Subscribe Device'}
+              {getPushToggleLabel(push.isLoading, push.isSubscribed)}
             </Button>
           </div>
         </SectionCard>
       )}
     </div>
   );
+}
+
+function getPushToggleLabel(isLoading: boolean, isSubscribed: boolean): string {
+  if (isLoading) return 'Updating...';
+  return isSubscribed ? 'Unsubscribe Device' : 'Subscribe Device';
 }

@@ -60,9 +60,8 @@ export function buildServiceAttendanceCsvExport(params: BuildServiceAttendanceCs
     // to avoid significant overhead in the sorting loop.
     const aDate = a.service_date ?? '';
     const bDate = b.service_date ?? '';
-    const dateCompare = aDate < bDate ? -1 : aDate > bDate ? 1 : 0;
-
-    if (dateCompare !== 0) return dateCompare;
+    if (aDate < bDate) return -1;
+    if (aDate > bDate) return 1;
     return (a.user?.full_name ?? '').localeCompare(b.user?.full_name ?? '');
   });
 
@@ -193,10 +192,10 @@ export function buildMissedServiceCommitmentsCsvExport(
     // Use native string comparison for ISO-8601 dates and standard time slots instead of localeCompare
     // to avoid significant overhead in the sorting loop.
     if (a.service_date !== b.service_date) {
-      return a.service_date < b.service_date ? -1 : a.service_date > b.service_date ? 1 : 0;
+      return a.service_date < b.service_date ? -1 : 1;
     }
     if (a.time_slot !== b.time_slot) {
-      return a.time_slot < b.time_slot ? -1 : a.time_slot > b.time_slot ? 1 : 0;
+      return a.time_slot < b.time_slot ? -1 : 1;
     }
     return a.full_name.localeCompare(b.full_name);
   });

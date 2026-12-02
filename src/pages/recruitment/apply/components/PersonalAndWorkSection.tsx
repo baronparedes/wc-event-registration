@@ -70,7 +70,7 @@ export function PersonalAndWorkSection({ form }: PersonalAndWorkSectionProps) {
               id="desired-role"
               label="Desired Role"
               required
-              value={field.value}
+              value={field.value ?? ''}
               onChange={field.onChange}
               options={configuredRoles}
               error={errors.desired_role?.message}
@@ -128,7 +128,7 @@ export function PersonalAndWorkSection({ form }: PersonalAndWorkSectionProps) {
                 id="applicant-gender"
                 label="Gender"
                 required
-                value={field.value}
+                value={field.value ?? ''}
                 onChange={field.onChange}
                 options={genderOptions}
                 error={errors.gender?.message}

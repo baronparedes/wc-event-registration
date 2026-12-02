@@ -510,7 +510,7 @@ export function EntityBlueprintAiModal({
           Cancel
         </Button>
 
-        {!blueprint ? (
+        {!blueprint && (
           <Button
             variant="default"
             onClick={handleGenerate}
@@ -528,7 +528,9 @@ export function EntityBlueprintAiModal({
               </>
             )}
           </Button>
-        ) : isAppendingFields ? (
+        )}
+
+        {blueprint && isAppendingFields && (
           <Button
             variant="default"
             onClick={handleAppendFields}
@@ -546,7 +548,9 @@ export function EntityBlueprintAiModal({
               </>
             )}
           </Button>
-        ) : (
+        )}
+
+        {blueprint && !isAppendingFields && (
           <>
             {onApplyToForm && (
               <Button variant="outline" onClick={handleApplyToFormOnly} disabled={isSaving}>

@@ -181,26 +181,36 @@ export function AdminServicesPage() {
           maxSunday={maxSunday}
         />
 
-        {isLoading ? (
-          <div className="flex h-64 items-center justify-center">
-            <LoadingState message="Loading service metrics..." />
-          </div>
-        ) : isError || !stats ? (
-          <EmptyState
-            icon={<SearchX className="h-8 w-8 text-muted" />}
-            title="Failed to load dashboard"
-            description="There was an error fetching the service dashboard statistics."
-          />
-        ) : (
-          <div className="space-y-6">
-            <ServiceDashboardMetrics
-              stats={stats}
-              dateFilterParams={dateFilterParams}
-              onViewMissed={handleOpenMissedModal}
-            />
-            <ServiceDashboardRoleBreakdown stats={stats} dateFilterParams={dateFilterParams} />
-          </div>
-        )}
+        {(() => {
+          if (isLoading) {
+            return (
+              <div className="flex h-64 items-center justify-center">
+                <LoadingState message="Loading service metrics..." />
+              </div>
+            );
+          }
+
+          if (isError || !stats) {
+            return (
+              <EmptyState
+                icon={<SearchX className="h-8 w-8 text-muted" />}
+                title="Failed to load dashboard"
+                description="There was an error fetching the service dashboard statistics."
+              />
+            );
+          }
+
+          return (
+            <div className="space-y-6">
+              <ServiceDashboardMetrics
+                stats={stats}
+                dateFilterParams={dateFilterParams}
+                onViewMissed={handleOpenMissedModal}
+              />
+              <ServiceDashboardRoleBreakdown stats={stats} dateFilterParams={dateFilterParams} />
+            </div>
+          );
+        })()}
 
         {stats && isShareModalOpen && (
           <ShareServiceDashboardDialog

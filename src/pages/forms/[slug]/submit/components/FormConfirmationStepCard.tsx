@@ -24,11 +24,12 @@ export function FormConfirmationStepCard({
 }: FormConfirmationStepCardProps) {
   const isPendingApproval = status === 'pending_approval';
 
-  const headingText = isPendingApproval
-    ? 'Submission Received – Pending Approval'
-    : status === 'updated'
-      ? 'Submission Updated!'
-      : 'Form Submitted!';
+  const headingTextByStatus: Record<FormConfirmationStepCardProps['status'], string> = {
+    pending_approval: 'Submission Received – Pending Approval',
+    updated: 'Submission Updated!',
+    submitted: 'Form Submitted!',
+  };
+  const headingText = headingTextByStatus[status];
 
   const descriptionText = isPendingApproval
     ? message ||

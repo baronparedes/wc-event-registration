@@ -1,4 +1,5 @@
 import { RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
+import type { Json } from '@/shared/database.types.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
 import { logAdminAction } from '@/shared/security.ts';
@@ -28,7 +29,7 @@ type PreparedAnswerForRpc = {
   answerNumber: number | null;
   answerBoolean: boolean | null;
   answerDate: string | null;
-  answerJson: unknown | null;
+  answerJson: Json;
 };
 
 type NormalizedAnswer = {
@@ -37,7 +38,7 @@ type NormalizedAnswer = {
   answerNumber: number | null;
   answerBoolean: boolean | null;
   answerDate: string | null;
-  answerJson: unknown | null;
+  answerJson: Json;
   error?: string;
 };
 
@@ -495,12 +496,7 @@ Deno.serve(async (req) => {
       }
     });
 
-    const rpc = adminClient.rpc.bind(adminClient) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => PromiseLike<{ data: unknown; error: { message?: string } | null }>;
-
-    const { data: upsertResult, error: upsertError } = await rpc(
+    const { data: upsertResult, error: upsertError } = await adminClient.rpc(
       'apply_bulk_public_registration_upsert',
       {
         p_event_id: event_id,

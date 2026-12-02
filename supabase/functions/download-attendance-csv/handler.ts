@@ -100,10 +100,7 @@ function formatAnswerValue(
       const parsed = JSON.parse(answerText);
       if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
         return Object.entries(parsed as Record<string, unknown>)
-          .map(
-            ([key, value]) =>
-              `${key}:${value === true ? 'true' : value === false ? 'false' : String(value)}`,
-          )
+          .map(([key, value]) => `${key}:${String(value)}`)
           .join('|');
       }
     } catch {
@@ -223,14 +220,11 @@ export async function handleDownloadAttendanceCsv(req: Request): Promise<Respons
       .filter((field) => field.is_active)
       .sort((a, b) => a.display_order - b.display_order);
 
-    const rpc = adminClient.rpc.bind(adminClient) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => { single: () => PromiseLike<{ data: unknown; error: unknown }> };
-
-    const { data: attendeesData, error: attendeesError } = await rpc('list_event_attendees_v2', {
-      p_event_id: event_id,
-    }).single();
+    const { data: attendeesData, error: attendeesError } = await adminClient
+      .rpc('list_event_attendees_v2', {
+        p_event_id: event_id,
+      })
+      .single();
 
     if (attendeesError || !attendeesData) {
       return new Response(

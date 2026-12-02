@@ -195,11 +195,12 @@ export function useAdminChatController() {
             errMsg === 'Failed to fetch' ||
             errMsg.startsWith('Edge function failed:');
 
-          const fallbackContent = isQuota
-            ? "I'm on a coffee break, you can come back later."
-            : isLowLevelError
-              ? 'Sorry, I encountered an error.'
-              : errMsg;
+          let fallbackContent = errMsg;
+          if (isQuota) {
+            fallbackContent = "I'm on a coffee break, you can come back later.";
+          } else if (isLowLevelError) {
+            fallbackContent = 'Sorry, I encountered an error.';
+          }
 
           setMessages((prev) => {
             const nextMsgs = prev.map((msg) =>

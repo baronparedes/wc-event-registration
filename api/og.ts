@@ -507,20 +507,20 @@ export default async function handler(
       routePath = rawRoute[0];
     }
     const hostHeader = nodeReq.headers?.['x-forwarded-host'] || nodeReq.headers?.host;
-    const host =
-      typeof hostHeader === 'string'
-        ? hostHeader
-        : Array.isArray(hostHeader) && hostHeader[0]
-          ? hostHeader[0]
-          : 'www.welcomehub.app';
+    let host = 'www.welcomehub.app';
+    if (typeof hostHeader === 'string') {
+      host = hostHeader;
+    } else if (Array.isArray(hostHeader) && hostHeader[0]) {
+      host = hostHeader[0];
+    }
 
     const protoHeader = nodeReq.headers?.['x-forwarded-proto'];
-    const proto =
-      typeof protoHeader === 'string'
-        ? protoHeader
-        : Array.isArray(protoHeader) && protoHeader[0]
-          ? protoHeader[0]
-          : 'https';
+    let proto = 'https';
+    if (typeof protoHeader === 'string') {
+      proto = protoHeader;
+    } else if (Array.isArray(protoHeader) && protoHeader[0]) {
+      proto = protoHeader[0];
+    }
 
     targetUrlString = `${proto}://${host}${nodeReq.url || '/'}`;
   }

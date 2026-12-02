@@ -54,25 +54,27 @@ export async function processDirectMessage(
       return;
     }
 
-    const rawUrl =
-      typeof payload.metadata?.url === 'string'
-        ? payload.metadata.url
-        : typeof payload.metadata?.action_url === 'string'
-          ? payload.metadata.action_url
-          : undefined;
+    let rawUrl: string | undefined;
+    if (typeof payload.metadata?.url === 'string') {
+      rawUrl = payload.metadata.url;
+    } else if (typeof payload.metadata?.action_url === 'string') {
+      rawUrl = payload.metadata.action_url;
+    }
     const bodyText =
       typeof payload.metadata?.broadcast_message === 'string' &&
       payload.metadata.broadcast_message.trim().length > 0
         ? payload.metadata.broadcast_message
         : emailText;
 
-    let emailHtml: string | undefined =
-      typeof payload.html === 'string' && payload.html.trim().length > 0
-        ? payload.html
-        : typeof payload.metadata?.html === 'string' &&
-            (payload.metadata.html as string).trim().length > 0
-          ? (payload.metadata.html as string)
-          : undefined;
+    let emailHtml: string | undefined;
+    if (typeof payload.html === 'string' && payload.html.trim().length > 0) {
+      emailHtml = payload.html;
+    } else if (
+      typeof payload.metadata?.html === 'string' &&
+      (payload.metadata.html as string).trim().length > 0
+    ) {
+      emailHtml = payload.metadata.html as string;
+    }
 
     if (!emailHtml && !templateId && rawUrl) {
       emailHtml = wrapPlainTextAsHtml(bodyText || emailText || '', emailSubject, {
@@ -81,14 +83,14 @@ export async function processDirectMessage(
     }
 
     const isSundayReminder = typeof sundayDate === 'string' && sundayDate.length > 0;
-    const targetType =
-      typeof payload.metadata?.target_type === 'string'
-        ? (payload.metadata.target_type as string)
-        : payload.category === 'approval'
-          ? 'approval-notification'
-          : isSundayReminder
-            ? 'sunday-schedule-reminder'
-            : 'broadcast-notification';
+    let targetType = 'broadcast-notification';
+    if (typeof payload.metadata?.target_type === 'string') {
+      targetType = payload.metadata.target_type as string;
+    } else if (payload.category === 'approval') {
+      targetType = 'approval-notification';
+    } else if (isSundayReminder) {
+      targetType = 'sunday-schedule-reminder';
+    }
 
     const sendResult = await sendResendEmail({
       to: payload.recipient,

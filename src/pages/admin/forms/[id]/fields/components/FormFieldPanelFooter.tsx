@@ -37,7 +37,10 @@ export function FormFieldPanelFooter({
           Cancel
         </Button>
         <Button type="submit" variant="default" size="md" disabled={!canSave}>
-          {isPending ? 'Saving...' : isEditing ? 'Save Changes' : 'Add Field'}
+          {(() => {
+            if (isPending) return 'Saving...';
+            return isEditing ? 'Save Changes' : 'Add Field';
+          })()}
         </Button>
       </div>
     </div>

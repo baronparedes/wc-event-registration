@@ -308,14 +308,15 @@ export function RequestLongLeaveModal({
           </Button>
           <Button type="submit" variant="default" disabled={isSubmitting} className="gap-1.5">
             <Send className="h-4 w-4" aria-hidden="true" />
-            {isSubmitting
-              ? 'Submitting...'
-              : isAdminView
-                ? 'File Leave Request'
-                : 'Submit Leave Request'}
+            {getLeaveSubmitLabel(isSubmitting, Boolean(isAdminView))}
           </Button>
         </Dialog.Footer>
       </form>
     </Dialog>
   );
+}
+
+function getLeaveSubmitLabel(isSubmitting: boolean, isAdminView: boolean): string {
+  if (isSubmitting) return 'Submitting...';
+  return isAdminView ? 'File Leave Request' : 'Submit Leave Request';
 }

@@ -40,16 +40,11 @@ export async function handleDuplicateEvent(req: Request): Promise<Response> {
     const payload = guard.data;
     const adminClient = guard.client;
 
-    const rpc = adminClient.rpc.bind(adminClient) as unknown as (
-      fn: string,
-      args: Record<string, unknown>,
-    ) => PromiseLike<{ data: string | null; error: { message?: string; code?: string } | null }>;
-
-    const { data: newEventId, error: rpcError } = await rpc('duplicate_event', {
+    const { data: newEventId, error: rpcError } = await adminClient.rpc('duplicate_event', {
       p_source_event_id: payload.source_event_id,
       p_new_title: payload.new_title,
       p_new_slug: payload.new_slug,
-      p_admin_auth_user_id: guard.userId,
+      p_admin_auth_user_id: guard.userId ?? undefined,
     });
 
     if (rpcError) {

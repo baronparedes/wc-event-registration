@@ -175,88 +175,102 @@ export function AdminUnregisteredMembersPage() {
         isLoading={isLoading}
         loadingMessage="Loading unregistered members report..."
       >
-        {!eventQuery.data ? (
-          <div className="rounded-2xl border border-border bg-surface p-6 text-sm text-red-600">
-            Event not found.{' '}
-            <Link className="underline" to={ROUTE_PATHS.adminEvents}>
-              Back to events
-            </Link>
-          </div>
-        ) : error ? (
-          <div className="rounded-2xl border border-border bg-surface p-6 text-sm text-red-600">
-            Failed to load unregistered members report.
-          </div>
-        ) : members.length === 0 ? (
-          <div className="rounded-2xl border border-border bg-surface px-6 py-12">
-            <EmptyState
-              icon={<UserMinus className="h-6 w-6" />}
-              title={
-                normalizedSearchTerm.length > 0
-                  ? 'No matching unregistered members'
-                  : 'All active members are registered'
-              }
-              description={
-                normalizedSearchTerm.length > 0
-                  ? 'Try adjusting your search filters.'
-                  : 'There are currently no members pending registration for this event.'
-              }
-            />
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-border bg-surface">
-            <ListTable>
-              <ListTableHead>
-                <ListTableHeaderRow>
-                  <ListTableHeaderCell className="px-6">Member ID</ListTableHeaderCell>
-                  <ListTableHeaderCell>Name</ListTableHeaderCell>
-                  <ListTableHeaderCell>Email</ListTableHeaderCell>
-                  <ListTableHeaderCell>Role</ListTableHeaderCell>
-                  <ListTableHeaderCell>Category</ListTableHeaderCell>
-                  <ListTableHeaderCell>Actions</ListTableHeaderCell>
-                </ListTableHeaderRow>
-              </ListTableHead>
-              <ListTableBody>
-                {members.map((member) => (
-                  <ListTableRow key={member.user_id}>
-                    <ListTableCell className="px-6">
-                      <p className="font-mono text-sm text-text">{member.member_id || '—'}</p>
-                    </ListTableCell>
-                    <ListTableCell>
-                      <p className="text-sm font-medium text-text">{member.full_name}</p>
-                    </ListTableCell>
-                    <ListTableCell>
-                      <p className="text-sm text-text">{member.email || '—'}</p>
-                    </ListTableCell>
-                    <ListTableCell>
-                      <p className="text-sm text-text">{member.role || '—'}</p>
-                    </ListTableCell>
-                    <ListTableCell>
-                      <p className="text-sm text-text">{member.category || '—'}</p>
-                    </ListTableCell>
-                    <ListTableCell>
-                      <Link
-                        className="text-sm font-medium text-primary underline-offset-2 hover:underline"
-                        to={toRoute('adminMemberDetail', { id: member.user_id })}
-                      >
-                        View Member
-                      </Link>
-                    </ListTableCell>
-                  </ListTableRow>
-                ))}
-              </ListTableBody>
-            </ListTable>
+        {(() => {
+          if (!eventQuery.data) {
+            return (
+              <div className="rounded-2xl border border-border bg-surface p-6 text-sm text-red-600">
+                Event not found.{' '}
+                <Link className="underline" to={ROUTE_PATHS.adminEvents}>
+                  Back to events
+                </Link>
+              </div>
+            );
+          }
 
-            <AdminInfiniteScrollFooter
-              currentCount={members.length}
-              totalCount={totalCount}
-              entityName="unregistered member"
-              hasNextPage={hasNextPage}
-              isFetchingNextPage={isFetchingNextPage}
-              onFetchNextPage={() => fetchNextPage()}
-              sentinelRef={sentinelRef}
-            />
-          </div>
-        )}
+          if (error) {
+            return (
+              <div className="rounded-2xl border border-border bg-surface p-6 text-sm text-red-600">
+                Failed to load unregistered members report.
+              </div>
+            );
+          }
+
+          if (members.length === 0) {
+            return (
+              <div className="rounded-2xl border border-border bg-surface px-6 py-12">
+                <EmptyState
+                  icon={<UserMinus className="h-6 w-6" />}
+                  title={
+                    normalizedSearchTerm.length > 0
+                      ? 'No matching unregistered members'
+                      : 'All active members are registered'
+                  }
+                  description={
+                    normalizedSearchTerm.length > 0
+                      ? 'Try adjusting your search filters.'
+                      : 'There are currently no members pending registration for this event.'
+                  }
+                />
+              </div>
+            );
+          }
+
+          return (
+            <div className="rounded-2xl border border-border bg-surface">
+              <ListTable>
+                <ListTableHead>
+                  <ListTableHeaderRow>
+                    <ListTableHeaderCell className="px-6">Member ID</ListTableHeaderCell>
+                    <ListTableHeaderCell>Name</ListTableHeaderCell>
+                    <ListTableHeaderCell>Email</ListTableHeaderCell>
+                    <ListTableHeaderCell>Role</ListTableHeaderCell>
+                    <ListTableHeaderCell>Category</ListTableHeaderCell>
+                    <ListTableHeaderCell>Actions</ListTableHeaderCell>
+                  </ListTableHeaderRow>
+                </ListTableHead>
+                <ListTableBody>
+                  {members.map((member) => (
+                    <ListTableRow key={member.user_id}>
+                      <ListTableCell className="px-6">
+                        <p className="font-mono text-sm text-text">{member.member_id || '—'}</p>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <p className="text-sm font-medium text-text">{member.full_name}</p>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <p className="text-sm text-text">{member.email || '—'}</p>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <p className="text-sm text-text">{member.role || '—'}</p>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <p className="text-sm text-text">{member.category || '—'}</p>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <Link
+                          className="text-sm font-medium text-primary underline-offset-2 hover:underline"
+                          to={toRoute('adminMemberDetail', { id: member.user_id })}
+                        >
+                          View Member
+                        </Link>
+                      </ListTableCell>
+                    </ListTableRow>
+                  ))}
+                </ListTableBody>
+              </ListTable>
+
+              <AdminInfiniteScrollFooter
+                currentCount={members.length}
+                totalCount={totalCount}
+                entityName="unregistered member"
+                hasNextPage={hasNextPage}
+                isFetchingNextPage={isFetchingNextPage}
+                onFetchNextPage={() => fetchNextPage()}
+                sentinelRef={sentinelRef}
+              />
+            </div>
+          );
+        })()}
       </AdminPageShell.Content>
     </AdminPageShell>
   );

@@ -157,19 +157,27 @@ function MatchMemberContent({
 
         {/* Member results list */}
         <div className="max-h-56 overflow-y-auto rounded-lg border border-border bg-surface p-1 space-y-1 shadow-xs">
-          {isLoadingMembers ? (
-            <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted">
-              <Spinner size="sm" className="text-primary" />
-              <span>Searching members...</span>
-            </div>
-          ) : memberResults.length === 0 ? (
-            <div className="py-8 text-center text-xs text-muted">
-              {searchTerm.trim()
-                ? `No members found matching "${searchTerm.trim()}".`
-                : 'No active members available.'}
-            </div>
-          ) : (
-            memberResults.map((member) => {
+          {(() => {
+            if (isLoadingMembers) {
+              return (
+                <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted">
+                  <Spinner size="sm" className="text-primary" />
+                  <span>Searching members...</span>
+                </div>
+              );
+            }
+
+            if (memberResults.length === 0) {
+              return (
+                <div className="py-8 text-center text-xs text-muted">
+                  {searchTerm.trim()
+                    ? `No members found matching "${searchTerm.trim()}".`
+                    : 'No active members available.'}
+                </div>
+              );
+            }
+
+            return memberResults.map((member) => {
               const isSelected = selectedMember?.id === member.id;
               return (
                 <button
@@ -206,8 +214,8 @@ function MatchMemberContent({
                   {isSelected && <Check className="h-4 w-4 text-primary shrink-0 ml-2" />}
                 </button>
               );
-            })
-          )}
+            });
+          })()}
         </div>
 
         {/* Selected member confirmation & custom RFID override */}

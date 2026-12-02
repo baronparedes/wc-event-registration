@@ -208,22 +208,7 @@ export function BroadcastDraftAiModal({
             disabled={draftMutation.isPending || !notes.trim()}
             className="gap-2"
           >
-            {draftMutation.isPending ? (
-              <>
-                <Spinner size="sm" />
-                <span>Crafting Announcement...</span>
-              </>
-            ) : generatedDraft ? (
-              <>
-                <RotateCw className="h-4 w-4" />
-                <span>Regenerate Draft</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                <span>Generate Draft</span>
-              </>
-            )}
+            {renderGenerateButtonContent(draftMutation.isPending, Boolean(generatedDraft))}
           </Button>
         </div>
 
@@ -289,5 +274,30 @@ export function BroadcastDraftAiModal({
         </Button>
       </Dialog.Footer>
     </Dialog>
+  );
+}
+
+function renderGenerateButtonContent(isPending: boolean, hasDraft: boolean) {
+  if (isPending) {
+    return (
+      <>
+        <Spinner size="sm" />
+        <span>Crafting Announcement...</span>
+      </>
+    );
+  }
+  if (hasDraft) {
+    return (
+      <>
+        <RotateCw className="h-4 w-4" />
+        <span>Regenerate Draft</span>
+      </>
+    );
+  }
+  return (
+    <>
+      <Sparkles className="h-4 w-4" />
+      <span>Generate Draft</span>
+    </>
   );
 }

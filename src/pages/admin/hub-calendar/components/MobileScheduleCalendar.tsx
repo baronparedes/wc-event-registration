@@ -82,18 +82,21 @@ export function MobileScheduleCalendar({
           const visibleSchedules = scheduleList.slice(0, remainingSlots);
           const excessCount = totalItems - (visibleMilestones.length + visibleSchedules.length);
 
+          let cellButtonClassName =
+            'border-dashed border-border/70 bg-surface/40 opacity-60 hover:opacity-100 hover:border-primary/40';
+          if (isSelected) {
+            cellButtonClassName = 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary';
+          } else if (isCurrentMonth) {
+            cellButtonClassName =
+              'border-border bg-background hover:border-primary/40 hover:bg-primary/[0.03]';
+          }
+
           return (
             <button
               key={`${cell.monthDayKey}-${cell.date.getFullYear()}-${cell.date.getMonth()}`}
               type="button"
               onClick={() => onSelectDay(cell.date.getDate(), cell.date)}
-              className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${
-                isSelected
-                  ? 'border-primary bg-primary/5 shadow-sm ring-1 ring-primary'
-                  : isCurrentMonth
-                    ? 'border-border bg-background hover:border-primary/40 hover:bg-primary/[0.03]'
-                    : 'border-dashed border-border/70 bg-surface/40 opacity-60 hover:opacity-100 hover:border-primary/40'
-              }`}
+              className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${cellButtonClassName}`}
             >
               <div className="flex w-14 shrink-0 flex-col items-center rounded-xl border border-border bg-surface px-2 py-3">
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted">

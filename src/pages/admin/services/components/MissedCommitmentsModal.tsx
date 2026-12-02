@@ -200,7 +200,7 @@ export function MissedCommitmentsModal({
         // Use native string comparison for ISO-8601 dates instead of localeCompare
         // to avoid significant overhead in the sorting loop.
         if (a.service_date !== b.service_date) {
-          return a.service_date < b.service_date ? -1 : a.service_date > b.service_date ? 1 : 0;
+          return a.service_date < b.service_date ? -1 : 1;
         }
         return (
           TIME_SLOTS.indexOf(a.time_slot as ServiceTimeSlot) -
@@ -328,41 +328,54 @@ export function MissedCommitmentsModal({
         </div>
 
         {/* Content Table / Empty / Loading */}
-        {isLoading ? (
-          <div className="flex h-56 items-center justify-center">
-            <LoadingState message="Loading missed commitments..." />
-          </div>
-        ) : groupedVolunteers.length === 0 ? (
-          <EmptyState
-            icon={<SearchX className="h-8 w-8 text-muted" />}
-            title="No missed commitments found"
-            description={
-              rawRecords.length === 0
-                ? 'All committed volunteers attended their scheduled service slots.'
-                : 'No volunteers match your current search or filter criteria.'
-            }
-          />
-        ) : (
-          <div className="flex flex-col gap-2.5">
-            <div className="flex flex-wrap items-center gap-3 px-1 text-xs">
-              <span className="font-semibold text-muted">Legend:</span>
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-danger shrink-0" />
-                <span className="font-medium text-text">Absent</span>
+        {(() => {
+          if (isLoading) {
+            return (
+              <div className="flex h-56 items-center justify-center">
+                <LoadingState message="Loading missed commitments..." />
               </div>
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-accent shrink-0" />
-                <span className="font-medium text-text">Excused</span>
-              </div>
-            </div>
+            );
+          }
 
-            {isMobileViewport ? (
-              <MissedCommitmentsMobileList volunteers={groupedVolunteers} filterMode={filterMode} />
-            ) : (
-              <MissedCommitmentsTable volunteers={groupedVolunteers} filterMode={filterMode} />
-            )}
-          </div>
-        )}
+          if (groupedVolunteers.length === 0) {
+            return (
+              <EmptyState
+                icon={<SearchX className="h-8 w-8 text-muted" />}
+                title="No missed commitments found"
+                description={
+                  rawRecords.length === 0
+                    ? 'All committed volunteers attended their scheduled service slots.'
+                    : 'No volunteers match your current search or filter criteria.'
+                }
+              />
+            );
+          }
+
+          return (
+            <div className="flex flex-col gap-2.5">
+              <div className="flex flex-wrap items-center gap-3 px-1 text-xs">
+                <span className="font-semibold text-muted">Legend:</span>
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-danger shrink-0" />
+                  <span className="font-medium text-text">Absent</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-full bg-accent shrink-0" />
+                  <span className="font-medium text-text">Excused</span>
+                </div>
+              </div>
+
+              {isMobileViewport ? (
+                <MissedCommitmentsMobileList
+                  volunteers={groupedVolunteers}
+                  filterMode={filterMode}
+                />
+              ) : (
+                <MissedCommitmentsTable volunteers={groupedVolunteers} filterMode={filterMode} />
+              )}
+            </div>
+          );
+        })()}
       </Dialog.Body>
     </Dialog>
   );

@@ -319,25 +319,30 @@ export function ServiceAttendanceMigrationPanel() {
 
       <div className="flex flex-col gap-3 border-t border-border px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="text-sm text-muted">
-          {hasSelectedFile && (
-            <>
-              {invalidRowCount > 0 && !ignoreFailedRecords ? (
-                <span className="font-medium text-danger">
-                  {invalidRowCount} row{invalidRowCount === 1 ? '' : 's'} with errors must be fixed
-                  or ignored before migrating.
-                </span>
-              ) : invalidRowCount > 0 && ignoreFailedRecords ? (
-                <span className="font-medium text-amber-800">
-                  Skipping {invalidRowCount} failed row{invalidRowCount === 1 ? '' : 's'}. Ready to
-                  migrate {validRowCount} valid record{validRowCount === 1 ? '' : 's'}.
-                </span>
-              ) : (
+          {hasSelectedFile &&
+            (() => {
+              if (invalidRowCount > 0 && !ignoreFailedRecords) {
+                return (
+                  <span className="font-medium text-danger">
+                    {invalidRowCount} row{invalidRowCount === 1 ? '' : 's'} with errors must be
+                    fixed or ignored before migrating.
+                  </span>
+                );
+              }
+              if (invalidRowCount > 0 && ignoreFailedRecords) {
+                return (
+                  <span className="font-medium text-amber-800">
+                    Skipping {invalidRowCount} failed row{invalidRowCount === 1 ? '' : 's'}. Ready
+                    to migrate {validRowCount} valid record{validRowCount === 1 ? '' : 's'}.
+                  </span>
+                );
+              }
+              return (
                 <span>
                   {validRowCount} record{validRowCount === 1 ? '' : 's'} ready for migration.
                 </span>
-              )}
-            </>
-          )}
+              );
+            })()}
         </div>
         <div className="flex items-center justify-end gap-3">
           <Button
@@ -351,11 +356,13 @@ export function ServiceAttendanceMigrationPanel() {
             }
             type="button"
           >
-            {bulkUpsertMutation.isPending
-              ? 'Migrating...'
-              : ignoreFailedRecords && invalidRowCount > 0
-                ? `Migrate Valid Records (${validRowCount})`
-                : 'Run Migration'}
+            {(() => {
+              if (bulkUpsertMutation.isPending) return 'Migrating...';
+              if (ignoreFailedRecords && invalidRowCount > 0) {
+                return `Migrate Valid Records (${validRowCount})`;
+              }
+              return 'Run Migration';
+            })()}
           </Button>
         </div>
       </div>

@@ -239,14 +239,13 @@ Deno.test('search-attendees maps settings, registration, and detail query errors
       try {
         const response = await handleSearchAttendees(request(payload()));
         assertEquals(response.status, 500);
-        assertEquals(
-          (await response.json()).error_code,
-          failPath.includes('settings')
-            ? 'SETTINGS_LOOKUP_FAILED'
-            : failPath.includes('check_ins')
-              ? 'ATTENDEE_DETAILS_LOOKUP_FAILED'
-              : 'REGISTRATION_SEARCH_FAILED',
-        );
+        let expectedErrorCode = 'REGISTRATION_SEARCH_FAILED';
+        if (failPath.includes('settings')) {
+          expectedErrorCode = 'SETTINGS_LOOKUP_FAILED';
+        } else if (failPath.includes('check_ins')) {
+          expectedErrorCode = 'ATTENDEE_DETAILS_LOOKUP_FAILED';
+        }
+        assertEquals((await response.json()).error_code, expectedErrorCode);
       } finally {
         fetchMock.restore();
       }

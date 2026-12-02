@@ -50,8 +50,12 @@ export function getUserPrompt(payload: RecommendStandInPayload): string {
   const { targetDate, timeSlot, role, excusedMemberToken, candidates, neededCount } = payload;
   const targetCount = Math.max(1, Math.min(20, neededCount ?? 3));
 
-  const formattedSlot =
-    timeSlot === '9AM' ? '9:00 AM' : timeSlot === '12NN' ? '12:00 NN' : '3:00 PM';
+  let formattedSlot = '3:00 PM';
+  if (timeSlot === '9AM') {
+    formattedSlot = '9:00 AM';
+  } else if (timeSlot === '12NN') {
+    formattedSlot = '12:00 NN';
+  }
 
   const excusedContext = excusedMemberToken
     ? `Context: Volunteer ${excusedMemberToken} is on excused leave and needs a walk-in substitute.`

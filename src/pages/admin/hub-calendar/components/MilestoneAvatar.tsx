@@ -96,7 +96,14 @@ export function MilestoneAvatar({
     colorClass: string;
   }> = [];
 
-  const effectiveTypes: MilestoneType[] = types && types.length > 0 ? types : type ? [type] : [];
+  let effectiveTypes: MilestoneType[];
+  if (types && types.length > 0) {
+    effectiveTypes = types;
+  } else if (type) {
+    effectiveTypes = [type];
+  } else {
+    effectiveTypes = [];
+  }
 
   if (effectiveTypes.includes('birthday')) {
     badgeList.push({

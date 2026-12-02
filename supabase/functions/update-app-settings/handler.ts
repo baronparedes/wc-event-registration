@@ -116,19 +116,19 @@ export async function handleUpdateAppSettings(req: Request): Promise<Response> {
     }
   }
 
-  const normalizedValue =
-    key === 'service_time_slots'
-      ? value.map((item) => ({
-          ...item,
-          is_active: item.deleted_at ? false : item.is_active,
-        }))
-      : key === 'volunteer_roles'
-        ? value.map((item) => ({
-            ...item,
-            is_active: item.deleted_at ? false : item.is_active,
-            is_recruitment_enabled: item.deleted_at ? false : item.is_recruitment_enabled,
-          }))
-        : value;
+  let normalizedValue: typeof value = value;
+  if (key === 'service_time_slots') {
+    normalizedValue = value.map((item) => ({
+      ...item,
+      is_active: item.deleted_at ? false : item.is_active,
+    }));
+  } else if (key === 'volunteer_roles') {
+    normalizedValue = value.map((item) => ({
+      ...item,
+      is_active: item.deleted_at ? false : item.is_active,
+      is_recruitment_enabled: item.deleted_at ? false : item.is_recruitment_enabled,
+    }));
+  }
 
   const { data, error } = await guard.client
     .from('app_settings')

@@ -90,81 +90,96 @@ export function AdminMembersDashboardPage() {
       <MembersNavigationTabs />
 
       <AdminPageShell.Content>
-        {isLoading ? (
-          <div className="flex flex-col gap-6 animate-pulse py-4">
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
-              {[...Array(7)].map((_, i) => (
-                <div key={i} className="h-28 rounded-2xl bg-surface/80 border border-border" />
-              ))}
-            </div>
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <div className="h-80 rounded-2xl bg-surface/80 border border-border" />
-              <div className="h-80 rounded-2xl bg-surface/80 border border-border" />
-            </div>
-            <div className="h-72 rounded-2xl bg-surface/80 border border-border" />
-          </div>
-        ) : error ? (
-          <div className="py-6">
-            <AlertBanner
-              variant="error"
-              title="Failed to load member analytics"
-              description={
-                error.message || 'An unexpected error occurred while loading member dashboard data.'
-              }
-              action={
-                <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
-                  Try Again
-                </Button>
-              }
-            />
-          </div>
-        ) : !data || data.totalActiveMembers === 0 ? (
-          <div className="rounded-2xl border border-border bg-surface px-6 py-12">
-            <EmptyState
-              icon={<Users className="h-6 w-6" />}
-              title="No active members found"
-              description="Member analytics will appear once active members are added to the system."
-            />
-          </div>
-        ) : (
-          <div className="flex flex-col gap-6">
-            {/* Top KPIs */}
-            <DashboardKpiCards
-              data={data}
-              onInactiveVolunteersClick={handleOpenInactiveModal}
-              onVmtMigrationClick={handleOpenMissingVmtModal}
-            />
+        {(() => {
+          if (isLoading) {
+            return (
+              <div className="flex flex-col gap-6 animate-pulse py-4">
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7">
+                  {[...Array(7)].map((_, i) => (
+                    <div key={i} className="h-28 rounded-2xl bg-surface/80 border border-border" />
+                  ))}
+                </div>
+                <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                  <div className="h-80 rounded-2xl bg-surface/80 border border-border" />
+                  <div className="h-80 rounded-2xl bg-surface/80 border border-border" />
+                </div>
+                <div className="h-72 rounded-2xl bg-surface/80 border border-border" />
+              </div>
+            );
+          }
 
-            {/* Role Distributions & Age Demographics */}
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-              <MemberRoleDistributionCard
-                roles={data.roleDistributions}
-                totalMembers={data.totalActiveMembers}
+          if (error) {
+            return (
+              <div className="py-6">
+                <AlertBanner
+                  variant="error"
+                  title="Failed to load member analytics"
+                  description={
+                    error.message ||
+                    'An unexpected error occurred while loading member dashboard data.'
+                  }
+                  action={
+                    <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>
+                      Try Again
+                    </Button>
+                  }
+                />
+              </div>
+            );
+          }
+
+          if (!data || data.totalActiveMembers === 0) {
+            return (
+              <div className="rounded-2xl border border-border bg-surface px-6 py-12">
+                <EmptyState
+                  icon={<Users className="h-6 w-6" />}
+                  title="No active members found"
+                  description="Member analytics will appear once active members are added to the system."
+                />
+              </div>
+            );
+          }
+
+          return (
+            <div className="flex flex-col gap-6">
+              {/* Top KPIs */}
+              <DashboardKpiCards
+                data={data}
+                onInactiveVolunteersClick={handleOpenInactiveModal}
+                onVmtMigrationClick={handleOpenMissingVmtModal}
               />
-              <MemberAgeDemographicsCard demographics={data.ageDemographics} />
+
+              {/* Role Distributions & Age Demographics */}
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <MemberRoleDistributionCard
+                  roles={data.roleDistributions}
+                  totalMembers={data.totalActiveMembers}
+                />
+                <MemberAgeDemographicsCard demographics={data.ageDemographics} />
+              </div>
+
+              {/* Sunday Commitment Heatmap */}
+              <MemberCommitmentHeatmapCard heatmap={data.commitmentHeatmap} />
+
+              {/* DGroup Analytics & Directory Section */}
+              <MemberDGroupSection analytics={data.dgroupAnalytics} />
+
+              {/* Inactive Volunteers Modal */}
+              <InactiveVolunteersModal
+                isOpen={isInactiveModalOpen}
+                onClose={handleCloseInactiveModal}
+                analytics={data.inactivityAnalytics}
+              />
+
+              {/* Missing CCF VMT Data Modal */}
+              <MissingVmtMembersModal
+                isOpen={isMissingVmtModalOpen}
+                onClose={handleCloseMissingVmtModal}
+                analytics={data.vmtMigrationAnalytics}
+              />
             </div>
-
-            {/* Sunday Commitment Heatmap */}
-            <MemberCommitmentHeatmapCard heatmap={data.commitmentHeatmap} />
-
-            {/* DGroup Analytics & Directory Section */}
-            <MemberDGroupSection analytics={data.dgroupAnalytics} />
-
-            {/* Inactive Volunteers Modal */}
-            <InactiveVolunteersModal
-              isOpen={isInactiveModalOpen}
-              onClose={handleCloseInactiveModal}
-              analytics={data.inactivityAnalytics}
-            />
-
-            {/* Missing CCF VMT Data Modal */}
-            <MissingVmtMembersModal
-              isOpen={isMissingVmtModalOpen}
-              onClose={handleCloseMissingVmtModal}
-              analytics={data.vmtMigrationAnalytics}
-            />
-          </div>
-        )}
+          );
+        })()}
       </AdminPageShell.Content>
     </AdminPageShell>
   );

@@ -62,15 +62,18 @@ export function buildMonthMilestoneCsvExport(params: {
     const rightDate = getMilestoneDate(right.member, right.type);
     const leftDateKey = toMonthDayKeyFromDateString(leftDate);
     const rightDateKey = toMonthDayKeyFromDateString(rightDate);
-    const dateSort = leftDateKey < rightDateKey ? -1 : leftDateKey > rightDateKey ? 1 : 0;
-
-    if (dateSort !== 0) {
-      return dateSort;
+    if (leftDateKey < rightDateKey) {
+      return -1;
+    }
+    if (leftDateKey > rightDateKey) {
+      return 1;
     }
 
-    const typeSort = left.type < right.type ? -1 : left.type > right.type ? 1 : 0;
-    if (typeSort !== 0) {
-      return typeSort;
+    if (left.type < right.type) {
+      return -1;
+    }
+    if (left.type > right.type) {
+      return 1;
     }
 
     return left.member.full_name.localeCompare(right.member.full_name);

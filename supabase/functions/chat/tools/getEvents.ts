@@ -172,13 +172,17 @@ export function createGetEventsTool({ client, requestId }: ToolContext) {
         const public_registrations = publicCounts.get(event.id) ?? 0;
         const total_registrations = member_registrations + public_registrations;
 
+        let description: string | null = null;
+        if (event.description) {
+          description =
+            event.description.length > 160
+              ? event.description.slice(0, 160) + '...'
+              : event.description;
+        }
+
         return {
           ...event,
-          description: event.description
-            ? event.description.length > 160
-              ? event.description.slice(0, 160) + '...'
-              : event.description
-            : null,
+          description,
           time_status,
           member_registrations,
           public_registrations,

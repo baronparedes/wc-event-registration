@@ -7,7 +7,11 @@ import { ApprovalReviewerDelegationSection } from './ApprovalReviewerDelegationS
 import { FormRegistrationInspectSection } from './FormRegistrationInspectSection';
 import { LongLeaveInspectSection } from './LongLeaveInspectSection';
 import { RecruitmentEndorsementInspectSection } from './RecruitmentEndorsementInspectSection';
-import { getApprovalEntityTypeBadgeVariant, getApprovalEntityTypeLabel } from './helpers';
+import {
+  getApprovalEntityTypeBadgeVariant,
+  getApprovalEntityTypeLabel,
+  getApprovalStatusBadgeVariant,
+} from './helpers';
 
 export interface ApprovalInspectDialogProps {
   request: ApprovalRequest | null;
@@ -53,17 +57,7 @@ export function ApprovalInspectDialog({
             <Badge variant={getApprovalEntityTypeBadgeVariant(request.entity_type)}>
               {getApprovalEntityTypeLabel(request.entity_type)}
             </Badge>
-            <Badge
-              variant={
-                request.status === 'approved'
-                  ? 'default'
-                  : request.status === 'rejected'
-                    ? 'destructive'
-                    : 'accent'
-              }
-            >
-              {request.status}
-            </Badge>
+            <Badge variant={getApprovalStatusBadgeVariant(request.status)}>{request.status}</Badge>
           </Dialog.Title>
         </div>
         <Dialog.Description className="text-xs text-muted">
@@ -139,43 +133,48 @@ export function ApprovalInspectDialog({
                 <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
                   {displayEntries.map(([key, val]) => {
                     const isComplex = typeof val === 'object' && val !== null;
+                    let valueContent;
+                    if (!isComplex) {
+                      valueContent = <span className="break-all">{String(val)}</span>;
+                    } else if (Array.isArray(val)) {
+                      valueContent = (
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          {val.map((item, idx) => (
+                            <Badge key={idx} variant="outline" className="text-xs">
+                              {String(item)}
+                            </Badge>
+                          ))}
+                        </div>
+                      );
+                    } else {
+                      valueContent = (
+                        <div className="mt-1 space-y-1.5 rounded-lg border border-border bg-surface p-2.5 text-xs">
+                          {Object.entries(val as Record<string, unknown>).map(
+                            ([subKey, subVal]) => (
+                              <div
+                                key={subKey}
+                                className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 border-b border-border/50 pb-1.5 last:border-b-0 last:pb-0"
+                              >
+                                <span className="text-muted capitalize shrink-0">
+                                  {subKey.replace(/_/g, ' ')}:
+                                </span>
+                                <span className="font-semibold text-text break-words sm:text-right">
+                                  {typeof subVal === 'object'
+                                    ? JSON.stringify(subVal)
+                                    : String(subVal ?? '—')}
+                                </span>
+                              </div>
+                            ),
+                          )}
+                        </div>
+                      );
+                    }
+
                     return (
                       <div key={key} className={isComplex ? 'col-span-full' : 'min-w-0'}>
                         <dt className="text-muted capitalize">{key.replace(/_/g, ' ')}</dt>
                         <dd className="font-medium text-text mt-0.5 min-w-0 break-words">
-                          {isComplex ? (
-                            Array.isArray(val) ? (
-                              <div className="mt-1 flex flex-wrap gap-1.5">
-                                {val.map((item, idx) => (
-                                  <Badge key={idx} variant="outline" className="text-xs">
-                                    {String(item)}
-                                  </Badge>
-                                ))}
-                              </div>
-                            ) : (
-                              <div className="mt-1 space-y-1.5 rounded-lg border border-border bg-surface p-2.5 text-xs">
-                                {Object.entries(val as Record<string, unknown>).map(
-                                  ([subKey, subVal]) => (
-                                    <div
-                                      key={subKey}
-                                      className="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-1 border-b border-border/50 pb-1.5 last:border-b-0 last:pb-0"
-                                    >
-                                      <span className="text-muted capitalize shrink-0">
-                                        {subKey.replace(/_/g, ' ')}:
-                                      </span>
-                                      <span className="font-semibold text-text break-words sm:text-right">
-                                        {typeof subVal === 'object'
-                                          ? JSON.stringify(subVal)
-                                          : String(subVal ?? '—')}
-                                      </span>
-                                    </div>
-                                  ),
-                                )}
-                              </div>
-                            )
-                          ) : (
-                            <span className="break-all">{String(val)}</span>
-                          )}
+                          {valueContent}
                         </dd>
                       </div>
                     );

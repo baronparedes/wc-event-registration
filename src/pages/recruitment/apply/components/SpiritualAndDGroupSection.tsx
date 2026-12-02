@@ -112,17 +112,25 @@ export function SpiritualAndDGroupSection({ form }: SpiritualAndDGroupSectionPro
           <Controller
             control={form.control}
             name="dgroup_info.is_constant_attendee"
-            render={({ field }) => (
-              <FormSelectField
-                id="constant-dgroup-attendee"
-                label="Constant DGroup Attendee"
-                required
-                value={field.value === undefined ? '' : field.value ? 'true' : 'false'}
-                onChange={(value) => field.onChange(value === 'true')}
-                options={yesNoOptions}
-                error={errors.dgroup_info?.is_constant_attendee?.message}
-              />
-            )}
+            render={({ field }) => {
+              let selectValue = '';
+              if (field.value === true) {
+                selectValue = 'true';
+              } else if (field.value === false) {
+                selectValue = 'false';
+              }
+              return (
+                <FormSelectField
+                  id="constant-dgroup-attendee"
+                  label="Constant DGroup Attendee"
+                  required
+                  value={selectValue}
+                  onChange={(value) => field.onChange(value === 'true')}
+                  options={yesNoOptions}
+                  error={errors.dgroup_info?.is_constant_attendee?.message}
+                />
+              );
+            }}
           />
           <div>
             <MonthYearField

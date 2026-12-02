@@ -172,49 +172,57 @@ export function AttendanceDataEntryList({
               headerWrapperClassName="border-b border-border px-3 py-3"
               titleClassName="font-heading text-base font-semibold text-text"
             >
-              {isMobileViewport ? (
-                <AttendanceDataMobileView
-                  registrants={group.registrants}
-                  visibleFields={visibleFields}
-                  fields={fields}
-                  attendeesByRegistrantKey={attendeesByRegistrantKey}
-                  canWrite={canWrite}
-                  fetchImage={fetchImage}
-                  onViewRegistrant={setViewingRegistrant}
-                  onEditRegistrant={setEditingRegistrant}
-                  countFilledAnswers={countFilledAnswers}
-                  getRegistrantKey={getRegistrantKey}
-                  getVisibleFieldValue={getVisibleFieldValue}
-                />
-              ) : desktopViewMode === 'table' ? (
-                <AttendanceDataTableView
-                  registrants={group.registrants}
-                  visibleFields={visibleFields}
-                  fields={fields}
-                  attendeesByRegistrantKey={attendeesByRegistrantKey}
-                  canWrite={canWrite}
-                  fetchImage={fetchImage}
-                  onViewRegistrant={setViewingRegistrant}
-                  onEditRegistrant={setEditingRegistrant}
-                  countFilledAnswers={countFilledAnswers}
-                  getRegistrantKey={getRegistrantKey}
-                  getVisibleFieldValue={getVisibleFieldValue}
-                />
-              ) : (
-                <AttendanceDataCardView
-                  registrants={group.registrants}
-                  visibleFields={visibleFields}
-                  fields={fields}
-                  attendeesByRegistrantKey={attendeesByRegistrantKey}
-                  canWrite={canWrite}
-                  fetchImage={fetchImage}
-                  onViewRegistrant={setViewingRegistrant}
-                  onEditRegistrant={setEditingRegistrant}
-                  countFilledAnswers={countFilledAnswers}
-                  getRegistrantKey={getRegistrantKey}
-                  getVisibleFieldValue={getVisibleFieldValue}
-                />
-              )}
+              {(() => {
+                if (isMobileViewport) {
+                  return (
+                    <AttendanceDataMobileView
+                      registrants={group.registrants}
+                      visibleFields={visibleFields}
+                      fields={fields}
+                      attendeesByRegistrantKey={attendeesByRegistrantKey}
+                      canWrite={canWrite}
+                      fetchImage={fetchImage}
+                      onViewRegistrant={setViewingRegistrant}
+                      onEditRegistrant={setEditingRegistrant}
+                      countFilledAnswers={countFilledAnswers}
+                      getRegistrantKey={getRegistrantKey}
+                      getVisibleFieldValue={getVisibleFieldValue}
+                    />
+                  );
+                }
+                if (desktopViewMode === 'table') {
+                  return (
+                    <AttendanceDataTableView
+                      registrants={group.registrants}
+                      visibleFields={visibleFields}
+                      fields={fields}
+                      attendeesByRegistrantKey={attendeesByRegistrantKey}
+                      canWrite={canWrite}
+                      fetchImage={fetchImage}
+                      onViewRegistrant={setViewingRegistrant}
+                      onEditRegistrant={setEditingRegistrant}
+                      countFilledAnswers={countFilledAnswers}
+                      getRegistrantKey={getRegistrantKey}
+                      getVisibleFieldValue={getVisibleFieldValue}
+                    />
+                  );
+                }
+                return (
+                  <AttendanceDataCardView
+                    registrants={group.registrants}
+                    visibleFields={visibleFields}
+                    fields={fields}
+                    attendeesByRegistrantKey={attendeesByRegistrantKey}
+                    canWrite={canWrite}
+                    fetchImage={fetchImage}
+                    onViewRegistrant={setViewingRegistrant}
+                    onEditRegistrant={setEditingRegistrant}
+                    countFilledAnswers={countFilledAnswers}
+                    getRegistrantKey={getRegistrantKey}
+                    getVisibleFieldValue={getVisibleFieldValue}
+                  />
+                );
+              })()}
             </CollapsibleSectionCard>
           </div>
         ))}

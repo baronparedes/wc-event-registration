@@ -31,6 +31,15 @@ export const ChatMessageItem = memo(function ChatMessageItem({
     return untokenizeUserText(message.content, tokenMap);
   }, [isUser, message.content, tokenMap]);
 
+  let messageBody;
+  if (isUser) {
+    messageBody = <p className="whitespace-pre-wrap text-sm">{userDisplayContent}</p>;
+  } else if (message.content.trim()) {
+    messageBody = <ChatMessageContent content={message.content} />;
+  } else {
+    messageBody = <Spinner size="sm" className="text-muted" />;
+  }
+
   return (
     <div
       className={`flex ${
@@ -66,13 +75,7 @@ export const ChatMessageItem = memo(function ChatMessageItem({
               : 'bg-background border border-border sm:rounded-tl-none shadow-sm'
           }`}
         >
-          {isUser ? (
-            <p className="whitespace-pre-wrap text-sm">{userDisplayContent}</p>
-          ) : message.content.trim() ? (
-            <ChatMessageContent content={message.content} />
-          ) : (
-            <Spinner size="sm" className="text-muted" />
-          )}
+          {messageBody}
         </div>
         {!isUser && message.content.trim() && !isLoading && (
           <div className="flex px-1">

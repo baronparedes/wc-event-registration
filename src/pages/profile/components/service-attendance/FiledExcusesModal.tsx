@@ -95,7 +95,7 @@ export function FiledExcusesModal({ isOpen, onClose, userId }: FiledExcusesModal
         </Dialog.Description>
       </Dialog.Header>
 
-      <Dialog.Body className="max-h-[60vh] overflow-y-auto space-y-3 py-2">
+      <Dialog.Body className="py-2">
         {isLoading && (
           <div className="py-8 text-center text-sm text-muted">Loading your excuse requests...</div>
         )}
@@ -114,78 +114,80 @@ export function FiledExcusesModal({ isOpen, onClose, userId }: FiledExcusesModal
           </div>
         )}
 
-        {!isLoading &&
-          !isError &&
-          excuses.map((excuse) => {
-            const isApproved = excuse.status === 'approved';
-            const canCancel = isApproved && isUpcomingOrToday(excuse.request_date);
-            const normalizedServices = normalizeServiceList(excuse.services);
+        {!isLoading && !isError && excuses.length > 0 && (
+          <div className="max-h-[60vh] overflow-y-auto space-y-3 pr-1">
+            {excuses.map((excuse) => {
+              const isApproved = excuse.status === 'approved';
+              const canCancel = isApproved && isUpcomingOrToday(excuse.request_date);
+              const normalizedServices = normalizeServiceList(excuse.services);
 
-            return (
-              <div
-                key={excuse.id}
-                className="rounded-xl border border-border bg-surface p-4 space-y-2.5 shadow-xs transition-colors"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />
-                    <span className="font-semibold text-text text-sm">
-                      {formatExcuseDate(excuse.request_date)}
-                    </span>
+              return (
+                <div
+                  key={excuse.id}
+                  className="rounded-xl border border-border bg-surface p-4 space-y-2.5 shadow-xs transition-colors"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4 text-primary" aria-hidden="true" />
+                      <span className="font-semibold text-text text-sm">
+                        {formatExcuseDate(excuse.request_date)}
+                      </span>
+                    </div>
+
+                    {isApproved ? (
+                      <Badge variant="default">Active</Badge>
+                    ) : (
+                      <Badge variant="outline" className="border-border text-muted">
+                        Cancelled
+                      </Badge>
+                    )}
                   </div>
 
-                  {isApproved ? (
-                    <Badge variant="default">Active</Badge>
-                  ) : (
-                    <Badge variant="outline" className="border-border text-muted">
-                      Cancelled
-                    </Badge>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs text-muted font-medium">Excused Services:</span>
-                  {normalizedServices.length > 0 ? (
-                    normalizedServices.map((service) => (
-                      <span
-                        key={service}
-                        className="rounded-md border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary"
-                      >
-                        {service}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-xs text-muted font-medium">Excused Services:</span>
+                    {normalizedServices.length > 0 ? (
+                      normalizedServices.map((service) => (
+                        <span
+                          key={service}
+                          className="rounded-md border border-primary/20 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary"
+                        >
+                          {service}
+                        </span>
+                      ))
+                    ) : (
+                      <span className="rounded-md border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-muted">
+                        All Services
                       </span>
-                    ))
+                    )}
+                  </div>
+
+                  {excuse.reason ? (
+                    <p className="text-xs text-muted italic">"{excuse.reason}"</p>
                   ) : (
-                    <span className="rounded-md border border-border bg-background px-2.5 py-0.5 text-xs font-medium text-muted">
-                      All Services
-                    </span>
+                    <p className="text-xs text-muted/60 italic">(No reason specified)</p>
                   )}
+
+                  <div className="flex items-center justify-between border-t border-border pt-2 text-xs text-muted">
+                    <span>Filed on {formatDateOnly(excuse.created_at)}</span>
+
+                    {canCancel && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        disabled={cancelMutation.isPending}
+                        onClick={() => handleCancel(excuse.id)}
+                        className="h-7 text-xs font-semibold text-danger hover:bg-danger/10 hover:text-danger"
+                      >
+                        Cancel Request
+                      </Button>
+                    )}
+                  </div>
                 </div>
-
-                {excuse.reason ? (
-                  <p className="text-xs text-muted italic">"{excuse.reason}"</p>
-                ) : (
-                  <p className="text-xs text-muted/60 italic">(No reason specified)</p>
-                )}
-
-                <div className="flex items-center justify-between border-t border-border pt-2 text-xs text-muted">
-                  <span>Filed on {formatDateOnly(excuse.created_at)}</span>
-
-                  {canCancel && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      disabled={cancelMutation.isPending}
-                      onClick={() => handleCancel(excuse.id)}
-                      className="h-7 text-xs font-semibold text-danger hover:bg-danger/10 hover:text-danger"
-                    >
-                      Cancel Request
-                    </Button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
+        )}
       </Dialog.Body>
 
       <Dialog.Footer>

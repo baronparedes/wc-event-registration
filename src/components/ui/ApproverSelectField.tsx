@@ -271,11 +271,15 @@ export function ApproverSelectField({
 
               {filteredApprovers.length === 0 ? (
                 <div className="py-4 text-center text-xs text-muted">
-                  {isLoading
-                    ? 'Loading approvers...'
-                    : searchTerm
-                      ? `No approvers found matching "${searchTerm}".`
-                      : 'No approvers available.'}
+                  {(() => {
+                    if (isLoading) {
+                      return 'Loading approvers...';
+                    }
+                    if (searchTerm) {
+                      return `No approvers found matching "${searchTerm}".`;
+                    }
+                    return 'No approvers available.';
+                  })()}
                 </div>
               ) : (
                 filteredApprovers.map((approver, index) => {
@@ -283,6 +287,15 @@ export function ApproverSelectField({
                   const isAlreadyAssigned = normalizedDisabledEmails.includes(
                     approver.email.toLowerCase(),
                   );
+                  let optionRowClass = 'hover:bg-background cursor-pointer';
+                  let optionNameClass = 'font-medium text-text';
+                  if (isAlreadyAssigned) {
+                    optionRowClass = 'opacity-50 cursor-not-allowed bg-background/50';
+                    optionNameClass = 'text-muted';
+                  } else if (isSelected) {
+                    optionRowClass = 'bg-primary/10 cursor-pointer';
+                    optionNameClass = 'font-semibold text-primary';
+                  }
                   return (
                     <div
                       key={approver.auth_user_id}
@@ -299,13 +312,7 @@ export function ApproverSelectField({
                           setSelectedIndex(index);
                         }
                       }}
-                      className={`flex items-center gap-3 px-3.5 py-2.5 transition-colors ${
-                        isAlreadyAssigned
-                          ? 'opacity-50 cursor-not-allowed bg-background/50'
-                          : isSelected
-                            ? 'bg-primary/10 cursor-pointer'
-                            : 'hover:bg-background cursor-pointer'
-                      }`}
+                      className={`flex items-center gap-3 px-3.5 py-2.5 transition-colors ${optionRowClass}`}
                     >
                       <Avatar
                         avatarObjectKey={approver.avatar_object_key}
@@ -314,15 +321,7 @@ export function ApproverSelectField({
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2">
-                          <p
-                            className={`text-sm leading-tight truncate ${
-                              isAlreadyAssigned
-                                ? 'text-muted'
-                                : isSelected
-                                  ? 'font-semibold text-primary'
-                                  : 'font-medium text-text'
-                            }`}
-                          >
+                          <p className={`text-sm leading-tight truncate ${optionNameClass}`}>
                             {approver.name}
                           </p>
                           <Badge variant={getRoleBadgeVariant(approver.role)}>

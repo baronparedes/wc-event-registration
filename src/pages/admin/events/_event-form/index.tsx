@@ -270,8 +270,9 @@ export function AdminEventFormPage({ mode }: AdminEventFormPageProps) {
     }
   };
 
-  const headerActions =
-    isEditMode && existingEvent ? (
+  let headerActions;
+  if (isEditMode && existingEvent) {
+    headerActions = (
       <div className="flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-center md:w-auto md:justify-end">
         {existingEvent.status !== 'published' && (
           <>
@@ -351,7 +352,9 @@ export function AdminEventFormPage({ mode }: AdminEventFormPageProps) {
           />
         )}
       </div>
-    ) : !isEditMode ? (
+    );
+  } else if (!isEditMode) {
+    headerActions = (
       <Button
         type="button"
         variant="outline"
@@ -361,7 +364,8 @@ export function AdminEventFormPage({ mode }: AdminEventFormPageProps) {
         <AiBrandIcon className="mr-1.5 h-4 w-4 text-primary" />
         Draft with Hub AI
       </Button>
-    ) : undefined;
+    );
+  }
 
   return (
     <AdminPageShell>

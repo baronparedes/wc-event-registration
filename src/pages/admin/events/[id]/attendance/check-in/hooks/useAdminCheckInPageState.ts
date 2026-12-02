@@ -154,11 +154,12 @@ export function useAdminCheckInPageState(
     }
   }, [lookup, submission]);
 
-  const activeStep: 1 | 2 | 3 = lookup.confirmedAttendee
-    ? 3
-    : lookup.submittedSearchToken.trim().length > 0 && lookup.results.length > 0
-      ? 2
-      : 1;
+  let activeStep: 1 | 2 | 3 = 1;
+  if (lookup.confirmedAttendee) {
+    activeStep = 3;
+  } else if (lookup.submittedSearchToken.trim().length > 0 && lookup.results.length > 0) {
+    activeStep = 2;
+  }
   const isAwaitingNextAttendee =
     activeStep === 3 &&
     (Boolean(checkInResult) || lookup.confirmedAttendee?.check_in_status === 'checked_in');

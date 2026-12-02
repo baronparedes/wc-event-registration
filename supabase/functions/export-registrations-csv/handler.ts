@@ -83,7 +83,7 @@ function formatAnswerValue(answer: unknown, fieldType: string): string {
   }
 
   if (fieldType === 'boolean') {
-    return answer === true ? 'true' : answer === false ? 'false' : String(answer);
+    return String(answer);
   }
 
   if (fieldType === 'date' || fieldType === 'datetime') {
@@ -103,10 +103,15 @@ function formatAnswerValue(answer: unknown, fieldType: string): string {
   if (fieldType === 'multi_select_toggle') {
     if (typeof answer === 'object' && answer !== null && !Array.isArray(answer)) {
       return Object.entries(answer as Record<string, unknown>)
-        .map(
-          ([key, value]) =>
-            `${key}: ${value === true ? 'Yes' : value === false ? 'No' : String(value)}`,
-        )
+        .map(([key, value]) => {
+          let formattedValue = String(value);
+          if (value === true) {
+            formattedValue = 'Yes';
+          } else if (value === false) {
+            formattedValue = 'No';
+          }
+          return `${key}: ${formattedValue}`;
+        })
         .join('; ');
     }
     return String(answer);

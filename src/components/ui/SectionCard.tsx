@@ -23,7 +23,12 @@ export function SectionCard(props: SectionCardProps) {
     contentClassName,
   } = props;
 
-  const defaultContentClassName = subtitle ? 'mt-3' : title ? 'mt-2' : '';
+  let defaultContentClassName = '';
+  if (subtitle) {
+    defaultContentClassName = 'mt-3';
+  } else if (title) {
+    defaultContentClassName = 'mt-2';
+  }
 
   return (
     <div

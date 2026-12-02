@@ -211,15 +211,26 @@ export function FormSelectField(props: FormSelectFieldProps) {
                 {placeholder}
               </li>
             )}
-            {filteredOptions.map((option, idx) =>
-              option.isGroupHeader ? (
-                <li
-                  key={`header-${idx}`}
-                  className="select-none px-3.5 pb-0.5 pt-2 text-xs font-semibold uppercase tracking-wide text-muted"
-                >
-                  {option.label}
-                </li>
-              ) : (
+            {filteredOptions.map((option, idx) => {
+              if (option.isGroupHeader) {
+                return (
+                  <li
+                    key={`header-${idx}`}
+                    className="select-none px-3.5 pb-0.5 pt-2 text-xs font-semibold uppercase tracking-wide text-muted"
+                  >
+                    {option.label}
+                  </li>
+                );
+              }
+
+              let optionStateClass = 'cursor-pointer text-text hover:bg-primary/5';
+              if (option.disabled) {
+                optionStateClass = 'cursor-not-allowed opacity-50 text-muted';
+              } else if (option.value === value) {
+                optionStateClass = 'cursor-pointer bg-primary/10 text-primary';
+              }
+
+              return (
                 <li
                   key={option.value}
                   role="option"
@@ -228,18 +239,12 @@ export function FormSelectField(props: FormSelectFieldProps) {
                   onClick={() => {
                     if (!option.disabled) handleSelect(option.value);
                   }}
-                  className={`px-3.5 py-2.5 text-sm ${
-                    option.disabled
-                      ? 'cursor-not-allowed opacity-50 text-muted'
-                      : option.value === value
-                        ? 'cursor-pointer bg-primary/10 text-primary'
-                        : 'cursor-pointer text-text hover:bg-primary/5'
-                  }`}
+                  className={`px-3.5 py-2.5 text-sm ${optionStateClass}`}
                 >
                   {option.label}
                 </li>
-              ),
-            )}
+              );
+            })}
             {searchable &&
               normalizedSearchQuery &&
               filteredOptions.every((option) => option.isGroupHeader) && (

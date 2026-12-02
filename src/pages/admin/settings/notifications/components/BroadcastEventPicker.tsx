@@ -45,6 +45,55 @@ export function BroadcastEventPicker({
     });
   };
 
+  let triggerBorderClass = 'border-border hover:border-border/80';
+  if (error) {
+    triggerBorderClass = 'border-red-500 ring-1 ring-red-500/30';
+  } else if (isOpen) {
+    triggerBorderClass = 'border-primary ring-1 ring-primary/30';
+  }
+
+  const renderEventList = () => {
+    if (isLoading) {
+      return (
+        <div className="flex items-center justify-center py-6 text-muted">
+          <Spinner size="sm" className="mr-2" aria-hidden="true" />
+          <span className="text-xs">Loading events...</span>
+        </div>
+      );
+    }
+
+    if (events.length === 0) {
+      return <div className="py-6 text-center text-xs text-muted">No events found</div>;
+    }
+
+    return events.map((event) => {
+      const isSelected = event.id === value;
+      return (
+        <button
+          key={event.id}
+          type="button"
+          onClick={() => handleSelect(event)}
+          className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors ${
+            isSelected
+              ? 'bg-primary/10 text-primary font-semibold'
+              : 'hover:bg-background text-text'
+          }`}
+        >
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold truncate">{event.title}</p>
+            <div className="flex items-center gap-2 text-[11px] text-muted">
+              {event.starts_at && <span>{formatDate(event.starts_at)}</span>}
+              <Badge variant="outline" className="text-[10px] px-1 py-0">
+                {event.status}
+              </Badge>
+            </div>
+          </div>
+          {isSelected && <Check className="h-4 w-4 text-primary shrink-0" />}
+        </button>
+      );
+    });
+  };
+
   return (
     <div className="space-y-1.5">
       <label
@@ -59,13 +108,7 @@ export function BroadcastEventPicker({
           type="button"
           id={id}
           onClick={() => setIsOpen(!isOpen)}
-          className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border bg-background text-left transition-all ${
-            error
-              ? 'border-red-500 ring-1 ring-red-500/30'
-              : isOpen
-                ? 'border-primary ring-1 ring-primary/30'
-                : 'border-border hover:border-border/80'
-          }`}
+          className={`w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border bg-background text-left transition-all ${triggerBorderClass}`}
         >
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -104,43 +147,7 @@ export function BroadcastEventPicker({
             </div>
 
             {/* Event list */}
-            <div className="max-h-60 overflow-y-auto space-y-1">
-              {isLoading ? (
-                <div className="flex items-center justify-center py-6 text-muted">
-                  <Spinner size="sm" className="mr-2" aria-hidden="true" />
-                  <span className="text-xs">Loading events...</span>
-                </div>
-              ) : events.length === 0 ? (
-                <div className="py-6 text-center text-xs text-muted">No events found</div>
-              ) : (
-                events.map((event) => {
-                  const isSelected = event.id === value;
-                  return (
-                    <button
-                      key={event.id}
-                      type="button"
-                      onClick={() => handleSelect(event)}
-                      className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-left transition-colors ${
-                        isSelected
-                          ? 'bg-primary/10 text-primary font-semibold'
-                          : 'hover:bg-background text-text'
-                      }`}
-                    >
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold truncate">{event.title}</p>
-                        <div className="flex items-center gap-2 text-[11px] text-muted">
-                          {event.starts_at && <span>{formatDate(event.starts_at)}</span>}
-                          <Badge variant="outline" className="text-[10px] px-1 py-0">
-                            {event.status}
-                          </Badge>
-                        </div>
-                      </div>
-                      {isSelected && <Check className="h-4 w-4 text-primary shrink-0" />}
-                    </button>
-                  );
-                })
-              )}
-            </div>
+            <div className="max-h-60 overflow-y-auto space-y-1">{renderEventList()}</div>
           </div>
         )}
       </div>

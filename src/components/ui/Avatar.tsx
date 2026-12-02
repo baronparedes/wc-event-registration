@@ -72,11 +72,10 @@ export const Avatar: React.FC<AvatarProps> = ({
     failedAvatarUrl === avatarSources.url;
   const hasFailedFallbackUrl =
     avatarSources != null && failedAvatarUrl === avatarSources.fallbackUrl;
-  const avatarUrl = avatarSources
-    ? hasFailedTransformedUrl
-      ? avatarSources.fallbackUrl
-      : avatarSources.url
-    : undefined;
+  let avatarUrl: string | undefined;
+  if (avatarSources) {
+    avatarUrl = hasFailedTransformedUrl ? avatarSources.fallbackUrl : avatarSources.url;
+  }
   const shouldShowImage = avatarUrl && !hasFailedFallbackUrl && failedAvatarUrl !== avatarUrl;
   const isImageLoaded = shouldShowImage && loadedAvatarUrl === avatarUrl;
 
@@ -94,8 +93,8 @@ export const Avatar: React.FC<AvatarProps> = ({
           className={`absolute inset-0 h-full w-full rounded-full object-cover transition-opacity duration-200 ${
             isImageLoaded ? 'opacity-100' : 'opacity-0'
           }`}
-          onLoad={() => setLoadedAvatarUrl(avatarUrl)}
-          onError={() => setFailedAvatarUrl(avatarUrl)}
+          onLoad={() => setLoadedAvatarUrl(avatarUrl ?? null)}
+          onError={() => setFailedAvatarUrl(avatarUrl ?? null)}
         />
       )}
     </div>

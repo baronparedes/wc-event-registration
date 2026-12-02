@@ -13,7 +13,11 @@ import {
 import type { ApprovalRequest } from '@/lib/domain/approvals';
 import { formatDateOnly } from '@/lib/infrastructure';
 
-import { getApprovalEntityTypeBadgeVariant, getApprovalEntityTypeLabel } from './helpers';
+import {
+  getApprovalEntityTypeBadgeVariant,
+  getApprovalEntityTypeLabel,
+  getApprovalStatusBadgeVariant,
+} from './helpers';
 
 export interface ApprovalsTableProps {
   requests: ApprovalRequest[];
@@ -67,17 +71,7 @@ export function ApprovalsTable({ requests, onInspect }: ApprovalsTableProps) {
                 <span className="text-sm text-text">{formatDateOnly(req.created_at)}</span>
               </ListTableCell>
               <ListTableCell>
-                <Badge
-                  variant={
-                    req.status === 'approved'
-                      ? 'default'
-                      : req.status === 'rejected'
-                        ? 'destructive'
-                        : 'accent'
-                  }
-                >
-                  {req.status}
-                </Badge>
+                <Badge variant={getApprovalStatusBadgeVariant(req.status)}>{req.status}</Badge>
                 {req.assigned_to_email && (
                   <p
                     className="mt-1 text-[11px] text-muted truncate max-w-[130px]"

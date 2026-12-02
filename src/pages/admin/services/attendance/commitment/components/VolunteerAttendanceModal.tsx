@@ -404,23 +404,31 @@ export function VolunteerAttendanceModal({
                         </ListTableHeaderRow>
                       </ListTableHead>
                       <ListTableBody>
-                        {isLoading ? (
-                          <ListTableRow hover="none">
-                            <ListTableCell colSpan={4} className="!py-4 text-center">
-                              <Spinner size="sm" className="mx-auto text-primary" />
-                            </ListTableCell>
-                          </ListTableRow>
-                        ) : section.logs.length === 0 ? (
-                          <ListTableRow hover="none">
-                            <ListTableCell
-                              colSpan={4}
-                              className="!py-2.5 !px-3 text-center text-sm text-muted"
-                            >
-                              {section.emptyMessage}
-                            </ListTableCell>
-                          </ListTableRow>
-                        ) : (
-                          section.logs.map((log) => (
+                        {(() => {
+                          if (isLoading) {
+                            return (
+                              <ListTableRow hover="none">
+                                <ListTableCell colSpan={4} className="!py-4 text-center">
+                                  <Spinner size="sm" className="mx-auto text-primary" />
+                                </ListTableCell>
+                              </ListTableRow>
+                            );
+                          }
+
+                          if (section.logs.length === 0) {
+                            return (
+                              <ListTableRow hover="none">
+                                <ListTableCell
+                                  colSpan={4}
+                                  className="!py-2.5 !px-3 text-center text-sm text-muted"
+                                >
+                                  {section.emptyMessage}
+                                </ListTableCell>
+                              </ListTableRow>
+                            );
+                          }
+
+                          return section.logs.map((log) => (
                             <ListTableRow
                               key={log.id ?? `${section.key}-${log.service_date}-${log.time_slot}`}
                             >
@@ -442,8 +450,8 @@ export function VolunteerAttendanceModal({
                                 </ListTableCell>
                               )}
                             </ListTableRow>
-                          ))
-                        )}
+                          ));
+                        })()}
                       </ListTableBody>
                     </ListTable>
                   </CollapsibleSectionCard>
@@ -483,90 +491,101 @@ export function VolunteerAttendanceModal({
                   </ListTableHeaderRow>
                 </ListTableHead>
                 <ListTableBody>
-                  {isLoading ? (
-                    <ListTableRow hover="none">
-                      <ListTableCell colSpan={8} className="!py-4 text-center">
-                        <Spinner size="sm" className="mx-auto text-primary" />
-                      </ListTableCell>
-                    </ListTableRow>
-                  ) : matrixRows.length === 0 ? (
-                    <ListTableRow hover="none">
-                      <ListTableCell
-                        colSpan={8}
-                        className="!py-4 !px-3 text-center text-sm text-muted"
-                      >
-                        No attendance records found for this period.
-                      </ListTableCell>
-                    </ListTableRow>
-                  ) : (
-                    matrixRows.map((row) => (
-                      <ListTableRow key={row.serviceDate}>
-                        <ListTableCell className="!py-1.5 !px-3 font-medium text-text whitespace-nowrap">
-                          {row.serviceDate}
-                        </ListTableCell>
-                        <ListTableCell className="!py-1.5 !px-3 text-text whitespace-nowrap">
-                          {row.weekLabel}
-                        </ListTableCell>
-                        <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
-                          {row.score > 0 ? (
-                            <Badge variant="default">+{row.score}</Badge>
-                          ) : row.score < 0 ? (
-                            <Badge variant="destructive">{row.score}</Badge>
-                          ) : (
-                            <Badge variant="outline">0</Badge>
-                          )}
-                        </ListTableCell>
-                        <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
-                          {row.committedSlots.length > 0 ? (
-                            <Badge>{row.committedSlots.join(', ')}</Badge>
-                          ) : (
-                            <span className="text-muted">&mdash;</span>
-                          )}
-                        </ListTableCell>
-                        <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
-                          {row.loginSlots.length > 0 ? (
-                            <Badge>{row.loginSlots.map((s) => s.timeSlot).join(', ')}</Badge>
-                          ) : (
-                            <span className="text-muted">&mdash;</span>
-                          )}
-                        </ListTableCell>
-                        <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
-                          {row.absentSlots.length > 0 ? (
-                            <Badge variant="destructive">{row.absentSlots.join(', ')}</Badge>
-                          ) : (
-                            <span className="text-muted">&mdash;</span>
-                          )}
-                        </ListTableCell>
-                        <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
-                          {row.walkInSlots.length > 0 ? (
-                            <Badge variant="secondary">{row.walkInSlots.join(', ')}</Badge>
-                          ) : (
-                            <span className="text-muted">&mdash;</span>
-                          )}
-                        </ListTableCell>
-                        <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
-                          {row.excusedSlots.length > 0 || row.pendingExcusedSlots.length > 0 ? (
-                            <div className="flex items-center justify-center gap-1.5 flex-wrap">
-                              {row.excusedSlots.length > 0 && (
-                                <Badge variant="accent">{row.excusedSlots.join(', ')}</Badge>
-                              )}
-                              {row.pendingExcusedSlots.length > 0 && (
-                                <Badge
-                                  variant="outline"
-                                  className="border-dashed border-accent bg-accent/15 text-amber-800"
-                                  title="Pending Approval"
-                                >
-                                  {row.pendingExcusedSlots.join(', ')} (Pending)
-                                </Badge>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-muted">&mdash;</span>
-                          )}
-                        </ListTableCell>
-                      </ListTableRow>
-                    ))
-                  )}
+                  {(() => {
+                    if (isLoading) {
+                      return (
+                        <ListTableRow hover="none">
+                          <ListTableCell colSpan={8} className="!py-4 text-center">
+                            <Spinner size="sm" className="mx-auto text-primary" />
+                          </ListTableCell>
+                        </ListTableRow>
+                      );
+                    }
+
+                    if (matrixRows.length === 0) {
+                      return (
+                        <ListTableRow hover="none">
+                          <ListTableCell
+                            colSpan={8}
+                            className="!py-4 !px-3 text-center text-sm text-muted"
+                          >
+                            No attendance records found for this period.
+                          </ListTableCell>
+                        </ListTableRow>
+                      );
+                    }
+
+                    return matrixRows.map((row) => {
+                      let scoreBadge = <Badge variant="outline">0</Badge>;
+                      if (row.score > 0) {
+                        scoreBadge = <Badge variant="default">+{row.score}</Badge>;
+                      } else if (row.score < 0) {
+                        scoreBadge = <Badge variant="destructive">{row.score}</Badge>;
+                      }
+
+                      return (
+                        <ListTableRow key={row.serviceDate}>
+                          <ListTableCell className="!py-1.5 !px-3 font-medium text-text whitespace-nowrap">
+                            {row.serviceDate}
+                          </ListTableCell>
+                          <ListTableCell className="!py-1.5 !px-3 text-text whitespace-nowrap">
+                            {row.weekLabel}
+                          </ListTableCell>
+                          <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
+                            {scoreBadge}
+                          </ListTableCell>
+                          <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
+                            {row.committedSlots.length > 0 ? (
+                              <Badge>{row.committedSlots.join(', ')}</Badge>
+                            ) : (
+                              <span className="text-muted">&mdash;</span>
+                            )}
+                          </ListTableCell>
+                          <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
+                            {row.loginSlots.length > 0 ? (
+                              <Badge>{row.loginSlots.map((s) => s.timeSlot).join(', ')}</Badge>
+                            ) : (
+                              <span className="text-muted">&mdash;</span>
+                            )}
+                          </ListTableCell>
+                          <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
+                            {row.absentSlots.length > 0 ? (
+                              <Badge variant="destructive">{row.absentSlots.join(', ')}</Badge>
+                            ) : (
+                              <span className="text-muted">&mdash;</span>
+                            )}
+                          </ListTableCell>
+                          <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
+                            {row.walkInSlots.length > 0 ? (
+                              <Badge variant="secondary">{row.walkInSlots.join(', ')}</Badge>
+                            ) : (
+                              <span className="text-muted">&mdash;</span>
+                            )}
+                          </ListTableCell>
+                          <ListTableCell className="!py-1.5 !px-3 text-center whitespace-nowrap">
+                            {row.excusedSlots.length > 0 || row.pendingExcusedSlots.length > 0 ? (
+                              <div className="flex items-center justify-center gap-1.5 flex-wrap">
+                                {row.excusedSlots.length > 0 && (
+                                  <Badge variant="accent">{row.excusedSlots.join(', ')}</Badge>
+                                )}
+                                {row.pendingExcusedSlots.length > 0 && (
+                                  <Badge
+                                    variant="outline"
+                                    className="border-dashed border-accent bg-accent/15 text-amber-800"
+                                    title="Pending Approval"
+                                  >
+                                    {row.pendingExcusedSlots.join(', ')} (Pending)
+                                  </Badge>
+                                )}
+                              </div>
+                            ) : (
+                              <span className="text-muted">&mdash;</span>
+                            )}
+                          </ListTableCell>
+                        </ListTableRow>
+                      );
+                    });
+                  })()}
                 </ListTableBody>
               </ListTable>
             </div>

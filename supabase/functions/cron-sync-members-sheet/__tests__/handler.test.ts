@@ -256,12 +256,12 @@ Deno.test(
         }
 
         if (url.pathname === '/rest/v1/rpc/apply_bulk_member_upsert') {
-          const rawBody =
-            typeof init?.body === 'string'
-              ? init.body
-              : input instanceof Request
-                ? await input.text()
-                : '{}';
+          let rawBody = '{}';
+          if (typeof init?.body === 'string') {
+            rawBody = init.body;
+          } else if (input instanceof Request) {
+            rawBody = await input.text();
+          }
           capturedRpcPayload = JSON.parse(rawBody);
           return Response.json([{ inserted_count: 0, updated_count: 1 }]);
         }
@@ -415,12 +415,12 @@ Deno.test(
           return Response.json([]);
         }
         if (url.pathname === '/rest/v1/rpc/apply_bulk_member_upsert') {
-          const rawBody =
-            typeof init?.body === 'string'
-              ? init.body
-              : input instanceof Request
-                ? await input.text()
-                : '{}';
+          let rawBody = '{}';
+          if (typeof init?.body === 'string') {
+            rawBody = init.body;
+          } else if (input instanceof Request) {
+            rawBody = await input.text();
+          }
           const parsed = JSON.parse(rawBody) as { p_rows: unknown[] };
           batchSizes.push(parsed.p_rows.length);
           return Response.json([{ inserted_count: parsed.p_rows.length, updated_count: 0 }]);

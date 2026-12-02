@@ -163,7 +163,9 @@ export function buildDashboardCheckInsCsvExport({
   const sortedCheckedIn = [...checkedInAttendees].sort((a, b) => {
     const aTime = a.official_check_in_time || '0';
     const bTime = b.official_check_in_time || '0';
-    return aTime > bTime ? -1 : aTime < bTime ? 1 : 0;
+    if (aTime > bTime) return -1;
+    if (aTime < bTime) return 1;
+    return 0;
   });
 
   const renderableFields = selectedFields.filter((field) => {

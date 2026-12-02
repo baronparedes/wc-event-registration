@@ -93,13 +93,15 @@ export function MigrationPreviewTable({
               <span
                 className={clsx(
                   'rounded-full px-1.5 py-0.2 text-[10px] font-bold',
-                  statusFilter === 'failed'
-                    ? 'bg-white/25 text-white'
-                    : invalidRowCount > 0
-                      ? isIgnoringFailed
+                  (() => {
+                    if (statusFilter === 'failed') return 'bg-white/25 text-white';
+                    if (invalidRowCount > 0) {
+                      return isIgnoringFailed
                         ? 'bg-amber-100 text-amber-800'
-                        : 'bg-danger/15 text-danger'
-                      : 'bg-border text-muted',
+                        : 'bg-danger/15 text-danger';
+                    }
+                    return 'bg-border text-muted';
+                  })(),
                 )}
               >
                 {invalidRowCount}
@@ -239,86 +241,88 @@ export function MigrationPreviewTable({
                   colSpan={onEditRow ? 8 : 7}
                   className="py-8 text-center text-sm text-muted"
                 >
-                  {statusFilter === 'failed'
-                    ? 'No failed rows found! All rows are valid.'
-                    : statusFilter === 'valid'
-                      ? 'No valid rows found.'
-                      : 'No preview data available.'}
+                  {(() => {
+                    if (statusFilter === 'failed') {
+                      return 'No failed rows found! All rows are valid.';
+                    }
+                    if (statusFilter === 'valid') {
+                      return 'No valid rows found.';
+                    }
+                    return 'No preview data available.';
+                  })()}
                 </ListTableCell>
               </ListTableRow>
             ) : (
-              filteredRows.map((row) => (
-                <ListTableRow
-                  key={row.row_number}
-                  className={
-                    !row.isValid
-                      ? isIgnoringFailed
-                        ? 'bg-amber-50/40 opacity-80'
-                        : 'bg-danger/5'
-                      : ''
-                  }
-                >
-                  <ListTableCell className="text-xs text-muted">#{row.row_number}</ListTableCell>
-                  <ListTableCell>
-                    {row.isValid ? (
-                      <Badge>Valid</Badge>
-                    ) : (
-                      <div className="flex flex-col gap-1">
-                        <div className="flex items-center gap-1.5">
-                          <Badge variant="destructive">Error</Badge>
-                          {isIgnoringFailed && <Badge variant="accent">Ignored</Badge>}
+              filteredRows.map((row) => {
+                let rowClassName = '';
+                if (!row.isValid) {
+                  rowClassName = isIgnoringFailed ? 'bg-amber-50/40 opacity-80' : 'bg-danger/5';
+                }
+
+                return (
+                  <ListTableRow key={row.row_number} className={rowClassName}>
+                    <ListTableCell className="text-xs text-muted">#{row.row_number}</ListTableCell>
+                    <ListTableCell>
+                      {row.isValid ? (
+                        <Badge>Valid</Badge>
+                      ) : (
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant="destructive">Error</Badge>
+                            {isIgnoringFailed && <Badge variant="accent">Ignored</Badge>}
+                          </div>
+                          {row.errors.map((e, i) => (
+                            <Badge key={i} variant="destructive">
+                              {e}
+                            </Badge>
+                          ))}
                         </div>
-                        {row.errors.map((e, i) => (
-                          <Badge key={i} variant="destructive">
-                            {e}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-                  </ListTableCell>
-                  <ListTableCell>
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono text-xs font-semibold text-text">
-                          {row.rfid || '—'}
-                        </span>
-                        {row.isManuallyMatched && (
-                          <span className="inline-flex items-center rounded-full bg-primary/10 border border-primary/30 px-2 py-0.2 text-[10px] font-semibold text-primary">
-                            Matched
+                      )}
+                    </ListTableCell>
+                    <ListTableCell>
+                      <div className="flex flex-col">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-mono text-xs font-semibold text-text">
+                            {row.rfid || '—'}
                           </span>
+                          {row.isManuallyMatched && (
+                            <span className="inline-flex items-center rounded-full bg-primary/10 border border-primary/30 px-2 py-0.2 text-[10px] font-semibold text-primary">
+                              Matched
+                            </span>
+                          )}
+                        </div>
+                        {row.member_name && (
+                          <span className="text-xs text-muted">{row.member_name}</span>
                         )}
                       </div>
-                      {row.member_name && (
-                        <span className="text-xs text-muted">{row.member_name}</span>
-                      )}
-                    </div>
-                  </ListTableCell>
-                  <ListTableCell className="text-xs text-text">{row.service_date}</ListTableCell>
-                  <ListTableCell className="text-xs text-text">{row.time_slot}</ListTableCell>
-                  <ListTableCell className="text-xs text-text">{row.table_number}</ListTableCell>
-                  <ListTableCell>
-                    <div className="flex flex-col items-start gap-1">
-                      <span className="text-xs text-text">
-                        {(row.metadata?.role as string) || '—'}
-                      </span>
-                      {row.is_walk_in && <Badge variant="secondary">Walk-in</Badge>}
-                    </div>
-                  </ListTableCell>
-                  {onEditRow && (
-                    <ListTableCell className="text-right">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => onEditRow(row)}
-                        className="h-7 text-xs"
-                      >
-                        {row.user_id ? 'Edit Match' : 'Match Member'}
-                      </Button>
                     </ListTableCell>
-                  )}
-                </ListTableRow>
-              ))
+                    <ListTableCell className="text-xs text-text">{row.service_date}</ListTableCell>
+                    <ListTableCell className="text-xs text-text">{row.time_slot}</ListTableCell>
+                    <ListTableCell className="text-xs text-text">{row.table_number}</ListTableCell>
+                    <ListTableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        <span className="text-xs text-text">
+                          {(row.metadata?.role as string) || '—'}
+                        </span>
+                        {row.is_walk_in && <Badge variant="secondary">Walk-in</Badge>}
+                      </div>
+                    </ListTableCell>
+                    {onEditRow && (
+                      <ListTableCell className="text-right">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => onEditRow(row)}
+                          className="h-7 text-xs"
+                        >
+                          {row.user_id ? 'Edit Match' : 'Match Member'}
+                        </Button>
+                      </ListTableCell>
+                    )}
+                  </ListTableRow>
+                );
+              })
             )}
           </ListTableBody>
         </ListTable>

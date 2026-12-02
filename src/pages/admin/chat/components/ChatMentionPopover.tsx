@@ -33,12 +33,12 @@ const MentionOptionItem = memo(function MentionOptionItem({
     }
   }, [isSelected]);
 
-  const displaySubtitle =
-    candidate.nickname && candidate.nickname !== candidate.name
-      ? `"${candidate.nickname}"`
-      : candidate.fullName && candidate.fullName !== candidate.name
-        ? candidate.fullName
-        : null;
+  let displaySubtitle: string | null = null;
+  if (candidate.nickname && candidate.nickname !== candidate.name) {
+    displaySubtitle = `"${candidate.nickname}"`;
+  } else if (candidate.fullName && candidate.fullName !== candidate.name) {
+    displaySubtitle = candidate.fullName;
+  }
 
   return (
     <li
