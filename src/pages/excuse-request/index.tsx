@@ -9,6 +9,7 @@ import {
   ExcuseHeaderCard,
   ExcuseLookupStepCard,
   ExcuseProfileConfirmStepCard,
+  ExcuseSubmitConfirmDialog,
 } from './components';
 import { useExcuseRequestPageState } from './hooks/useExcuseRequestPageState';
 
@@ -32,11 +33,24 @@ export function ExcuseRequestPage() {
     isSignedIn,
     handleConfirmProfile,
     excuseForm,
+    selectedRequestDate,
     selectedServices,
+    handleSelectRequestDate,
     handleToggleService,
-    onSubmitExcuse,
+    pendingExcuseData,
+    handleRequestSubmitConfirmation,
+    handleConfirmExcuseSubmit,
+    handleCancelExcuseConfirmation,
     isSubmitting,
     submitErrorMessage,
+    sundayForecast,
+    isForecastLoading,
+    isForecastError,
+    isCommitmentsLoading,
+    hasAnyCommitments,
+    hasLoadedCommitments,
+    isSundayDateDisabled,
+    committedSlotsForSelectedDate,
     goHome,
     isSubmissionConfirmed,
     submissionResult,
@@ -105,16 +119,35 @@ export function ExcuseRequestPage() {
           <div ref={stepThreeRef} className="space-y-4 scroll-mt-24">
             <ExcuseDetailsStepCard
               excuseForm={excuseForm}
+              selectedRequestDate={selectedRequestDate}
               selectedServices={selectedServices}
+              onSelectRequestDate={handleSelectRequestDate}
               onToggleService={handleToggleService}
-              onSubmit={onSubmitExcuse}
+              onSubmit={handleRequestSubmitConfirmation}
               onCancel={goHome}
               isSubmitting={isSubmitting}
               submitErrorMessage={submitErrorMessage}
+              forecast={sundayForecast}
+              isForecastLoading={isForecastLoading}
+              isForecastError={isForecastError}
+              isCommitmentsLoading={isCommitmentsLoading}
+              hasAnyCommitments={hasAnyCommitments}
+              hasLoadedCommitments={hasLoadedCommitments}
+              isSundayDateDisabled={isSundayDateDisabled}
+              committedSlotsForSelectedDate={committedSlotsForSelectedDate}
             />
           </div>
         )}
       </div>
+
+      <ExcuseSubmitConfirmDialog
+        isOpen={Boolean(pendingExcuseData)}
+        pendingData={pendingExcuseData}
+        forecast={sundayForecast}
+        isSubmitting={isSubmitting}
+        onConfirm={handleConfirmExcuseSubmit}
+        onCancel={handleCancelExcuseConfirmation}
+      />
     </section>
   );
 }

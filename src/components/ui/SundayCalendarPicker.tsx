@@ -65,6 +65,8 @@ export type SundayCalendarPickerProps = {
   allowedWeekdays?: number[]; // default: [0] (Sunday)
   minDate?: Date;
   maxDate?: Date;
+  isDateDisabled?: (date: Date) => boolean;
+  footerHint?: string;
   disabled?: boolean;
   className?: string;
   placeholder?: string;
@@ -81,6 +83,8 @@ export function SundayCalendarPicker({
   allowedWeekdays = [0],
   minDate,
   maxDate,
+  isDateDisabled,
+  footerHint = 'Only upcoming Sunday service dates can be selected',
   disabled = false,
   className = '',
   placeholder,
@@ -150,8 +154,12 @@ export function SundayCalendarPicker({
       disabled.push((date: Date) => !allowedWeekdays.includes(date.getDay()));
     }
 
+    if (isDateDisabled) {
+      disabled.push(isDateDisabled);
+    }
+
     return disabled;
-  }, [maxPastDays, monthsInFuture, allowedWeekdays, minDate, maxDate]);
+  }, [maxPastDays, monthsInFuture, allowedWeekdays, minDate, maxDate, isDateDisabled]);
 
   return (
     <div ref={containerRef} className={calendarContainerClassName}>
@@ -201,7 +209,7 @@ export function SundayCalendarPicker({
           <div className="mt-2.5 border-t border-border pt-2 text-center">
             <span className="inline-flex items-center gap-1.5 text-xs text-muted">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
-              Only upcoming Sunday service dates can be selected
+              {footerHint}
             </span>
           </div>
         </div>

@@ -70,8 +70,11 @@ vi.mock('@/hooks/domain/members', async (importOriginal) => {
   };
 });
 
+const mockUseExcuseSundayForecastQuery = vi.fn();
+
 vi.mock('@/hooks/domain/services', () => ({
   useSubmitExcuseMutation: () => mockUseSubmitExcuseMutation(),
+  useExcuseSundayForecastQuery: (...args: unknown[]) => mockUseExcuseSundayForecastQuery(...args),
 }));
 
 vi.mock('sonner', () => ({
@@ -125,6 +128,11 @@ describe('ExcuseRequestPage Wizard', () => {
     mockUseSubmitExcuseMutation.mockReturnValue({
       mutateAsync: mockMutateSubmit,
       isPending: false,
+    });
+    mockUseExcuseSundayForecastQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
     });
   });
 
@@ -344,8 +352,13 @@ describe('ExcuseRequestPage Wizard', () => {
     const reasonInput = screen.getByLabelText(/Reason for Absence/i);
     fireEvent.change(reasonInput, { target: { value: 'Work conference' } });
 
-    // Submit form
+    // Submit form opens confirmation dialog
     fireEvent.click(screen.getByRole('button', { name: 'Submit Excuse Request' }));
+
+    const confirmSubmitButton = await screen.findByRole('button', {
+      name: 'Confirm & Submit Excuse',
+    });
+    fireEvent.click(confirmSubmitButton);
 
     await waitFor(() => {
       expect(mockMutateSubmit).toHaveBeenCalledWith(
@@ -409,8 +422,9 @@ describe('ExcuseRequestPage Wizard', () => {
       target: { value: 'Feeling unwell' },
     });
 
-    // Submit form
+    // Submit form opens confirmation dialog
     fireEvent.click(screen.getByRole('button', { name: 'Submit Excuse Request' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm & Submit Excuse' }));
 
     // Error banner inside the form is shown
     expect(await screen.findByText('Network error submitting excuse')).toBeInTheDocument();
@@ -450,5 +464,144 @@ describe('ExcuseRequestPage Wizard', () => {
     fireEvent.click(cancelButton);
 
     expect(mockNavigate).toHaveBeenCalledWith(ROUTE_PATHS.home);
+  });
+
+  it('shows blocking notice when volunteer has no Sunday commitments on file', async () => {
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        member_id: 'MEM-1001',
+        full_name: 'Test Member',
+        role: 'Prayer Coach',
+      },
+      isLoading: false,
+    });
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Member',
+        first_name: 'Test',
+        last_initial: 'M',
+        role: 'Prayer Coach',
+      },
+    });
+    mockUseExcuseSundayForecastQuery.mockReturnValue({
+      data: {
+        success: true,
+        memberCommitments: {
+          first_sunday: [],
+          second_sunday: [],
+          third_sunday: [],
+          fourth_sunday: [],
+          fifth_sunday: [],
+        },
+        hasAnyCommitments: false,
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, I confirm' }));
+
+    expect(await screen.findByText(/No regular Sunday commitments on file/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit Excuse Request' })).not.toBeInTheDocument();
+  });
+
+  it('filters selectable service slots to only committed slots for the chosen Sunday', async () => {
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        member_id: 'MEM-1001',
+        full_name: 'Test Member',
+        role: 'Usher',
+      },
+      isLoading: false,
+    });
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Member',
+        first_name: 'Test',
+        last_initial: 'M',
+        role: 'Usher',
+      },
+    });
+    mockUseExcuseSundayForecastQuery.mockReturnValue({
+      data: {
+        success: true,
+        memberCommitments: {
+          first_sunday: ['9AM'],
+          second_sunday: ['9AM'],
+          third_sunday: ['9AM'],
+          fourth_sunday: ['9AM'],
+          fifth_sunday: ['9AM'],
+        },
+        hasAnyCommitments: true,
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, I confirm' }));
+
+    // Before picking a Sunday, prompt is displayed
+    expect(
+      screen.getByText(/Select a Sunday date above to view your committed service slot/i),
+    ).toBeInTheDocument();
+
+    // Pick upcoming Sunday
+    fireEvent.click(screen.getByLabelText(/Sunday Service Date/i));
+    fireEvent.click(await screen.findByRole('button', { name: /Pick Upcoming Sunday/i }));
+
+    // Only 9:00 AM is available
+    expect(screen.getByRole('checkbox', { name: /9:00 AM/i })).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /12:00 NN/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /3:00 PM/i })).not.toBeInTheDocument();
+  });
+
+  it('closes confirmation dialog without submitting when clicking Go Back', async () => {
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        member_id: 'MEM-1001',
+        full_name: 'Test Member',
+        role: 'Prayer Coach',
+      },
+      isLoading: false,
+    });
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Member',
+        first_name: 'Test',
+        last_initial: 'M',
+        role: 'Prayer Coach',
+      },
+    });
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, I confirm' }));
+    fireEvent.click(screen.getByLabelText(/Sunday Service Date/i));
+    fireEvent.click(await screen.findByRole('button', { name: /Pick Upcoming Sunday/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /9:00 AM/i }));
+    fireEvent.change(screen.getByLabelText(/Reason for Absence/i), {
+      target: { value: 'Family commitment' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Excuse Request' }));
+    expect(await screen.findByText('Confirm Excuse Request')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go Back' }));
+
+    await waitFor(() => {
+      expect(screen.queryByText('Confirm Excuse Request')).not.toBeInTheDocument();
+    });
+    expect(mockMutateSubmit).not.toHaveBeenCalled();
+    expect(screen.getByText('Step 3: Excuse Details')).toBeInTheDocument();
   });
 });

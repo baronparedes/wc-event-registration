@@ -273,5 +273,30 @@ describe('SundayCalendarPicker Component', () => {
       };
       expect(emptyRulesProps.disabled).toHaveLength(0);
     });
+
+    it('forwards custom isDateDisabled matcher and renders custom footerHint', () => {
+      const handleChange = vi.fn();
+      const customDisabled = vi.fn((date: Date) => date.getDate() === 18);
+
+      render(
+        <SundayCalendarPicker
+          value="2026-10-25"
+          onChange={handleChange}
+          isDateDisabled={customDisabled}
+          footerHint="Only Sundays on your regular schedule can be selected"
+        />,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /Oct 25, 2026/i }));
+
+      expect(
+        screen.getByText('Only Sundays on your regular schedule can be selected'),
+      ).toBeInTheDocument();
+
+      const lastCallProps = mockDayPicker.mock.calls[mockDayPicker.mock.calls.length - 1][0] as {
+        disabled: Array<{ before?: Date; after?: Date } | ((date: Date) => boolean)>;
+      };
+      expect(lastCallProps.disabled).toContain(customDisabled);
+    });
   });
 });

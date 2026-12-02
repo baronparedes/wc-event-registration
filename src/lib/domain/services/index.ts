@@ -39,6 +39,7 @@ export {
   fetchVolunteerAttendanceLog,
   fetchServiceExceptionDates,
   submitServiceExcuse,
+  fetchExcuseSundayForecast,
   cancelServiceExcuse,
   fetchMemberServiceExcuses,
   triggerWeeklySundayDebrief,

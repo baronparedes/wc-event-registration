@@ -172,3 +172,41 @@ export type TriggerWeeklyDebriefResponse = {
   pushDeliveries?: number;
   emailDeliveries?: number;
 };
+
+export type ExcuseForecastTimeSlot = '9AM' | '12NN' | '3PM';
+
+export type ExcuseSundayOrdinalKey =
+  | 'first_sunday'
+  | 'second_sunday'
+  | 'third_sunday'
+  | 'fourth_sunday'
+  | 'fifth_sunday';
+
+export type MemberSundayCommitments = Record<ExcuseSundayOrdinalKey, ExcuseForecastTimeSlot[]>;
+
+export type ExcuseSlotForecast = {
+  slot: ExcuseForecastTimeSlot;
+  target: number;
+  scheduled: number;
+  excused: number;
+  activePool: number;
+  expectedTurnup: number;
+  deficit: number;
+  surplus: number;
+  isMemberScheduled: boolean;
+  isMemberAlreadyExcused: boolean;
+  projectedExpectedTurnupIfExcused: number;
+  projectedDeficitIfExcused: number;
+  projectedSurplusIfExcused: number;
+};
+
+export type ExcuseSundayForecastResponse = {
+  success: boolean;
+  memberCommitments: MemberSundayCommitments;
+  hasAnyCommitments: boolean;
+  requestDate?: string;
+  ordinalLabel?: string;
+  roleLabel?: string;
+  isRoleFiltered?: boolean;
+  slots?: ExcuseSlotForecast[];
+};

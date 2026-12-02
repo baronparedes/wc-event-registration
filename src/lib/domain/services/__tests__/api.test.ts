@@ -11,6 +11,7 @@ import {
   fetchActiveServiceLayout,
   fetchAllCommitmentDashboardStatsForExport,
   fetchCommitmentDashboardStatsPage,
+  fetchExcuseSundayForecast,
   fetchMemberServiceExcuses,
   fetchMissedServiceCommitments,
   fetchServiceAttendancePage,
@@ -218,6 +219,46 @@ describe('service API', () => {
           reason: '',
         }),
       ).rejects.toThrow('Edge function network failure');
+    });
+
+    it('fetches Sunday staffing forecast with validated payload', async () => {
+      const mockForecast = {
+        success: true,
+        memberCommitments: {
+          first_sunday: ['9AM'],
+          second_sunday: [],
+          third_sunday: [],
+          fourth_sunday: [],
+          fifth_sunday: [],
+        },
+        hasAnyCommitments: true,
+        requestDate: '2026-12-06',
+        ordinalLabel: '1st Sunday',
+        roleLabel: 'Usher',
+        isRoleFiltered: true,
+        slots: [],
+      };
+      mockCaller.mockResolvedValueOnce(mockForecast);
+
+      const result = await fetchExcuseSundayForecast({
+        member_token: 'mlt2.mock.token',
+        request_date: '2026-12-06',
+      });
+
+      expect(mockCaller).toHaveBeenCalledWith({
+        member_token: 'mlt2.mock.token',
+        request_date: '2026-12-06',
+      });
+      expect(result).toEqual(mockForecast);
+    });
+
+    it('rejects invalid request_date format in fetchExcuseSundayForecast', async () => {
+      await expect(
+        fetchExcuseSundayForecast({
+          member_token: 'mlt2.mock.token',
+          request_date: '12/06/2026',
+        }),
+      ).rejects.toThrow(/YYYY-MM-DD/i);
     });
 
     it('cancels an excuse request', async () => {
