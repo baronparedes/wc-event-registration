@@ -466,6 +466,162 @@ describe('ExcuseRequestPage Wizard', () => {
     expect(mockNavigate).toHaveBeenCalledWith(ROUTE_PATHS.home);
   });
 
+  it('renders loading skeleton in Step 3 while commitments are still fetching without flashing default form', async () => {
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        member_id: 'MEM-1001',
+        full_name: 'Test Member',
+        role: 'Prayer Coach',
+      },
+      isLoading: false,
+    });
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Member',
+        first_name: 'Test',
+        last_initial: 'M',
+        role: 'Prayer Coach',
+      },
+    });
+    mockUseExcuseSundayForecastQuery.mockImplementation(
+      (params?: { requestDate?: string; enabled?: boolean }) => {
+        if (!params?.requestDate && params?.enabled) {
+          return { data: undefined, isLoading: true, isError: false };
+        }
+        return { data: undefined, isLoading: false, isError: false };
+      },
+    );
+
+    renderPage();
+
+    // Advance to Step 3
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, I confirm' }));
+
+    expect(await screen.findByText('Step 3: Excuse Details')).toBeInTheDocument();
+    expect(screen.getByText('Loading your Sunday schedule...')).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /9:00 AM/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Submit Excuse Request' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/No regular Sunday commitments on file/i)).not.toBeInTheDocument();
+  });
+
+  it('prefetches Sunday commitments on Step 2 before advancing to Step 3', async () => {
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        member_id: 'MEM-1001',
+        full_name: 'Test Member',
+        role: 'Prayer Coach',
+      },
+      isLoading: false,
+    });
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Member',
+        first_name: 'Test',
+        last_initial: 'M',
+        role: 'Prayer Coach',
+      },
+    });
+
+    renderPage();
+
+    expect(await screen.findByText('Step 2: Confirm Your Details')).toBeInTheDocument();
+
+    expect(mockUseExcuseSundayForecastQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        memberToken: 'mlt2.mock.token',
+        isAuthenticated: true,
+        authUserId: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        enabled: true,
+      }),
+    );
+  });
+
+  it('does not prefetch commitments on Step 1 before a member is identified', () => {
+    renderPage();
+
+    expect(screen.getByText('Step 1: Find Your Profile')).toBeInTheDocument();
+    expect(mockUseExcuseSundayForecastQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        enabled: false,
+      }),
+    );
+    expect(mockUseExcuseSundayForecastQuery).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        enabled: true,
+      }),
+    );
+  });
+
+  it('prefetches Sunday commitments on Step 2 for kiosk (unauthenticated) lookups using memberToken', async () => {
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.kiosk.token',
+        full_name: 'Test Kiosk Volunteer',
+        first_name: 'Test',
+        last_initial: 'V',
+        role: 'Usher',
+      },
+    });
+
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: /Scan via RFID reader/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Scan or enter your Member ID/i), {
+      target: { value: 'MEM-3003' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByText('Step 2: Confirm Your Details')).toBeInTheDocument();
+    expect(mockUseExcuseSundayForecastQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        memberToken: 'mlt2.kiosk.token',
+        isAuthenticated: false,
+        enabled: true,
+      }),
+    );
+  });
+
+  it('falls back gracefully to the unfiltered default form when commitments query errors', async () => {
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        member_id: 'MEM-1001',
+        full_name: 'Test Member',
+        role: 'Prayer Coach',
+      },
+      isLoading: false,
+    });
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Member',
+        first_name: 'Test',
+        last_initial: 'M',
+        role: 'Prayer Coach',
+      },
+    });
+    mockUseExcuseSundayForecastQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+    });
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, I confirm' }));
+
+    expect(await screen.findByText('Step 3: Excuse Details')).toBeInTheDocument();
+    expect(screen.queryByText('Loading your Sunday schedule...')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /9:00 AM/i })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /12:00 NN/i })).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /3:00 PM/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Submit Excuse Request' })).toBeInTheDocument();
+  });
+
   it('shows blocking notice when volunteer has no Sunday commitments on file', async () => {
     mockUseCurrentProfileQuery.mockReturnValue({
       data: {

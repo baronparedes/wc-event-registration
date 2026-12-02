@@ -148,7 +148,7 @@ export function useExcuseRequestPageState() {
     memberToken: forecastMemberToken,
     isAuthenticated: isSignedIn,
     authUserId: currentProfile?.id,
-    enabled: activeWizardStep === 3,
+    enabled: activeWizardStep >= 2,
   });
 
   const {
