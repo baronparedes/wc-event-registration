@@ -128,15 +128,18 @@ export function ApprovalReviewPage() {
         <div>
           <div className="flex items-center gap-2">
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${
-                approval.status === 'approved'
-                  ? 'border border-emerald-200 bg-emerald-100 text-emerald-800'
-                  : approval.status === 'rejected'
-                    ? 'border border-rose-200 bg-rose-100 text-rose-800'
-                    : approval.is_expired
-                      ? 'border border-border bg-surface-subtle text-text'
-                      : 'border border-amber-200 bg-amber-100 text-amber-800'
-              }`}
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wider ${(() => {
+                if (approval.status === 'approved') {
+                  return 'border border-emerald-200 bg-emerald-100 text-emerald-800';
+                }
+                if (approval.status === 'rejected') {
+                  return 'border border-rose-200 bg-rose-100 text-rose-800';
+                }
+                if (approval.is_expired) {
+                  return 'border border-border bg-surface-subtle text-text';
+                }
+                return 'border border-amber-200 bg-amber-100 text-amber-800';
+              })()}`}
             >
               {approval.status === 'approved' && <CheckCircle2 className="h-3.5 w-3.5" />}
               {approval.status === 'rejected' && <XCircle className="h-3.5 w-3.5" />}
@@ -146,11 +149,11 @@ export function ApprovalReviewPage() {
               {approval.is_expired ? 'Expired' : approval.status}
             </span>
             <span className="text-xs text-muted">
-              {approval.entity_type === 'form_submission'
-                ? 'Form Registration'
-                : approval.entity_type === 'service_excuse'
-                  ? 'Long Leave Request'
-                  : 'DGroup Leader Endorsement'}
+              {(() => {
+                if (approval.entity_type === 'form_submission') return 'Form Registration';
+                if (approval.entity_type === 'service_excuse') return 'Long Leave Request';
+                return 'DGroup Leader Endorsement';
+              })()}
             </span>
           </div>
           <h1 className="mt-1 text-2xl font-bold text-text sm:text-3xl">{approval.title}</h1>
@@ -298,14 +301,18 @@ export function ApprovalReviewPage() {
                                   </div>
                                   {isApproval ? (
                                     <div className="mt-1 flex items-center gap-2">
-                                      {answer.answer_text === 'approved' ? (
-                                        <Badge variant="default">Approved</Badge>
-                                      ) : answer.answer_text === 'rejected' ||
-                                        answer.answer_text === 'declined' ? (
-                                        <Badge variant="destructive">Declined</Badge>
-                                      ) : (
-                                        <Badge variant="secondary">Pending Review</Badge>
-                                      )}
+                                      {(() => {
+                                        if (answer.answer_text === 'approved') {
+                                          return <Badge variant="default">Approved</Badge>;
+                                        }
+                                        if (
+                                          answer.answer_text === 'rejected' ||
+                                          answer.answer_text === 'declined'
+                                        ) {
+                                          return <Badge variant="destructive">Declined</Badge>;
+                                        }
+                                        return <Badge variant="secondary">Pending Review</Badge>;
+                                      })()}
                                     </div>
                                   ) : (
                                     <div className="mt-0.5 text-sm font-medium text-text">
@@ -505,14 +512,18 @@ export function ApprovalReviewPage() {
                             </div>
                             {isApproval ? (
                               <div className="mt-1 flex items-center gap-2">
-                                {answer.answer_text === 'approved' ? (
-                                  <Badge variant="default">Approved</Badge>
-                                ) : answer.answer_text === 'rejected' ||
-                                  answer.answer_text === 'declined' ? (
-                                  <Badge variant="destructive">Declined</Badge>
-                                ) : (
-                                  <Badge variant="secondary">Pending Review</Badge>
-                                )}
+                                {(() => {
+                                  if (answer.answer_text === 'approved') {
+                                    return <Badge variant="default">Approved</Badge>;
+                                  }
+                                  if (
+                                    answer.answer_text === 'rejected' ||
+                                    answer.answer_text === 'declined'
+                                  ) {
+                                    return <Badge variant="destructive">Declined</Badge>;
+                                  }
+                                  return <Badge variant="secondary">Pending Review</Badge>;
+                                })()}
                               </div>
                             ) : (
                               <div className="mt-0.5 text-sm font-medium text-text">

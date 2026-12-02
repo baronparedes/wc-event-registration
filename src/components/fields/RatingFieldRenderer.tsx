@@ -55,7 +55,10 @@ export function RatingFieldRenderer({
               title={buttonAriaLabel}
               onClick={() => {
                 const isRequired = field.is_required || rules.min !== undefined;
-                const nextValue = isSelected ? (isRequired ? rating : undefined) : rating;
+                let nextValue: number | undefined = rating;
+                if (isSelected) {
+                  nextValue = isRequired ? rating : undefined;
+                }
                 dynamicForm.setValue(field.field_key, nextValue as never, {
                   shouldDirty: true,
                   shouldValidate: true,
@@ -88,13 +91,13 @@ export function RatingFieldRenderer({
             const isFilled =
               hoveredRating !== null ? rating <= hoveredRating : rating <= numericValue;
             const meaning = ratingLabels[rating];
-            const starTitle = showRatingText
-              ? meaning
-                ? `${rating} star${rating > 1 ? 's' : ''}: ${meaning}`
-                : `${rating} of ${maxRating} stars`
-              : meaning
-                ? `${rating} star${rating > 1 ? 's' : ''}: ${meaning}`
-                : `${rating} star${rating > 1 ? 's' : ''}`;
+            const starLabel = `${rating} star${rating > 1 ? 's' : ''}`;
+            let starTitle = starLabel;
+            if (meaning) {
+              starTitle = `${starLabel}: ${meaning}`;
+            } else if (showRatingText) {
+              starTitle = `${rating} of ${maxRating} stars`;
+            }
 
             return (
               <label
@@ -144,15 +147,16 @@ export function RatingFieldRenderer({
           })}
         </div>
 
-        {showRatingText && activeMeaning ? (
+        {showRatingText && activeMeaning && (
           <span className="rounded-md border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-text shadow-2xs">
             {activeRating} — {activeMeaning}
           </span>
-        ) : showRatingText && activeRating > 0 ? (
+        )}
+        {showRatingText && !activeMeaning && activeRating > 0 && (
           <span className="text-xs text-muted">
             {activeRating} of {maxRating} stars
           </span>
-        ) : null}
+        )}
       </div>
 
       {showRatingText && Object.keys(ratingLabels).length > 0 && (

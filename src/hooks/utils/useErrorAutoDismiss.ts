@@ -33,8 +33,10 @@ export function useErrorAutoDismiss(
 
   const isCurrentMessage = activeMessage !== null && countdownState.activeMessage === activeMessage;
   const shouldFade = isCurrentMessage ? countdownState.faded : false;
-  const errorCountdown =
-    activeMessage === null ? 0 : isCurrentMessage ? countdownState.remaining : initialSeconds;
+  let errorCountdown = 0;
+  if (activeMessage !== null) {
+    errorCountdown = isCurrentMessage ? countdownState.remaining : initialSeconds;
+  }
 
   // Countdown timer with auto-dismiss
   useEffect(() => {

@@ -163,13 +163,12 @@ export function FieldOptionsEditor({
                       <span className="block text-xs text-muted">Default toggle</span>
                       <FormSelectField
                         ariaLabel={`Option ${index + 1} toggle default`}
-                        value={
-                          watchedOptions[index]?.toggle_default === true
-                            ? 'true'
-                            : watchedOptions[index]?.toggle_default === false
-                              ? 'false'
-                              : ''
-                        }
+                        value={(() => {
+                          const toggleDefault = watchedOptions[index]?.toggle_default;
+                          if (toggleDefault === true) return 'true';
+                          if (toggleDefault === false) return 'false';
+                          return '';
+                        })()}
                         registration={register(`options.${index}.toggle_default`, {
                           setValueAs: (value) => {
                             if (value === '') {

@@ -292,81 +292,100 @@ export function StandInRecommenderModal({
 
       {/* Content Area */}
       <Dialog.Body scrollable className="space-y-6">
-        {candidates.length === 0 ? (
-          <div className="py-8 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted/20 text-muted mb-3">
-              <Users className="h-6 w-6" />
-            </div>
-            <h4 className="text-sm font-semibold text-text">No Eligible Walk-ins Found</h4>
-            <p className="text-xs text-muted max-w-md mx-auto mt-1">
-              There are currently no active volunteers with the primary role of &ldquo;{role}&rdquo;
-              who have a clean schedule and solid attendance rating for this service slot.
-            </p>
-            <div className="mt-5">
-              <Button type="button" variant="secondary" onClick={handleClose}>
-                Close
-              </Button>
-            </div>
-          </div>
-        ) : isFetching && !recommendationData ? (
-          <div className="py-12 flex flex-col items-center justify-center text-center space-y-3">
-            <Spinner size="lg" className="text-primary" />
-            <div>
-              <p className="text-sm font-semibold text-text">
-                Evaluating {candidates.length} candidate{candidates.length === 1 ? '' : 's'} for{' '}
-                {requestedCount} walk-in spot{requestedCount === 1 ? '' : 's'}...
-              </p>
-              <p className="text-xs text-muted mt-0.5">
-                Analyzing attendance fidelity, slot preferences, and drafting invites
-              </p>
-            </div>
-          </div>
-        ) : isError && !recommendationData ? (
-          <div className="space-y-4">
-            <AlertBanner
-              variant="error"
-              title="Evaluation Failed"
-              description={
-                error?.message || 'Failed to generate walk-in recommendation. Please try again.'
-              }
-            />
-            <div className="flex justify-end gap-2">
-              <Button type="button" variant="secondary" onClick={handleClose}>
-                Cancel
-              </Button>
-              <Button type="button" onClick={() => void refetch()}>
-                Retry Evaluation
-              </Button>
-            </div>
-          </div>
-        ) : recommendationData ? (
-          <div className="space-y-6">
-            <StandInCandidateList
-              recommendations={recommendationData.recommendations}
-              tokenToMemberMap={tokenToMemberMap}
-              selectedCandidateIds={selectedCandidateIds}
-              requestedCount={requestedCount}
-              targetDate={targetDate}
-              timeSlot={timeSlot}
-              excusedMember={excusedMember}
-              excusedMap={excusedMap}
-              attendanceScoreMap={attendanceScoreMap}
-              thresholds={thresholds}
-              onToggleCandidate={handleToggleCandidate}
-              onSelectAll={handleSelectAll}
-              onSelectTopN={handleSelectTopN}
-              onDeselectAll={handleDeselectAll}
-            />
+        {(() => {
+          if (candidates.length === 0) {
+            return (
+              <div className="py-8 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-muted/20 text-muted mb-3">
+                  <Users className="h-6 w-6" />
+                </div>
+                <h4 className="text-sm font-semibold text-text">No Eligible Walk-ins Found</h4>
+                <p className="text-xs text-muted max-w-md mx-auto mt-1">
+                  There are currently no active volunteers with the primary role of &ldquo;{role}
+                  &rdquo; who have a clean schedule and solid attendance rating for this service
+                  slot.
+                </p>
+                <div className="mt-5">
+                  <Button type="button" variant="secondary" onClick={handleClose}>
+                    Close
+                  </Button>
+                </div>
+              </div>
+            );
+          }
 
-            <StandInOutreachPanel
-              recommendationData={recommendationData}
-              selectedMembers={selectedMembers}
-              targetDate={targetDate}
-              timeSlot={timeSlot}
-              role={role}
-            />
-          </div>
-        ) : null}
+          if (isFetching && !recommendationData) {
+            return (
+              <div className="py-12 flex flex-col items-center justify-center text-center space-y-3">
+                <Spinner size="lg" className="text-primary" />
+                <div>
+                  <p className="text-sm font-semibold text-text">
+                    Evaluating {candidates.length} candidate{candidates.length === 1 ? '' : 's'} for{' '}
+                    {requestedCount} walk-in spot{requestedCount === 1 ? '' : 's'}...
+                  </p>
+                  <p className="text-xs text-muted mt-0.5">
+                    Analyzing attendance fidelity, slot preferences, and drafting invites
+                  </p>
+                </div>
+              </div>
+            );
+          }
+
+          if (isError && !recommendationData) {
+            return (
+              <div className="space-y-4">
+                <AlertBanner
+                  variant="error"
+                  title="Evaluation Failed"
+                  description={
+                    error?.message || 'Failed to generate walk-in recommendation. Please try again.'
+                  }
+                />
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="secondary" onClick={handleClose}>
+                    Cancel
+                  </Button>
+                  <Button type="button" onClick={() => void refetch()}>
+                    Retry Evaluation
+                  </Button>
+                </div>
+              </div>
+            );
+          }
+
+          if (!recommendationData) {
+            return null;
+          }
+
+          return (
+            <div className="space-y-6">
+              <StandInCandidateList
+                recommendations={recommendationData.recommendations}
+                tokenToMemberMap={tokenToMemberMap}
+                selectedCandidateIds={selectedCandidateIds}
+                requestedCount={requestedCount}
+                targetDate={targetDate}
+                timeSlot={timeSlot}
+                excusedMember={excusedMember}
+                excusedMap={excusedMap}
+                attendanceScoreMap={attendanceScoreMap}
+                thresholds={thresholds}
+                onToggleCandidate={handleToggleCandidate}
+                onSelectAll={handleSelectAll}
+                onSelectTopN={handleSelectTopN}
+                onDeselectAll={handleDeselectAll}
+              />
+
+              <StandInOutreachPanel
+                recommendationData={recommendationData}
+                selectedMembers={selectedMembers}
+                targetDate={targetDate}
+                timeSlot={timeSlot}
+                role={role}
+              />
+            </div>
+          );
+        })()}
       </Dialog.Body>
 
       {/* Footer */}

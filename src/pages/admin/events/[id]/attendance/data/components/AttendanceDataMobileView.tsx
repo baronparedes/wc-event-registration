@@ -175,8 +175,9 @@ export function AttendanceDataMobileView({
                     {field.label}
                   </dt>
                   <dd className="mt-0.5 break-words whitespace-normal">
-                    {toDynamicFieldToken(field) === 'member:checked_in_slot' ? (
-                      (() => {
+                    {(() => {
+                      const token = toDynamicFieldToken(field);
+                      if (token === 'member:checked_in_slot') {
                         const rawValue = getVisibleFieldValue(attendee, field);
                         const slotLabels =
                           rawValue === '—'
@@ -202,20 +203,29 @@ export function AttendanceDataMobileView({
                             ))}
                           </div>
                         );
-                      })()
-                    ) : field.fieldType === 'color_picker' ? (
-                      <ColorSwatchDisplay value={getVisibleFieldValue(attendee, field)} fullWidth />
-                    ) : (
-                      <span
-                        className={
-                          toDynamicFieldToken(field) === 'member:member_id'
-                            ? 'rounded bg-surface-subtle px-2 py-0.5 font-mono text-xs text-text break-words whitespace-normal'
-                            : 'text-sm text-text break-words whitespace-normal'
-                        }
-                      >
-                        {getVisibleFieldValue(attendee, field)}
-                      </span>
-                    )}
+                      }
+
+                      if (field.fieldType === 'color_picker') {
+                        return (
+                          <ColorSwatchDisplay
+                            value={getVisibleFieldValue(attendee, field)}
+                            fullWidth
+                          />
+                        );
+                      }
+
+                      return (
+                        <span
+                          className={
+                            token === 'member:member_id'
+                              ? 'rounded bg-surface-subtle px-2 py-0.5 font-mono text-xs text-text break-words whitespace-normal'
+                              : 'text-sm text-text break-words whitespace-normal'
+                          }
+                        >
+                          {getVisibleFieldValue(attendee, field)}
+                        </span>
+                      );
+                    })()}
                   </dd>
                 </div>
               ))}

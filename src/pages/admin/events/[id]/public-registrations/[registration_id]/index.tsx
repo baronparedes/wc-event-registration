@@ -38,10 +38,12 @@ function formatAnswer(answer: unknown, fieldType: string): string {
     if (typeof answer === 'object' && answer !== null && !Array.isArray(answer)) {
       const entries = Object.entries(answer as Record<string, unknown>);
       return entries
-        .map(
-          ([key, value]) =>
-            `${key}: ${value === true ? 'Yes' : value === false ? 'No' : String(value)}`,
-        )
+        .map(([key, value]) => {
+          let formattedValue = String(value);
+          if (value === true) formattedValue = 'Yes';
+          else if (value === false) formattedValue = 'No';
+          return `${key}: ${formattedValue}`;
+        })
         .join(', ');
     }
     return String(answer);
@@ -52,7 +54,9 @@ function formatAnswer(answer: unknown, fieldType: string): string {
   }
 
   if (fieldType === 'boolean') {
-    return answer === true ? 'Yes' : answer === false ? 'No' : String(answer);
+    if (answer === true) return 'Yes';
+    if (answer === false) return 'No';
+    return String(answer);
   }
 
   if (fieldType === 'multi_select' || fieldType === 'checkbox') {
@@ -171,8 +175,9 @@ export function AdminPublicRegistrationDetailPage() {
     }
   };
 
-  const pageActions = canWrite ? (
-    canCancel ? (
+  let pageActions: React.ReactNode;
+  if (canWrite) {
+    pageActions = canCancel ? (
       <Button variant="destructive" onClick={() => setShowCancelDialog(true)}>
         Cancel Registration
       </Button>
@@ -180,8 +185,8 @@ export function AdminPublicRegistrationDetailPage() {
       <Button variant="default" onClick={() => setShowReactivateDialog(true)}>
         Reactivate Registration
       </Button>
-    )
-  ) : undefined;
+    );
+  }
 
   return (
     <>
