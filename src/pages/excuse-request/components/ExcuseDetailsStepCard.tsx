@@ -48,6 +48,15 @@ export function ExcuseDetailsStepCard({
   committedSlotsForSelectedDate,
 }: ExcuseDetailsStepCardProps) {
   const noCommitmentsOnFile = !isCommitmentsLoading && hasAnyCommitments === false;
+  const isWaitingForForecast = Boolean(selectedRequestDate) && isForecastLoading;
+  const isSubmitDisabled = isSubmitting || isWaitingForForecast;
+
+  let submitButtonLabel = 'Submit Excuse Request';
+  if (isSubmitting) {
+    submitButtonLabel = 'Submitting...';
+  } else if (isWaitingForForecast) {
+    submitButtonLabel = 'Loading staffing forecast...';
+  }
 
   const availableSlots =
     hasLoadedCommitments && selectedRequestDate && committedSlotsForSelectedDate
@@ -250,12 +259,12 @@ export function ExcuseDetailsStepCard({
         <div className="flex flex-col gap-3 pt-3 sm:flex-row">
           <Button
             className="w-full"
-            disabled={isSubmitting}
+            disabled={isSubmitDisabled}
             size="lg"
             type="submit"
             variant="default"
           >
-            {isSubmitting ? 'Submitting...' : 'Submit Excuse Request'}
+            {submitButtonLabel}
           </Button>
 
           <Button

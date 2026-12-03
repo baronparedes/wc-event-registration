@@ -311,6 +311,7 @@ export function useExcuseRequestPageState() {
   };
 
   const handleRequestSubmitConfirmation = (data: ExcuseFormValues) => {
+    if (Boolean(selectedRequestDate) && isForecastLoading) return;
     setSubmitErrorMessage(null);
     setPendingExcuseData(data);
   };
