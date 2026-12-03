@@ -177,7 +177,7 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     key: 'adminHubCalendar',
     path: ROUTE_PATHS.adminHubCalendar,
     layout: 'shell',
-    requiredPermission: 'canManageServices',
+    requiredPermission: 'canReadDashboard',
   },
   { key: 'home', path: ROUTE_PATHS.home, layout: 'shell' },
   { key: 'recruitment', path: ROUTE_PATHS.recruitment, layout: 'shell' },
