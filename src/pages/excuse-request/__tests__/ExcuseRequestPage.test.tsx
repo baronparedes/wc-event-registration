@@ -760,4 +760,83 @@ describe('ExcuseRequestPage Wizard', () => {
     expect(mockMutateSubmit).not.toHaveBeenCalled();
     expect(screen.getByText('Step 3: Excuse Details')).toBeInTheDocument();
   });
+
+  it('disables Submit button with loading label while Sunday staffing forecast is loading', async () => {
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        member_id: 'MEM-1001',
+        full_name: 'Test Member',
+        role: 'Prayer Coach',
+      },
+      isLoading: false,
+    });
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Member',
+        first_name: 'Test',
+        last_initial: 'M',
+        role: 'Prayer Coach',
+      },
+    });
+    mockUseExcuseSundayForecastQuery.mockImplementation((params?: { requestDate?: string }) => {
+      if (params?.requestDate) {
+        return { data: undefined, isLoading: true, isError: false };
+      }
+      return { data: undefined, isLoading: false, isError: false };
+    });
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, I confirm' }));
+
+    // Before selecting a date, Submit remains enabled so form validation can run
+    expect(screen.getByRole('button', { name: 'Submit Excuse Request' })).toBeEnabled();
+
+    // Pick upcoming Sunday — forecast query enters loading state
+    fireEvent.click(screen.getByLabelText(/Sunday Service Date/i));
+    fireEvent.click(await screen.findByRole('button', { name: /Pick Upcoming Sunday/i }));
+
+    const submitButton = screen.getByRole('button', { name: 'Loading staffing forecast...' });
+    expect(submitButton).toBeDisabled();
+    expect(screen.queryByText('Confirm Excuse Request')).not.toBeInTheDocument();
+  });
+
+  it('re-enables Submit button (fail-open) if Sunday staffing forecast fails to load', async () => {
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        member_id: 'MEM-1001',
+        full_name: 'Test Member',
+        role: 'Prayer Coach',
+      },
+      isLoading: false,
+    });
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Member',
+        first_name: 'Test',
+        last_initial: 'M',
+        role: 'Prayer Coach',
+      },
+    });
+    mockUseExcuseSundayForecastQuery.mockImplementation((params?: { requestDate?: string }) => {
+      if (params?.requestDate) {
+        return { data: undefined, isLoading: false, isError: true };
+      }
+      return { data: undefined, isLoading: false, isError: false };
+    });
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, I confirm' }));
+    fireEvent.click(screen.getByLabelText(/Sunday Service Date/i));
+    fireEvent.click(await screen.findByRole('button', { name: /Pick Upcoming Sunday/i }));
+
+    expect(screen.getByText(/Staffing forecast is temporarily unavailable/i)).toBeInTheDocument();
+    const submitButton = screen.getByRole('button', { name: 'Submit Excuse Request' });
+    expect(submitButton).toBeEnabled();
+  });
 });
