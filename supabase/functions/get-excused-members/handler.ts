@@ -38,7 +38,7 @@ export async function handleGetExcusedMembers(req: Request): Promise<Response> {
     functionName: 'get-excused-members',
     method: 'POST',
     requireAdmin: true,
-    requiredPermission: 'canReadAdminData',
+    requiredPermission: ['canReadAdminData', 'canReadDashboard'],
     publicRateLimit: {
       scope: 'get-excused-members',
       windowMs: RATE_LIMIT_PRESETS.getExcusedMembers.windowMs,

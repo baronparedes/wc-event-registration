@@ -38,7 +38,12 @@ function buildRequest(body: unknown, authenticated = true) {
   });
 }
 
-function mockFetch(options: { adminRole?: string; excuses?: unknown[]; queryError?: boolean }) {
+function mockFetch(options: {
+  adminRole?: string;
+  permissions?: string[];
+  excuses?: unknown[];
+  queryError?: boolean;
+}) {
   const originalFetch = globalThis.fetch;
   const requestedUrls: URL[] = [];
   globalThis.fetch = (input) => {
@@ -49,6 +54,12 @@ function mockFetch(options: { adminRole?: string; excuses?: unknown[]; queryErro
     }
     if (requestUrl.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-row', role: options.adminRole ?? 'slod' }));
+    }
+    if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+      const role = options.adminRole ?? 'slod';
+      const defaultPermissions = role === 'kiosk' ? [] : ['canReadAdminMemberData'];
+      const permissions = options.permissions ?? defaultPermissions;
+      return Promise.resolve(Response.json(permissions.map((permission) => ({ permission }))));
     }
     if (
       requestUrl.pathname === '/rest/v1/service_excuse_sundays' ||
@@ -158,6 +169,56 @@ Deno.test(
           (url) => url.pathname === '/rest/v1/service_excuse_sundays',
         );
         assertEquals(query?.searchParams.get('user_id'), `eq.${OTHER_USER_ID}`);
+      } finally {
+        fetchMock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'get-member-excused-schedule permits vmt role to request another member via RBAC',
+  async () => {
+    await withFunctionEnv(async () => {
+      const fetchMock = mockFetch({
+        adminRole: 'vmt',
+        permissions: ['canReadAdminMemberData'],
+        excuses: [
+          {
+            excuse_id: 'excuse-vmt-1',
+            user_id: OTHER_USER_ID,
+            member_id: 'M-005',
+            sunday_date: '2026-03-22',
+            services: ['12NN'],
+            services_str: '12NN',
+            reason: 'Out of town',
+            status: 'approved',
+          },
+        ],
+      });
+      try {
+        const response = await handleGetMemberExcusedSchedule(
+          buildRequest({ year: 2026, monthIndex: 2, userId: OTHER_USER_ID }),
+        );
+        assertEquals(response.status, 200);
+        assertEquals(await response.json(), {
+          success: true,
+          records: [
+            {
+              userId: OTHER_USER_ID,
+              memberId: 'M-005',
+              requestDate: '2026-03-22',
+              services: '12NN',
+              reason: 'Out of town',
+              status: 'approved',
+            },
+          ],
+        });
+        const permissionQuery = fetchMock.requestedUrls.find(
+          (url) => url.pathname === '/rest/v1/admin_role_permissions',
+        );
+        assertEquals(permissionQuery?.searchParams.get('role'), 'eq.vmt');
+        assertEquals(permissionQuery?.searchParams.get('permission'), 'eq.canReadAdminMemberData');
       } finally {
         fetchMock.restore();
       }

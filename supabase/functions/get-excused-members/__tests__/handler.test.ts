@@ -35,7 +35,12 @@ function buildRequest(body: unknown) {
   });
 }
 
-function mockFetch(options: { excuses?: unknown[]; queryError?: boolean }) {
+function mockFetch(options: {
+  adminRole?: string;
+  permissions?: string[];
+  excuses?: unknown[];
+  queryError?: boolean;
+}) {
   const originalFetch = globalThis.fetch;
   const requestedUrls: URL[] = [];
 
@@ -46,10 +51,11 @@ function mockFetch(options: { excuses?: unknown[]; queryError?: boolean }) {
       return Promise.resolve(Response.json({ id: crypto.randomUUID() }));
     }
     if (requestUrl.pathname === '/rest/v1/admins') {
-      return Promise.resolve(Response.json({ id: 'admin-row', role: 'slod' }));
+      return Promise.resolve(Response.json({ id: 'admin-row', role: options.adminRole ?? 'slod' }));
     }
     if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
-      return Promise.resolve(Response.json([{ permission: 'canReadAdminData' }]));
+      const permissions = options.permissions ?? ['canReadAdminData'];
+      return Promise.resolve(Response.json(permissions.map((permission) => ({ permission }))));
     }
     if (requestUrl.pathname === '/rest/v1/service_excuse_sundays') {
       if (options.queryError) {
@@ -140,6 +146,45 @@ Deno.test('get-excused-members maps query failures', async () => {
       const response = await handleGetExcusedMembers(buildRequest({ year: 2026, monthIndex: 1 }));
       assertEquals(response.status, 500);
       assertEquals((await response.json()).error, 'Failed to query matching excused requests');
+    } finally {
+      fetchMock.restore();
+    }
+  });
+});
+
+Deno.test('get-excused-members permits vmt and dashboard-only roles via RBAC', async () => {
+  await withFunctionEnv(async () => {
+    const fetchMock = mockFetch({
+      adminRole: 'vmt',
+      permissions: ['canReadDashboard'],
+      excuses: [],
+    });
+    try {
+      const response = await handleGetExcusedMembers(buildRequest({ year: 2026, monthIndex: 1 }));
+      assertEquals(response.status, 200);
+      assertEquals(await response.json(), { success: true, records: [] });
+      const permissionQuery = fetchMock.requestedUrls.find(
+        (url) => url.pathname === '/rest/v1/admin_role_permissions',
+      );
+      assertEquals(
+        permissionQuery?.searchParams.get('permission'),
+        'in.(canReadAdminData,canReadDashboard)',
+      );
+    } finally {
+      fetchMock.restore();
+    }
+  });
+});
+
+Deno.test('get-excused-members denies roles without read or dashboard permission', async () => {
+  await withFunctionEnv(async () => {
+    const fetchMock = mockFetch({
+      adminRole: 'kiosk',
+      permissions: [],
+    });
+    try {
+      const response = await handleGetExcusedMembers(buildRequest({ year: 2026, monthIndex: 1 }));
+      assertEquals(response.status, 401);
     } finally {
       fetchMock.restore();
     }

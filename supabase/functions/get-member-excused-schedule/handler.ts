@@ -72,12 +72,20 @@ export async function handleGetMemberExcusedSchedule(req: Request): Promise<Resp
         .eq('auth_user_id', authUserId)
         .maybeSingle();
 
-      const isAdmin =
-        !adminCheckError &&
-        adminRecord &&
-        ['admin', 'super_admin', 'slod', 'imt'].includes(adminRecord.role);
+      if (adminCheckError || !adminRecord) {
+        return errorResponse(corsHeaders, 403, 'Forbidden');
+      }
 
-      if (!isAdmin) {
+      const { data: permissionRows, error: permissionError } = await supabase
+        .from('admin_role_permissions')
+        .select('permission')
+        .eq('role', adminRecord.role)
+        .eq('permission', 'canReadAdminMemberData');
+
+      const canReadMemberSchedule =
+        !permissionError && Boolean(permissionRows && permissionRows.length > 0);
+
+      if (!canReadMemberSchedule) {
         return errorResponse(corsHeaders, 403, 'Forbidden');
       }
 
