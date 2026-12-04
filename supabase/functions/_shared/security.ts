@@ -86,7 +86,9 @@ export interface AdminAuditLogOptions {
   metadata?: NonNullable<Json>;
 }
 
-export type AdminGuardResult = { ok: true; userId: string } | { ok: false; response: Response };
+export type AdminGuardResult =
+  | { ok: true; userId: string; email: string | null }
+  | { ok: false; response: Response };
 
 const DEFAULT_ADMIN_GUARD_ROLES: AdminAccountRole[] = ['admin', 'super_admin'];
 
@@ -293,6 +295,7 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
 
   const { data: authData, error: authError } = await authClient.auth.getUser(token);
   const userId = authData?.user?.id ?? null;
+  const userEmail = authData?.user?.email?.trim().toLowerCase() ?? null;
 
   console.log(`[${logPrefix}] auth user check`, {
     requestId,
@@ -415,7 +418,7 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
       };
     }
 
-    return { ok: true, userId };
+    return { ok: true, userId, email: userEmail };
   }
 
   const effectiveAllowedRoles = allowedRoles ?? DEFAULT_ADMIN_GUARD_ROLES;
@@ -434,7 +437,7 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
     };
   }
 
-  return { ok: true, userId };
+  return { ok: true, userId, email: userEmail };
 }
 
 export function readAllowedOrigins(): string[] {
@@ -585,7 +588,9 @@ export interface AuthGuardOptions {
   corsHeaders: Record<string, string>;
 }
 
-export type AuthGuardResult = { ok: true; userId: string } | { ok: false; response: Response };
+export type AuthGuardResult =
+  | { ok: true; userId: string; email: string | null }
+  | { ok: false; response: Response };
 
 export async function requireAuthAccess(options: AuthGuardOptions): Promise<AuthGuardResult> {
   const { requestId, logPrefix, supabaseUrl, supabaseServiceKey, authHeader, corsHeaders } =
@@ -632,6 +637,7 @@ export async function requireAuthAccess(options: AuthGuardOptions): Promise<Auth
 
   const { data: authData, error: authError } = await authClient.auth.getUser(token);
   const userId = authData?.user?.id ?? null;
+  const userEmail = authData?.user?.email?.trim().toLowerCase() ?? null;
 
   console.log(`[${logPrefix}] auth user check`, {
     requestId,
@@ -656,5 +662,5 @@ export async function requireAuthAccess(options: AuthGuardOptions): Promise<Auth
     };
   }
 
-  return { ok: true, userId };
+  return { ok: true, userId, email: userEmail };
 }

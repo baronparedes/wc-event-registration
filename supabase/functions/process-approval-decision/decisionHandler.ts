@@ -16,13 +16,42 @@ export interface SubmitDecisionParams {
   supabase: SupabaseClient;
   approval: ApprovalRequestRow;
   isExpired: boolean;
-  userId: string | null | undefined;
+  authenticatedEmail: string | null;
   requestData: ProcessApprovalDecisionRequest;
   corsHeaders: Record<string, string>;
 }
 
+async function resolvePublicUserIdByEmail(
+  supabase: SupabaseClient,
+  email: string,
+): Promise<string | null> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !normalizedEmail.includes('@')) {
+    return null;
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from('users')
+      .select('id, email')
+      .ilike('email', normalizedEmail)
+      .limit(5);
+
+    if (error || !Array.isArray(data)) {
+      return null;
+    }
+
+    const exactMatch = data.find(
+      (row) => typeof row.email === 'string' && row.email.trim().toLowerCase() === normalizedEmail,
+    );
+    return exactMatch?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function handleSubmitDecision(params: SubmitDecisionParams): Promise<Response> {
-  const { supabase, approval, isExpired, userId, requestData, corsHeaders } = params;
+  const { supabase, approval, isExpired, authenticatedEmail, requestData, corsHeaders } = params;
   const { token, decision, notes, reviewer_email, attestation_answers } = requestData;
 
   if (approval.status !== 'pending') {
@@ -87,12 +116,18 @@ export async function handleSubmitDecision(params: SubmitDecisionParams): Promis
   }
 
   // Execute apply_approval_decision RPC
-  const deciderEmail = reviewer_email || approval.assigned_to_email || 'Approver';
+  const normalizedAuthEmail = authenticatedEmail?.trim().toLowerCase() || null;
+  const normalizedReviewerEmail = reviewer_email?.trim().toLowerCase() || null;
+  const normalizedAssignedEmail = approval.assigned_to_email?.trim().toLowerCase() || null;
+  const deciderEmail =
+    normalizedAuthEmail || normalizedReviewerEmail || normalizedAssignedEmail || 'Approver';
+  const decidedByUserId = await resolvePublicUserIdByEmail(supabase, deciderEmail);
+
   const { data: rpcResult, error: rpcError } = await supabase.rpc('apply_approval_decision', {
     p_approval_id: approval.id,
     p_decision: decision as string,
     p_decision_notes: notes ?? null,
-    p_decided_by_user_id: userId ?? null,
+    p_decided_by_user_id: decidedByUserId,
     p_decided_by_email: deciderEmail,
   });
 
