@@ -50,6 +50,10 @@ function mockFetch(
     rpcResult?: unknown;
     failRpc?: boolean;
     failMetadataUpdate?: boolean;
+    authUser?: { id: string; email?: string | null } | null;
+    adminRecord?: { id: string; role: string } | null;
+    adminPermissions?: Array<{ permission: string }>;
+    publicUsers?: Array<{ id: string; email: string | null }>;
   } = {},
 ) {
   const originalFetch = globalThis.fetch;
@@ -64,6 +68,34 @@ function mockFetch(
       method,
       body: init?.body ? (JSON.parse(String(init.body)) as unknown) : null,
     });
+
+    if (url.pathname === '/auth/v1/user') {
+      if (options.authUser) {
+        return Promise.resolve(Response.json(options.authUser));
+      }
+      return Promise.resolve(Response.json({ message: 'Invalid JWT' }, { status: 401 }));
+    }
+
+    if (url.pathname === '/rest/v1/admins') {
+      if (options.adminRecord === null) {
+        return Promise.resolve(
+          Response.json({ code: 'PGRST116', message: 'No rows found' }, { status: 406 }),
+        );
+      }
+      return Promise.resolve(
+        Response.json(options.adminRecord ?? { id: 'admin-row-1', role: 'admin' }),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(
+        Response.json(options.adminPermissions ?? [{ permission: 'canWriteAdminData' }]),
+      );
+    }
+
+    if (url.pathname === '/rest/v1/users') {
+      return Promise.resolve(Response.json(options.publicUsers ?? []));
+    }
 
     if (url.pathname === '/rest/v1/approval_requests' && method === 'PATCH') {
       if (options.failMetadataUpdate) {
@@ -674,14 +706,20 @@ Deno.test('process-approval-decision delegate_approval requires assigned_to_emai
 
 Deno.test('process-approval-decision delegate_approval calls RPC and returns success', async () => {
   await withEnv(async () => {
-    const mock = mockFetch();
+    const mock = mockFetch({
+      authUser: { id: 'auth-admin-1', email: 'admin@example.com' },
+      adminRecord: { id: 'admin-row-1', role: 'admin' },
+    });
     try {
       const res = await handleProcessApprovalDecision(
-        createRequest({
-          action: 'delegate_approval',
-          approval_id: APPROVAL_ID,
-          assigned_to_email: 'slod.reviewer@example.com',
-        }),
+        createRequest(
+          {
+            action: 'delegate_approval',
+            approval_id: APPROVAL_ID,
+            assigned_to_email: 'slod.reviewer@example.com',
+          },
+          'Bearer valid-admin-jwt',
+        ),
       );
       assertEquals(res.status, 200);
       const body = await res.json();
@@ -695,3 +733,129 @@ Deno.test('process-approval-decision delegate_approval calls RPC and returns suc
     }
   });
 });
+
+Deno.test(
+  'process-approval-decision rejects unauthenticated delegate_approval and approval_id decisions',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch();
+      try {
+        const delegateRes = await handleProcessApprovalDecision(
+          createRequest({
+            action: 'delegate_approval',
+            approval_id: APPROVAL_ID,
+            assigned_to_email: 'slod.reviewer@example.com',
+          }),
+        );
+        assertEquals(delegateRes.status, 401);
+
+        const decideRes = await handleProcessApprovalDecision(
+          createRequest({
+            action: 'submit_decision',
+            approval_id: APPROVAL_ID,
+            decision: 'approved',
+          }),
+        );
+        assertEquals(decideRes.status, 401);
+
+        assertEquals(
+          mock.calls.some((c) => c.path === '/rest/v1/rpc/apply_approval_decision'),
+          false,
+        );
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'process-approval-decision records authenticated admin email and resolved public.users id',
+  async () => {
+    await withEnv(async () => {
+      const publicMemberId = '77777777-7777-4777-8777-777777777777';
+      const mock = mockFetch({
+        authUser: { id: 'auth-admin-1', email: 'Admin@Example.com' },
+        adminRecord: { id: 'admin-row-1', role: 'admin' },
+        publicUsers: [{ id: publicMemberId, email: 'admin@example.com' }],
+        approvalRecord: {
+          id: APPROVAL_ID,
+          entity_type: 'service_excuse',
+          entity_id: '55555555-5555-4555-8555-555555555555',
+          status: 'pending',
+          title: 'Long Leave Request',
+          requester_name: 'Jane Doe',
+          requester_email: 'jane@example.com',
+          assigned_to_email: 'slod@example.com',
+          access_token: VALID_TOKEN,
+          token_expires_at: new Date(Date.now() + 86400000).toISOString(),
+          metadata: {},
+          created_at: new Date().toISOString(),
+        },
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'submit_decision',
+              approval_id: APPROVAL_ID,
+              decision: 'approved',
+              reviewer_email: 'spoofed@example.com',
+            },
+            'Bearer valid-admin-jwt',
+          ),
+        );
+        assertEquals(res.status, 200);
+
+        const rpcCall = mock.calls.find((c) => c.path === '/rest/v1/rpc/apply_approval_decision');
+        assertEquals(Boolean(rpcCall), true);
+        assertEquals(rpcCall?.body, {
+          p_approval_id: APPROVAL_ID,
+          p_decision: 'approved',
+          p_decision_notes: null,
+          p_decided_by_user_id: publicMemberId,
+          p_decided_by_email: 'admin@example.com',
+        });
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'process-approval-decision records admin email with null user id when admin has no public.users profile',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        authUser: { id: 'auth-admin-2', email: 'superadmin@example.com' },
+        adminRecord: { id: 'admin-row-2', role: 'super_admin' },
+        publicUsers: [],
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'submit_decision',
+              approval_id: APPROVAL_ID,
+              decision: 'approved',
+            },
+            'Bearer valid-superadmin-jwt',
+          ),
+        );
+        assertEquals(res.status, 200);
+
+        const rpcCall = mock.calls.find((c) => c.path === '/rest/v1/rpc/apply_approval_decision');
+        assertEquals(rpcCall?.body, {
+          p_approval_id: APPROVAL_ID,
+          p_decision: 'approved',
+          p_decision_notes: null,
+          p_decided_by_user_id: null,
+          p_decided_by_email: 'superadmin@example.com',
+        });
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);

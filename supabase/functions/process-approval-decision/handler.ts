@@ -1,5 +1,7 @@
-import { RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
+import { AUTH, RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
+import { requireAdminAccess } from '../_shared/security.ts';
+import { parseFunctionEnvironment } from '../_shared/validation.ts';
 import { handleDelegateApproval, handleSubmitDecision } from './decisionHandler.ts';
 import { handleGetReviewData } from './reviewDataHandler.ts';
 import {
@@ -9,6 +11,30 @@ import {
 } from './types.ts';
 
 export { type ProcessApprovalDecisionRequest, processApprovalDecisionSchema };
+
+async function resolveOptionalAuthenticatedEmail(
+  supabase: Parameters<typeof handleSubmitDecision>[0]['supabase'],
+  authHeader: string | null,
+): Promise<string | null> {
+  if (!authHeader || !authHeader.startsWith(AUTH.bearerPrefix)) {
+    return null;
+  }
+
+  const bearerToken = authHeader.replace(AUTH.bearerPrefix, '').trim();
+  if (!bearerToken) {
+    return null;
+  }
+
+  try {
+    const { data, error } = await supabase.auth.getUser(bearerToken);
+    if (error || !data?.user?.email) {
+      return null;
+    }
+    return data.user.email.trim().toLowerCase() || null;
+  } catch {
+    return null;
+  }
+}
 
 export async function handleProcessApprovalDecision(req: Request): Promise<Response> {
   const guard = await useEdgeHook({
@@ -29,6 +55,39 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
 
   const { action, token, approval_id } = guard.data;
   const supabase = guard.client;
+  const authHeader = req.headers.get('authorization');
+
+  // Enforce admin authorization for delegation and approval_id-based actions (no public review token).
+  const requiresAdminAuth = action === 'delegate_approval' || !token;
+  let authenticatedEmail: string | null = null;
+
+  if (requiresAdminAuth) {
+    const env = parseFunctionEnvironment();
+    if (!env) {
+      return jsonResponse(guard.corsHeaders, 500, {
+        success: false,
+        error: 'Environment not configured',
+      });
+    }
+
+    const adminAccess = await requireAdminAccess({
+      requestId: guard.requestId,
+      logPrefix: 'process-approval-decision',
+      supabaseUrl: env.supabaseUrl,
+      supabaseServiceKey: env.supabaseServiceKey,
+      authHeader,
+      corsHeaders: guard.corsHeaders,
+      requiredPermission: 'canWriteAdminData',
+    });
+
+    if (!adminAccess.ok) {
+      return adminAccess.response;
+    }
+
+    authenticatedEmail = adminAccess.email;
+  } else if (action === 'submit_decision') {
+    authenticatedEmail = await resolveOptionalAuthenticatedEmail(supabase, authHeader);
+  }
 
   try {
     // 1. Fetch approval request
@@ -72,7 +131,7 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
         supabase,
         approval,
         isExpired,
-        userId: guard.userId,
+        authenticatedEmail,
         requestData: guard.data,
         corsHeaders: guard.corsHeaders,
       });
