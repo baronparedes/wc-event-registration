@@ -1,4 +1,5 @@
 export * from './AddMemberDialog';
+export * from './MemberCcfVmtBadge';
 export * from './MemberNavigationLinks';
 export * from './MemberOverviewCard';
 export * from './UpdateMemberIdDialog';

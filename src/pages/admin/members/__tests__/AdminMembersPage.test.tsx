@@ -452,4 +452,68 @@ describe('AdminMembersPage', () => {
       'viber://chat?number=%2B639171234567',
     );
   });
+
+  it('renders CCF VMT badge only for members with ccf_vmt_id in extra_metadata', () => {
+    mockUseIsMobileViewport.mockReturnValue(false);
+    mockUseAdminMembersQuery.mockReturnValue({
+      data: {
+        pages: [
+          {
+            items: [
+              {
+                id: 'user-vmt',
+                member_id: 'WC-101',
+                is_active: true,
+                full_name: faker.person.fullName(),
+                nickname: null,
+                email: faker.internet.exampleEmail(),
+                phone: null,
+                role: 'Prayer Coach',
+                category: 'Regular',
+                extra_metadata: {
+                  ccf_vmt_id: 'VMT-101',
+                  ccf_vmt_date: '2026-10-01',
+                },
+                created_at: '2026-06-27T00:00:00.000Z',
+              },
+              {
+                id: 'user-no-vmt',
+                member_id: 'WC-102',
+                is_active: true,
+                full_name: faker.person.fullName(),
+                nickname: null,
+                email: faker.internet.exampleEmail(),
+                phone: null,
+                role: 'Usher',
+                category: 'Regular',
+                extra_metadata: {
+                  ccf_vmt_date: '2026-10-01',
+                },
+                created_at: '2026-06-27T00:00:00.000Z',
+              },
+            ],
+            totalCount: 2,
+            hasMore: false,
+            nextCursor: null,
+            totalPages: 1,
+          },
+        ],
+      },
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      fetchNextPage: vi.fn(),
+      isLoading: false,
+      error: null,
+    });
+
+    render(
+      <MemoryRouter>
+        <AdminMembersPage />
+      </MemoryRouter>,
+    );
+
+    const badges = screen.getAllByText('CCF VMT');
+    expect(badges).toHaveLength(1);
+    expect(badges[0]).toHaveAttribute('title', 'CCF VMT ID: VMT-101 · Date: 2026-10-01');
+  });
 });

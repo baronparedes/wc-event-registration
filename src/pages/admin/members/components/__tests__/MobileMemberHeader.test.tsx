@@ -53,5 +53,24 @@ describe('MobileMemberHeader', () => {
 
     expect(screen.getByTestId('avatar')).toHaveTextContent(mockMember.full_name);
     expect(screen.getByText('Inactive')).toBeInTheDocument();
+    expect(screen.queryByText('CCF VMT')).not.toBeInTheDocument();
+  });
+
+  it('renders CCF VMT badge when member has ccf_vmt_id in extra_metadata', () => {
+    render(
+      <MobileMemberHeader
+        member={{
+          ...mockMember,
+          extra_metadata: {
+            ccf_vmt_id: 'VMT-777',
+            ccf_vmt_date: '2026-11-10',
+          },
+        }}
+      />,
+    );
+
+    const badge = screen.getByText('CCF VMT');
+    expect(badge).toBeInTheDocument();
+    expect(badge).toHaveAttribute('title', 'CCF VMT ID: VMT-777 · Date: 2026-11-10');
   });
 });

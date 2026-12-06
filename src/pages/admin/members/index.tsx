@@ -34,6 +34,7 @@ import { formatDateOnly } from '@/lib/infrastructure';
 
 import {
   AddMemberDialog,
+  MemberCcfVmtBadge,
   MemberStatusBadge,
   MembersNavigationTabs,
   MobileMemberCard,
@@ -329,9 +330,12 @@ export function AdminMembersPage() {
                         </ListTableCell>
                         <ListTableCell>
                           <p className="font-medium text-text">{member.full_name}</p>
-                          {member.nickname && (
-                            <p className="mt-0.5 text-xs text-muted">({member.nickname})</p>
-                          )}
+                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 empty:hidden">
+                            {member.nickname && (
+                              <p className="text-xs text-muted">({member.nickname})</p>
+                            )}
+                            <MemberCcfVmtBadge metadata={member.extra_metadata} />
+                          </div>
                         </ListTableCell>
                         <ListTableCell className="px-6">
                           <p className="font-mono text-sm text-text">{member.member_id}</p>
