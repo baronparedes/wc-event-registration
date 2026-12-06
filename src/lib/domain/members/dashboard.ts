@@ -13,12 +13,15 @@ import type { MemberDashboardData } from './dashboard/types';
 
 export * from './dashboard/types';
 export {
+  VMT_METADATA_KEYS,
+  getMemberCcfVmtInfo,
   getMetadataStringValue,
   calculateAge,
   parseSundayTimeSlots,
   extractPrimaryRole,
   countSundaysSince,
   normalizeDGroupStatus,
+  type MemberCcfVmtInfo,
 } from './dashboard/helpers';
 export {
   buildInactiveVolunteersCsvExport,

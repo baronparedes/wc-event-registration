@@ -90,15 +90,18 @@ export type {
   VmtMigrationMissingMemberRow,
   MemberVmtMigrationAnalytics,
   MemberDashboardData,
+  MemberCcfVmtInfo,
 } from './dashboard';
 export {
   INACTIVE_VOLUNTEER_SUNDAYS_THRESHOLD,
+  VMT_METADATA_KEYS,
   buildInactiveVolunteersCsvExport,
   buildMissingVmtMembersCsvExport,
   calculateAge,
   countSundaysSince,
   parseSundayTimeSlots,
   computeMemberDashboardData,
+  getMemberCcfVmtInfo,
   getMetadataStringValue,
   extractPrimaryRole,
 } from './dashboard';

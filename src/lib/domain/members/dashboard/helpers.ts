@@ -5,6 +5,25 @@ export const VMT_METADATA_KEYS = {
   date: ['ccf_vmt_date', 'ccf-vmt-date', 'CCF VMT Date'],
 } as const;
 
+export type MemberCcfVmtInfo = {
+  isRegistered: boolean;
+  ccfVmtId: string | null;
+  ccfVmtDate: string | null;
+};
+
+export function getMemberCcfVmtInfo(
+  metadata: Record<string, unknown> | null | undefined,
+): MemberCcfVmtInfo {
+  const ccfVmtId = getMetadataStringValue(metadata, VMT_METADATA_KEYS.id) ?? null;
+  const ccfVmtDate = getMetadataStringValue(metadata, VMT_METADATA_KEYS.date) ?? null;
+
+  return {
+    isRegistered: Boolean(ccfVmtId),
+    ccfVmtId,
+    ccfVmtDate,
+  };
+}
+
 export const PROMOTED_DGROUP_KEYS = {
   leader: ['dgroup_leader', 'dgroupleader', 'd_group_leader', 'DGroup Leader'],
   status: ['dgroup_status', 'dgroupstatus', 'd_group_status', 'DGroup Status'],

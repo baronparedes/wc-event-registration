@@ -3,6 +3,8 @@ import { Avatar } from '@/components/ui/Avatar';
 import type { AdminMember } from '@/lib/domain/members';
 import { formatDateTime } from '@/lib/infrastructure';
 
+import { MemberCcfVmtBadge } from './MemberCcfVmtBadge';
+
 export type MobileMemberHeaderProps = {
   member: AdminMember;
   className?: string;
@@ -25,7 +27,10 @@ export function MobileMemberHeader({ member, className }: MobileMemberHeaderProp
           <h2 className="truncate text-[17px] font-semibold leading-snug text-[#0f172a]">
             {member.full_name}
           </h2>
-          {member.nickname && <p className="truncate text-sm text-muted">({member.nickname})</p>}
+          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 empty:hidden">
+            {member.nickname && <p className="truncate text-sm text-muted">({member.nickname})</p>}
+            <MemberCcfVmtBadge metadata={member.extra_metadata} />
+          </div>
           <div className="flex flex-wrap gap-2 pt-1 pb-2 text-xs text-muted">
             <p>
               {member.role} • {member.category}
@@ -38,7 +43,7 @@ export function MobileMemberHeader({ member, className }: MobileMemberHeaderProp
           </div>
         </div>
       </div>
-      <div className="flex flex-col items-end gap-1">
+      <div className="flex shrink-0 flex-col items-end gap-1">
         <Badge
           variant={member.is_active ? 'default' : 'destructive'}
           className={`px-3 py-1 rounded-full ${member.is_active ? 'bg-primary text-white' : ''}`}
