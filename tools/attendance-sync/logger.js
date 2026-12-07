@@ -18,12 +18,62 @@ function timestamp() {
   return new Date().toLocaleTimeString('en-US', { hour12: false });
 }
 
+function getLogDateString(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
+
+function formatLogArg(arg) {
+  if (arg instanceof Error) {
+    return arg.stack || arg.message || String(arg);
+  }
+  if (typeof arg === 'object' && arg !== null) {
+    try {
+      return JSON.stringify(arg);
+    } catch {
+      return String(arg);
+    }
+  }
+  return String(arg);
+}
+
+/**
+ * Append a plain-text timestamped runtime log line to logs/sync-YYYY-MM-DD.log.
+ * Never throws so logging I/O issues cannot interrupt synchronization.
+ */
+export function appendRuntimeLog(
+  level,
+  msg,
+  args = [],
+  logsDir = path.resolve(process.cwd(), 'logs'),
+) {
+  if (process.env.ATTENDANCE_SYNC_DISABLE_FILE_LOG === '1') return;
+
+  try {
+    if (!fs.existsSync(logsDir)) {
+      fs.mkdirSync(logsDir, { recursive: true });
+    }
+    const now = new Date();
+    const logFilePath = path.resolve(logsDir, `sync-${getLogDateString(now)}.log`);
+    const extra = args.length > 0 ? ' ' + args.map(formatLogArg).join(' ') : '';
+    const line = `[${now.toISOString()}] [${level}] ${String(msg)}${extra}\n`;
+    fs.appendFileSync(logFilePath, line, 'utf-8');
+  } catch {
+    // Never let file logging errors crash the sync service
+  }
+}
+
 export const logger = {
   info(msg, ...args) {
     console.log(
       `${colors.gray}[${timestamp()}]${colors.reset} ${colors.cyan}[INFO]${colors.reset} ${msg}`,
       ...args,
     );
+    appendRuntimeLog('INFO', msg, args);
   },
 
   success(msg, ...args) {
@@ -31,6 +81,7 @@ export const logger = {
       `${colors.gray}[${timestamp()}]${colors.reset} ${colors.green}[SUCCESS]${colors.reset} ${msg}`,
       ...args,
     );
+    appendRuntimeLog('SUCCESS', msg, args);
   },
 
   sync(msg, ...args) {
@@ -38,6 +89,7 @@ export const logger = {
       `${colors.gray}[${timestamp()}]${colors.reset} ${colors.magenta}[SYNC]${colors.reset} ${msg}`,
       ...args,
     );
+    appendRuntimeLog('SYNC', msg, args);
   },
 
   warn(msg, ...args) {
@@ -45,6 +97,7 @@ export const logger = {
       `${colors.gray}[${timestamp()}]${colors.reset} ${colors.yellow}[WARN]${colors.reset} ${msg}`,
       ...args,
     );
+    appendRuntimeLog('WARN', msg, args);
   },
 
   error(msg, ...args) {
@@ -52,6 +105,7 @@ export const logger = {
       `${colors.gray}[${timestamp()}]${colors.reset} ${colors.red}[ERROR]${colors.reset} ${msg}`,
       ...args,
     );
+    appendRuntimeLog('ERROR', msg, args);
   },
 };
 

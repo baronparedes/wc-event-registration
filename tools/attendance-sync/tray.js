@@ -266,6 +266,10 @@ export class SystemTray {
         }
       });
 
+      this.child.stdin?.on('error', (err) => {
+        logger.warn(`Windows System Tray stdin error: ${err.message}`);
+      });
+
       this.child.on('error', (err) => {
         logger.warn(`Windows System Tray process error: ${err.message}`);
       });
@@ -279,6 +283,24 @@ export class SystemTray {
     }
   }
 
+  _writeToChild(payload) {
+    if (
+      this.child &&
+      !this.child.killed &&
+      this.child.stdin &&
+      !this.child.stdin.destroyed &&
+      this.child.stdin.writable
+    ) {
+      try {
+        this.child.stdin.write(JSON.stringify(payload) + '\n');
+        return true;
+      } catch {
+        // Ignore pipe errors
+      }
+    }
+    return false;
+  }
+
   /**
    * Display a native balloon/toast notification.
    * @param {Object} param0
@@ -287,19 +309,18 @@ export class SystemTray {
    * @param {'Info'|'Warning'|'Error'} [param0.type='Info']
    */
   notify({ title, message, type = 'Info' }) {
-    if (this.child && !this.child.killed) {
-      try {
-        const payload = JSON.stringify({
-          action: 'notify',
-          title: String(title),
-          message: String(message),
-          type,
-        });
-        this.child.stdin.write(payload + '\n');
-      } catch {
-        // Ignore pipe errors
-      }
-    } else if (process.platform === 'darwin') {
+    if (
+      this._writeToChild({
+        action: 'notify',
+        title: String(title),
+        message: String(message),
+        type,
+      })
+    ) {
+      return;
+    }
+
+    if (process.platform === 'darwin') {
       try {
         const cleanMsg = String(message).replace(/["'\\]/g, ' ');
         const cleanTitle = String(title).replace(/["'\\]/g, ' ');
@@ -332,18 +353,11 @@ export class SystemTray {
    * @param {string} [tooltip]
    */
   updateStatus(status, tooltip) {
-    if (this.child && !this.child.killed) {
-      try {
-        const payload = JSON.stringify({
-          action: 'status',
-          status: String(status),
-          tooltip: tooltip ? String(tooltip) : undefined,
-        });
-        this.child.stdin.write(payload + '\n');
-      } catch {
-        // Ignore pipe errors
-      }
-    }
+    this._writeToChild({
+      action: 'status',
+      status: String(status),
+      tooltip: tooltip ? String(tooltip) : undefined,
+    });
   }
 
   /**
@@ -351,17 +365,10 @@ export class SystemTray {
    * @param {string} date
    */
   updateDate(date) {
-    if (this.child && !this.child.killed) {
-      try {
-        const payload = JSON.stringify({
-          action: 'date',
-          date: String(date),
-        });
-        this.child.stdin.write(payload + '\n');
-      } catch {
-        // Ignore pipe errors
-      }
-    }
+    this._writeToChild({
+      action: 'date',
+      date: String(date),
+    });
   }
 
   /**
@@ -370,7 +377,7 @@ export class SystemTray {
   close() {
     if (this.child && !this.child.killed) {
       try {
-        this.child.stdin.write(JSON.stringify({ action: 'exit' }) + '\n');
+        this._writeToChild({ action: 'exit' });
         this.child.kill();
       } catch {
         // Ignore

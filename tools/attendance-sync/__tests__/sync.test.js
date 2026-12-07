@@ -4,6 +4,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 
+import { sendAttendanceBatch } from '../client.js';
 import {
   getAppBaseDirectory,
   getManilaDateString,
@@ -11,8 +12,14 @@ import {
   resolveDefaultDbPath,
 } from '../config.js';
 import { fetchNewAttendanceRecords, getDatabaseSignature } from '../db.js';
-import { getStateFilePath, loadSyncState, saveSyncState } from '../state.js';
+import { appendRuntimeLog } from '../logger.js';
+import { createRetryController } from '../retry.js';
+import { loadSyncState, saveSyncState } from '../state.js';
+import { executeSyncRun } from '../sync.js';
 import { createSystemTray } from '../tray.js';
+
+// Prevent unit tests from writing into the repository root logs/ directory
+process.env.ATTENDANCE_SYNC_DISABLE_FILE_LOG = '1';
 
 test('getAppBaseDirectory and resolveDefaultDbPath return non-empty strings', () => {
   const baseDir = getAppBaseDirectory();
@@ -201,4 +208,209 @@ test('createSystemTray initializes and responds to lifecycle methods safely', ()
 
   // Close safely
   tray.close();
+});
+
+test('createRetryController applies exponential backoff, caps at 60s, deduplicates notifications, and resets on recovery', () => {
+  const retry = createRetryController({ baseDelayMs: 5000, maxDelayMs: 60000 });
+  assert.equal(retry.shouldRetryNow(1000), false);
+  assert.equal(retry.getState().isFailing, false);
+
+  const f1 = retry.recordFailure({
+    error: 'fetch failed (ENOTFOUND)',
+    isNetworkError: true,
+    now: 1000,
+  });
+  assert.equal(f1.consecutiveFailures, 1);
+  assert.equal(f1.delayMs, 5000);
+  assert.equal(f1.nextRetryAt, 6000);
+  assert.equal(f1.isOffline, true);
+  assert.equal(f1.shouldNotify, true);
+
+  assert.equal(retry.shouldRetryNow(5999), false);
+  assert.equal(retry.shouldRetryNow(6000), true);
+
+  // Subsequent failures double delay up to 60s cap and do not re-trigger notifications
+  const f2 = retry.recordFailure({ error: 'fetch failed', isNetworkError: true, now: 6000 });
+  assert.equal(f2.delayMs, 10000);
+  assert.equal(f2.shouldNotify, false);
+
+  const f3 = retry.recordFailure({ error: 'fetch failed', isNetworkError: true, now: 16000 });
+  assert.equal(f3.delayMs, 20000);
+  assert.equal(f3.shouldNotify, false);
+
+  const f4 = retry.recordFailure({ error: 'fetch failed', isNetworkError: true, now: 36000 });
+  assert.equal(f4.delayMs, 40000);
+
+  const f5 = retry.recordFailure({ error: 'fetch failed', isNetworkError: true, now: 76000 });
+  assert.equal(f5.delayMs, 60000);
+
+  const f6 = retry.recordFailure({ error: 'fetch failed', isNetworkError: true, now: 136000 });
+  assert.equal(f6.delayMs, 60000);
+
+  // Manual resetSchedule allows immediate retry
+  retry.resetSchedule();
+  assert.equal(retry.shouldRetryNow(136000), true);
+
+  // Recovery resets all failure counters and notifies recovery
+  const rec = retry.recordSuccess();
+  assert.equal(rec.recovered, true);
+  assert.equal(rec.previousFailures, 6);
+  assert.equal(retry.getState().isFailing, false);
+  assert.equal(retry.shouldRetryNow(999999), false);
+
+  // Subsequent normal success does not report recovered
+  const normal = retry.recordSuccess();
+  assert.equal(normal.recovered, false);
+  assert.equal(normal.previousFailures, 0);
+});
+
+test('sendAttendanceBatch classifies network errors, timeouts, and HTTP errors cleanly', async () => {
+  const originalFetch = globalThis.fetch;
+  try {
+    // Network error with cause.code
+    globalThis.fetch = async () => {
+      const err = new TypeError('fetch failed');
+      err.cause = { code: 'ENOTFOUND', message: 'getaddrinfo ENOTFOUND example.supabase.co' };
+      throw err;
+    };
+
+    const netRes = await sendAttendanceBatch({
+      endpoint: 'https://example.supabase.co/functions/v1/sync-kiosk-attendance',
+      syncKey: 'secret',
+      targetDate: '2026-10-18',
+      records: [],
+    });
+    assert.equal(netRes.success, false);
+    assert.equal(netRes.status, 0);
+    assert.equal(netRes.isNetworkError, true);
+    assert.match(netRes.error, /ENOTFOUND/);
+
+    // Timeout (AbortError)
+    globalThis.fetch = async () => {
+      const err = new Error('The operation was aborted');
+      err.name = 'AbortError';
+      throw err;
+    };
+
+    const timeoutRes = await sendAttendanceBatch({
+      endpoint: 'https://example.supabase.co/functions/v1/sync-kiosk-attendance',
+      syncKey: 'secret',
+      targetDate: '2026-10-18',
+      records: [],
+      timeoutMs: 5000,
+    });
+    assert.equal(timeoutRes.success, false);
+    assert.equal(timeoutRes.status, 408);
+    assert.equal(timeoutRes.isNetworkError, true);
+
+    // HTTP 500 server error
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ error: 'Database unavailable' }), {
+        status: 500,
+        statusText: 'Internal Server Error',
+      });
+
+    const httpRes = await sendAttendanceBatch({
+      endpoint: 'https://example.supabase.co/functions/v1/sync-kiosk-attendance',
+      syncKey: 'secret',
+      targetDate: '2026-10-18',
+      records: [],
+    });
+    assert.equal(httpRes.success, false);
+    assert.equal(httpRes.status, 500);
+    assert.equal(httpRes.isNetworkError, false);
+    assert.equal(httpRes.error, 'Database unavailable');
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('executeSyncRun preserves checkpoint on network failure and advances checkpoint on retry success', async () => {
+  const originalFetch = globalThis.fetch;
+  const tempDir = fs.mkdtempSync(path.join(process.cwd(), '.tmp-sync-retry-test-'));
+  const memDb = new DatabaseSync(':memory:');
+
+  try {
+    memDb.exec(`
+      CREATE TABLE Comm_Attend (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        Name TEXT, Role TEXT, Date TEXT, Time TEXT, Time_Slot TEXT,
+        Override INTEGER, Manual_Entry INTEGER, RFID TEXT, VolunteerID TEXT, "Table" TEXT
+      );
+      CREATE TABLE Walkin_Attend (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        Name TEXT, Role TEXT, Date TEXT, Time TEXT, Time_Slot TEXT,
+        Override INTEGER, Manual_Entry INTEGER, RFID TEXT, VolunteerID TEXT, "Table" TEXT
+      );
+      CREATE TABLE OIC_Attend (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        Name TEXT, Role TEXT, Date TEXT, Time TEXT, Time_Slot TEXT,
+        RFID TEXT, VolunteerID TEXT, "Table" TEXT
+      );
+
+      INSERT INTO Comm_Attend (Name, Role, Date, Time, Time_Slot, RFID, "Table")
+      VALUES ('Member 1', 'Prayer Coach', '2026-10-18', '16:00:00', '3PM', 'RFID1', '20');
+    `);
+
+    const config = {
+      endpoint: 'https://example.supabase.co/functions/v1/sync-kiosk-attendance',
+      syncKey: 'secret',
+      targetDate: '2026-10-18',
+      dryRun: false,
+      resetState: false,
+      batchSize: 500,
+      stateBaseDir: tempDir,
+    };
+
+    // First attempt: offline failure
+    globalThis.fetch = async () => {
+      const err = new TypeError('fetch failed');
+      err.cause = { code: 'ENOTFOUND' };
+      throw err;
+    };
+
+    const failRun = await executeSyncRun(memDb, config);
+    assert.equal(failRun.isNetworkError, true);
+    assert.ok(failRun.error);
+    assert.equal(loadSyncState('2026-10-18', tempDir).Comm_Attend, 0);
+
+    // Second attempt: back online
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ inserted_count: 1, updated_count: 0, unmatched: [] }), {
+        status: 200,
+      });
+
+    const successRun = await executeSyncRun(memDb, config);
+    assert.equal(successRun.error, undefined);
+    assert.equal(successRun.syncedCount, 1);
+    assert.equal(loadSyncState('2026-10-18', tempDir).Comm_Attend, 1);
+
+    // Third attempt: nothing new to sync
+    const idleRun = await executeSyncRun(memDb, config);
+    assert.equal(idleRun.syncedCount, 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    memDb.close();
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('appendRuntimeLog writes timestamped plain-text entries to daily log file', () => {
+  const tempDir = fs.mkdtempSync(path.join(process.cwd(), '.tmp-logger-test-'));
+  const prevDisable = process.env.ATTENDANCE_SYNC_DISABLE_FILE_LOG;
+  try {
+    delete process.env.ATTENDANCE_SYNC_DISABLE_FILE_LOG;
+    appendRuntimeLog('WARN', 'Offline test message', [new Error('ENOTFOUND')], tempDir);
+
+    const files = fs.readdirSync(tempDir);
+    assert.equal(files.length, 1);
+    assert.match(files[0], /^sync-\d{4}-\d{2}-\d{2}\.log$/);
+
+    const content = fs.readFileSync(path.join(tempDir, files[0]), 'utf-8');
+    assert.match(content, /\[WARN\] Offline test message/);
+    assert.match(content, /ENOTFOUND/);
+  } finally {
+    process.env.ATTENDANCE_SYNC_DISABLE_FILE_LOG = prevDisable;
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 });
