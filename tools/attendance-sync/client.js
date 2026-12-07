@@ -47,6 +47,7 @@ export async function sendAttendanceBatch({
       return {
         success: false,
         status: res.status,
+        isNetworkError: false,
         error: errorMessage,
       };
     }
@@ -54,20 +55,36 @@ export async function sendAttendanceBatch({
     return {
       success: true,
       status: res.status,
+      isNetworkError: false,
       data: json,
     };
   } catch (err) {
-    if (err.name === 'AbortError') {
+    if (err?.name === 'AbortError') {
       return {
         success: false,
         status: 408,
+        isNetworkError: true,
         error: `Request timed out after ${timeoutMs}ms`,
       };
     }
+
+    const causeCode = err?.cause?.code;
+    const causeMessage = err?.cause?.message;
+    const baseMessage = err?.message || 'Network request failed';
+    let detailedError = baseMessage;
+    if (causeCode && causeMessage && !baseMessage.includes(causeCode)) {
+      detailedError = `${baseMessage} (${causeCode}: ${causeMessage})`;
+    } else if (causeCode && !baseMessage.includes(causeCode)) {
+      detailedError = `${baseMessage} (${causeCode})`;
+    } else if (causeMessage && !baseMessage.includes(causeMessage)) {
+      detailedError = `${baseMessage} (${causeMessage})`;
+    }
+
     return {
       success: false,
       status: 0,
-      error: err.message || 'Network request failed',
+      isNetworkError: true,
+      error: detailedError,
     };
   } finally {
     clearTimeout(timeoutId);

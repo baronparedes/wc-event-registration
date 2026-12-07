@@ -8,9 +8,10 @@ import { loadSyncState, saveSyncState } from './state.js';
  * Returns { syncedCount, unmatchedCount, hasMore }
  */
 export async function executeSyncRun(db, config) {
+  const stateBaseDir = config.stateBaseDir || process.cwd();
   const state = config.resetState
     ? { date: config.targetDate, Comm_Attend: 0, Walkin_Attend: 0, OIC_Attend: 0 }
-    : loadSyncState(config.targetDate);
+    : loadSyncState(config.targetDate, stateBaseDir);
 
   const { records, newCheckpoint } = fetchNewAttendanceRecords(db, config.targetDate, state);
 
@@ -69,6 +70,8 @@ export async function executeSyncRun(db, config) {
         syncedCount: totalInserted + totalUpdated,
         unmatchedCount: allUnmatched.length,
         error: result.error,
+        status: result.status,
+        isNetworkError: Boolean(result.isNetworkError),
       };
     }
 
@@ -83,12 +86,15 @@ export async function executeSyncRun(db, config) {
   }
 
   // Update checkpoint only after full success
-  saveSyncState({
-    date: config.targetDate,
-    Comm_Attend: newCheckpoint.Comm_Attend,
-    Walkin_Attend: newCheckpoint.Walkin_Attend,
-    OIC_Attend: newCheckpoint.OIC_Attend,
-  });
+  saveSyncState(
+    {
+      date: config.targetDate,
+      Comm_Attend: newCheckpoint.Comm_Attend,
+      Walkin_Attend: newCheckpoint.Walkin_Attend,
+      OIC_Attend: newCheckpoint.OIC_Attend,
+    },
+    stateBaseDir,
+  );
 
   logger.success(
     `Sync complete for ${config.targetDate}: ${totalInserted} inserted, ${totalUpdated} updated, ${allUnmatched.length} unmatched.`,

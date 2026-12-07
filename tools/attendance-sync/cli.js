@@ -6,6 +6,7 @@ import path from 'node:path';
 import { getAppBaseDirectory, getManilaDateString, parseConfig } from './config.js';
 import { createSnapshotDatabase, getDatabaseSignature } from './db.js';
 import { logger } from './logger.js';
+import { createRetryController } from './retry.js';
 import { executeSyncRun } from './sync.js';
 import { createSystemTray } from './tray.js';
 
@@ -64,8 +65,10 @@ ${config.dryRun ? 'DRY RUN:     ENABLED (No data will be sent)\n' : ''}=========
   let isSyncing = false;
   let intervalId = null;
   let tray = null;
+  let lastSignature = '';
+  const retryController = createRetryController({ baseDelayMs: 5000, maxDelayMs: 60000 });
 
-  const cleanup = () => {
+  const cleanup = (exitCode = 0) => {
     if (!isRunning) return;
     isRunning = false;
     if (intervalId) {
@@ -77,15 +80,53 @@ ${config.dryRun ? 'DRY RUN:     ENABLED (No data will be sent)\n' : ''}=========
       tray = null;
     }
     logger.info('Shutting down attendance sync service...');
-    process.exit(0);
+    process.exit(exitCode);
   };
 
-  process.on('SIGINT', cleanup);
-  process.on('SIGTERM', cleanup);
+  process.on('SIGINT', () => cleanup(0));
+  process.on('SIGTERM', () => cleanup(0));
 
-  // Helper to run one sync cycle
+  // Keep continuous watch/tray mode alive on unexpected runtime errors
+  if (!config.once) {
+    process.on('uncaughtException', (err) => {
+      logger.error('Uncaught exception (service kept alive):', err);
+    });
+    process.on('unhandledRejection', (reason) => {
+      logger.error('Unhandled promise rejection (service kept alive):', reason);
+    });
+  }
+
+  const handleCycleFailure = (errorMessage, isNetworkError) => {
+    const failureInfo = retryController.recordFailure({
+      error: errorMessage,
+      isNetworkError,
+    });
+    const delaySeconds = Math.round(failureInfo.delayMs / 1000);
+
+    logger.warn(
+      `Sync attempt #${failureInfo.consecutiveFailures} failed (${errorMessage}). Retrying in ${delaySeconds}s...`,
+    );
+
+    if (tray) {
+      const statusPrefix = failureInfo.isOffline ? 'Offline' : 'Error';
+      tray.updateStatus(
+        `Status: ${statusPrefix} (Retrying in ${delaySeconds}s)`,
+        `WC Attendance Sync - ${statusPrefix}`,
+      );
+
+      if (failureInfo.shouldNotify) {
+        tray.notify({
+          title: failureInfo.isOffline ? 'Attendance Sync Offline' : 'Attendance Sync Error',
+          message: `${errorMessage}. Will automatically retry until restored.`,
+          type: failureInfo.isOffline ? 'Warning' : 'Error',
+        });
+      }
+    }
+  };
+
+  // Helper to run one sync cycle; returns true on success, false on failure
   const runCycle = async () => {
-    if (isSyncing || !isRunning) return;
+    if (isSyncing || !isRunning) return true;
     isSyncing = true;
     if (tray) {
       tray.updateStatus('Status: Syncing...', `WC Attendance Sync - Syncing ${config.targetDate}`);
@@ -108,8 +149,24 @@ ${config.dryRun ? 'DRY RUN:     ENABLED (No data will be sent)\n' : ''}=========
         }
       }
 
+      const signatureBeforeCycle = getDatabaseSignature(config.dbPath);
       snapshot = createSnapshotDatabase(config.dbPath);
       const result = await executeSyncRun(snapshot.db, config);
+
+      if (result?.error) {
+        handleCycleFailure(result.error, Boolean(result.isNetworkError));
+        return false;
+      }
+
+      // Only advance lastSignature after a successful sync cycle
+      lastSignature = signatureBeforeCycle;
+      const { recovered, previousFailures } = retryController.recordSuccess();
+
+      if (recovered) {
+        logger.success(
+          `Connection restored after ${previousFailures} failed attempt(s). Attendance sync is back online.`,
+        );
+      }
 
       if (tray) {
         const timeStr = new Date().toLocaleTimeString('en-US', {
@@ -119,12 +176,21 @@ ${config.dryRun ? 'DRY RUN:     ENABLED (No data will be sent)\n' : ''}=========
           hour12: true,
         });
 
-        if (result?.error) {
-          tray.updateStatus('Status: Error (Sync failed)', 'WC Attendance Sync - Error');
+        if (recovered) {
+          const syncedCount = result?.syncedCount || 0;
+          tray.updateStatus(
+            syncedCount > 0
+              ? `Status: Idle (Synced ${timeStr})`
+              : `Status: Watching (Last check ${timeStr})`,
+            'WC Attendance Sync - Active',
+          );
           tray.notify({
-            title: 'Attendance Sync Error',
-            message: result.error,
-            type: 'Error',
+            title: 'Attendance Sync Restored',
+            message:
+              syncedCount > 0
+                ? `Back online. Synced ${syncedCount} record(s) for ${config.targetDate}.`
+                : `Connection restored. All records for ${config.targetDate} are up to date.`,
+            type: 'Info',
           });
         } else if (result && result.syncedCount > 0) {
           tray.updateStatus(`Status: Idle (Synced ${timeStr})`, 'WC Attendance Sync - Active');
@@ -140,16 +206,12 @@ ${config.dryRun ? 'DRY RUN:     ENABLED (No data will be sent)\n' : ''}=========
           );
         }
       }
+
+      return true;
     } catch (err) {
       logger.error('Unexpected error during sync cycle', err);
-      if (tray) {
-        tray.updateStatus('Status: Error', 'WC Attendance Sync - Error');
-        tray.notify({
-          title: 'Attendance Sync Exception',
-          message: err.message,
-          type: 'Error',
-        });
-      }
+      handleCycleFailure(err?.message || 'Unexpected sync error', false);
+      return false;
     } finally {
       if (snapshot) {
         snapshot.close();
@@ -186,31 +248,41 @@ ${config.dryRun ? 'DRY RUN:     ENABLED (No data will be sent)\n' : ''}=========
 
     tray = createSystemTray({
       targetDate: config.targetDate,
-      onSyncNow: () => runCycle(),
+      onSyncNow: () => {
+        retryController.resetSchedule();
+        void runCycle();
+      },
       onViewLogs: openLogsDir,
       onOpenConfig: openConfigFile,
-      onExit: cleanup,
+      onExit: () => cleanup(0),
     });
     tray.init();
   }
 
   // Run initial pass
-  await runCycle();
+  const initialSuccess = await runCycle();
 
   if (config.once) {
-    cleanup();
+    cleanup(initialSuccess ? 0 : 1);
     return;
   }
 
-  let lastSignature = getDatabaseSignature(config.dbPath);
-
   logger.info(`Watching for new attendance records... (Press Ctrl+C to stop)`);
 
-  // Watch for changes via polling + signature check
+  // Watch for changes via polling + signature check + exponential backoff retries
   intervalId = setInterval(async () => {
     if (!isRunning || isSyncing) return;
 
     try {
+      if (retryController.shouldRetryNow()) {
+        await runCycle();
+        return;
+      }
+
+      if (retryController.getState().isFailing) {
+        return;
+      }
+
       if (fs.existsSync(config.dbPath)) {
         const currentSignature = getDatabaseSignature(config.dbPath);
         const currentDate = getManilaDateString();
@@ -220,12 +292,11 @@ ${config.dryRun ? 'DRY RUN:     ENABLED (No data will be sent)\n' : ''}=========
           config.targetDate !== currentDate;
 
         if (currentSignature !== lastSignature || dateChanged) {
-          lastSignature = currentSignature;
           await runCycle();
         }
       }
-    } catch {
-      // Silently retry on next tick if file temporarily locked by writer
+    } catch (err) {
+      logger.warn(`Poll tick error (will retry on next tick): ${err?.message || err}`);
     }
   }, config.pollIntervalMs);
 }
