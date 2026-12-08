@@ -253,7 +253,9 @@ BEGIN
     SELECT 1 FROM information_schema.tables
     WHERE table_schema = 'cron' AND table_name = 'job'
   ) THEN
-    UPDATE cron.job SET active = false;
+    PERFORM cron.alter_job(jobid, active := false)
+    FROM cron.job
+    WHERE active = true;
   END IF;
 END $$;
 SQL
