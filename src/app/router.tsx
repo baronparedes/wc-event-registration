@@ -91,6 +91,11 @@ const AdminMembersDashboardPage = lazy(() =>
     default: module.AdminMembersDashboardPage,
   })),
 );
+const AdminMembersExcusesPage = lazy(() =>
+  import('../pages/admin/members/excuses').then((module) => ({
+    default: module.AdminMembersExcusesPage,
+  })),
+);
 const AdminMembersImportPage = lazy(() =>
   import('../pages/admin/members/import/index').then((module) => ({
     default: module.AdminMembersImportPage,
@@ -358,6 +363,7 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   adminUserRoles: AdminUserRolesPage,
   adminMembers: AdminMembersPage,
   adminMembersDashboard: AdminMembersDashboardPage,
+  adminMembersExcuses: AdminMembersExcusesPage,
   adminMembersImport: AdminMembersImportPage,
   adminMemberDetail: AdminMemberDetailPage,
   adminMemberServiceAttendance: AdminMemberServiceAttendancePage,

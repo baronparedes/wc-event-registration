@@ -54,6 +54,11 @@ export type {
   MemberStatusFilter,
   MemberAttributeFilter,
   MemberAttendanceStats,
+  AdminMemberExcuseStatus,
+  AdminMemberExcuseUser,
+  AdminMemberExcuseRow,
+  AdminMemberExcusesKpisRpcRow,
+  FetchAdminMemberExcusesPageParams,
 } from './api';
 export {
   fetchAdminMembersPage,
@@ -74,7 +79,24 @@ export {
   previewMembersFromGoogleSheet,
   previewReverseSyncDisabledMembers,
   executeReverseSyncDisabledMembers,
+  fetchAdminMemberExcusesKpis,
+  fetchAdminMemberExcusesPage,
 } from './api';
+export {
+  RETURNING_SOON_WINDOW_DAYS,
+  getManilaTodayIso,
+  addDaysToIsoDate,
+  getNextUpcomingSundayIso,
+  countSundaysInIsoRange,
+  formatIsoDateShort,
+  enrichMemberExcuseRecord,
+  type MemberExcuseKpiFilter,
+  type MemberExcuseTypeFilter,
+  type MemberExcuseStatusFilter,
+  type MemberExcuseRecord,
+  type MemberExcusesDashboardKpis,
+  type MemberExcusesDashboardSummary,
+} from './excuses-dashboard';
 export type {
   MemberRoleStat,
   MemberAgeBracketStat,

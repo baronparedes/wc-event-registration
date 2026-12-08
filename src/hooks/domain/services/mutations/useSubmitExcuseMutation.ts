@@ -20,6 +20,8 @@ export function useSubmitExcuseMutation() {
       queryClient.invalidateQueries({ queryKey: ['missed-service-commitments'] });
       queryClient.invalidateQueries({ queryKey: ['volunteer-attendance-log'] });
       queryClient.invalidateQueries({ queryKey: ['excuse-sunday-forecast'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-members-excuses-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-members-excuses'] });
     },
   });
 }

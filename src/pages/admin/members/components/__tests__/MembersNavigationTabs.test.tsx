@@ -33,9 +33,11 @@ describe('MembersNavigationTabs', () => {
 
     const directoryTab = screen.getByRole('tab', { name: /Directory/i });
     const dashboardTab = screen.getByRole('tab', { name: /Dashboard/i });
+    const excusesTab = screen.getByRole('tab', { name: /Excuses & Leaves/i });
 
     expect(directoryTab).toHaveAttribute('aria-selected', 'true');
     expect(dashboardTab).toHaveAttribute('aria-selected', 'false');
+    expect(excusesTab).toHaveAttribute('aria-selected', 'false');
   });
 
   it('selects Dashboard tab when on dashboard route', () => {
@@ -47,9 +49,27 @@ describe('MembersNavigationTabs', () => {
 
     const directoryTab = screen.getByRole('tab', { name: /Directory/i });
     const dashboardTab = screen.getByRole('tab', { name: /Dashboard/i });
+    const excusesTab = screen.getByRole('tab', { name: /Excuses & Leaves/i });
 
     expect(directoryTab).toHaveAttribute('aria-selected', 'false');
     expect(dashboardTab).toHaveAttribute('aria-selected', 'true');
+    expect(excusesTab).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('selects Excuses & Leaves tab when on excuses route', () => {
+    render(
+      <MemoryRouter initialEntries={[ROUTE_PATHS.adminMembersExcuses]}>
+        <MembersNavigationTabs />
+      </MemoryRouter>,
+    );
+
+    const directoryTab = screen.getByRole('tab', { name: /Directory/i });
+    const dashboardTab = screen.getByRole('tab', { name: /Dashboard/i });
+    const excusesTab = screen.getByRole('tab', { name: /Excuses & Leaves/i });
+
+    expect(directoryTab).toHaveAttribute('aria-selected', 'false');
+    expect(dashboardTab).toHaveAttribute('aria-selected', 'false');
+    expect(excusesTab).toHaveAttribute('aria-selected', 'true');
   });
 
   it('navigates to dashboard route when Dashboard tab is clicked', async () => {
@@ -63,6 +83,19 @@ describe('MembersNavigationTabs', () => {
     await user.click(screen.getByRole('tab', { name: /Dashboard/i }));
 
     expect(mockNavigate).toHaveBeenCalledWith(ROUTE_PATHS.adminMembersDashboard);
+  });
+
+  it('navigates to excuses route when Excuses & Leaves tab is clicked', async () => {
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter initialEntries={[ROUTE_PATHS.adminMembers]}>
+        <MembersNavigationTabs />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('tab', { name: /Excuses & Leaves/i }));
+
+    expect(mockNavigate).toHaveBeenCalledWith(ROUTE_PATHS.adminMembersExcuses);
   });
 
   it('navigates to members directory route when Directory tab is clicked', async () => {

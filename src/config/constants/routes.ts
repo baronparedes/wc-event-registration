@@ -22,6 +22,7 @@ export const ROUTE_PATHS = {
   adminUserRoles: '/admin/settings/roles',
   adminMembers: '/admin/members',
   adminMembersDashboard: '/admin/members/dashboard',
+  adminMembersExcuses: '/admin/members/excuses',
   adminMembersImport: '/admin/members/import',
   adminMemberDetailPattern: '/admin/members/:id',
   adminMemberServiceAttendancePattern: '/admin/members/:id/service-attendance',
@@ -87,6 +88,7 @@ export type AppRouteKey =
   | 'adminUserRoles'
   | 'adminMembers'
   | 'adminMembersDashboard'
+  | 'adminMembersExcuses'
   | 'adminMembersImport'
   | 'adminMemberDetail'
   | 'adminMemberServiceAttendance'
@@ -210,6 +212,12 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
   {
     key: 'adminMembersDashboard',
     path: ROUTE_PATHS.adminMembersDashboard,
+    layout: 'shell',
+    requiredPermission: 'canReadAdminMemberData',
+  },
+  {
+    key: 'adminMembersExcuses',
+    path: ROUTE_PATHS.adminMembersExcuses,
     layout: 'shell',
     requiredPermission: 'canReadAdminMemberData',
   },

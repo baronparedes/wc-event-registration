@@ -6,6 +6,8 @@ import {
   deleteMemberNote,
   executeReverseSyncDisabledMembers,
   fetchActiveMembers,
+  fetchAdminMemberExcusesKpis,
+  fetchAdminMemberExcusesPage,
   fetchMemberEventHistory,
   fetchMemberMetadata,
   fetchMembersAttendanceScores,
@@ -666,6 +668,155 @@ describe('Members Domain API', () => {
       expect(mockCreateEdgeFunctionCaller).toHaveBeenCalledWith('sync-disabled-members-to-sheet');
       expect(mockEdgeCaller).toHaveBeenCalledWith({ dry_run: false });
       expect(result).toEqual(mockExecution);
+    });
+  });
+
+  describe('fetchAdminMemberExcusesKpis', () => {
+    it('calls get_admin_member_excuses_kpis RPC and normalizes numeric fields', async () => {
+      mockRpc.mockResolvedValueOnce({
+        data: [
+          {
+            today_date: '2026-12-08',
+            next_sunday_date: '2026-12-13',
+            returning_soon_end_date: '2026-12-22',
+            currently_on_long_leave_count: 2,
+            upcoming_sunday_excuses_count: 5,
+            pending_long_leaves_count: 1,
+            returning_soon_count: 1,
+            total_excuses_count: 18,
+          },
+        ],
+        error: null,
+      });
+
+      const result = await fetchAdminMemberExcusesKpis();
+
+      expect(mockRpc).toHaveBeenCalledWith('get_admin_member_excuses_kpis');
+      expect(result).toEqual({
+        today_date: '2026-12-08',
+        next_sunday_date: '2026-12-13',
+        returning_soon_end_date: '2026-12-22',
+        currently_on_long_leave_count: 2,
+        upcoming_sunday_excuses_count: 5,
+        pending_long_leaves_count: 1,
+        returning_soon_count: 1,
+        total_excuses_count: 18,
+      });
+    });
+
+    it('throws when get_admin_member_excuses_kpis returns an error or empty data', async () => {
+      mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'Access denied' } });
+      await expect(fetchAdminMemberExcusesKpis()).rejects.toThrow(
+        'Failed to fetch member excuses KPIs: Access denied',
+      );
+
+      mockRpc.mockResolvedValueOnce({ data: [], error: null });
+      await expect(fetchAdminMemberExcusesKpis()).rejects.toThrow(
+        'Failed to fetch member excuses KPIs: empty response',
+      );
+    });
+  });
+
+  describe('fetchAdminMemberExcusesPage', () => {
+    it('calls get_admin_member_excuses_page RPC and maps joined user data', async () => {
+      mockRpc.mockResolvedValueOnce({
+        data: [
+          {
+            id: 'excuse-1',
+            user_id: 'user-1',
+            member_id: 'RFID-001',
+            request_date: '2026-12-13',
+            start_date: '2026-12-13',
+            end_date: '2026-12-13',
+            is_long_leave: false,
+            services: ['9AM'],
+            reason: 'Family event',
+            status: 'approved',
+            approval_request_id: null,
+            created_at: '2026-12-01T00:00:00Z',
+            updated_at: '2026-12-01T00:00:00Z',
+            user_member_id: 'RFID-001',
+            user_full_name: 'Test Member One',
+            user_avatar_object_key: 'avatars/user-1.jpg',
+            user_role: 'Prayer Coach',
+            user_category: 'Adult',
+            user_is_active: true,
+            user_email: 'test1@example.com',
+            total_count: 30,
+          },
+          {
+            id: 'excuse-2',
+            user_id: 'user-2',
+            member_id: 'RFID-002',
+            request_date: '2026-12-20',
+            start_date: null,
+            end_date: null,
+            is_long_leave: true,
+            services: null,
+            reason: null,
+            status: 'pending',
+            approval_request_id: 'app-2',
+            created_at: '2026-12-02T00:00:00Z',
+            updated_at: '2026-12-02T00:00:00Z',
+            user_member_id: null,
+            user_full_name: null,
+            user_avatar_object_key: null,
+            user_role: null,
+            user_category: null,
+            user_is_active: null,
+            user_email: null,
+            total_count: 30,
+          },
+        ],
+        error: null,
+      });
+
+      const result = await fetchAdminMemberExcusesPage({
+        offset: 0,
+        pageSize: 25,
+        kpiFilter: 'upcoming_sunday',
+        typeFilter: 'all',
+        statusFilter: 'approved',
+        searchTerm: '  test  ',
+      });
+
+      expect(mockRpc).toHaveBeenCalledWith('get_admin_member_excuses_page', {
+        p_kpi_filter: 'upcoming_sunday',
+        p_type_filter: 'all',
+        p_status_filter: 'approved',
+        p_search: 'test',
+        p_limit: 25,
+        p_offset: 0,
+      });
+      expect(result.count).toBe(30);
+      expect(result.rows).toHaveLength(2);
+      expect(result.rows[0].user).toEqual({
+        id: 'user-1',
+        member_id: 'RFID-001',
+        full_name: 'Test Member One',
+        avatar_object_key: 'avatars/user-1.jpg',
+        role: 'Prayer Coach',
+        category: 'Adult',
+        is_active: true,
+        email: 'test1@example.com',
+      });
+      expect(result.rows[1].user).toBeNull();
+      expect(result.rows[1].services).toEqual([]);
+    });
+
+    it('throws when get_admin_member_excuses_page returns an error', async () => {
+      mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'Query failed' } });
+
+      await expect(
+        fetchAdminMemberExcusesPage({
+          offset: 0,
+          pageSize: 25,
+          kpiFilter: 'all',
+          typeFilter: 'all',
+          statusFilter: 'all',
+          searchTerm: '',
+        }),
+      ).rejects.toThrow('Failed to fetch member excuses page: Query failed');
     });
   });
 });
