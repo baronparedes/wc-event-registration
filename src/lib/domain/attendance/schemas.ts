@@ -5,7 +5,28 @@ import { buildDynamicAttendanceResponseSchema } from '@/lib/domain/attendance-fi
 
 import type { AttendanceTimeslotConfig } from './types';
 
-const isoDateTimeStringSchema = z.string().trim().datetime({ offset: true });
+const MINUTE_PRECISION_OFFSET_ISO_REGEX = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(Z|[+-]\d{2}:\d{2})$/;
+
+const strictIsoDateTimeSchema = z.string().datetime({ offset: true });
+
+// Accept both second-precision ISO datetimes and minute-precision strings
+// produced by HTML datetime-local inputs + localDateTimeToUTC8ISO().
+const isoDateTimeStringSchema = z
+  .string()
+  .trim()
+  .refine(
+    (value) => {
+      if (strictIsoDateTimeSchema.safeParse(value).success) {
+        return true;
+      }
+      const match = MINUTE_PRECISION_OFFSET_ISO_REGEX.exec(value);
+      if (!match) {
+        return false;
+      }
+      return strictIsoDateTimeSchema.safeParse(`${match[1]}:00${match[2]}`).success;
+    },
+    { message: 'Invalid ISO datetime' },
+  );
 
 export const attendanceTimeslotConfigSchema = z.object({
   slot_at: isoDateTimeStringSchema,
