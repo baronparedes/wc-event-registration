@@ -1,3 +1,5 @@
+import type { CellValue } from 'read-excel-file/browser';
+
 import { type ParseServiceAttendanceCsvResult, normalizeHeaderKey } from './csv-parser';
 
 export interface ServiceAttendanceSheetConfig {
@@ -9,16 +11,25 @@ export interface ServiceAttendanceXlsxConfig {
   sheets?: ServiceAttendanceSheetConfig[];
 }
 
+function formatCellValue(value: CellValue | null | undefined): string {
+  if (value instanceof Date) {
+    const y = value.getUTCFullYear();
+    const m = String(value.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(value.getUTCDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return String(value ?? '').trim();
+}
+
 export async function parseServiceAttendanceXlsx(
   file: File,
   config?: ServiceAttendanceXlsxConfig,
 ): Promise<ParseServiceAttendanceCsvResult> {
   try {
-    const XLSX = await import('xlsx');
-    const arrayBuffer = await file.arrayBuffer();
-    const workbook = XLSX.read(arrayBuffer, { type: 'array', cellDates: true });
+    const { default: readXlsxFile } = await import('read-excel-file/browser');
+    const sheets = await readXlsxFile(file);
 
-    if (workbook.SheetNames.length === 0) {
+    if (sheets.length === 0) {
       return { success: false, error: 'XLSX file is empty.' };
     }
 
@@ -34,7 +45,7 @@ export async function parseServiceAttendanceXlsx(
     const allDataRows: Record<string, string>[] = [];
     let headers: string[] = [];
 
-    for (const sheetName of workbook.SheetNames) {
+    for (const { sheet: sheetName, data: sheetRows } of sheets) {
       const sheetNameLower = sheetName.trim().toLowerCase();
 
       const matchedConfig = configuredSheets.find((s) => {
@@ -50,33 +61,29 @@ export async function parseServiceAttendanceXlsx(
         continue;
       }
 
-      const worksheet = workbook.Sheets[sheetName];
-      // sheet_to_json with defval: '' guarantees all expected keys exist even if cell is empty
-      const sheetData = XLSX.utils.sheet_to_json(worksheet, { defval: '', raw: false }) as Record<
-        string,
-        unknown
-      >[];
+      if (sheetRows.length < 2) continue;
 
-      if (sheetData.length === 0) continue;
+      const sheetHeaders = sheetRows[0].map((cell) => normalizeHeaderKey(formatCellValue(cell)));
+      const nonEmptyHeaders = sheetHeaders.filter((h) => h.length > 0);
+
+      if (nonEmptyHeaders.length === 0) continue;
 
       if (headers.length === 0) {
         // Extract headers from the first non-empty matching sheet
-        headers = Object.keys(sheetData[0]).map((h) => normalizeHeaderKey(h));
+        headers = nonEmptyHeaders;
       }
 
-      for (const rawRow of sheetData) {
+      for (let rowIndex = 1; rowIndex < sheetRows.length; rowIndex++) {
+        const rawRow = sheetRows[rowIndex];
+        const hasAnyValue = rawRow.some((cell) => formatCellValue(cell).length > 0);
+        if (!hasAnyValue) continue;
+
         const rowData: Record<string, string> = {};
 
-        for (const [key, value] of Object.entries(rawRow)) {
-          const normalizedKey = normalizeHeaderKey(key);
-          if (value instanceof Date) {
-            const y = value.getUTCFullYear();
-            const m = String(value.getUTCMonth() + 1).padStart(2, '0');
-            const d = String(value.getUTCDate()).padStart(2, '0');
-            rowData[normalizedKey] = `${y}-${m}-${d}`;
-          } else {
-            rowData[normalizedKey] = String(value ?? '').trim();
-          }
+        for (let colIndex = 0; colIndex < sheetHeaders.length; colIndex++) {
+          const normalizedKey = sheetHeaders[colIndex];
+          if (!normalizedKey) continue;
+          rowData[normalizedKey] = formatCellValue(rawRow[colIndex]);
         }
 
         // If the current sheet is marked as walkin, set Walkin = '1'

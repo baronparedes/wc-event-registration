@@ -104,7 +104,7 @@ function getVendorChunkName(id: string) {
     return 'date-vendor';
   }
 
-  if (id.includes('node_modules/xlsx/')) {
+  if (id.includes('node_modules/read-excel-file/') || id.includes('node_modules/fflate/')) {
     return 'xlsx-vendor';
   }
 

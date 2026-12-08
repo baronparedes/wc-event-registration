@@ -79,11 +79,11 @@
     "react-router-dom": "^7.18.0",
     "react-simplemde-editor": "^5.2.0",
     "react-webcam": "^7.2.0",
+    "read-excel-file": "^9.3.24",
     "recharts": "^3.10.1",
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.7",
     "tailwind-merge": "^3.6.0",
-    "xlsx": "^0.18.5",
     "zod": "^4.4.3"
   },
   "devDependencies": {
