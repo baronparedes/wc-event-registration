@@ -15,6 +15,8 @@ export function useCancelExcuseMutation() {
       queryClient.invalidateQueries({ queryKey: ['commitment-dashboard-stats'] });
       queryClient.invalidateQueries({ queryKey: ['missed-service-commitments'] });
       queryClient.invalidateQueries({ queryKey: ['volunteer-attendance-log'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-members-excuses-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-members-excuses'] });
     },
   });
 }

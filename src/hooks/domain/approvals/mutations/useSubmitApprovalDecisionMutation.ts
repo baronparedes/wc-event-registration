@@ -17,6 +17,8 @@ export function useSubmitApprovalDecisionMutation() {
     onSuccess: (_, variables) => {
       // Invalidate general approval requests query
       queryClient.invalidateQueries({ queryKey: APPROVAL_REQUESTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: ['admin-members-excuses-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-members-excuses'] });
 
       // Invalidate specific token review query if applicable
       if (variables.token) {

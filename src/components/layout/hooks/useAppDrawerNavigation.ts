@@ -71,6 +71,8 @@ export function getMemberIdFromPath(pathname: string): string | null {
   if (
     pathname === ROUTE_PATHS.adminMembersDashboard ||
     pathname.startsWith(`${ROUTE_PATHS.adminMembersDashboard}/`) ||
+    pathname === ROUTE_PATHS.adminMembersExcuses ||
+    pathname.startsWith(`${ROUTE_PATHS.adminMembersExcuses}/`) ||
     pathname === ROUTE_PATHS.adminMembersImport ||
     pathname.startsWith(`${ROUTE_PATHS.adminMembersImport}/`)
   ) {
@@ -79,7 +81,12 @@ export function getMemberIdFromPath(pathname: string): string | null {
 
   const memberRouteMatch = pathname.match(/^\/admin\/members\/([^/]+)/);
   const candidate = memberRouteMatch?.[1] ?? null;
-  if (!candidate || candidate === 'dashboard' || candidate === 'import') {
+  if (
+    !candidate ||
+    candidate === 'dashboard' ||
+    candidate === 'excuses' ||
+    candidate === 'import'
+  ) {
     return null;
   }
   return candidate;

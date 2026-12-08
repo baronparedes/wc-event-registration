@@ -530,3 +530,152 @@ export async function executeReverseSyncDisabledMembers(): Promise<GoogleSheetRe
   );
   return caller({ dry_run: false });
 }
+
+export type AdminMemberExcuseStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export type AdminMemberExcuseUser = {
+  id: string;
+  member_id: string;
+  full_name: string;
+  avatar_object_key: string | null;
+  role: string;
+  category: string;
+  is_active: boolean;
+  email: string | null;
+};
+
+export type AdminMemberExcuseRow = {
+  id: string;
+  user_id: string;
+  member_id: string;
+  request_date: string;
+  start_date: string | null;
+  end_date: string | null;
+  is_long_leave: boolean;
+  services: string[];
+  reason: string | null;
+  status: AdminMemberExcuseStatus;
+  approval_request_id: string | null;
+  created_at: string;
+  updated_at: string;
+  user: AdminMemberExcuseUser | null;
+};
+
+export type AdminMemberExcusesKpisRpcRow = {
+  today_date: string;
+  next_sunday_date: string;
+  returning_soon_end_date: string;
+  currently_on_long_leave_count: number;
+  upcoming_sunday_excuses_count: number;
+  pending_long_leaves_count: number;
+  returning_soon_count: number;
+  total_excuses_count: number;
+};
+
+export type FetchAdminMemberExcusesPageParams = {
+  offset: number;
+  pageSize: number;
+  kpiFilter: 'all' | 'on_long_leave' | 'upcoming_sunday' | 'pending_long_leave' | 'returning_soon';
+  typeFilter: 'all' | 'long_leave' | 'single_sunday';
+  statusFilter: 'all' | 'active_upcoming' | AdminMemberExcuseStatus;
+  searchTerm: string;
+};
+
+type RawAdminMemberExcusePageRpcRow = {
+  id: string;
+  user_id: string;
+  member_id: string;
+  request_date: string;
+  start_date: string | null;
+  end_date: string | null;
+  is_long_leave: boolean;
+  services: string[] | null;
+  reason: string | null;
+  status: AdminMemberExcuseStatus;
+  approval_request_id: string | null;
+  created_at: string;
+  updated_at: string;
+  user_member_id: string | null;
+  user_full_name: string | null;
+  user_avatar_object_key: string | null;
+  user_role: string | null;
+  user_category: string | null;
+  user_is_active: boolean | null;
+  user_email: string | null;
+  total_count: number;
+};
+
+export async function fetchAdminMemberExcusesKpis(): Promise<AdminMemberExcusesKpisRpcRow> {
+  const { data, error } = await supabase.rpc('get_admin_member_excuses_kpis');
+
+  if (error) {
+    throw new Error(`Failed to fetch member excuses KPIs: ${error.message}`);
+  }
+
+  const rows = (data ?? []) as AdminMemberExcusesKpisRpcRow[];
+  const first = rows[0];
+  if (!first) {
+    throw new Error('Failed to fetch member excuses KPIs: empty response');
+  }
+
+  return {
+    today_date: String(first.today_date).slice(0, 10),
+    next_sunday_date: String(first.next_sunday_date).slice(0, 10),
+    returning_soon_end_date: String(first.returning_soon_end_date).slice(0, 10),
+    currently_on_long_leave_count: Number(first.currently_on_long_leave_count ?? 0),
+    upcoming_sunday_excuses_count: Number(first.upcoming_sunday_excuses_count ?? 0),
+    pending_long_leaves_count: Number(first.pending_long_leaves_count ?? 0),
+    returning_soon_count: Number(first.returning_soon_count ?? 0),
+    total_excuses_count: Number(first.total_excuses_count ?? 0),
+  };
+}
+
+export async function fetchAdminMemberExcusesPage(
+  params: FetchAdminMemberExcusesPageParams,
+): Promise<{ rows: AdminMemberExcuseRow[]; count: number }> {
+  const { data, error } = await supabase.rpc('get_admin_member_excuses_page', {
+    p_kpi_filter: params.kpiFilter,
+    p_type_filter: params.typeFilter,
+    p_status_filter: params.statusFilter,
+    p_search: params.searchTerm.trim() || null,
+    p_limit: params.pageSize,
+    p_offset: params.offset,
+  });
+
+  if (error) {
+    throw new Error(`Failed to fetch member excuses page: ${error.message}`);
+  }
+
+  const rawRows = (data ?? []) as RawAdminMemberExcusePageRpcRow[];
+  const totalCount = rawRows.length > 0 ? Number(rawRows[0].total_count ?? 0) : 0;
+
+  const rows: AdminMemberExcuseRow[] = rawRows.map((row) => ({
+    id: row.id,
+    user_id: row.user_id,
+    member_id: row.member_id,
+    request_date: String(row.request_date).slice(0, 10),
+    start_date: row.start_date ? String(row.start_date).slice(0, 10) : null,
+    end_date: row.end_date ? String(row.end_date).slice(0, 10) : null,
+    is_long_leave: Boolean(row.is_long_leave),
+    services: Array.isArray(row.services) ? row.services : [],
+    reason: row.reason,
+    status: row.status,
+    approval_request_id: row.approval_request_id,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+    user: row.user_full_name
+      ? {
+          id: row.user_id,
+          member_id: row.user_member_id ?? row.member_id,
+          full_name: row.user_full_name,
+          avatar_object_key: row.user_avatar_object_key,
+          role: row.user_role ?? 'Member',
+          category: row.user_category ?? 'General',
+          is_active: row.user_is_active ?? true,
+          email: row.user_email,
+        }
+      : null,
+  }));
+
+  return { rows, count: totalCount };
+}

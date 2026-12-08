@@ -2,6 +2,16 @@
 export { useMemberLookupQuery } from './queries/useMemberLookupQuery';
 export { useAdminMembersQuery, ADMIN_MEMBERS_QUERY_KEY } from './queries/useAdminMembersQuery';
 export { useAdminMembersDashboardQuery } from './queries/useAdminMembersDashboardQuery';
+export {
+  useAdminMembersExcusesDashboardQuery,
+  ADMIN_MEMBERS_EXCUSES_DASHBOARD_QUERY_KEY,
+} from './queries/useAdminMembersExcusesDashboardQuery';
+export {
+  useAdminMembersExcusesQuery,
+  ADMIN_MEMBERS_EXCUSES_QUERY_KEY,
+  type AdminMembersExcusesPageParams,
+  type AdminMembersExcusesPage,
+} from './queries/useAdminMembersExcusesQuery';
 export { useAdminMembersMilestonesQuery } from './queries/useAdminMembersMilestonesQuery';
 export { useAdminMembersSchedulesQuery } from './queries/useAdminMembersSchedulesQuery';
 export type {
