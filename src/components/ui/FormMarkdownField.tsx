@@ -1,10 +1,23 @@
-import { useId, useMemo } from 'react';
+import { useId, useRef, useState } from 'react';
 
-import EasyMDE from 'easymde';
-import 'easymde/dist/easymde.min.css';
+import {
+  Bold,
+  Code,
+  Eye,
+  Heading,
+  Italic,
+  Link,
+  List,
+  ListOrdered,
+  Minus,
+  Pencil,
+  Quote,
+  Strikethrough,
+} from 'lucide-react';
 import { Controller } from 'react-hook-form';
 import type { Control, FieldValues, Path } from 'react-hook-form';
-import SimpleMdeReact from 'react-simplemde-editor';
+
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface FormMarkdownFieldProps<T extends FieldValues> {
   control: Control<T>;
@@ -14,147 +27,120 @@ interface FormMarkdownFieldProps<T extends FieldValues> {
   required?: boolean;
 }
 
-const TOOLBAR_CONFIG: EasyMDE.Options['toolbar'] = [
+type FormatAction =
+  | { kind: 'wrap'; prefix: string; suffix: string; placeholder: string }
+  | { kind: 'linePrefix'; prefix: string; placeholder: string }
+  | { kind: 'insert'; text: string };
+
+interface ToolbarAction {
+  id: string;
+  label: string;
+  icon: typeof Bold;
+  format: FormatAction;
+}
+
+const TOOLBAR_ACTIONS: ToolbarAction[] = [
   {
-    name: 'heading',
-    action: EasyMDE.toggleHeadingSmaller,
-    className: 'btn-heading',
-    title: 'Heading',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12"/><path d="M6 20V4"/><path d="M18 20V4"/></svg>',
+    id: 'heading',
+    label: 'Heading',
+    icon: Heading,
+    format: { kind: 'linePrefix', prefix: '## ', placeholder: 'Heading' },
   },
   {
-    name: 'bold',
-    action: EasyMDE.toggleBold,
-    className: 'btn-bold',
-    title: 'Bold',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h9a4 4 0 0 1 0 8H6v-8Z"/><path d="M6 4h8a4 4 0 0 1 0 8H6V4Z"/></svg>',
+    id: 'bold',
+    label: 'Bold',
+    icon: Bold,
+    format: { kind: 'wrap', prefix: '**', suffix: '**', placeholder: 'bold text' },
   },
   {
-    name: 'italic',
-    action: EasyMDE.toggleItalic,
-    className: 'btn-italic',
-    title: 'Italic',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" x2="10" y1="4" y2="4"/><line x1="14" x2="5" y1="20" y2="20"/><line x1="15" x2="9" y1="4" y2="20"/></svg>',
+    id: 'italic',
+    label: 'Italic',
+    icon: Italic,
+    format: { kind: 'wrap', prefix: '_', suffix: '_', placeholder: 'italic text' },
   },
   {
-    name: 'strikethrough',
-    action: EasyMDE.toggleStrikethrough,
-    className: 'btn-strikethrough',
-    title: 'Strikethrough',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><line x1="4" x2="20" y1="12" y2="12"/></svg>',
-  },
-  '|',
-  {
-    name: 'quote',
-    action: EasyMDE.toggleBlockquote,
-    className: 'btn-quote',
-    title: 'Quote',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/><path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/></svg>',
+    id: 'strikethrough',
+    label: 'Strikethrough',
+    icon: Strikethrough,
+    format: { kind: 'wrap', prefix: '~~', suffix: '~~', placeholder: 'strikethrough' },
   },
   {
-    name: 'code',
-    action: EasyMDE.toggleCodeBlock,
-    className: 'btn-code',
-    title: 'Code Block',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+    id: 'quote',
+    label: 'Quote',
+    icon: Quote,
+    format: { kind: 'linePrefix', prefix: '> ', placeholder: 'Quote' },
   },
   {
-    name: 'unordered-list',
-    action: EasyMDE.toggleUnorderedList,
-    className: 'btn-unordered-list',
-    title: 'Generic List',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>',
+    id: 'code',
+    label: 'Code Block',
+    icon: Code,
+    format: { kind: 'wrap', prefix: '```\n', suffix: '\n```', placeholder: 'code' },
   },
   {
-    name: 'ordered-list',
-    action: EasyMDE.toggleOrderedList,
-    className: 'btn-ordered-list',
-    title: 'Numbered List',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="21" y1="6" y2="6"/><line x1="10" x2="21" y1="12" y2="12"/><line x1="10" x2="21" y1="18" y2="18"/><path d="M4 6h1v4"/><path d="M4 10h2"/><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"/></svg>',
-  },
-  '|',
-  {
-    name: 'link',
-    action: EasyMDE.drawLink,
-    className: 'btn-link',
-    title: 'Create Link',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    id: 'unordered-list',
+    label: 'Bullet List',
+    icon: List,
+    format: { kind: 'linePrefix', prefix: '- ', placeholder: 'List item' },
   },
   {
-    name: 'image',
-    action: EasyMDE.drawImage,
-    className: 'btn-image',
-    title: 'Insert Image',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>',
+    id: 'ordered-list',
+    label: 'Numbered List',
+    icon: ListOrdered,
+    format: { kind: 'linePrefix', prefix: '1. ', placeholder: 'List item' },
   },
   {
-    name: 'table',
-    action: EasyMDE.drawTable,
-    className: 'btn-table',
-    title: 'Insert Table',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/></svg>',
+    id: 'link',
+    label: 'Create Link',
+    icon: Link,
+    format: { kind: 'wrap', prefix: '[', suffix: '](https://)', placeholder: 'link text' },
   },
   {
-    name: 'horizontal-rule',
-    action: EasyMDE.drawHorizontalRule,
-    className: 'btn-hr',
-    title: 'Insert Horizontal Line',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" x2="19" y1="12" y2="12"/><line x1="2" x2="3" y1="12" y2="12"/><line x1="21" x2="22" y1="12" y2="12"/></svg>',
-  },
-  '|',
-  {
-    name: 'preview',
-    action: EasyMDE.togglePreview,
-    className: 'btn-preview no-disable',
-    title: 'Toggle Preview',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>',
-  },
-  {
-    name: 'side-by-side',
-    action: EasyMDE.toggleSideBySide,
-    className: 'btn-side-by-side no-disable no-mobile',
-    title: 'Toggle Side by Side',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M12 3v18"/></svg>',
-  },
-  {
-    name: 'fullscreen',
-    action: EasyMDE.toggleFullScreen,
-    className: 'btn-fullscreen no-disable no-mobile',
-    title: 'Toggle Fullscreen',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
-  },
-  '|',
-  {
-    name: 'undo',
-    action: EasyMDE.undo,
-    className: 'btn-undo no-disable',
-    title: 'Undo',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>',
-  },
-  {
-    name: 'redo',
-    action: EasyMDE.redo,
-    className: 'btn-redo no-disable',
-    title: 'Redo',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>',
-  },
-  '|',
-  {
-    name: 'close',
-    action: (editor: EasyMDE) => {
-      if (editor.isSideBySideActive()) {
-        EasyMDE.toggleSideBySide(editor);
-      } else if (editor.isFullscreenActive()) {
-        EasyMDE.toggleFullScreen(editor);
-      } else if (editor.isPreviewActive()) {
-        EasyMDE.togglePreview(editor);
-      }
-    },
-    className: 'btn-close no-disable',
-    title: 'Exit Fullscreen / Side-by-Side (Esc)',
-    icon: '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+    id: 'horizontal-rule',
+    label: 'Insert Horizontal Line',
+    icon: Minus,
+    format: { kind: 'insert', text: '\n\n---\n\n' },
   },
 ];
+
+function applyMarkdownFormat(
+  value: string,
+  selectionStart: number,
+  selectionEnd: number,
+  format: FormatAction,
+): { nextValue: string; nextSelectionStart: number; nextSelectionEnd: number } {
+  const before = value.slice(0, selectionStart);
+  const selected = value.slice(selectionStart, selectionEnd);
+  const after = value.slice(selectionEnd);
+
+  if (format.kind === 'insert') {
+    const nextValue = `${before}${format.text}${after}`;
+    const cursor = selectionStart + format.text.length;
+    return { nextValue, nextSelectionStart: cursor, nextSelectionEnd: cursor };
+  }
+
+  if (format.kind === 'wrap') {
+    const inner = selected || format.placeholder;
+    const nextValue = `${before}${format.prefix}${inner}${format.suffix}${after}`;
+    const start = selectionStart + format.prefix.length;
+    return {
+      nextValue,
+      nextSelectionStart: start,
+      nextSelectionEnd: start + inner.length,
+    };
+  }
+
+  const lines = (selected || format.placeholder).split('\n');
+  const prefixed = lines.map((line) => `${format.prefix}${line}`).join('\n');
+  const needsLeadingNewline = before.length > 0 && !before.endsWith('\n');
+  const leading = needsLeadingNewline ? '\n' : '';
+  const nextValue = `${before}${leading}${prefixed}${after}`;
+  const start = selectionStart + leading.length + format.prefix.length;
+  return {
+    nextValue,
+    nextSelectionStart: start,
+    nextSelectionEnd: selectionStart + leading.length + prefixed.length,
+  };
+}
 
 export function FormMarkdownField<T extends FieldValues>({
   control,
@@ -164,35 +150,123 @@ export function FormMarkdownField<T extends FieldValues>({
   required,
 }: FormMarkdownFieldProps<T>) {
   const id = useId();
-
-  const options = useMemo(() => {
-    return {
-      autoDownloadFontAwesome: false,
-      autofocus: false,
-      spellChecker: false,
-      status: false,
-      toolbar: TOOLBAR_CONFIG,
-      placeholder: placeholder || 'Enter markdown text...',
-    };
-  }, [placeholder]);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [mode, setMode] = useState<'write' | 'preview'>('write');
 
   return (
     <div className="space-y-1">
       <label htmlFor={id} className="block text-sm font-medium text-text">
         {label}
-        {required && <span className="text-red-500 ml-1">*</span>}
+        {required && <span className="text-danger ml-1">*</span>}
       </label>
       <Controller
         control={control}
         name={name}
-        render={({ field: { onChange, value }, fieldState: { error } }) => (
-          <div>
-            <div className={`prose-sm ${error ? 'border-red-500' : ''}`}>
-              <SimpleMdeReact id={id} value={value || ''} onChange={onChange} options={options} />
+        render={({ field: { onChange, onBlur, value }, fieldState: { error } }) => {
+          const textValue = typeof value === 'string' ? value : '';
+
+          const handleFormat = (action: ToolbarAction) => {
+            const textarea = textareaRef.current;
+            const start = textarea?.selectionStart ?? textValue.length;
+            const end = textarea?.selectionEnd ?? textValue.length;
+            const { nextValue, nextSelectionStart, nextSelectionEnd } = applyMarkdownFormat(
+              textValue,
+              start,
+              end,
+              action.format,
+            );
+            onChange(nextValue);
+
+            if (textarea) {
+              requestAnimationFrame(() => {
+                textarea.focus();
+                textarea.setSelectionRange(nextSelectionStart, nextSelectionEnd);
+              });
+            }
+          };
+
+          return (
+            <div>
+              <div
+                className={`overflow-hidden rounded-xl border bg-background transition-colors focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 ${
+                  error ? 'border-danger' : 'border-border'
+                }`}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface px-2 py-1.5">
+                  <div
+                    className="flex flex-wrap items-center gap-0.5"
+                    role="toolbar"
+                    aria-label={`${label} formatting toolbar`}
+                  >
+                    {TOOLBAR_ACTIONS.map((action) => {
+                      const Icon = action.icon;
+                      return (
+                        <button
+                          key={action.id}
+                          type="button"
+                          title={action.label}
+                          aria-label={action.label}
+                          disabled={mode === 'preview'}
+                          onClick={() => handleFormat(action)}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-text disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Icon className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="inline-flex items-center rounded-lg border border-border bg-background p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setMode('write')}
+                      aria-pressed={mode === 'write'}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                        mode === 'write' ? 'bg-primary text-white' : 'text-muted hover:text-text'
+                      }`}
+                    >
+                      <Pencil className="h-3 w-3" aria-hidden="true" />
+                      Write
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMode('preview')}
+                      aria-pressed={mode === 'preview'}
+                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
+                        mode === 'preview' ? 'bg-primary text-white' : 'text-muted hover:text-text'
+                      }`}
+                    >
+                      <Eye className="h-3 w-3" aria-hidden="true" />
+                      Preview
+                    </button>
+                  </div>
+                </div>
+
+                {mode === 'write' ? (
+                  <textarea
+                    ref={textareaRef}
+                    id={id}
+                    value={textValue}
+                    onChange={(event) => onChange(event.target.value)}
+                    onBlur={onBlur}
+                    placeholder={placeholder || 'Enter markdown text...'}
+                    rows={8}
+                    className="block w-full resize-y bg-background px-3.5 py-3 text-sm text-text placeholder:text-muted/70 focus:outline-none"
+                  />
+                ) : (
+                  <div className="min-h-[12.5rem] bg-background px-3.5 py-3">
+                    {textValue.trim().length > 0 ? (
+                      <MarkdownRenderer content={textValue} />
+                    ) : (
+                      <p className="text-sm italic text-muted">Nothing to preview yet.</p>
+                    )}
+                  </div>
+                )}
+              </div>
+              {error && <p className="mt-1 text-sm text-danger">{error.message}</p>}
             </div>
-            {error && <p className="mt-1 text-sm text-red-500">{error.message}</p>}
-          </div>
-        )}
+          );
+        }}
       />
     </div>
   );
