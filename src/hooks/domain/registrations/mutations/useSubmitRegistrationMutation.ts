@@ -2,44 +2,24 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
 import { QUERY_KEYS } from '@/config/constants';
-import type { DynamicFieldResponseValues } from '@/lib/domain/event-fields';
-import { createEdgeFunctionCaller, logger } from '@/lib/infrastructure';
+import {
+  type SubmitRegistrationError,
+  type SubmitRegistrationRequest,
+  type SubmitRegistrationResult,
+  type SubmitRegistrationSuccess,
+  submitRegistration,
+} from '@/lib/domain/registrations';
+import { logger } from '@/lib/infrastructure';
 
-export interface SubmitRegistrationRequest {
-  event_slug: string;
-  member_token: string;
-  responses: DynamicFieldResponseValues;
-  idempotency_key: string;
-}
-
-export interface SubmitRegistrationSuccess {
-  success: true;
-  registration_id: string;
-  status: 'submitted' | 'updated';
-  is_new: boolean;
-  message: string;
-}
-
-export interface SubmitRegistrationError {
-  success: false;
-  error: string;
-  error_code?: string;
-  error_detail?: string;
-  errors?: Array<{
-    fieldKey: string;
-    message: string;
-  }>;
-}
-
-export type SubmitRegistrationResult = SubmitRegistrationSuccess | SubmitRegistrationError;
-
-const callSubmitRegistration = createEdgeFunctionCaller<
+export type {
+  SubmitRegistrationError,
   SubmitRegistrationRequest,
-  SubmitRegistrationResult
->('submit-registration-v2');
+  SubmitRegistrationResult,
+  SubmitRegistrationSuccess,
+};
 
 /**
- * Hook for submitting registration through submit-registration Edge Function.
+ * Hook for submitting registration through submit-registration-v2 Edge Function.
  * Handles duplicate policy enforcement, idempotency, and persistence.
  *
  * @returns React Query mutation for submitting registration
@@ -50,7 +30,7 @@ export function useSubmitRegistrationMutation(eventId?: string) {
   return useMutation<SubmitRegistrationResult, Error, SubmitRegistrationRequest>({
     mutationFn: async (data) => {
       logger.debug('Submitting registration via Edge Function:', data);
-      return callSubmitRegistration(data);
+      return submitRegistration(data);
     },
     onSuccess: (result, variables) => {
       if (!result.success) {

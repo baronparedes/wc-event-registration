@@ -1,11 +1,16 @@
-import { supabase } from '@/lib/infrastructure';
+import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
 
 import type {
   CreateEventFieldInput,
   ReorderEventFieldsInput,
   UpdateEventFieldInput,
 } from './schemas';
-import type { AdminEventField } from './types';
+import type {
+  AdminEventField,
+  EventFieldApplicability,
+  EventSlotAvailabilityResponse,
+  PublicEventFieldRow,
+} from './types';
 
 export async function fetchAdminEventFields(eventId: string): Promise<AdminEventField[]> {
   const { data, error } = await supabase
@@ -93,4 +98,56 @@ export async function reorderEventFields(input: ReorderEventFieldsInput): Promis
   });
 
   if (error) throw error;
+}
+
+interface EventSlotAvailabilityRequest {
+  event_id: string;
+}
+
+export type EventSlotAvailabilitySuccess = {
+  success: true;
+  event_id: string;
+  fields: EventSlotAvailabilityResponse['fields'];
+};
+
+export async function fetchEventSlotAvailability(
+  eventId: string,
+): Promise<EventSlotAvailabilitySuccess> {
+  const caller = createEdgeFunctionCaller<
+    EventSlotAvailabilityRequest,
+    EventSlotAvailabilitySuccess
+  >('event-slot-availability');
+  const payload = await caller({ event_id: eventId });
+
+  if (!payload.success) {
+    throw new Error('Failed to load slot availability');
+  }
+
+  return payload;
+}
+
+interface GetPublicEventFieldsRequest {
+  event_id: string;
+  audience?: Exclude<EventFieldApplicability, 'both'>;
+}
+
+interface GetPublicEventFieldsResponse {
+  success: true;
+  fields: PublicEventFieldRow[];
+}
+
+export async function fetchPublicEventFields(
+  eventId: string,
+  audience?: Exclude<EventFieldApplicability, 'both'>,
+): Promise<PublicEventFieldRow[]> {
+  const caller = createEdgeFunctionCaller<
+    GetPublicEventFieldsRequest,
+    GetPublicEventFieldsResponse
+  >('get-public-event-fields');
+  const payload = await caller({
+    event_id: eventId,
+    ...(audience ? { audience } : {}),
+  });
+
+  return payload.fields;
 }

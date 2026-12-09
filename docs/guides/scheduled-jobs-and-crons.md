@@ -66,13 +66,7 @@ All cron schedules defined in PostgreSQL migrations run against **UTC**. The app
 | `reverse_sync_disabled_members_google_sheet_daily` | `55 17 * * *`   | Daily 17:55      | Daily 01:55       | `sync-disabled-members-to-sheet` via `net.http_post`                                                 | Idempotent `_deleted` RFID suffix append; skips already-marked rows       |
 | `sync_members_google_sheet_daily`                  | `0 18 * * *`    | Daily 18:00      | Daily 02:00       | `cron-sync-members-sheet` via `net.http_post`                                                        | Upsert by `member_id` (RFID) or name triplet; rate limited (`5 hits/60s`) |
 
-### 2.2 Maintenance & On-Demand Cron Functions
-
-| Function Name         | Location                                 | Trigger Method                          | Purpose                                                                                 |
-| :-------------------- | :--------------------------------------- | :-------------------------------------- | :-------------------------------------------------------------------------------------- |
-| `cron-tokenize-users` | `supabase/functions/cron-tokenize-users` | Admin RPC / HTTP POST with `X-Cron-Key` | Runs `tokenize_all_users()` to backfill or refresh search tokens across `public.users`. |
-
-### 2.3 Infrastructure & CI/CD Scheduled Workflows (GitHub Actions)
+### 2.2 Infrastructure & CI/CD Scheduled Workflows (GitHub Actions)
 
 | Workflow File                              | Cron Expression | Schedule (UTC)                  | Purpose                                                                                                 |
 | :----------------------------------------- | :-------------- | :------------------------------ | :------------------------------------------------------------------------------------------------------ |

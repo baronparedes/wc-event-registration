@@ -16,7 +16,7 @@ import {
 const hasIntegrationEnv = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 const describeIntegration = hasIntegrationEnv ? describe : describe.skip;
 
-describeIntegration('Edge Function: submit-registration', () => {
+describeIntegration('Edge Function: submit-registration-v2', () => {
   const BLOCK_POLICY_EVENT = 'sample-event';
   const ALLOW_UPDATE_POLICY_EVENT = 'future-event';
   const ALLOW_MULTIPLE_POLICY_EVENT = 'multi-event';
@@ -71,7 +71,7 @@ describeIntegration('Edge Function: submit-registration', () => {
     });
 
     expect(result.success).toBe(true);
-    expect(result.status).toBe(200);
+    expect(result.httpStatus).toBe(200);
     expect(result.registration_id).toBeDefined();
     expect(result.is_new).toBe(true);
     expect(result.status).toMatch(/submitted|updated/);
@@ -540,10 +540,10 @@ describeIntegration('Edge Function: submit-registration', () => {
     expect(result.error).toBeDefined();
   });
 
-  it('should reject invalid member ID', async () => {
+  it('should reject invalid member token', async () => {
     const result = await callSubmitRegistrationFunction({
       event_slug: BLOCK_POLICY_EVENT,
-      member_id: 'nonexistent-member-id',
+      member_token: 'invalid-member-token',
       responses: {
         team_name: 'Test',
         guests_count: 1,
@@ -552,6 +552,8 @@ describeIntegration('Edge Function: submit-registration', () => {
     });
 
     expect(result.success).toBe(false);
+    expect(result.httpStatus).toBe(400);
+    expect(result.error_code).toBe('INVALID_REQUEST');
   });
 
   it('should reject invalid event slug', async () => {
@@ -586,7 +588,7 @@ describeIntegration('Edge Function: submit-registration', () => {
     });
 
     // Should either succeed or fail gracefully with clear error
-    expect(result.status).toBeGreaterThanOrEqual(200);
+    expect(result.httpStatus).toBeGreaterThanOrEqual(200);
     expect(result.success !== undefined).toBe(true);
     expect(result.error !== undefined || result.registration_id !== undefined).toBe(true);
 
@@ -645,7 +647,7 @@ describeIntegration('Edge Function: submit-registration', () => {
 
     // If rate limiting is implemented, expect throttling
     if (!allSucceeded) {
-      const throttled = results.find((r) => r.status === 429);
+      const throttled = results.find((r) => r.httpStatus === 429);
       expect(throttled).toBeDefined();
     } else {
       // If not implemented, at least verify we handle multiple requests gracefully

@@ -65,4 +65,7 @@ export {
   updateEventField,
   deleteEventField,
   reorderEventFields,
+  fetchEventSlotAvailability,
+  fetchPublicEventFields,
+  type EventSlotAvailabilitySuccess,
 } from './api';

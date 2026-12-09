@@ -4,24 +4,12 @@ import { useQueryClient } from '@tanstack/react-query';
 
 import { QUERY_KEYS } from '@/config/constants';
 import { useLocalStorage } from '@/hooks/utils';
-import type {
-  AttendeeSearchResult,
-  CheckInAttendeeInput,
-  CheckInResult,
+import {
+  type AttendeeSearchResult,
+  type CheckInAttendeeInput,
+  type CheckInAttendeeResponse,
+  checkInAttendeeRaw,
 } from '@/lib/domain/attendance';
-import { createEdgeFunctionCaller } from '@/lib/infrastructure';
-
-type CheckInAttendeeSuccess = {
-  success: true;
-  result: CheckInResult;
-};
-
-type CheckInAttendeeError = {
-  success: false;
-  error: string;
-  error_code?: string;
-  detail?: string;
-};
 
 type QueuedCheckInStatus = 'pending' | 'sending' | 'failed';
 
@@ -191,11 +179,6 @@ export function useQueuedCheckInAttendeeMutation(
       return;
     }
 
-    const caller = createEdgeFunctionCaller<
-      CheckInAttendeeInput,
-      CheckInAttendeeSuccess | CheckInAttendeeError
-    >('check-in-attendee');
-
     isDrainingRef.current = true;
     setIsDraining(true);
 
@@ -222,10 +205,10 @@ export function useQueuedCheckInAttendeeMutation(
         ),
       );
 
-      let response: CheckInAttendeeSuccess | CheckInAttendeeError | undefined;
+      let response: CheckInAttendeeResponse | undefined;
 
       try {
-        response = await caller(nextItem.payload);
+        response = await checkInAttendeeRaw(nextItem.payload);
       } catch (error) {
         const message = getCheckInErrorMessage(error);
 

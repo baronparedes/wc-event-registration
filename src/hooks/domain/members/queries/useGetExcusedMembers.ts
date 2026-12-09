@@ -1,32 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { createEdgeFunctionCaller } from '@/lib/infrastructure';
+import { type ExcusedMemberRecord, fetchExcusedMembers } from '@/lib/domain/members';
 
-export type ExcusedMemberRecord = {
-  userId?: string;
-  memberId: string;
-  requestDate: string;
-  services: string;
-  reason?: string;
-  status?: 'approved' | 'pending';
-  isLongLeave?: boolean;
-};
-
-type GetExcusedMembersRequest = {
-  year: number;
-  monthIndex: number;
-};
-
-type GetExcusedMembersResponse = {
-  success: boolean;
-  records: ExcusedMemberRecord[];
-  error?: string;
-};
-
-const getExcusedMembers = createEdgeFunctionCaller<
-  GetExcusedMembersRequest,
-  GetExcusedMembersResponse
->('get-excused-members');
+export type { ExcusedMemberRecord };
 
 export function useGetExcusedMembers(
   year: number,
@@ -35,13 +11,7 @@ export function useGetExcusedMembers(
 ) {
   return useQuery({
     queryKey: ['admin-hub-calendar-excused', year, monthIndex],
-    queryFn: async () => {
-      const result = await getExcusedMembers({ year, monthIndex });
-      if (!result.success) {
-        throw new Error(result.error || 'Failed to fetch excused members');
-      }
-      return result.records;
-    },
+    queryFn: () => fetchExcusedMembers(year, monthIndex),
     placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
     enabled: options?.enabled ?? true,
