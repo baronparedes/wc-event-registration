@@ -14,18 +14,22 @@ const {
   mockUseSlodUsersQuery,
   mockUseDelegateApprovalMutation,
   mockUseIsMobileViewport,
+  mockCan,
+  mockSessionEmail,
 } = vi.hoisted(() => ({
   mockUseApprovalRequestsQuery: vi.fn(),
   mockUseSubmitApprovalDecisionMutation: vi.fn(),
   mockUseSlodUsersQuery: vi.fn(),
   mockUseDelegateApprovalMutation: vi.fn(),
   mockUseIsMobileViewport: vi.fn(() => false),
+  mockCan: vi.fn<(permission: string) => boolean>(() => true),
+  mockSessionEmail: vi.fn<() => string | null>(() => null),
 }));
 
 vi.mock('@/hooks/domain/approvals', () => ({
   useApprovalRequestsQuery: (params: unknown) => mockUseApprovalRequestsQuery(params),
   useSubmitApprovalDecisionMutation: () => mockUseSubmitApprovalDecisionMutation(),
-  useSlodUsersQuery: () => mockUseSlodUsersQuery(),
+  useSlodUsersQuery: (options?: unknown) => mockUseSlodUsersQuery(options),
   useDelegateApprovalMutation: () => mockUseDelegateApprovalMutation(),
 }));
 
@@ -42,9 +46,11 @@ vi.mock('@/hooks/domain/auth', () => ({
     data: {
       adminRole: 'admin',
       isAuthenticated: true,
-      session: null,
+      session: mockSessionEmail()
+        ? { user: { id: 'auth-user-1', email: mockSessionEmail() } }
+        : null,
     },
-    can: () => true,
+    can: (permission: string) => mockCan(permission),
     isLoading: false,
     error: null,
   }),
@@ -839,5 +845,44 @@ describe('AdminApprovalsPage', () => {
     expect(screen.getByText('Vegetarian')).toBeInTheDocument();
     expect(screen.getByText('Emergency Contact')).toBeInTheDocument();
     expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+  });
+
+  it('shows view-only mode for SLOD users when request is not delegated to them', () => {
+    mockCan.mockImplementation((permission: string) => permission !== 'canWriteAdminData');
+    mockSessionEmail.mockReturnValue('other.slod@example.com');
+
+    renderWithClient(<AdminApprovalsPage />);
+
+    expect(mockUseSlodUsersQuery).toHaveBeenCalledWith({ enabled: false });
+
+    const reviewButton = screen.getByRole('button', { name: /Review & Decide/i });
+    fireEvent.click(reviewButton);
+
+    expect(screen.queryByRole('button', { name: /Approve Request/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Decline$/i })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Delegate to SLOD/i)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/This request is delegated to approver@example.com/i),
+    ).toBeInTheDocument();
+
+    mockCan.mockReturnValue(true);
+    mockSessionEmail.mockReturnValue(null);
+  });
+
+  it('allows SLOD users to approve/decline requests delegated to them while hiding delegation', () => {
+    mockCan.mockImplementation((permission: string) => permission !== 'canWriteAdminData');
+    mockSessionEmail.mockReturnValue('approver@example.com');
+
+    renderWithClient(<AdminApprovalsPage />);
+
+    const reviewButton = screen.getByRole('button', { name: /Review & Decide/i });
+    fireEvent.click(reviewButton);
+
+    expect(screen.getByRole('button', { name: /Approve Request/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Decline$/i })).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Delegate to SLOD/i)).not.toBeInTheDocument();
+
+    mockCan.mockReturnValue(true);
+    mockSessionEmail.mockReturnValue(null);
   });
 });

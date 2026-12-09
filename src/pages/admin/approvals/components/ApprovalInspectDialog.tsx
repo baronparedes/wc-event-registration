@@ -16,6 +16,8 @@ import {
 export interface ApprovalInspectDialogProps {
   request: ApprovalRequest | null;
   onClose: () => void;
+  canDelegate?: boolean;
+  canDecide?: boolean;
   slodUsers: SlodUserItem[];
   isLoadingSlod: boolean;
   delegatedEmail: string;
@@ -32,6 +34,8 @@ export interface ApprovalInspectDialogProps {
 export function ApprovalInspectDialog({
   request,
   onClose,
+  canDelegate = true,
+  canDecide = true,
   slodUsers,
   isLoadingSlod,
   delegatedEmail,
@@ -86,8 +90,8 @@ export function ApprovalInspectDialog({
           </div>
         </div>
 
-        {/* Reviewer Assignment & Delegation (Pending Only) */}
-        {isPending && (
+        {/* Reviewer Assignment & Delegation (Pending Only, Admin Only) */}
+        {isPending && canDelegate && (
           <ApprovalReviewerDelegationSection
             request={request}
             slodUsers={slodUsers}
@@ -206,7 +210,7 @@ export function ApprovalInspectDialog({
         )}
 
         {/* Decision Notes Input */}
-        {isPending && (
+        {isPending && canDecide && (
           <div>
             <label
               htmlFor="admin-decision-notes"
@@ -225,19 +229,27 @@ export function ApprovalInspectDialog({
             />
           </div>
         )}
+
+        {isPending && !canDecide && (
+          <div className="rounded-xl border border-border bg-surface-subtle p-3.5 text-xs text-muted">
+            {request.assigned_to_email
+              ? `This request is delegated to ${request.assigned_to_email}. Only administrators or the assigned reviewer can approve or decline it.`
+              : 'View-only access. Only administrators or an assigned reviewer can approve or decline this request.'}
+          </div>
+        )}
       </Dialog.Body>
 
       <Dialog.Footer>
         <Button
           type="button"
-          variant={isPending ? 'outline' : 'primaryOutline'}
+          variant={isPending && canDecide ? 'outline' : 'primaryOutline'}
           disabled={isSubmitting}
           onClick={onClose}
         >
           Close
         </Button>
 
-        {isPending && (
+        {isPending && canDecide && (
           <>
             <Button
               type="button"

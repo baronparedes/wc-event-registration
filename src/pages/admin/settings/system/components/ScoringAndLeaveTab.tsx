@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Save } from 'lucide-react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { Button, FormInputField, SectionCard, Spinner } from '@/components/ui';
 import { useUpdateAppSettingMutation } from '@/hooks/domain/app-settings';
 import type { AppSettingsMap } from '@/lib/domain/app-settings';
+import { BROADCAST_ROLE_CATEGORIES } from '@/pages/admin/settings/notifications/constants';
 
 interface ScoringAndLeaveTabProps {
   settings: AppSettingsMap;
@@ -20,6 +21,7 @@ const scoringAndLeaveSchema = z.object({
   walk_in_5th_sunday: z.number().finite(),
   min_weeks: z.number().int().min(1).max(52),
   require_sunday_dates: z.boolean(),
+  notification_recipient_roles: z.array(z.string().trim().min(1)),
 });
 
 type ScoringAndLeaveFormValues = z.infer<typeof scoringAndLeaveSchema>;
@@ -37,15 +39,28 @@ export function ScoringAndLeaveTab({ settings }: ScoringAndLeaveTabProps) {
       walk_in_5th_sunday: settings.attendance_scoring_weights.walk_in_5th_sunday,
       min_weeks: settings.long_leave_policy.min_weeks,
       require_sunday_dates: settings.long_leave_policy.require_sunday_dates,
+      notification_recipient_roles: settings.long_leave_policy.notification_recipient_roles,
     },
   });
 
   const {
     register,
     control,
+    setValue,
     handleSubmit,
     formState: { errors, isDirty },
   } = form;
+
+  const selectedNotificationRoles =
+    useWatch({ control, name: 'notification_recipient_roles' }) ?? [];
+
+  const toggleNotificationRole = (roleValue: string) => {
+    const exists = selectedNotificationRoles.includes(roleValue);
+    const next = exists
+      ? selectedNotificationRoles.filter((role) => role !== roleValue)
+      : [...selectedNotificationRoles, roleValue];
+    setValue('notification_recipient_roles', next, { shouldDirty: true, shouldValidate: true });
+  };
 
   const onSubmit = async (values: ScoringAndLeaveFormValues) => {
     try {
@@ -66,6 +81,7 @@ export function ScoringAndLeaveTab({ settings }: ScoringAndLeaveTabProps) {
             min_weeks: values.min_weeks,
             min_days: values.min_weeks * 7,
             require_sunday_dates: values.require_sunday_dates,
+            notification_recipient_roles: values.notification_recipient_roles,
           },
         }),
       ]);
@@ -168,6 +184,46 @@ export function ScoringAndLeaveTab({ settings }: ScoringAndLeaveTabProps) {
               )}
             />
           </div>
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        title="Long Leave Notification Recipients"
+        subtitle="Choose which admin or ministry roles receive In-App, Web Push, and Email notifications when a volunteer submits a Long Leave request."
+      >
+        <div className="space-y-5">
+          {selectedNotificationRoles.length === 0 && (
+            <p className="text-xs text-muted">
+              No roles selected — role-based notifications will not be sent when a long leave is
+              requested.
+            </p>
+          )}
+          {BROADCAST_ROLE_CATEGORIES.map((category) => (
+            <div key={category.title} className="space-y-2.5">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
+                {category.title}
+              </h3>
+              <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                {category.items.map((item) => {
+                  const isChecked = selectedNotificationRoles.includes(item.value);
+                  return (
+                    <label
+                      key={item.value}
+                      className="flex cursor-pointer items-center gap-2.5 rounded-lg border border-border bg-surface-subtle px-3 py-2 text-sm text-text transition-colors hover:bg-surface-hover"
+                    >
+                      <input
+                        type="checkbox"
+                        className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
+                        checked={isChecked}
+                        onChange={() => toggleNotificationRole(item.value)}
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </SectionCard>
     </form>

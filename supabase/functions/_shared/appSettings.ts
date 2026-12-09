@@ -44,6 +44,7 @@ export const longLeavePolicySchema = z.object({
   min_days: z.number().int().min(7).max(365),
   min_weeks: z.number().int().min(1).max(52),
   require_sunday_dates: z.boolean(),
+  notification_recipient_roles: z.array(z.string().trim().min(1)).default(['OIC']),
 });
 
 export const serviceTimeSlotItemSchema = z.object({
@@ -142,6 +143,7 @@ export const DEFAULT_LONG_LEAVE_POLICY: LongLeavePolicySetting = {
   min_days: 28,
   min_weeks: 4,
   require_sunday_dates: true,
+  notification_recipient_roles: ['OIC'],
 };
 
 export const DEFAULT_SERVICE_TIME_SLOTS: ServiceTimeSlotSettingItem[] = [
@@ -208,7 +210,7 @@ export const DEFAULT_WEEKLY_DEBRIEF_CONFIG: WeeklyDebriefConfigSetting = {
 export async function getAppSettingValue<T>(
   supabase: SupabaseClient<Database>,
   key: AppSettingKey,
-  schema: z.ZodType<T>,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   fallback: T,
 ): Promise<T> {
   try {

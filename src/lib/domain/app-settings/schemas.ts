@@ -43,6 +43,7 @@ export const longLeavePolicySchema = z.object({
   min_days: z.number().int().min(7).max(365),
   min_weeks: z.number().int().min(1).max(52),
   require_sunday_dates: z.boolean(),
+  notification_recipient_roles: z.array(z.string().trim().min(1)).default(['OIC']),
 });
 
 export const serviceTimeSlotSettingSchema = z.object({

@@ -859,3 +859,130 @@ Deno.test(
     });
   },
 );
+
+Deno.test(
+  'process-approval-decision allows SLOD role with canReadAdminData to decide requests delegated to them',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        authUser: { id: 'auth-slod-1', email: 'oic.slod@example.com' },
+        adminRecord: { id: 'admin-row-slod', role: 'slod' },
+        adminPermissions: [{ permission: 'canReadAdminData' }],
+        publicUsers: [],
+        approvalRecord: {
+          id: APPROVAL_ID,
+          entity_type: 'service_excuse',
+          entity_id: '44444444-4444-4444-8444-444444444444',
+          status: 'pending',
+          title: 'Long Leave Request',
+          summary: 'Leave from 2026-11-01 to 2026-11-29',
+          requester_name: 'Jane Doe',
+          requester_email: 'jane@example.com',
+          assigned_to_email: 'oic.slod@example.com',
+          assigned_to_user_id: 'auth-slod-1',
+          access_token: VALID_TOKEN,
+          token_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          metadata: {},
+        },
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'submit_decision',
+              approval_id: APPROVAL_ID,
+              decision: 'approved',
+              notes: 'Approved by delegated OIC',
+            },
+            'Bearer valid-slod-jwt',
+          ),
+        );
+        assertEquals(res.status, 200);
+
+        const rpcCall = mock.calls.find((c) => c.path === '/rest/v1/rpc/apply_approval_decision');
+        assertEquals(rpcCall?.body, {
+          p_approval_id: APPROVAL_ID,
+          p_decision: 'approved',
+          p_decision_notes: 'Approved by delegated OIC',
+          p_decided_by_user_id: null,
+          p_decided_by_email: 'oic.slod@example.com',
+        });
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'process-approval-decision rejects SLOD role with 403 when request is not delegated to them',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        authUser: { id: 'auth-slod-1', email: 'oic.slod@example.com' },
+        adminRecord: { id: 'admin-row-slod', role: 'slod' },
+        adminPermissions: [{ permission: 'canReadAdminData' }],
+        approvalRecord: {
+          id: APPROVAL_ID,
+          entity_type: 'service_excuse',
+          entity_id: '44444444-4444-4444-8444-444444444444',
+          status: 'pending',
+          title: 'Long Leave Request',
+          summary: 'Leave from 2026-11-01 to 2026-11-29',
+          requester_name: 'Jane Doe',
+          requester_email: 'jane@example.com',
+          assigned_to_email: 'other.slod@example.com',
+          assigned_to_user_id: 'auth-slod-2',
+          access_token: VALID_TOKEN,
+          token_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          metadata: {},
+        },
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'submit_decision',
+              approval_id: APPROVAL_ID,
+              decision: 'approved',
+            },
+            'Bearer valid-slod-jwt',
+          ),
+        );
+        assertEquals(res.status, 403);
+        const body = await res.json();
+        assertEquals(body.error_code, 'FORBIDDEN_NOT_DELEGATED');
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'process-approval-decision rejects SLOD role when attempting to delegate an approval',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        authUser: { id: 'auth-slod-1', email: 'oic.slod@example.com' },
+        adminRecord: { id: 'admin-row-slod', role: 'slod' },
+        adminPermissions: [],
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'delegate_approval',
+              approval_id: APPROVAL_ID,
+              assigned_to_email: 'other.slod@example.com',
+            },
+            'Bearer valid-slod-jwt',
+          ),
+        );
+        assertEquals(res.status, 401);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
