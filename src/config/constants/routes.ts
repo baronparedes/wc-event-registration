@@ -150,7 +150,7 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     key: 'adminApprovals',
     path: ROUTE_PATHS.adminApprovals,
     layout: 'shell',
-    requiredPermission: 'canWriteAdminData',
+    requiredPermission: 'canReadAdminData',
   },
   {
     key: 'adminRecruitment',

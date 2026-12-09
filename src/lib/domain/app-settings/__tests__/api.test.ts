@@ -46,6 +46,7 @@ describe('app-settings API', () => {
       min_days: 35,
       min_weeks: 5,
       require_sunday_dates: true,
+      notification_recipient_roles: ['OIC'],
     });
     expect(result.weekly_debrief_config).toEqual(DEFAULT_APP_SETTINGS.weekly_debrief_config);
     expect(result.service_staffing_targets).toEqual(DEFAULT_APP_SETTINGS.service_staffing_targets);

@@ -263,7 +263,7 @@ Deno.test('requireAdminAccess enforces the configured admin role allowlist', asy
       if (!defaultResult.ok) assertEquals(defaultResult.response.status, HTTP_STATUS.unauthorized);
 
       const allowedResult = await requireAdminAccess({ ...options, allowedRoles: ['kiosk'] });
-      assertEquals(allowedResult, { ok: true, userId: 'admin-user', email: null });
+      assertEquals(allowedResult, { ok: true, userId: 'admin-user', email: null, role: 'kiosk' });
     },
   );
 });
@@ -303,13 +303,18 @@ Deno.test(
           ...options,
           requiredPermission: 'canReadAdminMemberData',
         });
-        assertEquals(grantedResult, { ok: true, userId: 'imt-user', email: null });
+        assertEquals(grantedResult, { ok: true, userId: 'imt-user', email: null, role: 'imt' });
 
         const grantedArrayResult = await requireAdminAccess({
           ...options,
           requiredPermission: ['canWriteAdminData', 'canReadAdminMemberData'],
         });
-        assertEquals(grantedArrayResult, { ok: true, userId: 'imt-user', email: null });
+        assertEquals(grantedArrayResult, {
+          ok: true,
+          userId: 'imt-user',
+          email: null,
+          role: 'imt',
+        });
 
         const deniedResult = await requireAdminAccess({
           ...options,

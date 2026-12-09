@@ -52,6 +52,7 @@ export const DEFAULT_LONG_LEAVE_POLICY: LongLeavePolicySetting = {
   min_days: 28,
   min_weeks: 4,
   require_sunday_dates: true,
+  notification_recipient_roles: ['OIC'],
 };
 
 export const DEFAULT_SERVICE_TIME_SLOTS: ServiceTimeSlotSetting[] = [

@@ -8,7 +8,12 @@ import { RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
 import { resolveMemberUser } from '../_shared/memberResolution.ts';
 import { z } from '../_shared/validation.ts';
-import { linkApprovalToExcuse, upsertServiceExcuse } from './serviceExcuseService.ts';
+import { notifyLongLeaveSubmission } from './longLeaveNotificationService.ts';
+import {
+  findOverlappingLongLeave,
+  linkApprovalToExcuse,
+  upsertServiceExcuse,
+} from './serviceExcuseService.ts';
 
 function isSundayDateString(dateStr?: string): boolean {
   if (!dateStr) return true;
@@ -137,8 +142,9 @@ export async function handleSubmitServiceExcuse(req: Request): Promise<Response>
   }
 
   // 2b. Validate long leave minimum duration against app_settings policy
+  let longLeavePolicy = DEFAULT_LONG_LEAVE_POLICY;
   if (isLongLeave) {
-    const longLeavePolicy = await getAppSettingValue(
+    longLeavePolicy = await getAppSettingValue(
       supabase,
       'long_leave_policy',
       longLeavePolicySchema,
@@ -158,6 +164,36 @@ export async function handleSubmitServiceExcuse(req: Request): Promise<Response>
         }),
         {
           status: 400,
+          headers: { ...guard.corsHeaders, 'Content-Type': 'application/json' },
+        },
+      );
+    }
+
+    // 2c. Block overlapping/duplicate pending or approved long leave requests
+    const overlapCheck = await findOverlappingLongLeave(supabase, userId, startDate, endDate);
+    if (overlapCheck.error) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: overlapCheck.error,
+          error_code: overlapCheck.errorCode,
+        }),
+        {
+          status: 500,
+          headers: { ...guard.corsHeaders, 'Content-Type': 'application/json' },
+        },
+      );
+    }
+    if (overlapCheck.overlap) {
+      const { status: existingStatus, start_date: ovStart, end_date: ovEnd } = overlapCheck.overlap;
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: `You already have a ${existingStatus} long leave request covering ${ovStart} to ${ovEnd}. Please cancel it first before submitting a new request.`,
+          error_code: 'OVERLAPPING_LONG_LEAVE',
+        }),
+        {
+          status: 409,
           headers: { ...guard.corsHeaders, 'Content-Type': 'application/json' },
         },
       );
@@ -240,6 +276,21 @@ export async function handleSubmitServiceExcuse(req: Request): Promise<Response>
         }
       }
     }
+
+    // Notify configured roles (default: OIC) via In-App, Web Push, and Email
+    await notifyLongLeaveSubmission(supabase, {
+      recipientRoles: longLeavePolicy.notification_recipient_roles,
+      requesterName,
+      memberId,
+      startDate,
+      endDate,
+      services,
+      reason,
+      excuseId: excuseResult.record.id,
+      approvalId: approvalResult.approval?.id ?? null,
+      createdBy: guard.userId ?? null,
+      excludeEmails: assigned_to_email ? [assigned_to_email] : [],
+    });
   }
 
   const successMessage = isLongLeave

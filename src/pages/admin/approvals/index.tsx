@@ -11,6 +11,7 @@ import {
   useSlodUsersQuery,
   useSubmitApprovalDecisionMutation,
 } from '@/hooks/domain/approvals';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useIsMobileViewport } from '@/hooks/utils';
 import type { ApprovalEntityType, ApprovalRequest, ApprovalStatus } from '@/lib/domain/approvals';
 
@@ -24,6 +25,8 @@ import {
 
 export function AdminApprovalsPage() {
   const isMobileViewport = useIsMobileViewport();
+  const { data: authData, can } = useAdminAuthQuery();
+  const canDelegate = can('canWriteAdminData');
   const [selectedStatus, setSelectedStatus] = useState<ApprovalStatus | 'all'>('pending');
   const [selectedEntity, setSelectedEntity] = useState<ApprovalEntityType | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -48,7 +51,9 @@ export function AdminApprovalsPage() {
     return allRequests.filter((r) => r.status === selectedStatus);
   }, [allRequests, selectedStatus]);
 
-  const { data: slodUsers = [], isLoading: isLoadingSlod } = useSlodUsersQuery();
+  const { data: slodUsers = [], isLoading: isLoadingSlod } = useSlodUsersQuery({
+    enabled: canDelegate,
+  });
   const { mutate: delegateApproval, isPending: isDelegating } = useDelegateApprovalMutation();
   const { mutate: submitDecision, isPending: isSubmitting } = useSubmitApprovalDecisionMutation();
 
@@ -128,6 +133,24 @@ export function AdminApprovalsPage() {
       },
     );
   };
+
+  const currentUserEmail = authData?.session?.user?.email?.trim().toLowerCase() ?? null;
+  const currentUserId = authData?.session?.user?.id ?? null;
+
+  const canDecideInspectingRequest = (() => {
+    if (!inspectingRequest) return false;
+    if (canDelegate) return true;
+    const assignedEmail = inspectingRequest.assigned_to_email?.trim().toLowerCase() ?? null;
+    const isAssignedByEmail = Boolean(
+      assignedEmail && currentUserEmail && assignedEmail === currentUserEmail,
+    );
+    const isAssignedByUserId = Boolean(
+      inspectingRequest.assigned_to_user_id &&
+      currentUserId &&
+      inspectingRequest.assigned_to_user_id === currentUserId,
+    );
+    return isAssignedByEmail || isAssignedByUserId;
+  })();
 
   const handleDecision = (decision: 'approved' | 'rejected') => {
     if (!inspectingRequest) return;
@@ -216,6 +239,8 @@ export function AdminApprovalsPage() {
       <ApprovalInspectDialog
         request={inspectingRequest}
         onClose={closeInspectRequest}
+        canDelegate={canDelegate}
+        canDecide={canDecideInspectingRequest}
         slodUsers={slodUsers}
         isLoadingSlod={isLoadingSlod}
         delegatedEmail={delegatedEmail}

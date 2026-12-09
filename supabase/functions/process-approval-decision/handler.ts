@@ -60,6 +60,8 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
   // Enforce admin authorization for delegation and approval_id-based actions (no public review token).
   const requiresAdminAuth = action === 'delegate_approval' || !token;
   let authenticatedEmail: string | null = null;
+  let authenticatedUserId: string | null = null;
+  let authenticatedRole: string | null = null;
 
   if (requiresAdminAuth) {
     const env = parseFunctionEnvironment();
@@ -70,6 +72,7 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
       });
     }
 
+    const isDelegateAction = action === 'delegate_approval';
     const adminAccess = await requireAdminAccess({
       requestId: guard.requestId,
       logPrefix: 'process-approval-decision',
@@ -77,7 +80,12 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
       supabaseServiceKey: env.supabaseServiceKey,
       authHeader,
       corsHeaders: guard.corsHeaders,
-      requiredPermission: 'canWriteAdminData',
+      ...(isDelegateAction
+        ? { requiredPermission: 'canWriteAdminData' as const }
+        : {
+            allowedRoles: ['super_admin', 'admin', 'slod'] as const,
+            requiredPermission: 'canReadAdminData' as const,
+          }),
     });
 
     if (!adminAccess.ok) {
@@ -85,6 +93,8 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
     }
 
     authenticatedEmail = adminAccess.email;
+    authenticatedUserId = adminAccess.userId;
+    authenticatedRole = adminAccess.role;
   } else if (action === 'submit_decision') {
     authenticatedEmail = await resolveOptionalAuthenticatedEmail(supabase, authHeader);
   }
@@ -127,6 +137,28 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
     }
 
     if (action === 'submit_decision') {
+      // SLOD users can view all approvals, but can only approve/decline requests delegated to them
+      if (!token && authenticatedRole === 'slod') {
+        const assignedEmail = approval.assigned_to_email?.trim().toLowerCase() ?? null;
+        const normalizedAuthEmail = authenticatedEmail?.trim().toLowerCase() ?? null;
+        const isAssignedByEmail = Boolean(
+          assignedEmail && normalizedAuthEmail && assignedEmail === normalizedAuthEmail,
+        );
+        const isAssignedByUserId = Boolean(
+          approval.assigned_to_user_id &&
+          authenticatedUserId &&
+          approval.assigned_to_user_id === authenticatedUserId,
+        );
+
+        if (!isAssignedByEmail && !isAssignedByUserId) {
+          return jsonResponse(guard.corsHeaders, 403, {
+            success: false,
+            error: 'You can only approve or decline requests delegated to you.',
+            error_code: 'FORBIDDEN_NOT_DELEGATED',
+          });
+        }
+      }
+
       return await handleSubmitDecision({
         supabase,
         approval,

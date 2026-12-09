@@ -28,16 +28,105 @@ export interface ServiceExcuseRecord {
   updated_at?: string;
 }
 
+export interface OverlappingLongLeave {
+  id: string;
+  status: string;
+  start_date: string;
+  end_date: string;
+}
+
+/**
+ * Checks whether the user already has a pending or approved long leave request
+ * whose inclusive date range overlaps [startDate, endDate].
+ */
+export async function findOverlappingLongLeave(
+  supabase: SupabaseClient,
+  userId: string,
+  startDate: string,
+  endDate: string,
+): Promise<{ overlap?: OverlappingLongLeave; error?: string; errorCode?: string }> {
+  const { data, error } = await supabase
+    .from('service_excuse_requests')
+    .select('id, status, start_date, end_date, request_date')
+    .eq('user_id', userId)
+    .eq('is_long_leave', true)
+    .in('status', ['approved', 'pending']);
+
+  if (error) {
+    console.error('Error checking overlapping long leave:', error);
+    return {
+      error: 'Database error checking existing long leave requests',
+      errorCode: 'DB_ERROR',
+    };
+  }
+
+  const rows = Array.isArray(data)
+    ? (data as Array<{
+        id: string;
+        status: string;
+        start_date?: string | null;
+        end_date?: string | null;
+        request_date: string;
+      }>)
+    : [];
+
+  for (const row of rows) {
+    const existingStart = row.start_date || row.request_date;
+    const existingEnd = row.end_date || row.start_date || row.request_date;
+    if (existingStart <= endDate && existingEnd >= startDate) {
+      return {
+        overlap: {
+          id: row.id,
+          status: row.status,
+          start_date: existingStart,
+          end_date: existingEnd,
+        },
+      };
+    }
+  }
+
+  return {};
+}
+
 export async function upsertServiceExcuse(
   supabase: SupabaseClient,
   params: UpsertExcuseParams,
 ): Promise<{ record?: ServiceExcuseRecord; error?: string; errorCode?: string }> {
-  // Check if an excuse request already exists for this date/range
+  if (params.isLongLeave) {
+    const { data: inserted, error: insertError } = await supabase
+      .from('service_excuse_requests')
+      .insert({
+        user_id: params.userId,
+        member_id: params.memberId,
+        request_date: params.requestDate,
+        start_date: params.startDate,
+        end_date: params.endDate,
+        is_long_leave: true,
+        services: params.services,
+        reason: params.reason ?? null,
+        status: params.status,
+      })
+      .select()
+      .single();
+
+    if (insertError || !inserted) {
+      console.error('Error inserting long leave request:', insertError);
+      return {
+        error: 'Failed to submit long leave request',
+        errorCode: 'DB_INSERT_ERROR',
+      };
+    }
+
+    return { record: inserted as ServiceExcuseRecord };
+  }
+
+  // Check if a single-day excuse request already exists for this date
   const { data: existing, error: existingError } = await supabase
     .from('service_excuse_requests')
     .select('id, status')
     .eq('user_id', params.userId)
     .eq('request_date', params.requestDate)
+    .eq('is_long_leave', false)
     .in('status', ['approved', 'pending'])
     .maybeSingle();
 

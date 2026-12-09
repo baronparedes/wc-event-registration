@@ -51,6 +51,7 @@ describe('AdminSystemSettingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Scoring & Leave Policy' }));
     expect(screen.getByText('Attendance Commitment Scoring Weights')).toBeInTheDocument();
     expect(screen.getByText('Volunteer Long Leave Policy')).toBeInTheDocument();
+    expect(screen.getByText('Long Leave Notification Recipients')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Roles & Time Slots' }));
     expect(screen.getByText('Sunday Service Time Slots')).toBeInTheDocument();
@@ -93,6 +94,7 @@ describe('AdminSystemSettingsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Scoring & Leave Policy' }));
     const minWeeksInput = screen.getByLabelText('Minimum Leave Duration (Weeks)');
     fireEvent.change(minWeeksInput, { target: { value: '5' } });
+    await user.click(screen.getByLabelText('Admin'));
     await user.click(screen.getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => {
@@ -102,6 +104,7 @@ describe('AdminSystemSettingsPage', () => {
           min_weeks: 5,
           min_days: 35,
           require_sunday_dates: true,
+          notification_recipient_roles: ['OIC', 'admin'],
         },
       });
     });

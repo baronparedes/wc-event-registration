@@ -51,7 +51,27 @@ function request(body: unknown, authHeader?: string) {
 function mockFetch(
   options: {
     user?: unknown;
+    roleUsers?: Array<{ email: string | null; role: string | null }>;
+    adminRows?: Array<{ auth_user_id: string | null }>;
+    appSettingValue?: unknown;
+    broadcastNotificationId?: string | null;
+    broadcastError?: boolean;
+    notificationRecipients?: Array<{ user_id: string }>;
+    pushSubscriptions?: Array<{
+      id: string;
+      user_id: string;
+      endpoint: string;
+      auth_key: string;
+      p256dh_key: string;
+    }>;
     existingExcuse?: unknown;
+    existingLongLeaves?: Array<{
+      id: string;
+      status: string;
+      start_date?: string | null;
+      end_date?: string | null;
+      request_date: string;
+    }>;
     insertedExcuse?: unknown;
     updatedExcuse?: unknown;
     failPath?: string;
@@ -71,17 +91,56 @@ function mockFetch(
     if (url.pathname === options.failPath) {
       return Promise.resolve(Response.json({ message: 'write failed' }, { status: 500 }));
     }
+    if (url.pathname === '/rest/v1/app_settings') {
+      if (options.appSettingValue === undefined) {
+        return Promise.resolve(Response.json(null));
+      }
+      return Promise.resolve(Response.json({ value: options.appSettingValue }));
+    }
     if (url.pathname === '/rest/v1/users') {
+      if (url.searchParams.get('select') === 'email,role') {
+        return Promise.resolve(Response.json(options.roleUsers ?? []));
+      }
       return Promise.resolve(
         Response.json(
           options.user === undefined
-            ? { id: USER_ID, member_id: 'MEM-1001', is_active: true }
+            ? { id: USER_ID, member_id: 'MEM-1001', full_name: 'Jane Doe', is_active: true }
             : options.user,
         ),
       );
     }
+    if (url.pathname === '/rest/v1/admins') {
+      return Promise.resolve(Response.json(options.adminRows ?? []));
+    }
+    if (url.pathname === '/rest/v1/rpc/broadcast_app_notification') {
+      if (options.broadcastError) {
+        return Promise.resolve(Response.json({ message: 'broadcast failed' }, { status: 500 }));
+      }
+      return Promise.resolve(
+        Response.json(
+          options.broadcastNotificationId === undefined
+            ? 'notif-1'
+            : options.broadcastNotificationId,
+        ),
+      );
+    }
+    if (url.pathname === '/rest/v1/app_notification_recipients') {
+      return Promise.resolve(Response.json(options.notificationRecipients ?? []));
+    }
+    if (url.pathname === '/rest/v1/user_push_subscriptions') {
+      return Promise.resolve(Response.json(options.pushSubscriptions ?? []));
+    }
+    if (url.pathname === '/rest/v1/rpc/enqueue_email_notification') {
+      return Promise.resolve(Response.json(101));
+    }
+    if (url.pathname === '/functions/v1/cron-process-email-queue') {
+      return Promise.resolve(Response.json({ success: true }));
+    }
     if (url.pathname === '/rest/v1/service_excuse_requests') {
       if (method === 'GET') {
+        if (url.searchParams.get('is_long_leave') === 'eq.true') {
+          return Promise.resolve(Response.json(options.existingLongLeaves ?? []));
+        }
         return Promise.resolve(Response.json(options.existingExcuse ?? null));
       }
       if (method === 'POST') {
@@ -354,6 +413,295 @@ Deno.test(
         assertEquals(response.status, 400);
         const data = await response.json();
         assertEquals(data.error_code, 'LONG_LEAVE_TOO_SHORT');
+      } finally {
+        fetchMock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'submit-service-excuse notifies OICs via In-App and Email on long leave submission with /admin/approvals target',
+  async () => {
+    await withEnv(async () => {
+      const fetchMock = mockFetch({
+        roleUsers: [
+          { email: 'oic1@example.com', role: 'OIC' },
+          { email: 'oic2@example.com', role: 'Prayer Coach, OIC' },
+          { email: 'usher@example.com', role: 'Usher' },
+        ],
+      });
+      try {
+        const response = await handleSubmitServiceExcuse(
+          request(
+            {
+              user_id: USER_ID,
+              start_date: '2026-11-01',
+              end_date: '2026-11-29',
+              is_long_leave: true,
+              services: ['9AM', '12NN'],
+              reason: 'Family sabbatical',
+            },
+            'Bearer valid-session-token',
+          ),
+        );
+        assertEquals(response.status, 200);
+
+        const broadcastCall = fetchMock.calls.find(
+          (call) => call.path === '/rest/v1/rpc/broadcast_app_notification',
+        );
+        assertEquals(Boolean(broadcastCall), true);
+        const broadcastBody = broadcastCall?.body as Record<string, unknown>;
+        assertEquals(broadcastBody.p_target_type, 'role');
+        assertEquals(broadcastBody.p_target_role, 'OIC');
+        assertEquals(broadcastBody.p_target_roles, ['OIC']);
+        assertEquals(broadcastBody.p_target_url, '/admin/approvals');
+
+        const emailCalls = fetchMock.calls.filter(
+          (call) => call.path === '/rest/v1/rpc/enqueue_email_notification',
+        );
+        assertEquals(emailCalls.length, 2);
+        const recipients = emailCalls.map(
+          (call) =>
+            ((call.body as Record<string, unknown>).payload as Record<string, unknown>).recipient,
+        );
+        assertEquals(recipients.sort(), ['oic1@example.com', 'oic2@example.com']);
+        const firstPayload = (emailCalls[0].body as Record<string, unknown>).payload as Record<
+          string,
+          unknown
+        >;
+        assertEquals(firstPayload.template_slug, 'long-leave-request-notification');
+        assertEquals(
+          (firstPayload.metadata as Record<string, unknown>).action_url,
+          'https://welcomehub.app/admin/approvals',
+        );
+      } finally {
+        fetchMock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'submit-service-excuse respects custom notification_recipient_roles and deduplicates assigned_to_email',
+  async () => {
+    await withEnv(async () => {
+      const fetchMock = mockFetch({
+        appSettingValue: {
+          min_days: 28,
+          min_weeks: 4,
+          require_sunday_dates: true,
+          notification_recipient_roles: ['OIC', 'VMT Support'],
+        },
+        roleUsers: [
+          { email: 'leader@example.com', role: 'OIC' },
+          { email: 'vmt@example.com', role: 'VMT Support' },
+        ],
+      });
+      try {
+        const response = await handleSubmitServiceExcuse(
+          request(
+            {
+              user_id: USER_ID,
+              start_date: '2026-11-01',
+              end_date: '2026-11-29',
+              is_long_leave: true,
+              services: ['9AM'],
+              reason: 'Relocation',
+              assigned_to_email: 'leader@example.com',
+            },
+            'Bearer valid-session-token',
+          ),
+        );
+        assertEquals(response.status, 200);
+
+        const broadcastCall = fetchMock.calls.find(
+          (call) => call.path === '/rest/v1/rpc/broadcast_app_notification',
+        );
+        assertEquals((broadcastCall?.body as Record<string, unknown>).p_target_roles, [
+          'OIC',
+          'VMT Support',
+        ]);
+
+        // leader@example.com gets approval-review-request only; vmt@example.com gets long-leave-request-notification
+        const emailCalls = fetchMock.calls.filter(
+          (call) => call.path === '/rest/v1/rpc/enqueue_email_notification',
+        );
+        const longLeaveEmails = emailCalls.filter(
+          (call) =>
+            ((call.body as Record<string, unknown>).payload as Record<string, unknown>)
+              .template_slug === 'long-leave-request-notification',
+        );
+        assertEquals(longLeaveEmails.length, 1);
+        assertEquals(
+          ((longLeaveEmails[0].body as Record<string, unknown>).payload as Record<string, unknown>)
+            .recipient,
+          'vmt@example.com',
+        );
+      } finally {
+        fetchMock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'submit-service-excuse does not dispatch OIC long leave notifications for single-day excuses',
+  async () => {
+    await withEnv(async () => {
+      const fetchMock = mockFetch({
+        roleUsers: [{ email: 'oic@example.com', role: 'OIC' }],
+      });
+      try {
+        const response = await handleSubmitServiceExcuse(
+          request({
+            member_id: 'MEM-1001',
+            request_date: '2026-10-18',
+            services: ['9AM'],
+            reason: 'Doctor appointment',
+          }),
+        );
+        assertEquals(response.status, 200);
+
+        const broadcastCall = fetchMock.calls.find(
+          (call) => call.path === '/rest/v1/rpc/broadcast_app_notification',
+        );
+        assertEquals(broadcastCall, undefined);
+      } finally {
+        fetchMock.restore();
+      }
+    });
+  },
+);
+
+Deno.test('submit-service-excuse succeeds even when OIC notification broadcast fails', async () => {
+  await withEnv(async () => {
+    const fetchMock = mockFetch({
+      broadcastError: true,
+      roleUsers: [{ email: 'oic@example.com', role: 'OIC' }],
+    });
+    try {
+      const response = await handleSubmitServiceExcuse(
+        request(
+          {
+            user_id: USER_ID,
+            start_date: '2026-11-01',
+            end_date: '2026-11-29',
+            is_long_leave: true,
+            services: ['All Services'],
+            reason: 'Out of town',
+          },
+          'Bearer valid-session-token',
+        ),
+      );
+      assertEquals(response.status, 200);
+      const data = await response.json();
+      assertEquals(data.success, true);
+
+      // Email still dispatched even though broadcast failed
+      const emailCalls = fetchMock.calls.filter(
+        (call) => call.path === '/rest/v1/rpc/enqueue_email_notification',
+      );
+      assertEquals(emailCalls.length, 1);
+    } finally {
+      fetchMock.restore();
+    }
+  });
+});
+
+Deno.test(
+  'submit-service-excuse blocks overlapping pending or approved long leave requests with 409',
+  async () => {
+    await withEnv(async () => {
+      const fetchMock = mockFetch({
+        existingLongLeaves: [
+          {
+            id: 'existing-long-leave-1',
+            status: 'pending',
+            start_date: '2026-11-01',
+            end_date: '2026-11-29',
+            request_date: '2026-11-01',
+          },
+        ],
+        roleUsers: [{ email: 'oic@example.com', role: 'OIC' }],
+      });
+      try {
+        const response = await handleSubmitServiceExcuse(
+          request(
+            {
+              user_id: USER_ID,
+              start_date: '2026-11-15',
+              end_date: '2026-12-13',
+              is_long_leave: true,
+              services: ['9AM'],
+              reason: 'Overlapping leave',
+            },
+            'Bearer valid-session-token',
+          ),
+        );
+        assertEquals(response.status, 409);
+        const data = await response.json();
+        assertEquals(data.success, false);
+        assertEquals(data.error_code, 'OVERLAPPING_LONG_LEAVE');
+        assertEquals(
+          data.error,
+          'You already have a pending long leave request covering 2026-11-01 to 2026-11-29. Please cancel it first before submitting a new request.',
+        );
+
+        // Must not insert excuse, create approval, or notify OICs
+        assertEquals(
+          fetchMock.calls.some(
+            (call) => call.path === '/rest/v1/service_excuse_requests' && call.method === 'POST',
+          ),
+          false,
+        );
+        assertEquals(
+          fetchMock.calls.some((call) => call.path === '/rest/v1/approval_requests'),
+          false,
+        );
+        assertEquals(
+          fetchMock.calls.some((call) => call.path === '/rest/v1/rpc/broadcast_app_notification'),
+          false,
+        );
+      } finally {
+        fetchMock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'submit-service-excuse allows non-overlapping long leave when another active long leave exists',
+  async () => {
+    await withEnv(async () => {
+      const fetchMock = mockFetch({
+        existingLongLeaves: [
+          {
+            id: 'existing-long-leave-1',
+            status: 'approved',
+            start_date: '2026-09-06',
+            end_date: '2026-10-04',
+            request_date: '2026-09-06',
+          },
+        ],
+      });
+      try {
+        const response = await handleSubmitServiceExcuse(
+          request(
+            {
+              user_id: USER_ID,
+              start_date: '2026-11-01',
+              end_date: '2026-11-29',
+              is_long_leave: true,
+              services: ['9AM'],
+              reason: 'Separate November leave',
+            },
+            'Bearer valid-session-token',
+          ),
+        );
+        assertEquals(response.status, 200);
+        const data = await response.json();
+        assertEquals(data.success, true);
       } finally {
         fetchMock.restore();
       }

@@ -87,7 +87,7 @@ export interface AdminAuditLogOptions {
 }
 
 export type AdminGuardResult =
-  | { ok: true; userId: string; email: string | null }
+  | { ok: true; userId: string; email: string | null; role: AdminAccountRole }
   | { ok: false; response: Response };
 
 const DEFAULT_ADMIN_GUARD_ROLES: AdminAccountRole[] = ['admin', 'super_admin'];
@@ -418,7 +418,7 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
       };
     }
 
-    return { ok: true, userId, email: userEmail };
+    return { ok: true, userId, email: userEmail, role: adminRecord.role };
   }
 
   const effectiveAllowedRoles = allowedRoles ?? DEFAULT_ADMIN_GUARD_ROLES;
@@ -437,7 +437,7 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
     };
   }
 
-  return { ok: true, userId, email: userEmail };
+  return { ok: true, userId, email: userEmail, role: adminRecord.role };
 }
 
 export function readAllowedOrigins(): string[] {
