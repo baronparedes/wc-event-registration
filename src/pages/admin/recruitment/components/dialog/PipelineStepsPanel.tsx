@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react';
 
-import { CheckCircle2, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { Badge, Button, Tabs, TabsList, TabsTrigger } from '@/components/ui';
 import { toRoute } from '@/config/constants';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
@@ -13,23 +11,21 @@ import {
 } from '@/hooks/domain/recruitment';
 import {
   type ApplicantCommitments,
-  RECRUITMENT_STEPS,
   type RecruiterNote,
   type RecruitmentApplication,
   type RecruitmentApplicationDetail,
   type RecruitmentPipelineTransaction,
   type RecruitmentRole,
   type RecruitmentStepNumber,
-  type ReviewerUserItem,
 } from '@/lib/domain/recruitment';
 import { localDateTimeToUTC8ISO } from '@/lib/infrastructure';
 
-import { CancelScheduleConfirmDialog } from './CancelScheduleConfirmDialog';
-import { CompleteStepConfirmDialog } from './CompleteStepConfirmDialog';
 import {
-  type ScheduleActionKind,
-  ScheduleSessionConfirmDialog,
-} from './ScheduleSessionConfirmDialog';
+  type PendingCompleteOptions,
+  type PendingScheduleAction,
+  PipelineConfirmDialogs,
+} from './PipelineConfirmDialogs';
+import { PipelineStepHeader, PipelineStepperNav } from './PipelineStepperNav';
 import {
   Step1SurveyReviewPanel,
   Step7VmtRegistrationPanel,
@@ -37,81 +33,6 @@ import {
   Step9DeploymentPanel,
   StepCoachingSessionPanel,
 } from './steps';
-
-function getStepTabClass(
-  isStepSelected: boolean,
-  isStepCurrent: boolean,
-  isStepCompleted: boolean,
-): string {
-  if (isStepSelected) return 'border-primary bg-primary text-white font-bold shadow-xs';
-  if (isStepCurrent) return 'border-primary bg-surface text-primary font-semibold';
-  if (isStepCompleted) return 'border-transparent text-muted hover:text-text hover:bg-muted/10';
-  return 'border-transparent text-muted/60 opacity-60';
-}
-
-function renderStepIcon(
-  stepNumber: number,
-  isStepCompleted: boolean,
-  isStepLocked: boolean,
-  isStepSelected: boolean,
-) {
-  if (isStepCompleted) {
-    return (
-      <CheckCircle2
-        className={`h-4 w-4 shrink-0 ${isStepSelected ? 'text-white' : 'text-primary'}`}
-      />
-    );
-  }
-  if (isStepLocked) {
-    return <Lock className="h-3.5 w-3.5 shrink-0 text-muted/70" />;
-  }
-  return (
-    <span
-      className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10px] font-bold ${
-        isStepSelected ? 'bg-white text-primary' : 'bg-primary text-white'
-      }`}
-    >
-      {stepNumber}
-    </span>
-  );
-}
-
-function getStepBadge(
-  isCompletedStep: boolean,
-  isActionableStep: boolean,
-  isCurrentActiveStep: boolean,
-) {
-  if (isCompletedStep) return { variant: 'default' as const, label: 'Completed' };
-  if (isActionableStep) {
-    return {
-      variant: 'accent' as const,
-      label: isCurrentActiveStep ? 'In Progress' : 'Parallel Session',
-    };
-  }
-  return { variant: 'secondary' as const, label: 'Locked' };
-}
-
-function resolveDialogReviewer(
-  selectedReviewerUser?: ReviewerUserItem | null,
-  reviewerName?: string | null,
-  reviewerId?: string | null,
-) {
-  if (selectedReviewerUser) {
-    return {
-      id: selectedReviewerUser.id,
-      name: selectedReviewerUser.name,
-      role: selectedReviewerUser.role,
-      avatarObjectKey: selectedReviewerUser.avatar_object_key,
-    };
-  }
-  if (reviewerName) {
-    return {
-      id: reviewerId || '',
-      name: reviewerName,
-    };
-  }
-  return null;
-}
 
 const ACTION_SUCCESS_TOAST_MAP: Record<string, string> = {
   repeat_step: 'Scheduled another session',
@@ -149,33 +70,14 @@ export function PipelineStepsPanel({
   const updateStageMutation = useUpdateRecruitmentStageMutation();
   const deployMutation = useDeployRecruitmentApplicantMutation();
 
-  const [pendingScheduleAction, setPendingScheduleAction] = useState<{
-    status: 'scheduled';
-    action: 'update_stage' | 'repeat_step' | 'return_to_observation' | 'return_to_interview';
-    actionKind: ScheduleActionKind;
-    scheduledAt: string;
-    reviewerId: string;
-    reviewerName: string;
-    selectedReviewerUser: ReviewerUserItem | null;
-  } | null>(null);
-
-  const [pendingCompleteOptions, setPendingCompleteOptions] = useState<{
-    confirmedRole?: string;
-    scheduledAt?: string;
-    reviewerId?: string;
-    reviewerName?: string;
-    selectedReviewerUser?: ReviewerUserItem | null;
-    ccfVmtId?: string;
-    ccfVmtDate?: string;
-    rfidTag?: string;
-    serviceCommitments?: ApplicantCommitments;
-  } | null>(null);
-
+  const [pendingScheduleAction, setPendingScheduleAction] = useState<PendingScheduleAction | null>(
+    null,
+  );
+  const [pendingCompleteOptions, setPendingCompleteOptions] =
+    useState<PendingCompleteOptions | null>(null);
   const [isPendingDeployConfirm, setIsPendingDeployConfirm] = useState(false);
   const [isCancelScheduleOpen, setIsCancelScheduleOpen] = useState(false);
 
-  const stepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === selectedStep);
-  const nextStepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === selectedStep + 1);
   const isCurrentActiveStep = application.current_step === selectedStep;
   const isCompletedStep =
     application.current_step > selectedStep || application.status === 'deployed';
@@ -348,87 +250,26 @@ export function PipelineStepsPanel({
 
   return (
     <div className="space-y-4">
-      {/* 9-Step Pipeline Stepper Navigation */}
-      <Tabs
-        value={String(selectedStep)}
-        onValueChange={(val) => handleStepSelect(Number(val) as RecruitmentStepNumber)}
-      >
-        <TabsList containerClassName="justify-start" className="w-full">
-          {RECRUITMENT_STEPS.map((s) => {
-            const isStepCurrent = application.current_step === s.stepNumber;
-            const isStepCompleted =
-              application.current_step > s.stepNumber || application.status === 'deployed';
-            const isStepSelected = selectedStep === s.stepNumber;
-            const isAllowedParallel = application.current_step === 2 && s.stepNumber === 3;
-            const isStepLocked = !isStepCompleted && !isStepCurrent && !isAllowedParallel;
+      <PipelineStepperNav
+        application={application}
+        selectedStep={selectedStep}
+        isAllowedParallelStep={isAllowedParallelStep}
+        onSelectStep={handleStepSelect}
+      />
 
-            return (
-              <TabsTrigger
-                key={s.stepNumber}
-                value={String(s.stepNumber)}
-                className={`px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm gap-2 rounded-full whitespace-nowrap transition-all border-2 ${getStepTabClass(
-                  isStepSelected,
-                  isStepCurrent,
-                  isStepCompleted,
-                )}`}
-              >
-                {renderStepIcon(s.stepNumber, isStepCompleted, isStepLocked, isStepSelected)}
-                <span>{s.shortLabel}</span>
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-      </Tabs>
-
-      {/* Parallel step notice banner */}
-      {isAllowedParallelStep && (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 rounded-xl border border-border bg-surface p-3 text-xs text-text">
-          <div>
-            <strong>Parallel Stage: Step 3 ({stepMeta?.title ?? 'Orientation'})</strong>
-            <p className="text-muted text-[11px]">
-              Orientation can be scheduled in parallel while completing the Step 2 interview.
-            </p>
-          </div>
-          <Button
-            type="button"
-            size="xs"
-            variant="primaryOutline"
-            className="w-full sm:w-auto shrink-0"
-            onClick={() => handleStepSelect(application.current_step)}
-          >
-            Back to Active Step ({application.current_step})
-          </Button>
-        </div>
-      )}
-
-      {/* Step Content Area */}
       <div className="space-y-4 px-0.5 pt-1 pb-1">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={isCurrentActiveStep ? 'default' : 'secondary'}>
-                {isCurrentActiveStep ? `Active Step ${selectedStep}` : `Step ${selectedStep}`}
-              </Badge>
-              <h3 className="font-heading text-base font-bold text-text truncate flex items-center gap-1.5">
-                {stepMeta?.title}
-                {isFutureStep && <Lock className="h-3.5 w-3.5 text-muted shrink-0" />}
-              </h3>
-            </div>
-            <p className="mt-1 text-xs text-muted">{stepMeta?.description}</p>
-          </div>
+        <PipelineStepHeader
+          selectedStep={selectedStep}
+          isCurrentActiveStep={isCurrentActiveStep}
+          isCompletedStep={isCompletedStep}
+          isActionableStep={isActionableStep}
+          isFutureStep={isFutureStep}
+        />
 
-          {(() => {
-            const badge = getStepBadge(isCompletedStep, isActionableStep, isCurrentActiveStep);
-            return <Badge variant={badge.variant}>{badge.label}</Badge>;
-          })()}
-        </div>
-
-        {/* Step 1: Survey & DGroup summary */}
         {selectedStep === 1 && (
           <Step1SurveyReviewPanel application={application} endorsement={endorsement} />
         )}
 
-        {/* Steps 2 through 6: Coaching Sessions */}
         {selectedStep >= 2 && selectedStep <= 6 && (
           <StepCoachingSessionPanel
             key={selectedStep}
@@ -479,7 +320,6 @@ export function PipelineStepsPanel({
           />
         )}
 
-        {/* Step 7: CCF VMT Registration */}
         {selectedStep === 7 && (
           <Step7VmtRegistrationPanel
             key={7}
@@ -494,7 +334,6 @@ export function PipelineStepsPanel({
           />
         )}
 
-        {/* Step 8: RFID Releasing & Sunday Commitments */}
         {selectedStep === 8 && (
           <Step8RfidCommitmentsPanel
             key={8}
@@ -509,7 +348,6 @@ export function PipelineStepsPanel({
           />
         )}
 
-        {/* Step 9: Final Deployment Gate */}
         {selectedStep === 9 && (
           <Step9DeploymentPanel
             key={9}
@@ -524,109 +362,26 @@ export function PipelineStepsPanel({
         )}
       </div>
 
-      {pendingScheduleAction && (
-        <ScheduleSessionConfirmDialog
-          isOpen={Boolean(pendingScheduleAction)}
-          onClose={() => setPendingScheduleAction(null)}
-          onConfirm={handleConfirmSchedule}
-          isPending={updateStageMutation.isPending}
-          applicant={{
-            name: `${application.full_name}${application.nickname ? ` (${application.nickname})` : ''}`,
-            email: application.email,
-            phone: application.phone || undefined,
-            avatarObjectKey: application.avatar_object_key,
-          }}
-          stepNumber={selectedStep}
-          stepTitle={stepMeta?.title ?? `Step ${selectedStep}`}
-          actionKind={pendingScheduleAction.actionKind}
-          scheduledAt={pendingScheduleAction.scheduledAt}
-          reviewer={resolveDialogReviewer(
-            pendingScheduleAction.selectedReviewerUser,
-            pendingScheduleAction.reviewerName,
-            pendingScheduleAction.reviewerId,
-          )}
-          assignedRole={selectedStep === 2 ? application.confirmed_role : undefined}
-          recruitmentNotes={currentStepNotes[currentStepNotes.length - 1]?.content}
-        />
-      )}
-
-      {pendingCompleteOptions && (
-        <CompleteStepConfirmDialog
-          isOpen={Boolean(pendingCompleteOptions)}
-          onClose={() => setPendingCompleteOptions(null)}
-          onConfirm={handleConfirmComplete}
-          isPending={updateStageMutation.isPending}
-          applicant={{
-            name: `${application.full_name}${application.nickname ? ` (${application.nickname})` : ''}`,
-            email: application.email,
-            phone: application.phone || undefined,
-            avatarObjectKey: application.avatar_object_key,
-          }}
-          stepNumber={selectedStep}
-          currentStepTitle={stepMeta?.title ?? `Step ${selectedStep}`}
-          nextStepTitle={nextStepMeta?.title}
-          completedAt={
-            pendingCompleteOptions.scheduledAt || latestStepTransaction?.scheduled_at || undefined
-          }
-          reviewer={resolveDialogReviewer(
-            pendingCompleteOptions.selectedReviewerUser,
-            pendingCompleteOptions.reviewerName,
-            pendingCompleteOptions.reviewerId,
-          )}
-          assignedRole={
-            selectedStep === 2
-              ? pendingCompleteOptions.confirmedRole ||
-                application.confirmed_role ||
-                application.desired_role
-              : undefined
-          }
-          recruitmentNotes={currentStepNotes[currentStepNotes.length - 1]?.content}
-          ccfVmtId={pendingCompleteOptions.ccfVmtId || application.ccf_vmt_id}
-          ccfVmtDate={pendingCompleteOptions.ccfVmtDate || application.ccf_vmt_date}
-          rfidTag={pendingCompleteOptions.rfidTag || application.assigned_rfid_member_id}
-          serviceCommitments={pendingCompleteOptions.serviceCommitments}
-        />
-      )}
-
-      {isPendingDeployConfirm && (
-        <CompleteStepConfirmDialog
-          isOpen={isPendingDeployConfirm}
-          onClose={() => setIsPendingDeployConfirm(false)}
-          onConfirm={handleDeploy}
-          isPending={deployMutation.isPending}
-          isDeployAction
-          applicant={{
-            name: `${application.full_name}${application.nickname ? ` (${application.nickname})` : ''}`,
-            email: application.email,
-            phone: application.phone || undefined,
-            avatarObjectKey: application.avatar_object_key,
-          }}
-          stepNumber={9}
-          currentStepTitle="Final Deployment"
-          assignedRole={application.confirmed_role || application.desired_role}
-          rfidTag={application.assigned_rfid_member_id}
-          serviceCommitments={application.service_commitments}
-        />
-      )}
-
-      {isCancelScheduleOpen && (
-        <CancelScheduleConfirmDialog
-          isOpen={isCancelScheduleOpen}
-          onClose={() => setIsCancelScheduleOpen(false)}
-          onConfirm={handleConfirmCancelSchedule}
-          isPending={updateStageMutation.isPending}
-          applicant={{
-            name: `${application.full_name}${application.nickname ? ` (${application.nickname})` : ''}`,
-            email: application.email,
-            phone: application.phone || undefined,
-            avatarObjectKey: application.avatar_object_key,
-          }}
-          stepNumber={selectedStep}
-          stepTitle={stepMeta?.title ?? `Step ${selectedStep}`}
-          scheduledAt={latestStepTransaction?.scheduled_at}
-          reviewerName={latestStepTransaction?.assigned_reviewer_name}
-        />
-      )}
+      <PipelineConfirmDialogs
+        application={application}
+        selectedStep={selectedStep}
+        latestStepTransaction={latestStepTransaction}
+        currentStepNotes={currentStepNotes}
+        pendingScheduleAction={pendingScheduleAction}
+        pendingCompleteOptions={pendingCompleteOptions}
+        isPendingDeployConfirm={isPendingDeployConfirm}
+        isCancelScheduleOpen={isCancelScheduleOpen}
+        isUpdateStagePending={updateStageMutation.isPending}
+        isDeployPending={deployMutation.isPending}
+        onCloseSchedule={() => setPendingScheduleAction(null)}
+        onConfirmSchedule={handleConfirmSchedule}
+        onCloseComplete={() => setPendingCompleteOptions(null)}
+        onConfirmComplete={handleConfirmComplete}
+        onCloseDeploy={() => setIsPendingDeployConfirm(false)}
+        onConfirmDeploy={handleDeploy}
+        onCloseCancelSchedule={() => setIsCancelScheduleOpen(false)}
+        onConfirmCancelSchedule={handleConfirmCancelSchedule}
+      />
     </div>
   );
 }

@@ -1,22 +1,8 @@
 import { useState } from 'react';
 
-import {
-  AlertCircle,
-  CalendarX,
-  CheckCircle2,
-  Clock,
-  MessageSquare,
-  RotateCcw,
-} from 'lucide-react';
+import { Clock, MessageSquare, RotateCcw } from 'lucide-react';
 
-import {
-  Badge,
-  Button,
-  FormErrorSummary,
-  FormSelectField,
-  SundayDateTimePicker,
-} from '@/components/ui';
-import { useFormErrorFocus } from '@/hooks/utils';
+import { Badge, Button, FormSelectField, SundayDateTimePicker } from '@/components/ui';
 import {
   RECRUITMENT_ROLES,
   RECRUITMENT_STEPS,
@@ -25,13 +11,15 @@ import {
   type RecruitmentPipelineTransaction,
   type ReviewerUserItem,
 } from '@/lib/domain/recruitment';
-import { formatDateTime, toDatetimeLocal } from '@/lib/infrastructure';
+import { toDatetimeLocal } from '@/lib/infrastructure';
 
 import { ReviewerUserPicker } from '../ReviewerUserPicker';
 import { type ScheduleActionKind } from '../ScheduleSessionConfirmDialog';
 import { StepAttemptsHistoryDialog } from '../StepAttemptsHistoryDialog';
 import { StepRecruiterNotesDialog } from '../StepRecruiterNotesDialog';
-import { CompletedStepCard } from './CompletedStepCard';
+import { CoachingScheduleActionBar } from './CoachingScheduleActionBar';
+import { CoachingStageOutcomeSection } from './CoachingStageOutcomeSection';
+import { CoachingStatusBanners } from './CoachingStatusBanners';
 import { LockedStepCard } from './LockedStepCard';
 
 interface StepCoachingSessionPanelProps {
@@ -72,12 +60,6 @@ const TRANSACTION_STATUS_BADGE_VARIANT_MAP: Record<string, 'default' | 'accent' 
   scheduled: 'accent',
 };
 
-const REPEAT_BUTTON_LABEL_MAP: Record<number, string> = {
-  2: 'Needs Another Interview (Repeat Step 2)',
-  4: 'Needs Another Observation (Repeat Step 4)',
-  5: 'Needs Another Evaluation (Repeat Step 5)',
-};
-
 export function StepCoachingSessionPanel({
   stepNumber,
   application,
@@ -108,9 +90,7 @@ export function StepCoachingSessionPanel({
 
   const latestStepTransaction = stepTransactions[0];
   const previousStepAttempts = stepTransactions.slice(1);
-
   const currentStepNotes = (stepNotes ?? []).filter((n) => n.step_number === stepNumber);
-  const { focusFirstError } = useFormErrorFocus();
 
   const [isAttemptsDialogOpen, setIsAttemptsDialogOpen] = useState(false);
   const [isNotesDialogOpen, setIsNotesDialogOpen] = useState(false);
@@ -176,90 +156,15 @@ export function StepCoachingSessionPanel({
 
   return (
     <div className="space-y-4">
-      {isCompletedStep && (
-        <div className="space-y-3">
-          <CompletedStepCard stepNumber={stepNumber} />
-          {stepNumber === 4 && application.current_step === 5 && (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 rounded-xl border border-secondary/40 bg-secondary/10 p-3 text-xs">
-              <div>
-                <strong className="text-text font-semibold">
-                  Return Candidate to Step 4 (Observation)
-                </strong>
-                <p className="text-muted text-[11px] mt-0.5">
-                  Candidate is currently at Step 5. If they need another observation round, you can
-                  return them to Step 4.
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="primaryOutline"
-                size="sm"
-                onClick={() =>
-                  onRequestSchedule({
-                    scheduledAt: '',
-                    reviewerId: '',
-                    reviewerName: '',
-                    selectedReviewerUser: null,
-                    actionKind: 'return_to_observation',
-                  })
-                }
-                disabled={isPending}
-                className="shrink-0 font-medium"
-              >
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                Return to Step 4
-              </Button>
-            </div>
-          )}
-          {stepNumber === 2 && application.current_step === 3 && (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 rounded-xl border border-secondary/40 bg-secondary/10 p-3 text-xs">
-              <div>
-                <strong className="text-text font-semibold">
-                  Return Candidate to Step 2 (Interview)
-                </strong>
-                <p className="text-muted text-[11px] mt-0.5">
-                  Candidate is currently at Step 3. If they need another interview round, you can
-                  return them to Step 2.
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="primaryOutline"
-                size="sm"
-                onClick={() =>
-                  onRequestSchedule({
-                    scheduledAt: '',
-                    reviewerId: '',
-                    reviewerName: '',
-                    selectedReviewerUser: null,
-                    actionKind: 'return_to_interview',
-                  })
-                }
-                disabled={isPending}
-                className="shrink-0 font-medium"
-              >
-                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                Return to Step 2
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Step 4 DGroup Endorsement Gate Warning */}
-      {!isCompletedStep && stepNumber === 4 && !isDGroupEndorsed && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text space-y-1">
-          <p className="font-semibold text-amber-700 flex items-center gap-1.5">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            DGroup Leader Endorsement Pending
-          </p>
-          <p className="text-muted text-[11px]">
-            Pastoral / DGroup endorsement from{' '}
-            <strong>{application.dgroup_info.leader_name}</strong> is required before observation.
-            {!canOverrideGate && ' Completing this step is locked until endorsement is approved.'}
-          </p>
-        </div>
-      )}
+      <CoachingStatusBanners
+        stepNumber={stepNumber}
+        application={application}
+        isCompletedStep={isCompletedStep}
+        isDGroupEndorsed={isDGroupEndorsed}
+        canOverrideGate={canOverrideGate}
+        isPending={isPending}
+        onRequestSchedule={onRequestSchedule}
+      />
 
       {/* Session & Evaluation Details */}
       <div className="space-y-4 pt-1">
@@ -351,82 +256,17 @@ export function StepCoachingSessionPanel({
           />
 
           {!isCompletedStep && (
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 rounded-xl border border-border/80 bg-surface p-3 text-xs">
-              <div className="text-muted text-[11px] leading-relaxed">
-                {latestStepTransaction?.scheduled_at ? (
-                  <span>
-                    Session scheduled for{' '}
-                    <strong className="text-text">
-                      {formatDateTime(latestStepTransaction.scheduled_at)}
-                    </strong>
-                    {latestStepTransaction.assigned_reviewer_name ? (
-                      <>
-                        {' '}
-                        with{' '}
-                        <strong className="text-text">
-                          {latestStepTransaction.assigned_reviewer_name}
-                        </strong>
-                      </>
-                    ) : (
-                      <>
-                        {' '}
-                        (
-                        <Badge
-                          variant="outline"
-                          className="text-[10px] text-amber-700 border-amber-500/40 bg-amber-500/10"
-                        >
-                          Unassigned (Assign on service day)
-                        </Badge>
-                        )
-                      </>
-                    )}
-                    . Pick a new Sunday date or coach above to reschedule.
-                  </span>
-                ) : (
-                  <span>
-                    Select a Sunday date & time (coach optional) above, then click{' '}
-                    <strong className="text-text">Save Schedule</strong>. Sessions must be scheduled
-                    before completing this step.
-                  </span>
-                )}
-              </div>
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto shrink-0">
-                {Boolean(latestStepTransaction?.scheduled_at && onRequestCancelSchedule) && (
-                  <Button
-                    id="cancelScheduleButton"
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={onRequestCancelSchedule}
-                    disabled={isPending}
-                    className="w-full sm:w-auto font-medium text-danger border-danger/30 hover:bg-danger/10 hover:border-danger/60 hover:text-danger"
-                  >
-                    <CalendarX className="mr-1.5 h-3.5 w-3.5" />
-                    Cancel Schedule
-                  </Button>
-                )}
-                <Button
-                  id="saveScheduleButton"
-                  type="button"
-                  variant={isSessionScheduled ? 'primaryOutline' : 'default'}
-                  size="sm"
-                  onClick={() =>
-                    onRequestSchedule({
-                      scheduledAt: scheduledAtLocal,
-                      reviewerId,
-                      reviewerName,
-                      selectedReviewerUser,
-                      actionKind: latestStepTransaction?.scheduled_at ? 'reschedule' : 'schedule',
-                    })
-                  }
-                  disabled={isPending || !scheduledAtLocal}
-                  className="w-full sm:w-auto font-medium"
-                >
-                  <Clock className="mr-1.5 h-3.5 w-3.5" />
-                  {latestStepTransaction?.scheduled_at ? 'Update Schedule' : 'Save Schedule'}
-                </Button>
-              </div>
-            </div>
+            <CoachingScheduleActionBar
+              latestStepTransaction={latestStepTransaction}
+              isSessionScheduled={isSessionScheduled}
+              scheduledAtLocal={scheduledAtLocal}
+              reviewerId={reviewerId}
+              reviewerName={reviewerName}
+              selectedReviewerUser={selectedReviewerUser}
+              isPending={isPending}
+              onRequestSchedule={onRequestSchedule}
+              onRequestCancelSchedule={onRequestCancelSchedule}
+            />
           )}
         </div>
 
@@ -474,151 +314,25 @@ export function StepCoachingSessionPanel({
         )}
       </div>
 
-      {/* Missing Details Checklist Notice */}
-      {!isCompletedStep && !canComplete && (
-        <FormErrorSummary
-          errorCount={missingDetails.length}
-          title={`Required before completing Step ${stepNumber}:`}
-          onJumpToFirstError={() => {
-            const firstMissing = missingDetails[0] ?? '';
-            if (firstMissing.includes('scheduled')) {
-              focusFirstError(['saveScheduleButton', 'sessionDateTime', 'assignedReviewer']);
-            } else if (
-              firstMissing.includes('Assigned') ||
-              firstMissing.includes('Coach') ||
-              firstMissing.includes('Reviewer')
-            ) {
-              focusFirstError(['assignedReviewer']);
-            } else if (firstMissing.includes('Date')) {
-              focusFirstError(['sessionDateTime']);
-            } else if (firstMissing.includes('Note')) {
-              setShouldFocusNoteComposer(true);
-              setIsNotesDialogOpen(true);
-            } else if (firstMissing.includes('Role')) {
-              focusFirstError(['confirmedRole']);
-            } else {
-              focusFirstError([
-                'saveScheduleButton',
-                'assignedReviewer',
-                'sessionDateTime',
-                'confirmedRole',
-                'openRecruiterNotesButton',
-              ]);
-            }
-          }}
-          actionLabel="Jump to missing field"
-        >
-          <ul className="mt-1 list-disc list-inside space-y-0.5 text-xs text-text">
-            {missingDetails.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </FormErrorSummary>
-      )}
-
-      {/* Stage Outcomes & Action Bar */}
       {!isCompletedStep && (
-        <div className="border-t border-border pt-3.5 space-y-3">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <div className="text-[10px] font-semibold text-muted uppercase tracking-wider">
-                Stage Outcome
-              </div>
-              {!isSessionScheduled && (
-                <span className="text-[11px] text-muted font-medium">
-                  Requires scheduled session before completion
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2 [&>button]:w-full sm:[&>button]:w-auto">
-              <Button
-                type="button"
-                size="sm"
-                onClick={() =>
-                  onRequestComplete({
-                    confirmedRole: stepNumber === 2 ? confirmedRole : undefined,
-                    scheduledAt: scheduledAtLocal,
-                    reviewerId,
-                    reviewerName,
-                    selectedReviewerUser,
-                  })
-                }
-                disabled={isPending || !canComplete}
-                className="font-semibold"
-              >
-                <CheckCircle2 className="mr-1.5 h-4 w-4" />
-                Complete Step {stepNumber}
-              </Button>
-
-              {/* Conclude & Repeat current step (available once scheduled) */}
-              {isSessionScheduled && (stepNumber === 2 || stepNumber === 4 || stepNumber === 5) && (
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  onClick={() =>
-                    onRequestSchedule({
-                      scheduledAt: scheduledAtLocal,
-                      reviewerId,
-                      reviewerName,
-                      selectedReviewerUser,
-                      actionKind: 'repeat_step',
-                    })
-                  }
-                  disabled={isPending}
-                >
-                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                  {REPEAT_BUTTON_LABEL_MAP[stepNumber] ?? 'Needs Another Session'}
-                </Button>
-              )}
-
-              {/* Step 5: Return to Step 4 Observation */}
-              {isSessionScheduled && stepNumber === 5 && (
-                <Button
-                  type="button"
-                  variant="primaryOutline"
-                  size="sm"
-                  onClick={() =>
-                    onRequestSchedule({
-                      scheduledAt: '',
-                      reviewerId: '',
-                      reviewerName: '',
-                      selectedReviewerUser: null,
-                      actionKind: 'return_to_observation',
-                    })
-                  }
-                  disabled={isPending}
-                >
-                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                  Needs Another Observation (Return to Step 4)
-                </Button>
-              )}
-
-              {/* Step 3: Return to Step 2 Interview */}
-              {isSessionScheduled && stepNumber === 3 && (
-                <Button
-                  type="button"
-                  variant="primaryOutline"
-                  size="sm"
-                  onClick={() =>
-                    onRequestSchedule({
-                      scheduledAt: '',
-                      reviewerId: '',
-                      reviewerName: '',
-                      selectedReviewerUser: null,
-                      actionKind: 'return_to_interview',
-                    })
-                  }
-                  disabled={isPending}
-                >
-                  <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-                  Needs Another Interview (Return to Step 2)
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
+        <CoachingStageOutcomeSection
+          stepNumber={stepNumber}
+          isSessionScheduled={isSessionScheduled}
+          canComplete={canComplete}
+          missingDetails={missingDetails}
+          confirmedRole={confirmedRole}
+          scheduledAtLocal={scheduledAtLocal}
+          reviewerId={reviewerId}
+          reviewerName={reviewerName}
+          selectedReviewerUser={selectedReviewerUser}
+          isPending={isPending}
+          onOpenNoteComposer={() => {
+            setShouldFocusNoteComposer(true);
+            setIsNotesDialogOpen(true);
+          }}
+          onRequestSchedule={onRequestSchedule}
+          onRequestComplete={onRequestComplete}
+        />
       )}
 
       {/* Sub-modals for Attempts History and Recruiter Notes */}

@@ -1,0 +1,82 @@
+import type { createClient } from '@supabase/supabase-js';
+
+import type { Database, Json } from '../database.types.ts';
+
+export interface RateLimitOptions {
+  key: string;
+  windowMs: number;
+  maxHits: number;
+  nowMs?: number;
+}
+
+export interface RateLimitResult {
+  allowed: boolean;
+  remaining: number;
+  retryAfterSeconds: number;
+}
+
+export interface PublicRateLimitGuardOptions {
+  req: Request;
+  origin: string | null;
+  corsHeaders: Record<string, string>;
+  scope: string;
+  windowMs: number;
+  maxHits: number;
+  errorMessage?: string;
+}
+
+export type AdminAccountRole = 'admin' | 'super_admin' | 'slod' | 'imt' | 'kiosk' | 'vmt';
+
+export type AdminPermissionKey =
+  | 'canWriteAdminData'
+  | 'canReadAdminData'
+  | 'canReadAdminMemberData'
+  | 'canManageAttendanceSavedViews'
+  | 'canExportAdminReports'
+  | 'canAccessAttendanceCheckIn'
+  | 'canViewMemberHistory'
+  | 'canManageAdminRoles'
+  | 'canReadDashboard'
+  | 'canManageServices';
+
+export interface AdminGuardOptions {
+  requestId: string;
+  logPrefix: string;
+  supabaseUrl: string;
+  supabaseServiceKey: string;
+  authHeader: string | null;
+  corsHeaders: Record<string, string>;
+  rateLimit?: {
+    scope: string;
+    windowMs: number;
+    maxHits: number;
+  };
+  allowedRoles?: AdminAccountRole[];
+  requiredPermission?: AdminPermissionKey | readonly AdminPermissionKey[];
+}
+
+export interface AdminAuditLogOptions {
+  adminClient: ReturnType<typeof createClient<Database>>;
+  adminUserId: string | null;
+  action: string;
+  resourceType: string;
+  resourceId?: string | null;
+  metadata?: NonNullable<Json>;
+}
+
+export type AdminGuardResult =
+  | { ok: true; userId: string; email: string | null; role: AdminAccountRole }
+  | { ok: false; response: Response };
+
+export interface AuthGuardOptions {
+  requestId: string;
+  logPrefix: string;
+  supabaseUrl: string;
+  supabaseServiceKey: string;
+  authHeader: string | null;
+  corsHeaders: Record<string, string>;
+}
+
+export type AuthGuardResult =
+  | { ok: true; userId: string; email: string | null }
+  | { ok: false; response: Response };
