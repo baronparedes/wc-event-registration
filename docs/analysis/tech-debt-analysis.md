@@ -4,7 +4,7 @@
 
 This document outlines technical debt and antipatterns found within the `wc-event-registration` codebase. It also acts as an active refactoring roadmap for tracking and addressing these issues systematically.
 
-**Last Audit:** December 9, 2026 (Previous Audits: December 8, 2026; December 2, 2026; October 6, 2026)
+**Last Audit:** December 10, 2026 (Previous Audits: December 9, 2026; December 8, 2026; December 2, 2026; October 6, 2026)
 
 ### Status Legend
 
@@ -210,7 +210,11 @@ Decisions recorded with user during the Dec 8, 2026 audit:
 #### 11.5 Deferred Watchlist (Future Passes)
 
 - **Public Endpoint Abuse Hardening**: Open TODOs in `supabase/functions/_shared/security.ts` for distributed rate limiting across Edge Function isolates and CAPTCHA / proof-of-human checks on public endpoints.
-- **Next-Tier Large Files (580–691 LOC)**: `supabase/functions/search-attendees/handler.ts` (691 LOC), `supabase/functions/_shared/security.ts` (666 LOC), `src/pages/admin/recruitment/components/dialog/steps/StepCoachingSessionPanel.tsx` (652 LOC), and `src/pages/admin/recruitment/components/dialog/PipelineStepsPanel.tsx` (632 LOC).
+- **Next-Tier Large Files (580–691 LOC)** — ✅ **Completed** _(Dec 2026)_:
+  - `supabase/functions/search-attendees/handler.ts` (691 → ~235 LOC): extracted `types.ts` and `matchingHelpers.ts`.
+  - `supabase/functions/_shared/security.ts` (666 → 27 LOC barrel): split into `_shared/security/{types,rateLimit,cors,authGuards}.ts`.
+  - `src/pages/admin/recruitment/components/dialog/steps/StepCoachingSessionPanel.tsx` (652 → ~315 LOC): extracted `CoachingStatusBanners.tsx`, `CoachingScheduleActionBar.tsx`, and `CoachingStageOutcomeSection.tsx`.
+  - `src/pages/admin/recruitment/components/dialog/PipelineStepsPanel.tsx` (632 → ~340 LOC): extracted `PipelineStepperNav.tsx` and `PipelineConfirmDialogs.tsx`.
 - **Aging Markdown Editor**: `react-simplemde-editor` + `easymde` (CodeMirror 5), used only in `src/components/ui/FormMarkdownField.tsx`.
 - **Dual DOM Test Runners (`jsdom` retained)**: Verified Dec 9, 2026 that `happy-dom` v20 still breaks DOMPurify's `afterSanitizeAttributes` hook in `src/lib/infrastructure/__tests__/dompurify.test.ts` (all 4 tests fail under `happy-dom`), so `jsdom` is intentionally retained in `devDependencies` for that suite.
 
@@ -242,4 +246,5 @@ Decisions recorded with user during the Dec 8, 2026 audit:
 |                                                    | UI & Bundle Quick Wins                    |  ✅ Completed  | Dropped `react-icons` (4 inline SVGs in `AddToCalendarDialog`) + `OfflineNavigationFallback` dark mode                            |
 |                                                    | Legacy Edge Functions & Tests             |  ✅ Completed  | Pointed `integration.test.ts` to `submit-registration-v2`; retired `list-attendees`, `submit-registration`, `cron-tokenize-users` |
 |                                                    | Domain Hook Layer Consistency             |  ✅ Completed  | Moved all 36 remaining `createEdgeFunctionCaller` hooks into `src/lib/domain/<feature>/api.ts`                                    |
-|                                                    | Deferred Watchlist                        |    📋 Open     | Public abuse hardening (`security.ts`), 580–691 LOC files, `easymde` (`jsdom` verified required for `dompurify.test.ts`)          |
+|                                                    | Next-Tier Large Files (580–691 LOC)       |  ✅ Completed  | Split `search-attendees/handler.ts`, `_shared/security.ts`, `StepCoachingSessionPanel.tsx`, and `PipelineStepsPanel.tsx`          |
+|                                                    | Deferred Watchlist                        |    📋 Open     | Public abuse hardening (`security.ts`), `easymde` (`jsdom` verified required for `dompurify.test.ts`)                             |
