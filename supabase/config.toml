@@ -148,10 +148,6 @@ import_map = "./functions/deno.json"
 verify_jwt = false
 import_map = "./functions/deno.json"
 
-[functions.cron-tokenize-users]
-verify_jwt = true
-import_map = "./functions/deno.json"
-
 [functions.cron-upcoming-sunday-excused-export-email]
 verify_jwt = false
 import_map = "./functions/deno.json"
@@ -256,10 +252,6 @@ import_map = "./functions/deno.json"
 verify_jwt = false
 import_map = "./functions/deno.json"
 
-[functions.list-attendees]
-verify_jwt = true
-import_map = "./functions/deno.json"
-
 [functions.list-attendees-v2]
 verify_jwt = true
 import_map = "./functions/deno.json"
@@ -318,10 +310,6 @@ import_map = "./functions/deno.json"
 
 [functions.submit-recruitment-application]
 verify_jwt = true
-import_map = "./functions/deno.json"
-
-[functions.submit-registration]
-verify_jwt = false
 import_map = "./functions/deno.json"
 
 [functions.submit-registration-v2]

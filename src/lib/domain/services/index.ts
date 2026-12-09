@@ -15,6 +15,9 @@ export type {
   CommitmentDashboardStatsRpcFilters,
   CommitmentDashboardStatsRawRow,
   VolunteerAttendanceLogRpcFilters,
+  BulkServiceAttendanceCsvRowInput,
+  BulkUpsertServiceAttendanceRequest,
+  BulkUpsertServiceAttendanceResponse,
 } from './api';
 export {
   fetchServiceLayouts,
@@ -45,4 +48,5 @@ export {
   triggerWeeklySundayDebrief,
   fetchServiceWeeklyBriefs,
   fetchServiceWeeklyBriefByDate,
+  bulkUpsertServiceAttendance,
 } from './api';

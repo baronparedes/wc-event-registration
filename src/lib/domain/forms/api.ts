@@ -235,3 +235,57 @@ export async function fetchMemberFormSubmissions(
   if (error) throw error;
   return (data ?? []) as MemberFormSubmissionItem[];
 }
+
+interface GetPublicFormRequest {
+  slug: string;
+}
+
+interface GetPublicFormResponse {
+  success: true;
+  form: AdminForm | null;
+}
+
+export async function fetchPublicFormBySlug(slug: string): Promise<AdminForm | null> {
+  const caller = createEdgeFunctionCaller<GetPublicFormRequest, GetPublicFormResponse>(
+    'get-public-form',
+  );
+  const response = await caller({ slug });
+  return response.form;
+}
+
+interface GetPublicFormFieldsRequest {
+  form_id: string;
+  audience?: 'members' | 'public';
+}
+
+interface GetPublicFormFieldsResponse {
+  success: true;
+  fields: FormField[];
+}
+
+export async function fetchPublicFormFields(
+  formId: string,
+  audience?: 'members' | 'public',
+): Promise<FormField[]> {
+  const caller = createEdgeFunctionCaller<GetPublicFormFieldsRequest, GetPublicFormFieldsResponse>(
+    'get-public-form-fields',
+  );
+  const response = await caller({
+    form_id: formId,
+    ...(audience ? { audience } : {}),
+  });
+  return response.fields ?? [];
+}
+
+interface GetPublicFormsResponse {
+  success: true;
+  forms: AdminForm[];
+}
+
+export async function fetchPublicForms(): Promise<AdminForm[]> {
+  const caller = createEdgeFunctionCaller<Record<string, never>, GetPublicFormsResponse>(
+    'get-public-forms',
+  );
+  const response = await caller({});
+  return response.forms ?? [];
+}

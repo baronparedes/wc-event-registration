@@ -1,18 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { QUERY_KEYS, QUERY_STALE_TIME_MS } from '@/config/constants';
-import type { AdminEvent, EventAvailability } from '@/lib/domain/events';
-import { createEdgeFunctionCaller } from '@/lib/infrastructure';
-
-interface GetPublicEventRequest {
-  slug: string;
-}
-
-interface GetPublicEventResponse {
-  success: true;
-  event: AdminEvent | null;
-  registration_count: number;
-}
+import { type EventAvailability, fetchPublicEventBySlug } from '@/lib/domain/events';
 
 export function usePublicEventQuery(slug: string | null) {
   return useQuery({
@@ -22,10 +11,7 @@ export function usePublicEventQuery(slug: string | null) {
         throw new Error('Event slug is required');
       }
 
-      const caller = createEdgeFunctionCaller<GetPublicEventRequest, GetPublicEventResponse>(
-        'get-public-event',
-      );
-      const payload = await caller({ slug });
+      const payload = await fetchPublicEventBySlug(slug);
 
       if (!payload.event) {
         return { status: 'unavailable', reason: 'not_found_or_unpublished' } as EventAvailability;

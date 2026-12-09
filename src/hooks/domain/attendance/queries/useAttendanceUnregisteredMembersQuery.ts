@@ -1,23 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 
 import { PAGINATION_DEFAULTS, QUERY_KEYS } from '@/config/constants';
-import type { UnregisteredMember, UnregisteredMembersReportInput } from '@/lib/domain/attendance';
-import { createEdgeFunctionCaller, decodeOffsetCursor, getTotalPages } from '@/lib/infrastructure';
-
-type UnregisteredMembersSuccess = {
-  success: true;
-  items: UnregisteredMember[];
-  total_count: number;
-  has_more: boolean;
-  next_cursor: string | null;
-};
-
-type UnregisteredMembersError = {
-  success: false;
-  error: string;
-  error_code?: string;
-  detail?: string;
-};
+import { type UnregisteredMember, fetchUnregisteredMembersReport } from '@/lib/domain/attendance';
+import { decodeOffsetCursor, getTotalPages } from '@/lib/infrastructure';
 
 export type AttendanceUnregisteredMembersPage = {
   items: UnregisteredMember[];
@@ -57,21 +42,12 @@ export function useAttendanceUnregisteredMembersQuery(
       }
 
       const offset = decodeOffsetCursor(pageParam as string | null);
-      const caller = createEdgeFunctionCaller<
-        UnregisteredMembersReportInput,
-        UnregisteredMembersSuccess | UnregisteredMembersError
-      >('list-unregistered-members');
-
-      const response = await caller({
+      const response = await fetchUnregisteredMembersReport({
         event_id: eventId,
         page_size: pageSize,
         offset,
         search_term: searchTerm.length > 0 ? searchTerm : undefined,
       });
-
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to load unregistered members report.');
-      }
 
       return {
         items: response.items,

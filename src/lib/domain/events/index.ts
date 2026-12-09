@@ -22,7 +22,12 @@ export {
 
 export { getPublishRequirements, areAllRequirementsMet, type PublishRequirement } from './metadata';
 
-export type { DuplicateEventInput, EventInsertPayload, EventUpdateSnapshotRow } from './api';
+export type {
+  DuplicateEventInput,
+  EventInsertPayload,
+  EventUpdateSnapshotRow,
+  GetPublicEventResponse,
+} from './api';
 export {
   fetchAdminEventsPage,
   fetchAdminEventById,
@@ -37,4 +42,6 @@ export {
   getEventCoverPublicUrl,
   uploadEventCoverImage,
   deleteEventCoverImage,
+  fetchPublicEventListing,
+  fetchPublicEventBySlug,
 } from './api';

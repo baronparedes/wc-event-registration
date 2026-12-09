@@ -414,10 +414,10 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
 
 function OfflineNavigationFallback({ onGoBack }: { onGoBack: () => void }) {
   return (
-    <section className="mx-auto flex max-w-md flex-col items-center justify-center space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center">
-      <WifiOff className="h-10 w-10 text-amber-700" aria-hidden="true" />
-      <h1 className="text-2xl font-semibold text-amber-950">You are offline</h1>
-      <p className="text-sm text-amber-800">
+    <section className="mx-auto flex max-w-md flex-col items-center justify-center space-y-4 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-center dark:border-amber-800/60 dark:bg-amber-950/45">
+      <WifiOff className="h-10 w-10 text-amber-700 dark:text-amber-400" aria-hidden="true" />
+      <h1 className="text-2xl font-semibold text-amber-950 dark:text-amber-100">You are offline</h1>
+      <p className="text-sm text-amber-800 dark:text-amber-200">
         Only the prepared Attendance Data view is available without a connection. Return to the
         previous page or reconnect to continue.
       </p>

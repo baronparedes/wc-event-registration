@@ -59,6 +59,15 @@ export type {
   AdminMemberExcuseRow,
   AdminMemberExcusesKpisRpcRow,
   FetchAdminMemberExcusesPageParams,
+  BulkUpsertMembersInput,
+  BulkUpsertMembersResponse,
+  CreateMemberResponse,
+  UpdateMemberIdRequest,
+  UpdateMemberIdResponse,
+  UploadMemberAvatarRequest,
+  UploadMemberAvatarResponse,
+  ExcusedMemberRecord,
+  MemberLookupParams,
 } from './api';
 export {
   fetchAdminMembersPage,
@@ -81,6 +90,13 @@ export {
   executeReverseSyncDisabledMembers,
   fetchAdminMemberExcusesKpis,
   fetchAdminMemberExcusesPage,
+  bulkUpsertMembers,
+  createMember,
+  updateMemberId,
+  uploadMemberAvatar,
+  fetchExcusedMembers,
+  fetchMemberExcusedSchedule,
+  lookupMember,
 } from './api';
 export {
   RETURNING_SOON_WINDOW_DAYS,

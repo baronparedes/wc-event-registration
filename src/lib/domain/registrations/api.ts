@@ -1,6 +1,13 @@
-import { supabase } from '@/lib/infrastructure';
+import { z } from 'zod';
 
+import type { DynamicFieldResponseValues } from '@/lib/domain/event-fields';
+import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
+
+import type { BulkRegistrationCsvRowInput } from './csv-parser';
+import { exportRegistrationNamesResponseSchema } from './schemas';
 import type { RegistrationStatus } from './types';
+
+export type ExportRegistrationNamesResponse = z.infer<typeof exportRegistrationNamesResponseSchema>;
 
 export type RegistrationAnswerCount = {
   count: number | null;
@@ -142,4 +149,170 @@ export async function fetchRegistrationDetail(
   }
 
   return data as unknown as RegistrationDetailRow;
+}
+
+export type BulkUpsertRegistrationsRequest = {
+  event_id: string;
+  rows: BulkRegistrationCsvRowInput[];
+  uploaded_field_keys?: string[];
+};
+
+export type BulkUpsertRegistrationsResponse = {
+  success: boolean;
+  imported_count: number;
+  created_count: number;
+  updated_count: number;
+  error?: string;
+};
+
+export async function bulkUpsertRegistrations(
+  input: BulkUpsertRegistrationsRequest,
+): Promise<BulkUpsertRegistrationsResponse> {
+  const caller = createEdgeFunctionCaller<
+    BulkUpsertRegistrationsRequest,
+    BulkUpsertRegistrationsResponse
+  >('bulk-upsert-registrations');
+  return caller(input);
+}
+
+export interface CancelRegistrationRequest {
+  registration_id: string;
+  reason?: string;
+}
+
+export interface CancelRegistrationResponse {
+  success: true;
+  registration_id: string;
+}
+
+interface CancelRegistrationErrorResponse {
+  success: false;
+  error: string;
+  error_code?: string;
+}
+
+export async function cancelRegistration(
+  data: CancelRegistrationRequest,
+): Promise<CancelRegistrationResponse> {
+  const caller = createEdgeFunctionCaller<
+    CancelRegistrationRequest,
+    CancelRegistrationResponse | CancelRegistrationErrorResponse
+  >('cancel-registration');
+  const response = await caller(data);
+  if (!('success' in response) || !response.success) {
+    const error = response as CancelRegistrationErrorResponse;
+    throw new Error(error.error ?? 'Failed to cancel registration');
+  }
+  return response;
+}
+
+export interface ReactivateRegistrationRequest {
+  registration_id: string;
+}
+
+export interface ReactivateRegistrationResponse {
+  success: true;
+  registration_id: string;
+}
+
+interface ReactivateRegistrationErrorResponse {
+  success: false;
+  error: string;
+  error_code?: string;
+}
+
+export async function reactivateRegistration(
+  data: ReactivateRegistrationRequest,
+): Promise<ReactivateRegistrationResponse> {
+  const caller = createEdgeFunctionCaller<
+    ReactivateRegistrationRequest,
+    ReactivateRegistrationResponse | ReactivateRegistrationErrorResponse
+  >('reactivate-registration');
+  const response = await caller(data);
+  if (!('success' in response) || !response.success) {
+    const error = response as ReactivateRegistrationErrorResponse;
+    throw new Error(error.error ?? 'Failed to reactivate registration');
+  }
+  return response;
+}
+
+export interface SubmitRegistrationRequest {
+  event_slug: string;
+  member_token: string;
+  responses: DynamicFieldResponseValues;
+  idempotency_key: string;
+}
+
+export interface SubmitRegistrationSuccess {
+  success: true;
+  registration_id: string;
+  status: 'submitted' | 'updated';
+  is_new: boolean;
+  message: string;
+}
+
+export interface SubmitRegistrationError {
+  success: false;
+  error: string;
+  error_code?: string;
+  error_detail?: string;
+  errors?: Array<{
+    fieldKey: string;
+    message: string;
+  }>;
+}
+
+export type SubmitRegistrationResult = SubmitRegistrationSuccess | SubmitRegistrationError;
+
+export async function submitRegistration(
+  data: SubmitRegistrationRequest,
+): Promise<SubmitRegistrationResult> {
+  const caller = createEdgeFunctionCaller<SubmitRegistrationRequest, SubmitRegistrationResult>(
+    'submit-registration-v2',
+  );
+  return caller(data);
+}
+
+interface RegistrationNamesRequest {
+  event_id: string;
+  response_mode: 'names_json';
+}
+
+interface RegistrationNamesResponse {
+  success: boolean;
+  event_title: string;
+  row_count: number;
+  answer_fields: Array<{
+    field_id: string;
+    label: string;
+  }>;
+  rows: Array<{
+    full_name: string;
+    member_id: string;
+    email: string;
+    phone: string;
+    metadata: string;
+    role: string;
+    category: string;
+    registration_status: string;
+    submitted_at: string;
+    updated_at: string;
+    answer_values: Record<string, string>;
+  }>;
+}
+
+export async function fetchRegistrationNames(
+  eventId: string,
+): Promise<ExportRegistrationNamesResponse> {
+  const caller = createEdgeFunctionCaller<RegistrationNamesRequest, RegistrationNamesResponse>(
+    'export-registrations-csv',
+  );
+  const payload = await caller({ event_id: eventId, response_mode: 'names_json' });
+  const parsed = exportRegistrationNamesResponseSchema.safeParse(payload);
+
+  if (!parsed.success) {
+    throw new Error('Failed to parse registration names response');
+  }
+
+  return parsed.data;
 }

@@ -1,20 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import type { AssignableAdminRole } from '@/lib/domain/auth';
-import { createEdgeFunctionCaller } from '@/lib/infrastructure';
+import { type ManageAdminRoleVariables, manageAdminRole } from '@/lib/domain/auth';
 
 import { ADMIN_ROLES_QUERY_KEY } from './useAdminRolesQuery';
 
-export type ManageAdminRoleVariables =
-  | { action: 'assign'; auth_user_id: string; role: AssignableAdminRole }
-  | { action: 'update'; admin_id: string; role: AssignableAdminRole }
-  | { action: 'revoke'; admin_id: string };
-
-type ManageAdminRoleResponse = { success: true };
-
-const manageAdminRole = createEdgeFunctionCaller<ManageAdminRoleVariables, ManageAdminRoleResponse>(
-  'manage-admin-role',
-);
+export type { ManageAdminRoleVariables };
 
 export function useManageAdminRoleMutation() {
   const queryClient = useQueryClient();

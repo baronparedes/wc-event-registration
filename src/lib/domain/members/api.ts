@@ -6,7 +6,11 @@ import {
   supabase,
 } from '@/lib/infrastructure';
 
+import type { MemberCsvPreparedRowInput } from './csv-import/types';
+import type { CreateMemberInput } from './schemas';
 import type {
+  ExistingRegistrationState,
+  ExistingSubmissionState,
   GoogleMemberSyncPreviewResult,
   GoogleMemberSyncPreviewStreamEvent,
   GoogleMemberSyncProgress,
@@ -14,6 +18,8 @@ import type {
   GoogleMemberSyncStreamEvent,
   GoogleSheetReverseSyncPreviewResult,
   GoogleSheetReverseSyncResult,
+  MemberLookupProfile,
+  MemberLookupResult,
   MemberNote,
 } from './types';
 
@@ -678,4 +684,166 @@ export async function fetchAdminMemberExcusesPage(
   }));
 
   return { rows, count: totalCount };
+}
+
+export interface BulkUpsertMembersInput {
+  rows: MemberCsvPreparedRowInput[];
+}
+
+export interface BulkUpsertMembersResponse {
+  success: boolean;
+  inserted_count: number;
+  updated_count: number;
+  imported_count: number;
+  error?: string;
+  details?: string[];
+}
+
+export async function bulkUpsertMembers(
+  input: BulkUpsertMembersInput,
+): Promise<BulkUpsertMembersResponse> {
+  const caller = createEdgeFunctionCaller<BulkUpsertMembersInput, BulkUpsertMembersResponse>(
+    'bulk-upsert-members',
+  );
+  return caller(input);
+}
+
+export interface CreateMemberResponse {
+  success: true;
+  id: string;
+  member_id: string;
+  full_name: string;
+}
+
+export async function createMember(input: CreateMemberInput): Promise<CreateMemberResponse> {
+  const caller = createEdgeFunctionCaller<CreateMemberInput, CreateMemberResponse>('create-member');
+  return caller(input);
+}
+
+export interface UpdateMemberIdRequest {
+  id: string;
+  member_id: string;
+}
+
+export interface UpdateMemberIdResponse {
+  success: true;
+  id: string;
+  member_id: string;
+}
+
+export async function updateMemberId(
+  payload: UpdateMemberIdRequest,
+): Promise<UpdateMemberIdResponse> {
+  const caller = createEdgeFunctionCaller<UpdateMemberIdRequest, UpdateMemberIdResponse>(
+    'update-member-id',
+  );
+  return caller(payload);
+}
+
+export interface UploadMemberAvatarRequest {
+  id: string;
+  image_base64: string;
+}
+
+export interface UploadMemberAvatarResponse {
+  success: true;
+  avatar_object_key: string;
+}
+
+export async function uploadMemberAvatar(
+  payload: UploadMemberAvatarRequest,
+): Promise<UploadMemberAvatarResponse> {
+  const caller = createEdgeFunctionCaller<UploadMemberAvatarRequest, UploadMemberAvatarResponse>(
+    'upload-member-avatar',
+  );
+  return caller(payload);
+}
+
+export type ExcusedMemberRecord = {
+  userId?: string;
+  memberId: string;
+  requestDate: string;
+  services: string;
+  reason?: string;
+  status?: 'approved' | 'pending';
+  isLongLeave?: boolean;
+};
+
+type GetExcusedMembersRequest = {
+  year: number;
+  monthIndex: number;
+};
+
+type GetExcusedMembersResponse = {
+  success: boolean;
+  records: ExcusedMemberRecord[];
+  error?: string;
+};
+
+export async function fetchExcusedMembers(
+  year: number,
+  monthIndex: number,
+): Promise<ExcusedMemberRecord[]> {
+  const caller = createEdgeFunctionCaller<GetExcusedMembersRequest, GetExcusedMembersResponse>(
+    'get-excused-members',
+  );
+  const result = await caller({ year, monthIndex });
+  if (!result.success) {
+    throw new Error(result.error || 'Failed to fetch excused members');
+  }
+  return result.records;
+}
+
+type GetMemberExcusedScheduleRequest = {
+  year: number;
+  monthIndex: number;
+  userId?: string;
+};
+
+type GetMemberExcusedScheduleResponse = {
+  success: boolean;
+  records: ExcusedMemberRecord[];
+  error?: string;
+};
+
+export async function fetchMemberExcusedSchedule(
+  year: number,
+  monthIndex: number,
+  userId?: string,
+): Promise<ExcusedMemberRecord[]> {
+  const caller = createEdgeFunctionCaller<
+    GetMemberExcusedScheduleRequest,
+    GetMemberExcusedScheduleResponse
+  >('get-member-excused-schedule');
+  const result = await caller({ year, monthIndex, userId });
+  if (!result.success) {
+    throw new Error(result.error || 'Failed to fetch excused schedule');
+  }
+  return result.records;
+}
+
+export type MemberLookupParams = {
+  memberId?: string;
+  name?: string;
+  eventSlug?: string;
+  formSlug?: string;
+};
+
+interface MemberLookupResponse {
+  success: true;
+  profile: MemberLookupProfile | null;
+  existing_registration: ExistingRegistrationState | null;
+  existing_submission: ExistingSubmissionState | null;
+}
+
+export async function lookupMember(params: MemberLookupParams): Promise<MemberLookupResult> {
+  const caller = createEdgeFunctionCaller<MemberLookupParams, MemberLookupResponse>(
+    'member-lookup',
+  );
+  const response = await caller(params);
+  return {
+    profile: response.profile,
+    existing_registration: response.existing_registration ?? null,
+    existing_submission: response.existing_submission ?? null,
+  };
 }

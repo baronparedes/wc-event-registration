@@ -42,6 +42,16 @@ export {
 export {
   fetchEventPublicRegistrationsPage,
   fetchPublicRegistrationDetailRow,
+  bulkUpsertPublicRegistrations,
+  cancelPublicRegistration,
+  reactivatePublicRegistration,
+  fetchPublicAttendeeCheck,
+  submitPublicRegistration,
   type PublicRegistrationDetailJoinedAnswer,
   type PublicRegistrationDetailRow,
+  type BulkUpsertPublicRegistrationsRequest,
+  type BulkUpsertPublicRegistrationsResponse,
+  type CancelPublicRegistrationResponse,
+  type ReactivatePublicRegistrationRequest,
+  type ReactivatePublicRegistrationResponse,
 } from './api';

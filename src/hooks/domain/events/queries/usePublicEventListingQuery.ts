@@ -1,13 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { QUERY_KEYS, QUERY_STALE_TIME_MS } from '@/config/constants';
-import type { PublicEventListingItem } from '@/lib/domain/events';
-import { createEdgeFunctionCaller } from '@/lib/infrastructure';
-
-interface GetPublicEventListingResponse {
-  success: true;
-  events: Omit<PublicEventListingItem, 'listingStatus'>[];
-}
+import { type PublicEventListingItem, fetchPublicEventListing } from '@/lib/domain/events';
 
 export function usePublicEventListingQuery() {
   return useQuery({
@@ -19,12 +13,7 @@ export function usePublicEventListingQuery() {
       threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
       const threeMonthsAgoMs = threeMonthsAgo.getTime();
 
-      const caller = createEdgeFunctionCaller<Record<string, never>, GetPublicEventListingResponse>(
-        'get-public-event-listing',
-      );
-      const payload = await caller({} as Record<string, never>);
-
-      const rows = payload.events;
+      const rows = await fetchPublicEventListing();
 
       return rows.flatMap((event) => {
         const startsAt = event.starts_at ? Date.parse(event.starts_at) : null;

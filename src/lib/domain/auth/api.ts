@@ -1,11 +1,28 @@
-import { supabase } from '@/lib/infrastructure';
+import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
 
 import type {
   AdminAuthContextRow,
   AdminRoleAssignment,
   ApproverUserItem,
+  AssignableAdminRole,
   AuthUserItem,
 } from './types';
+
+export type ManageAdminRoleVariables =
+  | { action: 'assign'; auth_user_id: string; role: AssignableAdminRole }
+  | { action: 'update'; admin_id: string; role: AssignableAdminRole }
+  | { action: 'revoke'; admin_id: string };
+
+export type ManageAdminRoleResponse = { success: true };
+
+export async function manageAdminRole(
+  variables: ManageAdminRoleVariables,
+): Promise<ManageAdminRoleResponse> {
+  const caller = createEdgeFunctionCaller<ManageAdminRoleVariables, ManageAdminRoleResponse>(
+    'manage-admin-role',
+  );
+  return caller(variables);
+}
 
 export async function fetchMyAdminAuthContext(): Promise<AdminAuthContextRow | null> {
   const { data, error } = await supabase.rpc('get_my_admin_auth_context');

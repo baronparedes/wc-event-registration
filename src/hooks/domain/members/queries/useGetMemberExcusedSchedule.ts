@@ -1,32 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import { createEdgeFunctionCaller } from '@/lib/infrastructure';
+import { type ExcusedMemberRecord, fetchMemberExcusedSchedule } from '@/lib/domain/members';
 
-export type ExcusedMemberRecord = {
-  userId?: string;
-  memberId: string;
-  requestDate: string;
-  services: string;
-  reason?: string;
-  status?: 'approved' | 'pending';
-};
-
-type GetMemberExcusedScheduleRequest = {
-  year: number;
-  monthIndex: number;
-  userId?: string;
-};
-
-type GetMemberExcusedScheduleResponse = {
-  success: boolean;
-  records: ExcusedMemberRecord[];
-  error?: string;
-};
-
-const getMemberExcusedSchedule = createEdgeFunctionCaller<
-  GetMemberExcusedScheduleRequest,
-  GetMemberExcusedScheduleResponse
->('get-member-excused-schedule');
+export type { ExcusedMemberRecord };
 
 export function useGetMemberExcusedSchedule(
   year: number,
@@ -36,13 +12,7 @@ export function useGetMemberExcusedSchedule(
 ) {
   return useQuery({
     queryKey: ['member-excused-schedule', year, monthIndex, userId ?? 'me'],
-    queryFn: async () => {
-      const result = await getMemberExcusedSchedule({ year, monthIndex, userId });
-      if (!result.success) {
-        throw new Error(result.error || 'Failed to fetch excused schedule');
-      }
-      return result.records;
-    },
+    queryFn: () => fetchMemberExcusedSchedule(year, monthIndex, userId),
     placeholderData: keepPreviousData,
     staleTime: 5 * 60 * 1000,
     enabled: options?.enabled ?? true,

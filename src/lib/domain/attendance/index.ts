@@ -80,6 +80,12 @@ export type {
   AttendanceRegistrationUserRow,
   AttendanceUserProfileRow,
   AttendancePublicRegistrationProfileRow,
+  BulkUpsertAttendanceAnswersResponse,
+  CheckInAttendeeSuccess,
+  CheckInAttendeeError,
+  CheckInAttendeeResponse,
+  UpsertSavedViewPayload,
+  UnregisteredMembersSuccess,
 } from './api';
 export {
   deleteAttendanceAnswers,
@@ -92,4 +98,13 @@ export {
   fetchAttendanceSavedView,
   fetchAttendanceSavedViews,
   fetchAttendanceSettings,
+  bulkUpsertAttendanceAnswers,
+  checkInAttendeeRaw,
+  checkInAttendee,
+  deleteAttendanceSavedView,
+  updateAttendanceSettings,
+  upsertAttendanceSavedView,
+  fetchUnregisteredMembersReport,
+  fetchEventAttendees,
+  searchAttendees,
 } from './api';

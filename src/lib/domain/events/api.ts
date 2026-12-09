@@ -1,6 +1,12 @@
 import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
 
-import type { AdminEvent, DuplicatePolicy, EventStatus, RegistrationMode } from './types';
+import type {
+  AdminEvent,
+  DuplicatePolicy,
+  EventStatus,
+  PublicEventListingItem,
+  RegistrationMode,
+} from './types';
 
 export type DuplicateEventInput = {
   source_event_id: string;
@@ -176,4 +182,36 @@ export async function deleteEventCoverImage(coverImageKey: string): Promise<void
   const { error } = await supabase.storage.from(EVENT_COVERS_BUCKET).remove([coverImageKey]);
 
   if (error) throw error;
+}
+
+interface GetPublicEventListingResponse {
+  success: true;
+  events: Omit<PublicEventListingItem, 'listingStatus'>[];
+}
+
+export async function fetchPublicEventListing(): Promise<
+  Omit<PublicEventListingItem, 'listingStatus'>[]
+> {
+  const caller = createEdgeFunctionCaller<Record<string, never>, GetPublicEventListingResponse>(
+    'get-public-event-listing',
+  );
+  const payload = await caller({} as Record<string, never>);
+  return payload.events;
+}
+
+interface GetPublicEventRequest {
+  slug: string;
+}
+
+export interface GetPublicEventResponse {
+  success: true;
+  event: AdminEvent | null;
+  registration_count: number;
+}
+
+export async function fetchPublicEventBySlug(slug: string): Promise<GetPublicEventResponse> {
+  const caller = createEdgeFunctionCaller<GetPublicEventRequest, GetPublicEventResponse>(
+    'get-public-event',
+  );
+  return caller({ slug });
 }

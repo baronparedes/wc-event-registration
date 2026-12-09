@@ -101,23 +101,43 @@ export async function getTestEvent(slug: string): Promise<TestEventRecord | null
   return (data as TestEventRecord) || null;
 }
 
+export interface MemberLookupTestResponse {
+  httpStatus: number;
+  success?: boolean;
+  member_token?: string | null;
+  error?: string;
+  [key: string]: unknown;
+}
+
+export interface SubmitRegistrationTestResponse {
+  httpStatus: number;
+  success?: boolean;
+  registration_id?: string;
+  status?: 'submitted' | 'updated';
+  is_new?: boolean;
+  message?: string;
+  error?: string;
+  error_code?: string;
+  errors?: Array<{ fieldKey: string; message: string }>;
+  [key: string]: unknown;
+}
+
 /**
- * Call submit-registration Edge Function directly
- * Used for testing the Edge Function independently of the app
+ * Call member-lookup Edge Function directly to obtain a signed member_token
  */
-export async function callSubmitRegistrationFunction(
+export async function callMemberLookupFunction(
   payload: {
-    event_slug: string;
-    member_id: string;
-    responses: Record<string, unknown>;
-    idempotency_key: string;
+    memberId?: string;
+    name?: string;
+    eventSlug?: string;
+    formSlug?: string;
   },
   token?: string,
-) {
+): Promise<MemberLookupTestResponse> {
   const { supabaseUrl, anonKey } = getSupabaseConfig();
   const requestOrigin = process.env.TEST_REQUEST_ORIGIN || 'http://127.0.0.1:54321';
 
-  const response = await fetch(`${supabaseUrl}/functions/v1/submit-registration`, {
+  const response = await fetch(`${supabaseUrl}/functions/v1/member-lookup`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -127,8 +147,50 @@ export async function callSubmitRegistrationFunction(
     body: JSON.stringify(payload),
   });
 
-  const json = await response.json();
-  return { status: response.status, ...json };
+  const json = (await response.json()) as Record<string, unknown>;
+  return { httpStatus: response.status, ...json };
+}
+
+/**
+ * Call submit-registration-v2 Edge Function directly
+ * Used for testing the Edge Function independently of the app
+ */
+export async function callSubmitRegistrationFunction(
+  payload: {
+    event_slug: string;
+    member_token?: string;
+    member_id?: string;
+    responses: Record<string, unknown>;
+    idempotency_key: string;
+  },
+  token?: string,
+): Promise<SubmitRegistrationTestResponse> {
+  const { supabaseUrl, anonKey } = getSupabaseConfig();
+  const requestOrigin = process.env.TEST_REQUEST_ORIGIN || 'http://127.0.0.1:54321';
+
+  let memberToken = payload.member_token;
+  if (memberToken === undefined && payload.member_id) {
+    const lookup = await callMemberLookupFunction({ memberId: payload.member_id }, token);
+    memberToken = typeof lookup.member_token === 'string' ? lookup.member_token : '';
+  }
+
+  const response = await fetch(`${supabaseUrl}/functions/v1/submit-registration-v2`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token || anonKey}`,
+      Origin: requestOrigin,
+    },
+    body: JSON.stringify({
+      event_slug: payload.event_slug,
+      member_token: memberToken ?? '',
+      responses: payload.responses,
+      idempotency_key: payload.idempotency_key,
+    }),
+  });
+
+  const json = (await response.json()) as Record<string, unknown>;
+  return { httpStatus: response.status, ...json };
 }
 
 /**

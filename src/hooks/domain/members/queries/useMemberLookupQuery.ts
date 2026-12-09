@@ -1,37 +1,21 @@
 import { useMutation } from '@tanstack/react-query';
 
-import type {
-  ExistingRegistrationState,
-  ExistingSubmissionState,
-  MemberLookupProfile,
-  MemberLookupResult,
+import {
+  type ExistingRegistrationState,
+  type ExistingSubmissionState,
+  type MemberLookupParams,
+  type MemberLookupProfile,
+  type MemberLookupResult,
+  lookupMember,
 } from '@/lib/domain/members';
-import { createEdgeFunctionCaller, logger } from '@/lib/infrastructure';
+import { logger } from '@/lib/infrastructure';
 
 export type {
+  MemberLookupParams,
   MemberLookupProfile,
   ExistingRegistrationState,
   ExistingSubmissionState,
   MemberLookupResult,
-};
-
-interface MemberLookupResponse {
-  success: true;
-  profile: MemberLookupProfile | null;
-  existing_registration: ExistingRegistrationState | null;
-  existing_submission: ExistingSubmissionState | null;
-}
-
-const callMemberLookup = createEdgeFunctionCaller<
-  { memberId?: string; name?: string; eventSlug?: string; formSlug?: string },
-  MemberLookupResponse
->('member-lookup');
-
-export type MemberLookupParams = {
-  memberId?: string;
-  name?: string;
-  eventSlug?: string;
-  formSlug?: string;
 };
 
 /**
@@ -56,17 +40,12 @@ export function useMemberLookupQuery() {
         memberId: normalizedMemberId || undefined,
         name: normalizedName || undefined,
       });
-      const response = await callMemberLookup({
+      return lookupMember({
         memberId: normalizedMemberId || undefined,
         name: normalizedName || undefined,
         eventSlug,
         formSlug,
       });
-      return {
-        profile: response.profile,
-        existing_registration: response.existing_registration ?? null,
-        existing_submission: response.existing_submission ?? null,
-      };
     },
     onError: (error) => {
       logger.error('Member lookup query error:', error);

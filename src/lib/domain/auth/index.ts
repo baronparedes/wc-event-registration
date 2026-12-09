@@ -21,4 +21,7 @@ export {
   fetchApproverUsers,
   fetchAuthUsers,
   fetchMyAdminAuthContext,
+  manageAdminRole,
+  type ManageAdminRoleResponse,
+  type ManageAdminRoleVariables,
 } from './api';

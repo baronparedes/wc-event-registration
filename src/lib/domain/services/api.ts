@@ -609,3 +609,43 @@ export async function fetchServiceWeeklyBriefByDate(
 
   return (data as unknown as ServiceWeeklyBrief) ?? null;
 }
+
+export type BulkServiceAttendanceCsvRowInput = {
+  user_id: string;
+  rfid?: string | null;
+  service_date: string;
+  time_slot: string;
+  checked_in_at?: string;
+  is_walk_in?: boolean;
+  is_override?: boolean;
+  is_manual_entry?: boolean;
+  service_seat_id?: string | null;
+  metadata?: Record<string, unknown>;
+};
+
+export type BulkUpsertServiceAttendanceRequest = {
+  layout_id: string;
+  rows: BulkServiceAttendanceCsvRowInput[];
+};
+
+export type BulkUpsertServiceAttendanceResponse = {
+  success: boolean;
+  message?: string;
+  insertedCount?: number;
+};
+
+export async function bulkUpsertServiceAttendance(
+  payload: BulkUpsertServiceAttendanceRequest,
+): Promise<BulkUpsertServiceAttendanceResponse> {
+  const caller = createEdgeFunctionCaller<
+    BulkUpsertServiceAttendanceRequest,
+    BulkUpsertServiceAttendanceResponse
+  >('bulk-upsert-service-attendance');
+
+  const response = await caller(payload);
+  if (!response.success) {
+    throw new Error(response.message || 'Bulk upsert failed');
+  }
+
+  return response;
+}

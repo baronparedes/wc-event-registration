@@ -5,33 +5,18 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { QUERY_KEYS } from '@/config/constants';
 import { useLocalStorage } from '@/hooks/utils';
-import type {
-  AttendanceAnswerSummary,
-  AttendanceCheckInRealtimeEvent,
-  AttendanceSlotRecord,
-  AttendanceSlotRecordInsertEvent,
-  AttendeeKind,
-  AttendeeSearchResult,
-} from '@/lib/domain/attendance/types';
-import { createEdgeFunctionCaller } from '@/lib/infrastructure';
+import {
+  type AttendanceAnswerSummary,
+  type AttendanceCheckInRealtimeEvent,
+  type AttendanceSlotRecord,
+  type AttendanceSlotRecordInsertEvent,
+  type AttendeeKind,
+  type AttendeeSearchResult,
+  fetchEventAttendees,
+} from '@/lib/domain/attendance';
 
 import { useAttendanceCheckInRealtime } from '../state/useAttendanceCheckInRealtime';
 import { useAttendanceSlotRecordRealtime } from '../state/useAttendanceSlotRecordRealtime';
-
-type ListAttendeesInput = {
-  event_id: string;
-};
-
-type ListAttendeesSuccess = {
-  success: true;
-  results: AttendeeSearchResult[];
-};
-
-type ListAttendeesError = {
-  success: false;
-  error: string;
-  error_code?: string;
-};
 
 type LocalCacheEntry = {
   attendees: AttendeeSearchResult[];
@@ -207,21 +192,6 @@ export function applySlotRecordPatchToAttendees(
   return { attendees: nextAttendees, didUpdate };
 }
 
-async function fetchAllAttendees(eventId: string): Promise<AttendeeSearchResult[]> {
-  const caller = createEdgeFunctionCaller<
-    ListAttendeesInput,
-    ListAttendeesSuccess | ListAttendeesError
-  >('list-attendees-v2');
-
-  const response = await caller({ event_id: eventId });
-
-  if (!response.success) {
-    throw new Error(response.error || 'Failed to load attendee list.');
-  }
-
-  return response.results;
-}
-
 function normalizeData(attendees: AttendeeSearchResult[]): AttendeeSearchResult[] {
   const publicRegistrations = attendees
     .filter((a) => a.attendee_kind === 'public')
@@ -260,7 +230,7 @@ export function useAttendeesLocalCacheQuery(
         cacheStorage.remove();
       }
 
-      const attendees = await fetchAllAttendees(eventId);
+      const attendees = await fetchEventAttendees(eventId);
       const entry = buildCacheEntry(normalizeData(attendees));
       cacheStorage.set(entry);
 

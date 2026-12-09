@@ -2,20 +2,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { QUERY_KEYS } from '@/config/constants';
-import type { AttendeeSearchResult, SearchAttendeesInput } from '@/lib/domain/attendance';
-import { createEdgeFunctionCaller } from '@/lib/infrastructure';
-
-type SearchAttendeesSuccess = {
-  success: true;
-  results: AttendeeSearchResult[];
-};
-
-type SearchAttendeesError = {
-  success: false;
-  error: string;
-  error_code?: string;
-  detail?: string;
-};
+import { type AttendeeSearchResult, searchAttendees } from '@/lib/domain/attendance';
 
 /** Searches registered and public attendees by member ID, name fragment, or email token. */
 export function useSearchAttendeesQuery(eventId: string | undefined, searchToken: string) {
@@ -28,21 +15,10 @@ export function useSearchAttendeesQuery(eventId: string | undefined, searchToken
         return [];
       }
 
-      const caller = createEdgeFunctionCaller<
-        SearchAttendeesInput,
-        SearchAttendeesSuccess | SearchAttendeesError
-      >('search-attendees');
-
-      const response = await caller({
+      return searchAttendees({
         event_id: eventId,
         search_token: normalizedSearchToken,
       });
-
-      if (!response.success) {
-        throw new Error(response.error || 'Failed to search attendees.');
-      }
-
-      return response.results;
     },
     enabled: Boolean(eventId) && normalizedSearchToken.length > 0,
   });
