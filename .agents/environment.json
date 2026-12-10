@@ -1,0 +1,3 @@
+{
+  "install": "touch ~/.bashrc && (sed -i '/case \\$- in/,/esac/d' ~/.bashrc 2>/dev/null || true) && ([ \"$(npm -v)\" = \"10.9.2\" ] || npm_config_engine_strict=false npm install -g npm@10.9.2) && (command -v deno >/dev/null 2>&1 || [ -x \"$HOME/.deno/bin/deno\" ] || CI=true bash ./install_deno.sh --no-modify-path) && (grep -qxF 'export PATH=\"$HOME/.deno/bin:$PATH\"' ~/.bashrc || echo 'export PATH=\"$HOME/.deno/bin:$PATH\"' >> ~/.bashrc) && npm ci && ([ -f .env.local ] || cp .env.example .env.local)"
+}
