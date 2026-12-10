@@ -8,6 +8,7 @@ import {
   type AdminPermissionKey,
   buildCorsHeaders,
   createObscuredDenyResponse,
+  enforceCaptchaGuard,
   enforceDistributedPublicRateLimit,
   isOriginAllowed,
   readAllowedOrigins,
@@ -41,6 +42,8 @@ type EdgeHookBaseOptions = {
   allowMissingOrigin?: boolean;
   method?: 'POST' | 'GET' | 'PUT' | 'PATCH' | 'DELETE';
   publicRateLimit?: PublicRateLimitConfig;
+  requireCaptcha?: boolean;
+  bypassCaptchaForAuthenticated?: boolean;
 };
 
 type EdgeHookAdminOptions =
@@ -232,6 +235,26 @@ export async function useEdgeHook<TSchema extends z.ZodTypeAny>(
       return {
         valid: false,
         response: rateLimitResponse,
+        requestId,
+        corsHeaders,
+      };
+    }
+  }
+
+  if (options.requireCaptcha) {
+    const captchaResponse = await enforceCaptchaGuard({
+      req: options.req,
+      origin,
+      corsHeaders,
+      supabaseUrl: env.supabaseUrl,
+      supabaseServiceKey: env.supabaseServiceKey,
+      bypassForAuthenticated: options.bypassCaptchaForAuthenticated,
+    });
+
+    if (captchaResponse) {
+      return {
+        valid: false,
+        response: captchaResponse,
         requestId,
         corsHeaders,
       };

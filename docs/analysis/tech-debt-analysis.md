@@ -177,7 +177,7 @@ All remaining non-SQL findings surfaced by the post-PR #463 full-codebase audit 
 
 ### 11. December 8, 2026 Audit & Prioritized Backlog (Phase 7)
 
-**Status:** ⏳ **In Progress / Partial** _(11.1–11.4 completed; only Deferred Watchlist items remain)_
+**Status:** ✅ **Completed** _(All Phase 7 items 11.1–11.5 completed)_
 
 Decisions recorded with user during the Dec 8, 2026 audit:
 
@@ -211,7 +211,7 @@ Decisions recorded with user during the Dec 8, 2026 audit:
 
 - **Public Endpoint Abuse Hardening**:
   - **Distributed Rate Limiting** — ✅ **Completed** _(Dec 2026)_: Implemented atomic Postgres-backed rate limiting (`public.edge_rate_limit_buckets`, `check_and_increment_rate_limit` RPC, hourly `pg_cron` cleanup) in `_shared/security/rateLimit.ts` and `_shared/edge.ts` with automatic fail-open fallback to in-memory limiting.
-  - **Proof-of-Human (CAPTCHA)** — 📋 **Open** _(Stage 2)_: Cloudflare Turnstile verification on high-risk public endpoints (`member-lookup`, `submit-public-registration`, `submit-registration-v2`, `submit-form-submission`, `submit-service-excuse`).
+  - **Proof-of-Human (Cloudflare Turnstile)** — ✅ **Completed** _(Dec 2026)_: Implemented `_shared/security/captcha.ts` + `requireCaptcha` gate in `_shared/edge.ts` on 5 high-risk public endpoints (`member-lookup`, `submit-public-registration`, `submit-registration-v2`, `submit-form-submission`, `submit-service-excuse`), plus `TurnstileWidget` + `X-Captcha-Token` header integration on the frontend (automatically bypassed for authenticated sessions and when keys are unset in local dev).
 - **Next-Tier Large Files (580–691 LOC)** — ✅ **Completed** _(Dec 2026)_:
   - `supabase/functions/search-attendees/handler.ts` (691 → ~235 LOC): extracted `types.ts` and `matchingHelpers.ts`.
   - `supabase/functions/_shared/security.ts` (666 → 27 LOC barrel): split into `_shared/security/{types,rateLimit,cors,authGuards}.ts`.
@@ -251,4 +251,5 @@ Decisions recorded with user during the Dec 8, 2026 audit:
 |                                                    | Next-Tier Large Files (580–691 LOC)       |  ✅ Completed  | Split `search-attendees/handler.ts`, `_shared/security.ts`, `StepCoachingSessionPanel.tsx`, and `PipelineStepsPanel.tsx`          |
 |                                                    | Replace Aging Markdown Editor (`easymde`) |  ✅ Completed  | Replaced `easymde` / `react-simplemde-editor` in `FormMarkdownField.tsx` with lightweight Write/Preview editor (-9 packages)      |
 |                                                    | Distributed Rate Limiting                 |  ✅ Completed  | Postgres atomic RPC (`check_and_increment_rate_limit`) + hourly `pg_cron` sweep + fail-open fallback in `_shared/security/`       |
-|                                                    | Deferred Watchlist                        |    📋 Open     | Cloudflare Turnstile CAPTCHA (Stage 2; `jsdom` verified required for `dompurify.test.ts`)                                         |
+|                                                    | Proof-of-Human (Cloudflare Turnstile)     |  ✅ Completed  | `_shared/security/captcha.ts` + `TurnstileWidget` across 5 public endpoints (bypasses auth sessions & local dev)                  |
+|                                                    | Watchlist Note (`jsdom`)                  |  🚫 Verified   | `jsdom` verified required for `dompurify.test.ts` (`happy-dom` v20 breaks `afterSanitizeAttributes`)                              |

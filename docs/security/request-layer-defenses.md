@@ -42,15 +42,17 @@ Public Edge Functions use a **layered defense** to prevent abuse. This document 
 
 ## Gaps & Future Work
 
-### High Priority: Proof-of-Human (CAPTCHA or Alternative)
+### High Priority: Proof-of-Human (Cloudflare Turnstile) ✅ IMPLEMENTED
 
-- **Why needed:** Rate limiting + CORS alone don't stop coordinated bots.
-- **Where:** High-risk endpoints:
-  - `member-lookup` (60 req/min limit)
-  - `submit-public-registration` (20 req/min limit)
-  - `submit-registration` (20 req/min limit, member-only but still high-risk)
-- **Implementation:** CAPTCHA (hCaptcha/reCAPTCHA) or proof-of-work token
-- **Timeline:** Before wider public rollout.
+- **What it does:** Verifies Cloudflare Turnstile tokens (`X-Captcha-Token` header) via `_shared/security/captcha.ts` and `useEdgeHook({ requireCaptcha: true })` against Cloudflare's `siteverify` endpoint when `TURNSTILE_SECRET_KEY` is configured in non-local environments. Automatically bypasses authenticated Supabase sessions (Google OAuth members and signed-in admin kiosks) and local dev (`RUNTIME_ENV=local`).
+- **Where:** High-risk public endpoints:
+  - `member-lookup`
+  - `submit-public-registration`
+  - `submit-registration-v2`
+  - `submit-form-submission`
+  - `submit-service-excuse`
+- **Frontend:** `TurnstileWidget` mounted on public registration, form submission, and excuse request pages; automatically attaches `X-Captcha-Token` via `createEdgeFunctionCaller`.
+- **Timeline:** Completed 2026-12-10.
 
 ### Medium Priority: Distributed Rate Limiting ✅ IMPLEMENTED
 
@@ -73,7 +75,7 @@ Public Edge Functions use a **layered defense** to prevent abuse. This document 
 Before wider user rollout, verify:
 
 - [x] Request fingerprinting implemented: detects suspicious User-Agents and applies stricter rate limits
-- [ ] Proof-of-human (CAPTCHA) implemented on high-risk endpoints
+- [x] Proof-of-human (CAPTCHA) implemented on high-risk endpoints (activate in prod by setting `VITE_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`)
 - [ ] Regression tests pass for blocked scenarios (unpublished events, closed windows, unauthorized access)
 - [ ] Rate limit presets reviewed against expected load (remember: 20% effective limits for suspicious requests)
 - [ ] `ALLOWED_ORIGINS` correctly configured for deployment environment

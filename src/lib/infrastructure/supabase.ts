@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 
 import { env } from '@/config/env';
 
+import { getActiveCaptchaToken } from './captcha';
+
 export const supabase = createClient(env.supabaseUrl, env.supabasePublishableKey, {
   auth: {
     persistSession: true,
@@ -37,6 +39,11 @@ export function createEdgeFunctionCaller<TRequest, TResponse extends { success: 
       headers.Authorization = `Bearer ${token}`;
     } else {
       console.warn(`[${functionName}] No auth token available for Edge Function call`);
+    }
+
+    const captchaToken = getActiveCaptchaToken();
+    if (captchaToken) {
+      headers['X-Captcha-Token'] = captchaToken;
     }
 
     const response = await fetch(`${EDGE_FUNCTION_BASE_URL}/${functionName}`, {
@@ -78,6 +85,11 @@ export function createEdgeFunctionTextCaller<TRequest>(functionName: string) {
       headers.Authorization = `Bearer ${token}`;
     } else {
       console.warn(`[${functionName}] No auth token available for Edge Function call`);
+    }
+
+    const captchaToken = getActiveCaptchaToken();
+    if (captchaToken) {
+      headers['X-Captcha-Token'] = captchaToken;
     }
 
     const response = await fetch(`${EDGE_FUNCTION_BASE_URL}/${functionName}`, {
@@ -136,6 +148,11 @@ export function createEdgeFunctionStreamCaller<TRequest>(functionName: string) {
       headers.Authorization = `Bearer ${token}`;
     } else {
       console.warn(`[${functionName}] No auth token available for Edge Function call`);
+    }
+
+    const captchaToken = getActiveCaptchaToken();
+    if (captchaToken) {
+      headers['X-Captcha-Token'] = captchaToken;
     }
 
     const response = await fetch(`${EDGE_FUNCTION_BASE_URL}/${functionName}`, {
@@ -253,6 +270,11 @@ export function createEdgeFunctionNdjsonStreamCaller<TRequest, TEvent>(functionN
       headers.Authorization = `Bearer ${token}`;
     } else {
       console.warn(`[${functionName}] No auth token available for Edge Function call`);
+    }
+
+    const captchaToken = getActiveCaptchaToken();
+    if (captchaToken) {
+      headers['X-Captcha-Token'] = captchaToken;
     }
 
     const response = await fetch(`${EDGE_FUNCTION_BASE_URL}/${functionName}`, {

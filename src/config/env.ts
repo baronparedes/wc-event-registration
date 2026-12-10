@@ -29,6 +29,7 @@ export const env = {
     'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
   ]),
   vapidPublicKey: optionalAny(['VITE_VAPID_PUBLIC_KEY', 'NEXT_PUBLIC_VAPID_PUBLIC_KEY']),
+  turnstileSiteKey: optionalAny(['VITE_TURNSTILE_SITE_KEY', 'NEXT_PUBLIC_TURNSTILE_SITE_KEY']),
   appVersion: import.meta.env.VITE_APP_VERSION as string | undefined,
   appCommitHash: import.meta.env.VITE_APP_COMMIT_HASH as string | undefined,
 };

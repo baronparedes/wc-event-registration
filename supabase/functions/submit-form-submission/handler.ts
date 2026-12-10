@@ -63,6 +63,7 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
       windowMs: RATE_LIMIT_PRESETS.submitRegistration.windowMs,
       maxHits: RATE_LIMIT_PRESETS.submitRegistration.maxHits,
     },
+    requireCaptcha: true,
   });
 
   const corsHeaders = guard.corsHeaders;
