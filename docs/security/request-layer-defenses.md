@@ -52,12 +52,11 @@ Public Edge Functions use a **layered defense** to prevent abuse. This document 
 - **Implementation:** CAPTCHA (hCaptcha/reCAPTCHA) or proof-of-work token
 - **Timeline:** Before wider public rollout.
 
-### Medium Priority: Distributed Rate Limiting
+### Medium Priority: Distributed Rate Limiting ✅ IMPLEMENTED
 
-- **Why needed:** Current in-memory limits are per-instance and reset on cold start.
-- **Where:** All public endpoints.
-- **Implementation:** Deno KV or Redis-backed bucketing.
-- **Timeline:** Post-launch hardening.
+- **What it does:** Atomic Postgres-backed fixed-window rate limiting (`public.edge_rate_limit_buckets` + `public.check_and_increment_rate_limit` RPC) shared across all Edge Function isolates and surviving cold starts, with automatic fail-open fallback to in-memory limiting if the RPC is unavailable and an hourly `pg_cron` cleanup sweep.
+- **Where:** All public Edge Functions using `publicRateLimit` and admin endpoints using `rateLimit` via `_shared/edge.ts`.
+- **Timeline:** Completed 2026-12-10.
 
 ### Medium Priority: Request Fingerprinting ✅ IMPLEMENTED
 

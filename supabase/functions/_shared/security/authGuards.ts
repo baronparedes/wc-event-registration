@@ -2,7 +2,12 @@ import { createClient } from '@supabase/supabase-js';
 
 import { AUTH, ERROR_CODES, HTTP_HEADERS, HTTP_STATUS } from '../constants.ts';
 import type { Json } from '../database.types.ts';
-import { createSecurityJsonResponse, enforceInMemoryRateLimit } from './rateLimit.ts';
+import {
+  createSecurityJsonResponse,
+  enforceDistributedRateLimit,
+  enforceInMemoryRateLimit,
+  shouldUseDistributedRateLimit,
+} from './rateLimit.ts';
 import type {
   AdminAccountRole,
   AdminAuditLogOptions,
@@ -89,11 +94,14 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
 
   if (rateLimit) {
     const limiterKey = `${rateLimit.scope}:${userId}`;
-    const limitResult = enforceInMemoryRateLimit({
+    const rateLimitOptions = {
       key: limiterKey,
       windowMs: rateLimit.windowMs,
       maxHits: rateLimit.maxHits,
-    });
+    };
+    const limitResult = shouldUseDistributedRateLimit(supabaseUrl)
+      ? await enforceDistributedRateLimit(authClient, rateLimitOptions)
+      : enforceInMemoryRateLimit(rateLimitOptions);
 
     if (!limitResult.allowed) {
       return {

@@ -6,9 +6,12 @@ export {
   readAllowedOrigins,
 } from './security/cors.ts';
 export {
+  enforceDistributedPublicRateLimit,
+  enforceDistributedRateLimit,
   enforceInMemoryRateLimit,
   enforcePublicRateLimit,
   getRequestIdentityForRateLimit,
+  shouldUseDistributedRateLimit,
 } from './security/rateLimit.ts';
 export type {
   AdminAccountRole,
@@ -18,6 +21,9 @@ export type {
   AdminPermissionKey,
   AuthGuardOptions,
   AuthGuardResult,
+  DistributedPublicRateLimitGuardOptions,
+  DistributedRateLimitClient,
+  DistributedRateLimitRpcRow,
   PublicRateLimitGuardOptions,
   RateLimitOptions,
   RateLimitResult,

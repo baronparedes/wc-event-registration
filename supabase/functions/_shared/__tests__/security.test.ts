@@ -4,8 +4,11 @@ import { createClient } from '@supabase/supabase-js';
 import { ERROR_CODES, HTTP_STATUS } from '../constants.ts';
 import type { Database } from '../database.types.ts';
 import {
+  type DistributedRateLimitClient,
   buildCorsHeaders,
   createObscuredDenyResponse,
+  enforceDistributedPublicRateLimit,
+  enforceDistributedRateLimit,
   enforceInMemoryRateLimit,
   enforcePublicRateLimit,
   getRequestIdentityForRateLimit,
@@ -14,6 +17,7 @@ import {
   readAllowedOrigins,
   requireAdminAccess,
   requireAuthAccess,
+  shouldUseDistributedRateLimit,
 } from '../security.ts';
 
 const CORS_HEADERS = { 'Access-Control-Allow-Origin': 'https://app.example.com' };
@@ -387,3 +391,111 @@ Deno.test('logAdminAction skips database access when there is no admin user ID',
 
   assertEquals(fetchCalls, 0);
 });
+
+Deno.test('shouldUseDistributedRateLimit skips unit-test mock hosts and invalid URLs', () => {
+  assertEquals(shouldUseDistributedRateLimit('https://example.supabase.co'), false);
+  assertEquals(shouldUseDistributedRateLimit(''), false);
+  assertEquals(shouldUseDistributedRateLimit('not-a-url'), false);
+  assertEquals(shouldUseDistributedRateLimit('http://127.0.0.1:54321'), true);
+  assertEquals(shouldUseDistributedRateLimit('https://myproject.supabase.co'), true);
+});
+
+Deno.test(
+  'enforceDistributedRateLimit delegates to RPC and enforces returned decision',
+  async () => {
+    const rpcCalls: Array<{ p_key: string; p_window_ms: number; p_max_hits: number }> = [];
+    const mockClient: DistributedRateLimitClient = {
+      rpc: (_fn, args) => {
+        rpcCalls.push(args);
+        const isSecond = rpcCalls.length > 1;
+        return Promise.resolve({
+          data: [
+            {
+              allowed: !isSecond,
+              remaining: isSecond ? 0 : 1,
+              retry_after_seconds: isSecond ? 42 : 0,
+            },
+          ],
+          error: null,
+        });
+      },
+    };
+
+    const key = `distributed-test:${crypto.randomUUID()}`;
+    const first = await enforceDistributedRateLimit(mockClient, {
+      key,
+      windowMs: 60_000,
+      maxHits: 2,
+    });
+    const second = await enforceDistributedRateLimit(mockClient, {
+      key,
+      windowMs: 60_000,
+      maxHits: 2,
+    });
+
+    assertEquals(first, { allowed: true, remaining: 1, retryAfterSeconds: 0 });
+    assertEquals(second, { allowed: false, remaining: 0, retryAfterSeconds: 42 });
+    assertEquals(rpcCalls.length, 2);
+  },
+);
+
+Deno.test(
+  'enforceDistributedRateLimit fails open to in-memory limiter on RPC error or exception',
+  async () => {
+    const key = `distributed-fallback:${crypto.randomUUID()}`;
+    const errorClient: DistributedRateLimitClient = {
+      rpc: () => Promise.resolve({ data: null, error: { message: 'connection refused' } }),
+    };
+    const throwingClient: DistributedRateLimitClient = {
+      rpc: () => Promise.reject(new Error('network timeout')),
+    };
+
+    const first = await enforceDistributedRateLimit(errorClient, {
+      key,
+      windowMs: 60_000,
+      maxHits: 1,
+    });
+    const second = await enforceDistributedRateLimit(throwingClient, {
+      key,
+      windowMs: 60_000,
+      maxHits: 1,
+    });
+
+    assertEquals(first.allowed, true);
+    assertEquals(second.allowed, false);
+  },
+);
+
+Deno.test(
+  'enforceDistributedPublicRateLimit applies suspicious UA multiplier and returns 429',
+  async () => {
+    let capturedMaxHits = 0;
+    const mockClient: DistributedRateLimitClient = {
+      rpc: (_fn, args) => {
+        capturedMaxHits = args.p_max_hits;
+        return Promise.resolve({
+          data: [{ allowed: false, remaining: 0, retry_after_seconds: 15 }],
+          error: null,
+        });
+      },
+    };
+
+    const response = await enforceDistributedPublicRateLimit({
+      req: new Request('https://app.example.com', {
+        headers: { 'user-agent': 'curl/8.0.1', 'x-real-ip': '203.0.113.55' },
+      }),
+      origin: 'https://app.example.com',
+      corsHeaders: CORS_HEADERS,
+      scope: `dist-public:${crypto.randomUUID()}`,
+      windowMs: 60_000,
+      maxHits: 20,
+      client: mockClient,
+    });
+
+    assertEquals(capturedMaxHits, 4);
+    assertEquals(response?.status, HTTP_STATUS.tooManyRequests);
+    assertEquals(response?.headers.get('Retry-After'), '15');
+    const body = await response?.json();
+    assertEquals(body.error_code, ERROR_CODES.rateLimited);
+  },
+);

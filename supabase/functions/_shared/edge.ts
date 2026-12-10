@@ -8,11 +8,12 @@ import {
   type AdminPermissionKey,
   buildCorsHeaders,
   createObscuredDenyResponse,
-  enforcePublicRateLimit,
+  enforceDistributedPublicRateLimit,
   isOriginAllowed,
   readAllowedOrigins,
   requireAdminAccess,
   requireAuthAccess,
+  shouldUseDistributedRateLimit,
 } from './security.ts';
 import { parseFunctionEnvironment, parseRequestBody, z } from './validation.ts';
 
@@ -210,7 +211,13 @@ export async function useEdgeHook<TSchema extends z.ZodTypeAny>(
   }
 
   if (options.publicRateLimit) {
-    const rateLimitResponse = enforcePublicRateLimit({
+    const rateLimitClient = shouldUseDistributedRateLimit(env.supabaseUrl)
+      ? createClient<Database>(env.supabaseUrl, env.supabaseServiceKey, {
+          auth: { autoRefreshToken: false, persistSession: false },
+        })
+      : undefined;
+
+    const rateLimitResponse = await enforceDistributedPublicRateLimit({
       req: options.req,
       origin,
       corsHeaders,
@@ -218,6 +225,7 @@ export async function useEdgeHook<TSchema extends z.ZodTypeAny>(
       windowMs: options.publicRateLimit.windowMs,
       maxHits: options.publicRateLimit.maxHits,
       errorMessage: options.publicRateLimit.errorMessage,
+      client: rateLimitClient,
     });
 
     if (rateLimitResponse) {
