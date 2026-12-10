@@ -1,6 +1,6 @@
 # Request Layer Defenses
 
-Last updated: 2026-08-12
+Last updated: 2026-12-11
 
 ## Overview
 
@@ -15,18 +15,17 @@ Public Edge Functions use a **layered defense** to prevent abuse. This document 
 - **Limitation:** Non-browser clients (scripts, bots, curl, etc.) can spoof or omit the `Origin` header entirely.
 - **Verdict:** One layer of defense, **not standalone protection**.
 
-### 2. Rate Limiting (In-Memory, Per-Instance) + Suspicious Request Detection
+### 2. Rate Limiting (Distributed Postgres + Fail-Open In-Memory Fallback) + Suspicious Request Detection
 
 - **What it does:**
-  - Tracks request volume by IP/origin and rejects high-frequency requests with 429 status.
-  - Detects suspicious requests (missing User-Agent, known bot patterns) and applies 80% stricter rate limits.
+  - Tracks request volume globally across Edge Function isolates via an atomic Postgres RPC (`public.check_and_increment_rate_limit` backed by `public.edge_rate_limit_buckets` with an hourly `pg_cron` cleanup sweep), automatically failing open to in-memory limiting if the RPC is unavailable.
+  - Detects suspicious requests (missing User-Agent, known bot patterns) and applies 80% stricter rate limits (`0.2x` multiplier).
 - **Presets (browser clients):**
   - Public registration submit: 20 requests/min (4 for suspicious)
   - Member lookup: 60 requests/min (12 for suspicious)
   - Event detail/fields: 30 requests/min (6 for suspicious)
-- **Threat model:** Prevents simple request floods; makes bot abuse harder by reducing limit for non-browser clients.
-- **Limitation:** Buckets are in-memory and per-instance; distributed attacks still possible.
-- **Verdict:** Good deterrent against casual abuse; sophisticated attackers with spoofed User-Agents can still exceed limits.
+- **Threat model:** Prevents request floods across concurrent isolates and cold starts; makes bot abuse 5x harder for non-browser clients.
+- **Note:** Shared venue Wi-Fi / NAT users share an IP bucket; tune presets in `supabase/functions/_shared/constants.ts` if needed for large peak rushes.
 
 ### 3. Request Validation
 
@@ -69,6 +68,29 @@ Public Edge Functions use a **layered defense** to prevent abuse. This document 
   - Bot signatures: bot, crawler, spider, scraper
 - **Effect:** Non-browser clients hit rate limits 5x faster than legitimate browser users.
 - **Timeline:** Completed 2026-08-12.
+
+## Cloudflare Turnstile Production Setup
+
+Cloudflare Turnstile is **free** (up to 1,000,000 `siteverify` calls/month on Cloudflare's Free plan, no credit card or DNS migration required). Both the frontend widget and backend gate are **safe-by-default** and stay bypassed until configured.
+
+To activate Turnstile in production with zero downtime, configure in this order:
+
+1. **Create a Turnstile widget in Cloudflare**
+   - Cloudflare Dashboard → **Turnstile** → **Add widget**.
+   - Add your production hostname(s) (e.g. `welcomehub.app`).
+   - Select **Managed** mode (invisible for most human visitors, no image puzzles).
+   - Copy the **Site Key** and **Secret Key**.
+2. **Set the frontend Site Key first (Vercel)**
+   - Add `VITE_TURNSTILE_SITE_KEY=<your-site-key>` in Vercel Project Settings → **Environment Variables** (Production) and redeploy so browsers begin sending `X-Captcha-Token`.
+3. **Set the backend Secret Key second (Supabase Edge Secrets)**
+   - Run `supabase secrets set TURNSTILE_SECRET_KEY=<your-secret-key>` (or add via Supabase Dashboard → Edge Functions → Secrets).
+   - Confirm `RUNTIME_ENV=production` is set in Supabase Edge Secrets (`RUNTIME_ENV=local` intentionally bypasses enforcement for local development).
+   - Ensure Edge Functions are deployed so `x-captcha-token` is included in `CORS.allowHeaders`.
+
+**Automatic Bypasses:**
+
+- Local development (`RUNTIME_ENV=local` or unset keys).
+- Authenticated Supabase sessions (Google OAuth members and signed-in admin kiosks) to keep Sunday check-in and member flows friction-free.
 
 ## Deployment Checklist
 

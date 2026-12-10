@@ -130,14 +130,13 @@ Residual note:
   - CLI tools: curl, wget, python, perl, ruby, java, go, node, requests
   - Bot signatures: bot, crawler, spider, scraper
 - Effect: Makes CORS-bypass abuse harder; legitimate browsers unaffected.
-- Remaining gap: Sophisticated attackers with spoofed User-Agents can still abuse limits; CAPTCHA still recommended.
+- Follow-up (2026-12-10): Cloudflare Turnstile proof-of-human verification added on high-risk public endpoints (`_shared/security/captcha.ts` + `TurnstileWidget.tsx`, activated via `VITE_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`).
 
-1. In-memory rate limiting is per runtime instance.
+1. ✅ **MITIGATED (2026-12-10)**: In-memory rate limiting replaced with Postgres-backed distributed rate limiting.
 
-- Observation:
-  - Rate-limit buckets are maintained in-memory in each function runtime.
-- Risk:
-  - Limits may be bypassed in multi-instance scenarios or after cold starts.
+- Implementation:
+  - Atomic `SECURITY DEFINER` RPC `public.check_and_increment_rate_limit` backed by `service_role`-only table `public.edge_rate_limit_buckets` and an hourly `pg_cron` cleanup sweep (`cleanup_expired_edge_rate_limit_buckets`).
+  - Automatic fail-open fallback to in-memory limiting if the RPC is unavailable.
 
 1. ✅ **APPROVED (RISK ACCEPTED WITH CONTROLS)**: Public avatar bucket remains configured as public.
 
@@ -166,8 +165,8 @@ Residual note:
 
 ### Near-term hardening
 
-1. Add proof-of-human (CAPTCHA) for high-risk public flows (member-lookup, submit endpoints).
-2. Move rate limiting to a shared/distributed store for consistent limits across instances.
+1. ✅ **COMPLETED (2026-12-10)**: Add proof-of-human (Cloudflare Turnstile) for high-risk public flows (`member-lookup`, `submit-public-registration`, `submit-registration-v2`, `submit-form-submission`, `submit-service-excuse`).
+2. ✅ **COMPLETED (2026-12-10)**: Move rate limiting to a shared/distributed Postgres store (`public.edge_rate_limit_buckets` + `check_and_increment_rate_limit` RPC) for consistent limits across isolates.
 3. Define and document data retention and log retention policy for registration, attendance, and audit data.
 
 ### Governance and assurance
@@ -268,7 +267,7 @@ Expected uplift drivers:
 
 ## Residual Risk Statement
 
-Current implementation has strong foundational controls (RLS, role checks, validated backend write paths, middleware controls, and server-side business gate enforcement on public reads/submits). Recent improvements include payload minimization and suspicious request detection for abuse mitigation. The primary residual risk remains distributed attacks and sophisticated adversaries with spoofed User-Agents; CAPTCHA and distributed rate limiting are recommended for final hardening before broad exposure.
+Current implementation has strong foundational controls (RLS, role checks, validated backend write paths, middleware controls, server-side business gate enforcement on public reads/submits, distributed Postgres-backed rate limiting with fail-open fallback, suspicious User-Agent throttling, and Cloudflare Turnstile proof-of-human verification ready to activate via `VITE_TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET_KEY`). Remaining governance work is defining a formal data/log retention policy.
 
 Avatar storage is intentionally public for CDN and free-tier efficiency. This is a documented and approved low-sensitivity risk with compensating controls (unguessable keys, strict upload limits, and metadata stripping).
 
