@@ -2,7 +2,11 @@ import { useEffect, useRef } from 'react';
 
 import { env } from '@/config/env';
 import { useTheme } from '@/hooks/utils/useTheme';
-import { clearActiveCaptchaToken, setActiveCaptchaToken } from '@/lib/infrastructure';
+import {
+  clearActiveCaptchaToken,
+  registerCaptchaResetHandler,
+  setActiveCaptchaToken,
+} from '@/lib/infrastructure';
 
 const TURNSTILE_SCRIPT_ID = 'cf-turnstile-script';
 const TURNSTILE_SCRIPT_SRC =
@@ -18,6 +22,7 @@ interface TurnstileRenderOptions {
 
 interface TurnstileApi {
   render: (container: HTMLElement, options: TurnstileRenderOptions) => string;
+  reset: (widgetId: string) => void;
   remove: (widgetId: string) => void;
 }
 
@@ -135,6 +140,13 @@ export function TurnstileWidget({
             callbacksRef.current.onError?.();
           },
         });
+
+        registerCaptchaResetHandler(() => {
+          clearActiveCaptchaToken();
+          if (widgetId && window.turnstile) {
+            window.turnstile.reset(widgetId);
+          }
+        });
       })
       .catch(() => {
         if (!cancelled) {
@@ -145,6 +157,7 @@ export function TurnstileWidget({
 
     return () => {
       cancelled = true;
+      registerCaptchaResetHandler(null);
       clearActiveCaptchaToken();
       if (widgetId && window.turnstile) {
         window.turnstile.remove(widgetId);

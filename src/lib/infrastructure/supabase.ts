@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 
 import { env } from '@/config/env';
 
-import { getActiveCaptchaToken } from './captcha';
+import { getActiveCaptchaToken, isCaptchaProtectedFunction, requestCaptchaReset } from './captcha';
 
 export const supabase = createClient(env.supabaseUrl, env.supabasePublishableKey, {
   auth: {
@@ -41,7 +41,8 @@ export function createEdgeFunctionCaller<TRequest, TResponse extends { success: 
       console.warn(`[${functionName}] No auth token available for Edge Function call`);
     }
 
-    const captchaToken = getActiveCaptchaToken();
+    const shouldAttachCaptcha = isCaptchaProtectedFunction(functionName);
+    const captchaToken = shouldAttachCaptcha ? getActiveCaptchaToken() : null;
     if (captchaToken) {
       headers['X-Captcha-Token'] = captchaToken;
     }
@@ -51,6 +52,10 @@ export function createEdgeFunctionCaller<TRequest, TResponse extends { success: 
       headers,
       body: JSON.stringify(payload),
     });
+
+    if (captchaToken) {
+      requestCaptchaReset();
+    }
 
     if (!response.ok) {
       let errorMessage = `Edge function failed: ${response.status}`;
@@ -87,7 +92,8 @@ export function createEdgeFunctionTextCaller<TRequest>(functionName: string) {
       console.warn(`[${functionName}] No auth token available for Edge Function call`);
     }
 
-    const captchaToken = getActiveCaptchaToken();
+    const shouldAttachCaptcha = isCaptchaProtectedFunction(functionName);
+    const captchaToken = shouldAttachCaptcha ? getActiveCaptchaToken() : null;
     if (captchaToken) {
       headers['X-Captcha-Token'] = captchaToken;
     }
@@ -97,6 +103,10 @@ export function createEdgeFunctionTextCaller<TRequest>(functionName: string) {
       headers,
       body: JSON.stringify(payload),
     });
+
+    if (captchaToken) {
+      requestCaptchaReset();
+    }
 
     if (!response.ok) {
       let errorMessage = `Edge function failed: ${response.status}`;
@@ -148,11 +158,6 @@ export function createEdgeFunctionStreamCaller<TRequest>(functionName: string) {
       headers.Authorization = `Bearer ${token}`;
     } else {
       console.warn(`[${functionName}] No auth token available for Edge Function call`);
-    }
-
-    const captchaToken = getActiveCaptchaToken();
-    if (captchaToken) {
-      headers['X-Captcha-Token'] = captchaToken;
     }
 
     const response = await fetch(`${EDGE_FUNCTION_BASE_URL}/${functionName}`, {
@@ -270,11 +275,6 @@ export function createEdgeFunctionNdjsonStreamCaller<TRequest, TEvent>(functionN
       headers.Authorization = `Bearer ${token}`;
     } else {
       console.warn(`[${functionName}] No auth token available for Edge Function call`);
-    }
-
-    const captchaToken = getActiveCaptchaToken();
-    if (captchaToken) {
-      headers['X-Captcha-Token'] = captchaToken;
     }
 
     const response = await fetch(`${EDGE_FUNCTION_BASE_URL}/${functionName}`, {

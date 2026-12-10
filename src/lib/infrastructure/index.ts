@@ -6,7 +6,14 @@ export {
   createEdgeFunctionNdjsonStreamCaller,
 } from './supabase';
 export type { EdgeFunctionTextResponse, StreamCallerOptions } from './supabase';
-export { clearActiveCaptchaToken, getActiveCaptchaToken, setActiveCaptchaToken } from './captcha';
+export {
+  clearActiveCaptchaToken,
+  getActiveCaptchaToken,
+  isCaptchaProtectedFunction,
+  registerCaptchaResetHandler,
+  requestCaptchaReset,
+  setActiveCaptchaToken,
+} from './captcha';
 export {
   ATTENDANCE_DATA_SNAPSHOT_TTL_MS,
   clearAttendanceDataSnapshot,

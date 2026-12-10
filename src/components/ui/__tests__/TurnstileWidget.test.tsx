@@ -1,7 +1,11 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { clearActiveCaptchaToken, getActiveCaptchaToken } from '@/lib/infrastructure';
+import {
+  clearActiveCaptchaToken,
+  getActiveCaptchaToken,
+  requestCaptchaReset,
+} from '@/lib/infrastructure';
 
 import { TurnstileWidget } from '../TurnstileWidget';
 
@@ -35,9 +39,11 @@ describe('TurnstileWidget', () => {
 
   it('renders widget, syncs active token on callback, and cleans up on expire/unmount', async () => {
     const removeMock = vi.fn();
+    const resetMock = vi.fn();
     const renderMock = vi.fn(() => 'widget-1');
     window.turnstile = {
       render: renderMock,
+      reset: resetMock,
       remove: removeMock,
     };
 
@@ -78,6 +84,10 @@ describe('TurnstileWidget', () => {
     capturedOptions.callback?.('verified-token-abc');
     expect(getActiveCaptchaToken()).toBe('verified-token-abc');
     expect(onToken).toHaveBeenCalledWith('verified-token-abc');
+
+    requestCaptchaReset();
+    expect(getActiveCaptchaToken()).toBeNull();
+    expect(resetMock).toHaveBeenCalledWith('widget-1');
 
     capturedOptions['expired-callback']?.();
     expect(getActiveCaptchaToken()).toBeNull();
