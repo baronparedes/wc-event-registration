@@ -25,6 +25,26 @@ export interface PublicRateLimitGuardOptions {
   errorMessage?: string;
 }
 
+export interface DistributedRateLimitRpcRow {
+  allowed: boolean;
+  remaining: number;
+  retry_after_seconds: number;
+}
+
+export interface DistributedRateLimitClient {
+  rpc: (
+    fn: 'check_and_increment_rate_limit',
+    args: { p_key: string; p_window_ms: number; p_max_hits: number },
+  ) => PromiseLike<{
+    data: DistributedRateLimitRpcRow[] | DistributedRateLimitRpcRow | null;
+    error: { message?: string; code?: string } | null;
+  }>;
+}
+
+export interface DistributedPublicRateLimitGuardOptions extends PublicRateLimitGuardOptions {
+  client?: DistributedRateLimitClient;
+}
+
 export type AdminAccountRole = 'admin' | 'super_admin' | 'slod' | 'imt' | 'kiosk' | 'vmt';
 
 export type AdminPermissionKey =

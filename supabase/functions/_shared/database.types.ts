@@ -1835,6 +1835,18 @@ export type Database = {
       };
     };
     Functions: {
+      check_and_increment_rate_limit: {
+        Args: {
+          p_key: string;
+          p_window_ms: number;
+          p_max_hits: number;
+        };
+        Returns: {
+          allowed: boolean;
+          remaining: number;
+          retry_after_seconds: number;
+        }[];
+      };
       deploy_recruitment_applicant: {
         Args: { p_application_id: string };
         Returns: Json;
