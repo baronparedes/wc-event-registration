@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { Button, Spinner } from '@/components/ui';
+import { Button, Spinner, TurnstileWidget } from '@/components/ui';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { EventHeaderCard } from '@/components/ui/EventHeaderCard';
 import { SectionCard } from '@/components/ui/SectionCard';
@@ -443,6 +443,7 @@ export function PublicEventRegistrationPage() {
             />
           </div>
         )}
+        <TurnstileWidget />
       </div>
     </section>
   );

@@ -17,6 +17,7 @@ export const HTTP_HEADERS = {
   vary: 'Vary',
   origin: 'Origin',
   contentDisposition: 'Content-Disposition',
+  captchaToken: 'x-captcha-token',
 } as const;
 
 export const MIME_TYPES = {
@@ -29,7 +30,7 @@ export const AUTH = {
 
 export const CORS = {
   allowMethods: 'POST, OPTIONS',
-  allowHeaders: 'Content-Type, Authorization, apikey, x-client-info',
+  allowHeaders: 'Content-Type, Authorization, apikey, x-client-info, x-captcha-token',
   exposeHeaders: 'Content-Disposition',
   nullOrigin: 'null',
 } as const;
@@ -41,6 +42,7 @@ export const ENVIRONMENT = {
 
 export const ENV_KEYS = {
   edgeTokenEncryptionSecret: 'EDGE_TOKEN_ENCRYPTION_SECRET',
+  turnstileSecretKey: 'TURNSTILE_SECRET_KEY',
 } as const;
 
 export const LOCALHOST_HOSTNAMES = ['localhost', '127.0.0.1', '::1'] as const;
@@ -199,6 +201,7 @@ export const ERROR_CODES = {
   unauthorized: 'UNAUTHORIZED',
   rateLimited: 'RATE_LIMITED',
   invalidRequest: 'INVALID_REQUEST',
+  captchaFailed: 'CAPTCHA_FAILED',
 } as const;
 
 export const POSTGRES_ERROR_CODES = {

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { StepIndicator } from '@/components/ui';
+import { StepIndicator, TurnstileWidget } from '@/components/ui';
 import { useWizardStepScroll } from '@/hooks/utils';
 
 import {
@@ -138,6 +138,7 @@ export function ExcuseRequestPage() {
             />
           </div>
         )}
+        <TurnstileWidget enabled={!isSignedIn} />
       </div>
 
       <ExcuseSubmitConfirmDialog

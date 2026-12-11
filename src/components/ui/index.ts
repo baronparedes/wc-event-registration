@@ -106,6 +106,7 @@ export {
 } from './StatusBadge';
 export { SearchInputField, type SearchInputFieldProps } from './SearchInputField';
 export { FormMarkdownField } from './FormMarkdownField';
+export { TurnstileWidget, type TurnstileWidgetProps } from './TurnstileWidget';
 export { MarkdownRenderer } from './MarkdownRenderer';
 export { NotificationBell } from './NotificationBell';
 export { NotificationDrawer, type NotificationDrawerProps } from './NotificationDrawer';

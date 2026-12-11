@@ -10,6 +10,7 @@ import {
   SectionCard,
   Spinner,
   StepIndicator,
+  TurnstileWidget,
 } from '@/components/ui';
 import { ROUTE_PATHS } from '@/config/constants';
 import { useWizardStepScroll } from '@/hooks/utils';
@@ -269,6 +270,7 @@ export function FormSubmissionPage() {
             )}
           </>
         )}
+        <TurnstileWidget enabled={!isSignedIn} />
       </div>
     </section>
   );

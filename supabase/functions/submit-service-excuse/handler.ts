@@ -75,6 +75,7 @@ export async function handleSubmitServiceExcuse(req: Request): Promise<Response>
       windowMs: RATE_LIMIT_PRESETS.submitRegistration.windowMs,
       maxHits: RATE_LIMIT_PRESETS.submitRegistration.maxHits,
     },
+    requireCaptcha: true,
   });
 
   if (!guard.valid) {

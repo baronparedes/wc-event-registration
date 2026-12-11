@@ -3,7 +3,14 @@ import { useRef } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-import { EmptyState, LoadingState, SectionCard, Spinner, StepIndicator } from '@/components/ui';
+import {
+  EmptyState,
+  LoadingState,
+  SectionCard,
+  Spinner,
+  StepIndicator,
+  TurnstileWidget,
+} from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { EventHeaderCard } from '@/components/ui/EventHeaderCard';
 import { ROUTE_PATHS, TIMING } from '@/config/constants';
@@ -289,6 +296,7 @@ export function EventRegistrationPage() {
           )}
         </div>
       )}
+      <TurnstileWidget enabled={!isSignedIn} />
     </section>
   );
 }

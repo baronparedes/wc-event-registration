@@ -1,5 +1,13 @@
 export { logAdminAction, requireAdminAccess, requireAuthAccess } from './security/authGuards.ts';
 export {
+  type CaptchaGuardOptions,
+  type TurnstileVerifyOptions,
+  type TurnstileVerifyResult,
+  enforceCaptchaGuard,
+  shouldEnforceCaptcha,
+  verifyTurnstileToken,
+} from './security/captcha.ts';
+export {
   buildCorsHeaders,
   createObscuredDenyResponse,
   isOriginAllowed,

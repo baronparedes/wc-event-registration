@@ -303,19 +303,21 @@ npm run dev:all
 
 A quick reference for required configuration values in `.env.local` and Supabase secrets:
 
-| Variable                                 | Scope                     | Required | Description                                                               |
-| :--------------------------------------- | :------------------------ | :------: | :------------------------------------------------------------------------ |
-| `VITE_SUPABASE_URL`                      | Frontend                  |   Yes    | Supabase project API gateway URL (e.g. `http://127.0.0.1:54321` locally). |
-| `VITE_SUPABASE_PUBLISHABLE_KEY`          | Frontend                  |   Yes    | Supabase client anon / publishable key.                                   |
-| `VITE_VAPID_PUBLIC_KEY`                  | Frontend                  | Optional | VAPID public key for browser Web Push subscription registration.          |
-| `ALLOWED_ORIGINS`                        | Edge Functions            |   Yes    | Explicit comma-separated CORS allowlist (e.g. `http://localhost:5173`).   |
-| `RUNTIME_ENV`                            | Edge Functions            |   Yes    | Environment tier: `local`, `staging`, or `production`.                    |
-| `RESEND_API_KEY`                         | Edge Functions            | Optional | API key for transactional email deliveries via Resend.                    |
-| `RESEND_FROM_EMAIL`                      | Edge Functions            | Optional | Verified sender email address used for transactional dispatches.          |
-| `GOOGLE_API_KEY`                         | Edge Functions            | Optional | Google Gemini API key powering `/admin/chat` AI tools.                    |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Edge Functions            | Optional | Cryptographic key pair for signing Web Push notification payloads.        |
-| `ATTENDANCE_SYNC_KEY`                    | Edge Functions / Sync CLI | Optional | Secret authentication key safeguarding `/sync-kiosk-attendance`.          |
-| `CRON_ROLE_KEY`                          | Edge Functions            | Optional | Secure secret token authorizing internal `pg_cron` worker execution.      |
+| Variable                                 | Scope                     | Required | Description                                                                               |
+| :--------------------------------------- | :------------------------ | :------: | :---------------------------------------------------------------------------------------- |
+| `VITE_SUPABASE_URL`                      | Frontend                  |   Yes    | Supabase project API gateway URL (e.g. `http://127.0.0.1:54321` locally).                 |
+| `VITE_SUPABASE_PUBLISHABLE_KEY`          | Frontend                  |   Yes    | Supabase client anon / publishable key.                                                   |
+| `VITE_VAPID_PUBLIC_KEY`                  | Frontend                  | Optional | VAPID public key for browser Web Push subscription registration.                          |
+| `VITE_TURNSTILE_SITE_KEY`                | Frontend                  | Optional | Cloudflare Turnstile site key for public Proof-of-Human verification (bypassed if unset). |
+| `ALLOWED_ORIGINS`                        | Edge Functions            |   Yes    | Explicit comma-separated CORS allowlist (e.g. `http://localhost:5173`).                   |
+| `RUNTIME_ENV`                            | Edge Functions            |   Yes    | Environment tier: `local`, `staging`, or `production`.                                    |
+| `RESEND_API_KEY`                         | Edge Functions            | Optional | API key for transactional email deliveries via Resend.                                    |
+| `RESEND_FROM_EMAIL`                      | Edge Functions            | Optional | Verified sender email address used for transactional dispatches.                          |
+| `GOOGLE_API_KEY`                         | Edge Functions            | Optional | Google Gemini API key powering `/admin/chat` AI tools.                                    |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Edge Functions            | Optional | Cryptographic key pair for signing Web Push notification payloads.                        |
+| `ATTENDANCE_SYNC_KEY`                    | Edge Functions / Sync CLI | Optional | Secret authentication key safeguarding `/sync-kiosk-attendance`.                          |
+| `CRON_ROLE_KEY`                          | Edge Functions            | Optional | Secure secret token authorizing internal `pg_cron` worker execution.                      |
+| `TURNSTILE_SECRET_KEY`                   | Edge Functions            | Optional | Cloudflare Turnstile secret key enforced on public Edge Functions in non-local envs.      |
 
 > _Tip: In local development, leaving `RESEND_API_KEY` blank or setting `LOCAL_BROADCAST=true` automatically routes emails into local development log files instead of delivering real messages._
 
@@ -400,13 +402,20 @@ Full CI Pipeline         ──> npm run ci:gate     (End-to-end lint, type-chec
 
 ## Edge Functions & Security
 
-### In-Memory Rate Limiting
+### Distributed Rate Limiting
 
-Public and administrative Edge Functions are guarded by an in-memory fixed-window limiter (`supabase/functions/_shared/security.ts`):
+Public and administrative Edge Functions are guarded by an atomic Postgres-backed fixed-window limiter (`public.check_and_increment_rate_limit` + `public.edge_rate_limit_buckets`, with hourly `pg_cron` cleanup and automatic fail-open fallback to in-memory limiting in `supabase/functions/_shared/security/rateLimit.ts`):
 
-- **Public Endpoints** (e.g., `member-lookup`, `submit-registration`): Throttled by client IP (`x-forwarded-for`, `x-real-ip`, or `cf-connecting-ip`).
+- **Public Endpoints** (e.g., `member-lookup`, `submit-registration-v2`, `submit-public-registration`): Throttled globally by client IP (`x-forwarded-for`, `x-real-ip`, or `cf-connecting-ip`), with a `0.2x` stricter limit for suspicious/non-browser User-Agents.
 - **Admin Endpoints** (e.g., `export-registrations-csv`, `cancel-registration`): Throttled by authenticated user identity.
 - Exceeded thresholds return `HTTP 429` with `Retry-After` headers.
+
+### Proof-of-Human (Cloudflare Turnstile)
+
+High-risk public Edge Functions (`member-lookup`, `submit-public-registration`, `submit-registration-v2`, `submit-form-submission`, `submit-service-excuse`) support Cloudflare Turnstile verification (`X-Captcha-Token` header via `supabase/functions/_shared/security/captcha.ts` and `TurnstileWidget`):
+
+- **Safe by default:** Bypassed automatically in local development (`RUNTIME_ENV=local`), when keys are unset, and for authenticated Supabase sessions (Google OAuth members and signed-in admin kiosks).
+- **Production activation:** Set `VITE_TURNSTILE_SITE_KEY` in Vercel first (redeploy), then set `TURNSTILE_SECRET_KEY` in Supabase Edge Secrets (with `RUNTIME_ENV=production`). See [docs/security/request-layer-defenses.md](docs/security/request-layer-defenses.md) for the full setup guide.
 
 ### CORS & Origin Protection
 

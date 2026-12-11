@@ -41,6 +41,7 @@ export async function handleMemberLookup(req: Request): Promise<Response> {
       windowMs: RATE_LIMIT_PRESETS.memberLookup.windowMs,
       maxHits: RATE_LIMIT_PRESETS.memberLookup.maxHits,
     },
+    requireCaptcha: true,
   });
 
   const corsHeaders = guard.corsHeaders;
