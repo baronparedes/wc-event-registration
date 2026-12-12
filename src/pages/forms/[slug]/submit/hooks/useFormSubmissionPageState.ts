@@ -19,9 +19,12 @@ import {
   createDynamicFieldDefaultValues,
 } from '@/lib/domain/dynamic-fields';
 import { filterVisibleFieldValues, isFieldVisible } from '@/lib/domain/field-visibility';
+import type { FormField } from '@/lib/domain/forms';
 import { logger } from '@/lib/infrastructure';
 
 import { type GuestInfoValues } from '../components';
+
+const EMPTY_FORM_FIELDS: FormField[] = [];
 
 export type RespondentType = 'member' | 'guest';
 
@@ -86,7 +89,7 @@ export function useFormSubmissionPageState() {
   // Active fields query
   const audienceFilter = respondentType === 'member' ? 'members' : 'public';
   const formFieldsQuery = usePublicFormFieldsQuery(form?.id, audienceFilter);
-  const fields = useMemo(() => formFieldsQuery.data ?? [], [formFieldsQuery.data]);
+  const fields = formFieldsQuery.data ?? EMPTY_FORM_FIELDS;
 
   // Compute form values during render instead of using useEffect to sync
   const formValues = useMemo(() => {

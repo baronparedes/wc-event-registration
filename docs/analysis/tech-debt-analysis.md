@@ -4,7 +4,7 @@
 
 This document outlines technical debt and antipatterns found within the `wc-event-registration` codebase. It also acts as an active refactoring roadmap for tracking and addressing these issues systematically.
 
-**Last Audit:** December 10, 2026 (Previous Audits: December 9, 2026; December 8, 2026; December 2, 2026; October 6, 2026)
+**Last Audit:** December 12, 2026 (Previous Audits: December 10, 2026; December 9, 2026; December 8, 2026; December 2, 2026; October 6, 2026)
 
 ### Status Legend
 
@@ -222,34 +222,70 @@ Decisions recorded with user during the Dec 8, 2026 audit:
 
 ---
 
+### 12. December 11–12, 2026 Audit & Cleanup (Phase 8)
+
+**Status:** ✅ **Completed** _(Focused Phase 8 quick wins, API splits, and bulk-upsert Edge Function extractions completed; remaining medium-tier items tracked in watchlist)_
+
+#### 12.1 Dead Code, Dependency, and React/UI Quick Wins
+
+- **Status:** ✅ **Completed** _(Dec 2026)_
+- Removed 2 orphaned UI components and their standalone tests: `ActionConfirmButton.tsx` and `AdminPaginationControls.tsx` (superseded by `useInfiniteScrollTrigger`).
+- Removed unused production dependency `@vercel/functions` from `package.json`.
+- Replaced trivial `useMemo` wrappers with direct render derivation / stable module-level `EMPTY_*` constants in `ServiceAttendanceHistoryTab.tsx`, `hub-calendar/index.tsx`, `useAttendanceForecastData.ts`, and `useFormSubmissionPageState.ts`.
+- Moved `overflow-y-auto` off `<Dialog.Body>` onto an inner scroll wrapper in `RecruitmentApplicantDetailDialog.tsx` per `AGENTS.md` §2.
+
+#### 12.2 Domain API Repository Splits
+
+- **Status:** ✅ **Completed** _(Dec 2026)_
+- `src/lib/domain/members/api.ts` (849 LOC → 4-line barrel): split into `api/types.ts`, `api/crud.ts`, `api/attendance.ts`, and `api/googleSheetSync.ts`.
+- `src/lib/domain/services/api.ts` (651 LOC → 4-line barrel): split into `api/types.ts`, `api/layouts.ts`, `api/attendance.ts`, and `api/analyticsAndExcuses.ts`.
+
+#### 12.3 Bulk-Upsert Edge Function Handler Extractions
+
+- **Status:** ✅ **Completed** _(Dec 2026)_
+- `supabase/functions/bulk-upsert-public-registrations/index.ts` (559 → 3 LOC entrypoint): extracted `answerNormalizer.ts` and `handler.ts`, plus Deno unit tests in `__tests__/answerNormalizer.test.ts`.
+- `supabase/functions/bulk-upsert-attendance-answers/index.ts` (549 → 3 LOC entrypoint): extracted `answerNormalizer.ts` and `handler.ts`, plus Deno unit tests in `__tests__/answerNormalizer.test.ts`.
+
+#### 12.4 Remaining Watchlist (Future Passes)
+
+- **Medium-Tier Source & Edge Files (520–615 LOC)**: `CoverPhotoCropDialog.tsx` (614), `useAttendanceViewControlsState.ts` (606), `VolunteerAttendanceModal.tsx` (597), `SelectFieldRenderer.tsx` (583), `EntityBlueprintAiModal.tsx` (578), `approvals/review/[token].tsx` (576), `recruitment/api.ts` (576), `ForecastMonthlyTrendChart.tsx` (564), `get-excuse-sunday-forecast/handler.ts` (581), `submit-form-submission/handler.ts` (570), `_shared/edge.ts` (549), `submit-public-registration/persistenceHelpers.ts` (539).
+- **Data-Boundary `as unknown as` Casts**: 16 casts across `src/lib/domain/*/api.ts` (`notifications`, `services`, `approvals`, `forms`, `public-registrations`, `registrations`) and 15 across `supabase/functions/` (mostly RPC/JSON payload casts).
+- **Approaching-1,000 LOC Test Suites**: `process-approval-decision/__tests__/handler.test.ts` (988), `useEventRegistrationPageState.test.ts` (968), `chat/__tests__/tools-payloads.test.ts` (954), `EventRegistrationPage.test.tsx` (933), `BulkUploadPanel.test.tsx` (923).
+
+---
+
 ## Multi-Phase Refactoring Roadmap
 
-| Phase                                              | Task                                      |     Status     | Target Area                                                                                                                       |
-| :------------------------------------------------- | :---------------------------------------- | :------------: | :-------------------------------------------------------------------------------------------------------------------------------- |
-| **Phase 1: Critical Fixes & Type Safety**          | Implement Error Boundaries                |  ✅ Completed  | Root router & Layout error boundaries                                                                                             |
-|                                                    | Remove `as any` Casting                   |  ✅ Completed  | Zero `any` / `no-explicit-any` / prod `@ts-expect-error` across app & tests                                                       |
-|                                                    | Fix Direct DOM Manipulation               |  ✅ Completed  | Scroll ref + React ref focus in `StepRecruiterNotesThread`                                                                        |
-| **Phase 2: Component & Hook Refactoring**          | Break down Large Files                    |  ✅ Completed  | `StandInRecommenderModal`, `GoogleSheetSyncPanel`, `useEventRegistrationPageState`, `dashboard`                                   |
-|                                                    | Review `useEffect` Dependencies           |  ✅ Completed  | Listeners guarded; zero `set-state-in-effect` overrides                                                                           |
-| **Phase 3: Architectural & Backend Optimizations** | Supabase Edge Function N+1 Optimization   | ⏳ In Progress | `getEvents.ts` batched (✅); optional transactional Postgres RPCs deferred to SQL migration pass                                  |
-|                                                    | Test File Restructuring                   |  ✅ Completed  | Split `AdminPublicRegistrationDetailPage` & `AttendanceFieldEditPanel` monoliths                                                  |
-|                                                    | Strict Domain Hooks                       |  ✅ Completed  | Repository pattern in `src/lib/domain/` (incl. `fetchBroadcastDashboardStats`)                                                    |
-| **Phase 4: Recruitment Phase 5 Hardening**         | Decompose Monolithic Panel & Handlers     |  ✅ Completed  | `PipelineStepsPanel.tsx` subcomponents, `update-recruitment-stage` actions                                                        |
-|                                                    | Migration Squashing & Metadata Trigger    |  ✅ Completed  | Squashed RPC migration & forward `sync_user_dob_metadata` trigger                                                                 |
-| **Phase 5: Dec 2026 Audit & UI Hardening**         | Fix P0 Regressions                        |  ✅ Completed  | `useBroadcastDashboardStatsQuery`, `LongLeaveRequestPage.test`, `StepCoachingSessionPanel`, etc.                                  |
-|                                                    | Dark Mode Semantic Token Sweep            |  ✅ Completed  | Replaced raw `gray-*`/`slate-*` classes across 36 UI files with semantic tokens                                                   |
-|                                                    | Consolidate Duplicated Field Renderers    |  ✅ Completed  | Consolidated `register/components/field-renderers/` into `@/components/fields` (-2,349 LOC)                                       |
-|                                                    | Migration Hygiene Watchlist               |    📋 Open     | 198 SQL migrations (+74 since Oct 2026); deferred per user request (SQL migrations excluded)                                      |
-| **Phase 6: Post-PR #463 Full Hardening**           | UI Quick Wins & Doc Sync                  |  ✅ Completed  | `GeneralSettingsTab` `Switch`, `FiledExcusesModal` scroll ergonomics, `n-plus-one-analysis.md`                                    |
-|                                                    | Eliminate `as unknown as` Double Casts    |  ✅ Completed  | 5 UI double casts + 7 Edge Function `rpc.bind` double casts removed                                                               |
-|                                                    | Next-Tier >700 LOC & >1,000 LOC Splits    |  ✅ Completed  | 2 frontend components, 5 Edge Function files, 5 monolithic test suites                                                            |
-|                                                    | Zero-Warning ESLint Baseline              |  ✅ Completed  | All 191 `no-nested-ternary` warnings eliminated repo-wide (0 errors, 0 warnings)                                                  |
-| **Phase 7: Dec 8, 2026 Audit & Backlog**           | Security & Dependency Hardening (PR #475) |  ✅ Completed  | `npm audit fix` + `xlsx` → `read-excel-file` (0 prod vulns; merged in PR #475)                                                    |
-|                                                    | UI & Bundle Quick Wins                    |  ✅ Completed  | Dropped `react-icons` (4 inline SVGs in `AddToCalendarDialog`) + `OfflineNavigationFallback` dark mode                            |
-|                                                    | Legacy Edge Functions & Tests             |  ✅ Completed  | Pointed `integration.test.ts` to `submit-registration-v2`; retired `list-attendees`, `submit-registration`, `cron-tokenize-users` |
-|                                                    | Domain Hook Layer Consistency             |  ✅ Completed  | Moved all 36 remaining `createEdgeFunctionCaller` hooks into `src/lib/domain/<feature>/api.ts`                                    |
-|                                                    | Next-Tier Large Files (580–691 LOC)       |  ✅ Completed  | Split `search-attendees/handler.ts`, `_shared/security.ts`, `StepCoachingSessionPanel.tsx`, and `PipelineStepsPanel.tsx`          |
-|                                                    | Replace Aging Markdown Editor (`easymde`) |  ✅ Completed  | Replaced `easymde` / `react-simplemde-editor` in `FormMarkdownField.tsx` with lightweight Write/Preview editor (-9 packages)      |
-|                                                    | Distributed Rate Limiting                 |  ✅ Completed  | Postgres atomic RPC (`check_and_increment_rate_limit`) + hourly `pg_cron` sweep + fail-open fallback in `_shared/security/`       |
-|                                                    | Proof-of-Human (Cloudflare Turnstile)     |  ✅ Completed  | `_shared/security/captcha.ts` + `TurnstileWidget` across 5 public endpoints (bypasses auth sessions & local dev)                  |
-|                                                    | Watchlist Note (`jsdom`)                  |  🚫 Verified   | `jsdom` verified required for `dompurify.test.ts` (`happy-dom` v20 breaks `afterSanitizeAttributes`)                              |
+| Phase                                              | Task                                      |     Status     | Target Area                                                                                                                             |
+| :------------------------------------------------- | :---------------------------------------- | :------------: | :-------------------------------------------------------------------------------------------------------------------------------------- |
+| **Phase 1: Critical Fixes & Type Safety**          | Implement Error Boundaries                |  ✅ Completed  | Root router & Layout error boundaries                                                                                                   |
+|                                                    | Remove `as any` Casting                   |  ✅ Completed  | Zero `any` / `no-explicit-any` / prod `@ts-expect-error` across app & tests                                                             |
+|                                                    | Fix Direct DOM Manipulation               |  ✅ Completed  | Scroll ref + React ref focus in `StepRecruiterNotesThread`                                                                              |
+| **Phase 2: Component & Hook Refactoring**          | Break down Large Files                    |  ✅ Completed  | `StandInRecommenderModal`, `GoogleSheetSyncPanel`, `useEventRegistrationPageState`, `dashboard`                                         |
+|                                                    | Review `useEffect` Dependencies           |  ✅ Completed  | Listeners guarded; zero `set-state-in-effect` overrides                                                                                 |
+| **Phase 3: Architectural & Backend Optimizations** | Supabase Edge Function N+1 Optimization   | ⏳ In Progress | `getEvents.ts` batched (✅); optional transactional Postgres RPCs deferred to SQL migration pass                                        |
+|                                                    | Test File Restructuring                   |  ✅ Completed  | Split `AdminPublicRegistrationDetailPage` & `AttendanceFieldEditPanel` monoliths                                                        |
+|                                                    | Strict Domain Hooks                       |  ✅ Completed  | Repository pattern in `src/lib/domain/` (incl. `fetchBroadcastDashboardStats`)                                                          |
+| **Phase 4: Recruitment Phase 5 Hardening**         | Decompose Monolithic Panel & Handlers     |  ✅ Completed  | `PipelineStepsPanel.tsx` subcomponents, `update-recruitment-stage` actions                                                              |
+|                                                    | Migration Squashing & Metadata Trigger    |  ✅ Completed  | Squashed RPC migration & forward `sync_user_dob_metadata` trigger                                                                       |
+| **Phase 5: Dec 2026 Audit & UI Hardening**         | Fix P0 Regressions                        |  ✅ Completed  | `useBroadcastDashboardStatsQuery`, `LongLeaveRequestPage.test`, `StepCoachingSessionPanel`, etc.                                        |
+|                                                    | Dark Mode Semantic Token Sweep            |  ✅ Completed  | Replaced raw `gray-*`/`slate-*` classes across 36 UI files with semantic tokens                                                         |
+|                                                    | Consolidate Duplicated Field Renderers    |  ✅ Completed  | Consolidated `register/components/field-renderers/` into `@/components/fields` (-2,349 LOC)                                             |
+|                                                    | Migration Hygiene Watchlist               |    📋 Open     | 198 SQL migrations (+74 since Oct 2026); deferred per user request (SQL migrations excluded)                                            |
+| **Phase 6: Post-PR #463 Full Hardening**           | UI Quick Wins & Doc Sync                  |  ✅ Completed  | `GeneralSettingsTab` `Switch`, `FiledExcusesModal` scroll ergonomics, `n-plus-one-analysis.md`                                          |
+|                                                    | Eliminate `as unknown as` Double Casts    |  ✅ Completed  | 5 UI double casts + 7 Edge Function `rpc.bind` double casts removed                                                                     |
+|                                                    | Next-Tier >700 LOC & >1,000 LOC Splits    |  ✅ Completed  | 2 frontend components, 5 Edge Function files, 5 monolithic test suites                                                                  |
+|                                                    | Zero-Warning ESLint Baseline              |  ✅ Completed  | All 191 `no-nested-ternary` warnings eliminated repo-wide (0 errors, 0 warnings)                                                        |
+| **Phase 7: Dec 8, 2026 Audit & Backlog**           | Security & Dependency Hardening (PR #475) |  ✅ Completed  | `npm audit fix` + `xlsx` → `read-excel-file` (0 prod vulns; merged in PR #475)                                                          |
+|                                                    | UI & Bundle Quick Wins                    |  ✅ Completed  | Dropped `react-icons` (4 inline SVGs in `AddToCalendarDialog`) + `OfflineNavigationFallback` dark mode                                  |
+|                                                    | Legacy Edge Functions & Tests             |  ✅ Completed  | Pointed `integration.test.ts` to `submit-registration-v2`; retired `list-attendees`, `submit-registration`, `cron-tokenize-users`       |
+|                                                    | Domain Hook Layer Consistency             |  ✅ Completed  | Moved all 36 remaining `createEdgeFunctionCaller` hooks into `src/lib/domain/<feature>/api.ts`                                          |
+|                                                    | Next-Tier Large Files (580–691 LOC)       |  ✅ Completed  | Split `search-attendees/handler.ts`, `_shared/security.ts`, `StepCoachingSessionPanel.tsx`, and `PipelineStepsPanel.tsx`                |
+|                                                    | Replace Aging Markdown Editor (`easymde`) |  ✅ Completed  | Replaced `easymde` / `react-simplemde-editor` in `FormMarkdownField.tsx` with lightweight Write/Preview editor (-9 packages)            |
+|                                                    | Distributed Rate Limiting                 |  ✅ Completed  | Postgres atomic RPC (`check_and_increment_rate_limit`) + hourly `pg_cron` sweep + fail-open fallback in `_shared/security/`             |
+|                                                    | Proof-of-Human (Cloudflare Turnstile)     |  ✅ Completed  | `_shared/security/captcha.ts` + `TurnstileWidget` across 5 public endpoints (bypasses auth sessions & local dev)                        |
+|                                                    | Watchlist Note (`jsdom`)                  |  🚫 Verified   | `jsdom` verified required for `dompurify.test.ts` (`happy-dom` v20 breaks `afterSanitizeAttributes`)                                    |
+| **Phase 8: Dec 12, 2026 Audit & Cleanup**          | Dead Code, Deps & React/UI Quick Wins     |  ✅ Completed  | Removed `ActionConfirmButton`, `AdminPaginationControls`, `@vercel/functions`; cleaned trivial `useMemo` & `Dialog.Body` scroll         |
+|                                                    | Domain API Repository Splits              |  ✅ Completed  | Split `src/lib/domain/members/api.ts` (849 LOC) and `src/lib/domain/services/api.ts` (651 LOC) into modular `api/` directories          |
+|                                                    | Bulk-Upsert Edge Function Extractions     |  ✅ Completed  | Extracted `answerNormalizer.ts`, `handler.ts`, and Deno tests for `bulk-upsert-public-registrations` & `bulk-upsert-attendance-answers` |
+|                                                    | Medium-Tier Splits & API Boundary Casts   |    📋 Open     | 520–615 LOC UI/Edge files, 31 data-boundary `as unknown as` casts, and 900–990 LOC test suites                                          |

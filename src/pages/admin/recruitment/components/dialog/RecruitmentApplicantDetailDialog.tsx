@@ -167,40 +167,42 @@ export function RecruitmentApplicantDetailDialog({
           </Tabs>
         </div>
 
-        <Dialog.Body className="flex-1 overflow-y-auto min-h-0 px-1.5 py-1">
-          {isLoading && !detailData ? (
-            <div className="flex min-h-[250px] items-center justify-center">
-              <Spinner size="lg" />
-            </div>
-          ) : (
-            <>
-              {activeTab === 'pipeline' && (
-                <PipelineStepsPanel
-                  application={currentApp}
-                  transactions={transactions}
-                  endorsement={detailData?.dgroup_endorsement}
-                  stepNotes={detailData?.step_notes}
-                />
-              )}
-              {activeTab === 'survey' && <BiblicalSurveyReviewPanel application={currentApp} />}
-              {activeTab === 'endorsement' && (
-                <DGroupEndorsementPanel
-                  application={currentApp}
-                  endorsement={detailData?.dgroup_endorsement}
-                  endorsementHistory={detailData?.dgroup_endorsement_history}
-                />
-              )}
-              {activeTab === 'profile' && (
-                <ApplicantProfilePanel
-                  application={currentApp}
-                  endorsement={detailData?.dgroup_endorsement}
-                />
-              )}
-              {activeTab === 'history' && (
-                <PipelineHistoryPanel application={currentApp} transactions={transactions} />
-              )}
-            </>
-          )}
+        <Dialog.Body className="flex flex-1 min-h-0 flex-col px-1.5 py-1">
+          <div className="flex-1 overflow-y-auto pr-1">
+            {isLoading && !detailData ? (
+              <div className="flex min-h-[250px] items-center justify-center">
+                <Spinner size="lg" />
+              </div>
+            ) : (
+              <>
+                {activeTab === 'pipeline' && (
+                  <PipelineStepsPanel
+                    application={currentApp}
+                    transactions={transactions}
+                    endorsement={detailData?.dgroup_endorsement}
+                    stepNotes={detailData?.step_notes}
+                  />
+                )}
+                {activeTab === 'survey' && <BiblicalSurveyReviewPanel application={currentApp} />}
+                {activeTab === 'endorsement' && (
+                  <DGroupEndorsementPanel
+                    application={currentApp}
+                    endorsement={detailData?.dgroup_endorsement}
+                    endorsementHistory={detailData?.dgroup_endorsement_history}
+                  />
+                )}
+                {activeTab === 'profile' && (
+                  <ApplicantProfilePanel
+                    application={currentApp}
+                    endorsement={detailData?.dgroup_endorsement}
+                  />
+                )}
+                {activeTab === 'history' && (
+                  <PipelineHistoryPanel application={currentApp} transactions={transactions} />
+                )}
+              </>
+            )}
+          </div>
         </Dialog.Body>
 
         <Dialog.Footer className="sm:justify-between shrink-0 mt-4">
