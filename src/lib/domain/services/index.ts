@@ -6,19 +6,6 @@ export * from './service-matrix';
 export * from './service-attendance-export';
 export * from './service-commitment-export';
 export * from './service-commitment-scoring';
-export type {
-  ServiceAttendancePageFilters,
-  ServiceUserByRfidRow,
-  ServiceUserByNameRow,
-  ServiceDashboardStatsArgs,
-  MissedServiceCommitmentsArgs,
-  CommitmentDashboardStatsRpcFilters,
-  CommitmentDashboardStatsRawRow,
-  VolunteerAttendanceLogRpcFilters,
-  BulkServiceAttendanceCsvRowInput,
-  BulkUpsertServiceAttendanceRequest,
-  BulkUpsertServiceAttendanceResponse,
-} from './api';
 export {
   fetchServiceLayouts,
   fetchActiveServiceLayout,

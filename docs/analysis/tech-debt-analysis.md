@@ -234,11 +234,11 @@ Decisions recorded with user during the Dec 8, 2026 audit:
 - Replaced trivial `useMemo` wrappers with direct render derivation / stable module-level `EMPTY_*` constants in `ServiceAttendanceHistoryTab.tsx`, `hub-calendar/index.tsx`, `useAttendanceForecastData.ts`, and `useFormSubmissionPageState.ts`.
 - Moved `overflow-y-auto` off `<Dialog.Body>` onto an inner scroll wrapper in `RecruitmentApplicantDetailDialog.tsx` per `AGENTS.md` §2.
 
-#### 12.2 Domain API Repository Splits
+#### 12.2 Domain API Type Consolidation (`api.ts` Convention Preserved)
 
 - **Status:** ✅ **Completed** _(Dec 2026)_
-- `src/lib/domain/members/api.ts` (849 LOC → 4-line barrel): split into `api/types.ts`, `api/crud.ts`, `api/attendance.ts`, and `api/googleSheetSync.ts`.
-- `src/lib/domain/services/api.ts` (651 LOC → 4-line barrel): split into `api/types.ts`, `api/layouts.ts`, `api/attendance.ts`, and `api/analyticsAndExcuses.ts`.
+- Preserved single-file `src/lib/domain/<feature>/api.ts` per `AGENTS.md` §3 instead of introducing `api/` subdirectories.
+- Moved inline API type/interface declarations out of `src/lib/domain/members/api.ts` into `src/lib/domain/members/types.ts` and out of `src/lib/domain/services/api.ts` into `src/lib/domain/services/types.ts`, organizing both `api.ts` files with clear section headers.
 
 #### 12.3 Bulk-Upsert Edge Function Handler Extractions
 
@@ -286,6 +286,6 @@ Decisions recorded with user during the Dec 8, 2026 audit:
 |                                                    | Proof-of-Human (Cloudflare Turnstile)     |  ✅ Completed  | `_shared/security/captcha.ts` + `TurnstileWidget` across 5 public endpoints (bypasses auth sessions & local dev)                        |
 |                                                    | Watchlist Note (`jsdom`)                  |  🚫 Verified   | `jsdom` verified required for `dompurify.test.ts` (`happy-dom` v20 breaks `afterSanitizeAttributes`)                                    |
 | **Phase 8: Dec 12, 2026 Audit & Cleanup**          | Dead Code, Deps & React/UI Quick Wins     |  ✅ Completed  | Removed `ActionConfirmButton`, `AdminPaginationControls`, `@vercel/functions`; cleaned trivial `useMemo` & `Dialog.Body` scroll         |
-|                                                    | Domain API Repository Splits              |  ✅ Completed  | Split `src/lib/domain/members/api.ts` (849 LOC) and `src/lib/domain/services/api.ts` (651 LOC) into modular `api/` directories          |
+|                                                    | Domain API Type Consolidation             |  ✅ Completed  | Preserved single-file `api.ts` per `AGENTS.md` §3; moved inline API types into `members/types.ts` and `services/types.ts`               |
 |                                                    | Bulk-Upsert Edge Function Extractions     |  ✅ Completed  | Extracted `answerNormalizer.ts`, `handler.ts`, and Deno tests for `bulk-upsert-public-registrations` & `bulk-upsert-attendance-answers` |
 |                                                    | Medium-Tier Splits & API Boundary Casts   |    📋 Open     | 520–615 LOC UI/Edge files, 31 data-boundary `as unknown as` casts, and 900–990 LOC test suites                                          |
