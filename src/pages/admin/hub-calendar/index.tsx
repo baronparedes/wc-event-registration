@@ -1,15 +1,15 @@
-import { useMemo } from 'react';
-
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { AdminPageShell } from '@/components/layout';
 import { AlertBanner, Button, SectionCard } from '@/components/ui';
 import {
+  type MemberScheduleEntry,
   useAdminMembersMilestonesQuery,
   useAdminMembersSchedulesQuery,
   useMembersAttendanceScoresQuery,
 } from '@/hooks/domain/members';
 import { useIsMobileViewport } from '@/hooks/utils';
+import type { AdminMember } from '@/lib/domain/members';
 
 import {
   DesktopScheduleCalendar,
@@ -20,6 +20,9 @@ import {
 import { useHubCalendarData } from './hooks/useHubCalendarData';
 import { useHubCalendarState } from './hooks/useHubCalendarState';
 
+const EMPTY_SCHEDULE_ENTRIES: MemberScheduleEntry[] = [];
+const EMPTY_MEMBERS: AdminMember[] = [];
+
 export function AdminHubCalendarPage() {
   const isMobileViewport = useIsMobileViewport();
 
@@ -27,8 +30,8 @@ export function AdminHubCalendarPage() {
   const milestonesQuery = useAdminMembersMilestonesQuery();
   const attendanceScoresQuery = useMembersAttendanceScoresQuery();
 
-  const scheduleEntries = useMemo(() => schedulesQuery.data ?? [], [schedulesQuery.data]);
-  const members = useMemo(() => milestonesQuery.data ?? [], [milestonesQuery.data]);
+  const scheduleEntries = schedulesQuery.data ?? EMPTY_SCHEDULE_ENTRIES;
+  const members = milestonesQuery.data ?? EMPTY_MEMBERS;
   const attendanceScoreMap = attendanceScoresQuery.data;
 
   const isLoading =

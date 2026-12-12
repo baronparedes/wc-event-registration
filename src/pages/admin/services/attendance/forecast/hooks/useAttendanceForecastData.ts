@@ -29,6 +29,8 @@ import {
   normalizeStaffingRole,
 } from '@/pages/admin/hub-calendar/utils/volunteerStaffingUtils';
 
+const EMPTY_SCHEDULE_ENTRIES: MemberScheduleEntry[] = [];
+
 export type ForecastRoleGroup =
   | 'ALL'
   | 'PRAYER_COACH'
@@ -197,7 +199,7 @@ export function useAttendanceForecastData({
     viewMonthIndex,
   );
 
-  const scheduleEntries = useMemo(() => schedulesQuery.data ?? [], [schedulesQuery.data]);
+  const scheduleEntries = schedulesQuery.data ?? EMPTY_SCHEDULE_ENTRIES;
   const attendanceScoreMap = attendanceScoresQuery.data;
 
   const excusedMap = useMemo(() => {

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import { SectionCard } from '@/components/ui';
-import { useGetMemberExcusedSchedule } from '@/hooks/domain/members';
+import { type ExcusedMemberRecord, useGetMemberExcusedSchedule } from '@/hooks/domain/members';
 import {
   useMemberServiceExcusesQuery,
   useServiceAttendanceQuery,
@@ -27,6 +27,8 @@ import {
   ServiceAttendanceMobileCards,
   ServiceAttendanceMonthSummary,
 } from './service-attendance';
+
+const EMPTY_EXCUSED_RECORDS: ExcusedMemberRecord[] = [];
 
 interface ServiceAttendanceHistoryTabProps {
   memberId: string;
@@ -56,17 +58,11 @@ export function ServiceAttendanceHistoryTab({
 
   const isAtToday = viewYear === today.getFullYear() && viewMonthIndex === today.getMonth();
 
-  const firstDayOfMonth = useMemo(
-    () => new Date(viewYear, viewMonthIndex, 1),
-    [viewYear, viewMonthIndex],
-  );
-  const lastDayOfMonth = useMemo(
-    () => new Date(viewYear, viewMonthIndex + 1, 0),
-    [viewYear, viewMonthIndex],
-  );
+  const firstDayOfMonth = new Date(viewYear, viewMonthIndex, 1);
+  const lastDayOfMonth = new Date(viewYear, viewMonthIndex + 1, 0);
 
-  const startDateStr = useMemo(() => toISODate(firstDayOfMonth), [firstDayOfMonth]);
-  const endDateStr = useMemo(() => toISODate(lastDayOfMonth), [lastDayOfMonth]);
+  const startDateStr = toISODate(firstDayOfMonth);
+  const endDateStr = toISODate(lastDayOfMonth);
 
   const attendanceQuery = useServiceAttendanceQuery({
     user_id: memberId,
@@ -103,7 +99,7 @@ export function ServiceAttendanceHistoryTab({
     memberScheduleQuery.isFetching ||
     memberScheduleQuery.data === undefined;
 
-  const excusedRecords = useMemo(() => memberScheduleQuery.data || [], [memberScheduleQuery.data]);
+  const excusedRecords = memberScheduleQuery.data ?? EMPTY_EXCUSED_RECORDS;
 
   const isInitialLoading = isLoading && attendance.length === 0;
 
@@ -123,7 +119,7 @@ export function ServiceAttendanceHistoryTab({
     [viewYear, viewMonthIndex],
   );
 
-  const todayStr = useMemo(() => toISODate(today), [today]);
+  const todayStr = toISODate(today);
 
   const matrixGrid = useMemo(
     () =>
