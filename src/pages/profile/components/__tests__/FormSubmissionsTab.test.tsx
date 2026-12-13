@@ -130,4 +130,62 @@ describe('FormSubmissionsTab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('renders admin-facing copy and triggers onOpenFormSubmissions when provided', () => {
+    const onOpenFormSubmissions = vi.fn();
+    mockUseMemberFormSubmissionsQuery.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    });
+
+    const { rerender } = render(
+      <FormSubmissionsTab
+        memberId="user-123"
+        isAdminView={true}
+        onOpenFormSubmissions={onOpenFormSubmissions}
+      />,
+    );
+
+    expect(
+      screen.getByText('All forms this member has submitted and their review status.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('No form submissions found for this member.')).toBeInTheDocument();
+
+    const mockSubmission: MemberFormSubmissionItem = {
+      submission_id: 'sub-admin-1',
+      form_id: 'form-555',
+      form_title: 'Volunteer Application',
+      form_slug: 'volunteer-application',
+      form_description: null,
+      status: 'submitted',
+      submitted_at: '2026-10-24T10:00:00Z',
+      updated_at: '2026-10-24T10:00:00Z',
+      answers: [],
+      approval_requests: [],
+    };
+
+    mockUseMemberFormSubmissionsQuery.mockReturnValue({
+      data: [mockSubmission],
+      isLoading: false,
+      isError: false,
+    });
+
+    rerender(
+      <FormSubmissionsTab
+        memberId="user-123"
+        isAdminView={true}
+        onOpenFormSubmissions={onOpenFormSubmissions}
+      />,
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /View Volunteer Application submission details/i }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Manage Submissions/i }));
+
+    expect(onOpenFormSubmissions).toHaveBeenCalledWith('form-555');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

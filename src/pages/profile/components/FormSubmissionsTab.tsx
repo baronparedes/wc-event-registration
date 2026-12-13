@@ -12,15 +12,27 @@ import { FormSubmissionDetailsModal } from './FormSubmissionDetailsModal';
 
 interface FormSubmissionsTabProps {
   memberId: string;
+  isAdminView?: boolean;
+  onOpenFormSubmissions?: (formId: string) => void;
 }
 
-export function FormSubmissionsTab({ memberId }: FormSubmissionsTabProps) {
+export function FormSubmissionsTab({
+  memberId,
+  isAdminView = false,
+  onOpenFormSubmissions,
+}: FormSubmissionsTabProps) {
   const submissionsQuery = useMemberFormSubmissionsQuery(memberId);
   const [selectedSubmission, setSelectedSubmission] = useState<MemberFormSubmissionItem | null>(
     null,
   );
 
   const submissions = submissionsQuery.data ?? [];
+  const subtitle = isAdminView
+    ? 'All forms this member has submitted and their review status.'
+    : 'All forms you have submitted and their review status.';
+  const emptyMessage = isAdminView
+    ? 'No form submissions found for this member.'
+    : 'No form submissions found.';
 
   const renderStatusBadge = (status: MemberFormSubmissionItem['status']) => {
     switch (status) {
@@ -59,10 +71,7 @@ export function FormSubmissionsTab({ memberId }: FormSubmissionsTabProps) {
 
   return (
     <>
-      <SectionCard
-        title={`Form Submissions (${submissions.length})`}
-        subtitle="All forms you have submitted and their review status."
-      >
+      <SectionCard title={`Form Submissions (${submissions.length})`} subtitle={subtitle}>
         {submissionsQuery.isLoading && (
           <p className="text-base text-muted">Loading form submissions...</p>
         )}
@@ -70,7 +79,7 @@ export function FormSubmissionsTab({ memberId }: FormSubmissionsTabProps) {
           <p className="text-base text-danger">Failed to load form submissions.</p>
         )}
         {!submissionsQuery.isLoading && !submissionsQuery.isError && submissions.length === 0 && (
-          <p className="text-base text-muted">No form submissions found.</p>
+          <p className="text-base text-muted">{emptyMessage}</p>
         )}
 
         {submissions.length > 0 && (
@@ -123,6 +132,7 @@ export function FormSubmissionsTab({ memberId }: FormSubmissionsTabProps) {
         submission={selectedSubmission}
         isOpen={selectedSubmission !== null}
         onClose={() => setSelectedSubmission(null)}
+        onOpenFormSubmissions={onOpenFormSubmissions}
       />
     </>
   );

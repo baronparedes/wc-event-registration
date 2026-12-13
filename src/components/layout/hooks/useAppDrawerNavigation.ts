@@ -396,10 +396,17 @@ export function useAppDrawerNavigation({
         label: 'Event History',
         icon: Calendar,
       });
+      if (canRead) {
+        items.push({
+          to: toRoute('adminMemberFormSubmissions', { id: memberId }),
+          label: 'Form Submissions',
+          icon: ClipboardList,
+        });
+      }
     }
 
     return items;
-  }, [memberId, canReadMembers]);
+  }, [memberId, canReadMembers, canRead]);
 
   return {
     mainNavItems,

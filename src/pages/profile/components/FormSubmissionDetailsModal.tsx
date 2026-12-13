@@ -1,4 +1,12 @@
-import { AlertCircle, CheckCircle2, Clock, FileText, UserCheck, XCircle } from 'lucide-react';
+import {
+  AlertCircle,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  FileText,
+  UserCheck,
+  XCircle,
+} from 'lucide-react';
 
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -11,9 +19,15 @@ type Props = {
   submission: MemberFormSubmissionItem | null;
   isOpen: boolean;
   onClose: () => void;
+  onOpenFormSubmissions?: (formId: string) => void;
 };
 
-export function FormSubmissionDetailsModal({ submission, isOpen, onClose }: Props) {
+export function FormSubmissionDetailsModal({
+  submission,
+  isOpen,
+  onClose,
+  onOpenFormSubmissions,
+}: Props) {
   if (!submission) return null;
 
   const renderStatusBadge = (status: MemberFormSubmissionItem['status']) => {
@@ -187,9 +201,21 @@ export function FormSubmissionDetailsModal({ submission, isOpen, onClose }: Prop
       </Dialog.Body>
 
       <Dialog.Footer>
-        <Button variant="default" onClick={onClose} className="w-full sm:w-auto">
+        <Button variant={onOpenFormSubmissions ? 'outline' : 'default'} onClick={onClose}>
           Close
         </Button>
+        {onOpenFormSubmissions && (
+          <Button
+            variant="default"
+            onClick={() => {
+              onClose();
+              onOpenFormSubmissions(submission.form_id);
+            }}
+          >
+            Manage Submissions
+            <ExternalLink className="ml-2 h-4 w-4" aria-hidden="true" />
+          </Button>
+        )}
       </Dialog.Footer>
     </Dialog>
   );

@@ -16,6 +16,12 @@ vi.mock('react-router-dom', async () => {
   return { ...actual, useParams: () => mockUseParams() };
 });
 
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: () => ({
+    can: () => true,
+  }),
+}));
+
 vi.mock('@/hooks/domain/members', async () => {
   const actual =
     await vi.importActual<typeof import('@/hooks/domain/members')>('@/hooks/domain/members');
