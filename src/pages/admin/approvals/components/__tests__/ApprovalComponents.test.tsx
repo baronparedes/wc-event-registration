@@ -162,6 +162,27 @@ describe('Approval Sub-components', () => {
 
       expect(screen.getByRole('button', { name: /Delegating\.\.\./i })).toBeDisabled();
     });
+
+    it('renders role assignment badge when assigned_to_role is set without email', () => {
+      render(
+        <ApprovalReviewerDelegationSection
+          request={{
+            ...baseRequest,
+            assigned_to_email: null,
+            assigned_to_role: 'slod',
+          }}
+          slodUsers={[]}
+          delegatedEmail=""
+          onDelegatedEmailChange={vi.fn()}
+          onDelegate={vi.fn()}
+          isDelegating={false}
+          isLoadingSlod={false}
+        />,
+      );
+
+      expect(screen.getByText('Role Assigned')).toBeInTheDocument();
+      expect(screen.getByText('SLOD')).toBeInTheDocument();
+    });
   });
 
   describe('RecruitmentEndorsementInspectSection', () => {

@@ -230,7 +230,19 @@ describe('MyApprovalsPage', () => {
     expect(screen.getByText('Camp Form – Leader Approval')).toBeInTheDocument();
   });
 
-  it('requires notes when declining a request', () => {
+  it('requires notes when declining a request and submits decline once note is entered', () => {
+    mockSubmitDecision.mockImplementation(
+      (
+        _payload: unknown,
+        options?: {
+          onSuccess?: (data: { message?: string }) => void;
+          onError?: (err: Error) => void;
+        },
+      ) => {
+        options?.onSuccess?.({});
+      },
+    );
+
     renderPage();
 
     fireEvent.click(screen.getByRole('button', { name: /^Review$/i }));
@@ -240,5 +252,65 @@ describe('MyApprovalsPage', () => {
       'Please enter a note explaining why this request is being declined.',
     );
     expect(mockSubmitDecision).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText(/Decision Notes/i), {
+      target: { value: 'Incomplete details' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Decline$/i }));
+
+    expect(mockSubmitDecision).toHaveBeenCalledWith(
+      expect.objectContaining({
+        approval_id: 'req-role-1',
+        decision: 'rejected',
+        notes: 'Incomplete details',
+      }),
+      expect.any(Object),
+    );
+    expect(toast.success).toHaveBeenCalledWith('Request rejected successfully');
+  });
+
+  it('handles loading state, mobile layout, All filter, attestation answers, and decision error', () => {
+    mockUseAdminAuthQuery.mockReturnValueOnce({
+      data: undefined,
+      isLoading: true,
+    });
+    const { unmount } = renderPage();
+    expect(screen.getByText(/Loading your approvals/i)).toBeInTheDocument();
+    unmount();
+
+    mockUseIsMobileViewport.mockReturnValue(true);
+    mockUseMyAssignedApprovalsQuery.mockReturnValue({
+      data: [
+        {
+          ...mockRequests[0],
+          metadata: { attestation_answers: JSON.stringify({ leader_full_name: 'Leader A' }) },
+        },
+        {
+          ...mockRequests[1],
+          metadata: { attestation_answers: '{invalid-json' },
+        },
+      ],
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: mockRefetch,
+    });
+    mockSubmitDecision.mockImplementation(
+      (_payload: unknown, options?: { onError?: (err: Error) => void }) => {
+        options?.onError?.(new Error('Server error'));
+      },
+    );
+
+    renderPage();
+
+    fireEvent.click(screen.getByRole('button', { name: /^All$/i }));
+    expect(screen.getByText('Camp Form – Leader Approval')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Review$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Approve Request/i }));
+    expect(toast.error).toHaveBeenCalledWith('Server error');
+
+    // Close dialog
+    fireEvent.click(screen.getByRole('button', { name: /^Close$/i }));
   });
 });
