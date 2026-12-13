@@ -26,7 +26,8 @@ Deno.test('renderBaseEmailLayout renders title, body, and CTA button', () => {
   assertEquals(html.includes('Test Notification'), true);
   assertEquals(html.includes('Attention Required'), true);
   assertEquals(html.includes('Important content here'), true);
-  assertEquals(html.includes('View Action'), true);
+  assertEquals(html.includes('View Action →'), true);
+  assertEquals(html.match(/background-color:#1ca0b3/g)?.length, 1);
   const ctaHrefMatch = html.match(/href="([^"]+)"/);
   assertEquals(ctaHrefMatch?.[1], 'https://welcomehub.app/test');
   assertEquals(html.includes('Test Footer'), true);
@@ -203,6 +204,11 @@ Deno.test(
         Array.from(unknownTags),
         [],
         `Undeclared Mustache tags in email-templates/${contract.htmlFile}`,
+      );
+      assertEquals(
+        /<\/a>\s*<a\b/i.test(html),
+        false,
+        `email-templates/${contract.htmlFile} must not split CTA text and arrow into adjacent <a> tags`,
       );
     }
   },

@@ -55,10 +55,7 @@ export function renderBaseEmailLayout(options: BaseEmailLayoutOptions): string {
                     <td align="center" data-id="__react-email-column" style="margin:0;padding:0">
                       <p style="margin:0;padding:0">
                         <a href="${escapeHtml(ctaButton.url)}" rel="noopener noreferrer nofollow" style="color:#ffffff;text-decoration-line:none;text-decoration:none;line-height:100%;display:inline-block;max-width:100%;box-sizing:border-box;padding:12px 24px;background-color:#1ca0b3;border-radius:6px;font-weight:600;font-size:0.9em;text-align:center" target="_blank">
-                          <span><span style="max-width:100%;display:inline-block;line-height:120%;">${escapeHtml(ctaButton.label)}</span></span>
-                        </a>
-                        <a href="${escapeHtml(ctaButton.url)}" rel="noopener noreferrer nofollow" style="color:#ffffff;text-decoration-line:none;text-decoration:none;line-height:100%;display:inline-block;max-width:100%;box-sizing:border-box;padding:12px 24px;background-color:#1ca0b3;border-radius:6px;font-weight:600;font-size:0.9em;text-align:center" target="_blank">
-                          <span><span style="max-width:100%;display:inline-block;line-height:120%;"> →</span></span>
+                          <span><span style="max-width:100%;display:inline-block;line-height:120%;">${escapeHtml(ctaButton.label)} →</span></span>
                         </a>
                       </p>
                     </td>
