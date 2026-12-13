@@ -1,6 +1,11 @@
 import { RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
 import { enqueueEmailNotification, triggerEmailProcessor } from '../_shared/emailQueue.ts';
+import { toAbsoluteUrl } from '../_shared/emailTemplate.ts';
+import {
+  EMAIL_TEMPLATE_SLUGS,
+  buildRecruitmentDeploymentEmail,
+} from '../_shared/emailTemplates/index.ts';
 import { z } from '../_shared/validation.ts';
 
 const deployRecruitmentApplicantSchema = z.object({
@@ -93,18 +98,33 @@ export async function handleDeployRecruitmentApplicant(req: Request): Promise<Re
   }
 
   let notificationsSent = true;
-  const message = `You have been deployed as a ${application.confirmed_role ?? application.desired_role}. Your member ID is ${deployment.data.member_id}.`;
+  const deployedRole = application.confirmed_role ?? application.desired_role;
+  const message = `You have been deployed as a ${deployedRole}. Your member ID is ${deployment.data.member_id}.`;
+  const profileUrl = toAbsoluteUrl('/profile');
+  const emailData = buildRecruitmentDeploymentEmail({
+    applicantName: application.full_name,
+    role: deployedRole,
+    memberId: deployment.data.member_id,
+    profileUrl,
+  });
+
   const { error: emailError } = await enqueueEmailNotification(supabase, {
     recipient: application.email,
     category: 'approval',
     event_type: 'email_notification',
-    template_slug: 'recruitment-deployment',
-    subject: 'Welcome to the Welcome Center team',
-    text: `Welcome, ${application.full_name}. ${message}`,
+    template_slug: EMAIL_TEMPLATE_SLUGS.RECRUITMENT_DEPLOYMENT,
+    subject: emailData.subject,
+    html: emailData.html,
+    text: emailData.text,
     metadata: {
       target_type: 'recruitment-deployment',
       application_id: application.id,
+      applicant_name: application.full_name,
+      role: deployedRole,
       member_id: deployment.data.member_id,
+      message,
+      action_url: profileUrl,
+      action_text: 'View My Profile',
     },
   });
   if (emailError) {

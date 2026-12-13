@@ -12,6 +12,7 @@ import {
   resolveActionText,
   toAbsoluteUrl,
 } from '@/shared/emailTemplate.ts';
+import { EMAIL_TEMPLATE_SLUGS } from '@/shared/emailTemplates/registry.ts';
 
 import { resolveTargetEmails } from '../targets/index.ts';
 import type { SendAppNotificationPayload } from '../types.ts';
@@ -52,7 +53,7 @@ export async function sendEmailNotifications({
       recipient: email,
       category: 'broadcast',
       event_type: 'email_notification',
-      template_slug: 'broadcast',
+      template_slug: EMAIL_TEMPLATE_SLUGS.BROADCAST,
       subject: payload.title,
       text: emailText,
       metadata: {

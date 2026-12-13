@@ -20,6 +20,7 @@ import {
   formatSundayDebriefEmailText,
   toAbsoluteUrl,
 } from '@/shared/emailTemplate.ts';
+import { EMAIL_TEMPLATE_SLUGS } from '@/shared/emailTemplates/registry.ts';
 import { errorResponse, jsonResponse } from '@/shared/http.ts';
 import { sendWebPushNotification } from '@/shared/push.ts';
 import { resolveRoleEmails } from '@/shared/roleEmails.ts';
@@ -313,7 +314,7 @@ export async function handleCronWeeklySundayDebrief(req: Request): Promise<Respo
             recipient: email,
             category: 'broadcast',
             event_type: 'email_notification',
-            template_slug: 'sunday-executive-debrief',
+            template_slug: EMAIL_TEMPLATE_SLUGS.SUNDAY_EXECUTIVE_DEBRIEF,
             subject: emailSubject,
             text: emailText,
             metadata: {
