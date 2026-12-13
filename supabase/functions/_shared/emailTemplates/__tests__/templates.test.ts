@@ -137,7 +137,11 @@ Deno.test('buildLongLeaveNotificationEmail formats request details and approvals
   assertEquals(result.html.includes('2026-11-01 to 2026-11-29'), true);
   assertEquals(result.html.includes('9:00 AM, 11:30 AM'), true);
   assertEquals(result.html.includes('Family travel'), true);
-  assertEquals(result.html.includes('https://welcomehub.app/admin/approvals'), true);
+  const approvalsHrefMatch = result.html.match(/href="([^"]+)"/);
+  assertEquals(approvalsHrefMatch === null, false);
+  const approvalsUrl = new URL(approvalsHrefMatch![1]);
+  assertEquals(approvalsUrl.origin, 'https://welcomehub.app');
+  assertEquals(approvalsUrl.pathname, '/admin/approvals');
   assertEquals(result.text.includes('Reason: Family travel'), true);
 });
 
