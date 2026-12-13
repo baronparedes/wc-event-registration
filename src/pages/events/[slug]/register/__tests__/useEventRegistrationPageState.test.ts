@@ -16,6 +16,7 @@ const memberFullName = `${memberFirstName} ${memberLastName}`;
 const {
   mockUseParams,
   mockNavigate,
+  mockUseAdminAuthQuery,
   mockUsePublicEventQuery,
   mockUsePublicEventFieldsQuery,
   mockUseEventSlotAvailabilityQuery,
@@ -68,6 +69,7 @@ const {
   return {
     mockUseParams: vi.fn(),
     mockNavigate: vi.fn(),
+    mockUseAdminAuthQuery: vi.fn(),
     mockUsePublicEventQuery: vi.fn(),
     mockUsePublicEventFieldsQuery: vi.fn(),
     mockUseEventSlotAvailabilityQuery: vi.fn(),
@@ -112,6 +114,10 @@ vi.mock('react-router-dom', async () => {
     useNavigate: () => mockNavigate,
   };
 });
+
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: () => mockUseAdminAuthQuery(),
+}));
 
 vi.mock('@/hooks/domain/events', () => ({
   usePublicEventQuery: (...args: unknown[]) => mockUsePublicEventQuery(...args),
@@ -160,6 +166,10 @@ describe('useEventRegistrationPageState', () => {
     memberLookupState.lookupForm.reset.mockReset();
 
     mockUseParams.mockReturnValue({ slug: 'sample-event' });
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: { isAuthenticated: false, session: null, adminRole: null, permissions: [] },
+      isLoading: false,
+    });
     mockUseCurrentProfileQuery.mockReturnValue({ data: null, isLoading: false });
     mockUsePublicEventQuery.mockReturnValue({
       data: {
@@ -964,5 +974,126 @@ describe('useEventRegistrationPageState', () => {
     });
 
     expect(memberLookupState.handleLookupSubmit).not.toHaveBeenCalled();
+  });
+
+  it('skips auto-lookup and keeps kiosk wizard behavior (while skipping CAPTCHA) when logged in as kiosk', async () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'kiosk-auth-id', email: 'kiosk@example.com' } },
+        adminRole: 'kiosk',
+        permissions: ['canAccessAttendanceCheckIn'],
+      },
+      isLoading: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: { member_id: 'MEM-KIOSK', full_name: 'Test Kiosk Account' },
+      isLoading: false,
+    });
+
+    const { result } = renderHookWithClient(() => useEventRegistrationPageState());
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.isSignedIn).toBe(false);
+    expect(result.current.currentProfile).toBeNull();
+    expect(result.current.shouldSkipCaptcha).toBe(true);
+    expect(result.current.isVerifyingSignedInMember).toBe(false);
+    expect(memberLookupState.handleLookupSubmit).not.toHaveBeenCalled();
+
+    // Cancel resets to Step 1 instead of navigating home
+    act(() => {
+      result.current.handleCancelUpdate();
+    });
+    expect(mockNavigate).not.toHaveBeenCalled();
+    expect(result.current.activeWizardStep).toBe(1);
+    expect(memberLookupState.reset).toHaveBeenCalled();
+  });
+
+  it('auto-submits no-field events on Step 3 for kiosk sessions after scanning a member', async () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'kiosk-auth-id', email: 'kiosk@example.com' } },
+        adminRole: 'kiosk',
+        permissions: ['canAccessAttendanceCheckIn'],
+      },
+      isLoading: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: { member_id: 'MEM-KIOSK', full_name: 'Test Kiosk Account' },
+      isLoading: false,
+    });
+    memberLookupState.matchedMember = {
+      user_id: 'scanned-user-1',
+      full_name: memberFullName,
+      nickname: null,
+      first_name: memberFirstName,
+      last_name: memberLastName,
+    };
+    memberLookupState.verifiedMemberCredential = 'mlt2.mock.token';
+    mockSubmitMutateAsync.mockResolvedValueOnce({ success: true, message: 'Registered!' });
+
+    const { result } = renderHookWithClient(() => useEventRegistrationPageState());
+
+    await act(async () => {
+      result.current.enterWizardCompleteStep();
+    });
+
+    expect(mockSubmitMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        event_slug: 'sample-event',
+        member_token: 'mlt2.mock.token',
+      }),
+    );
+  });
+
+  it('waits for admin auth resolution before running auto-lookup so kiosk sessions never auto-lookup', () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: { member_id: 'MEM-KIOSK', full_name: 'Test Kiosk Account' },
+      isLoading: false,
+    });
+
+    const { result } = renderHookWithClient(() => useEventRegistrationPageState());
+
+    expect(result.current.isSignedIn).toBe(false);
+    expect(result.current.isVerifyingSignedInMember).toBe(true);
+    expect(memberLookupState.handleLookupSubmit).not.toHaveBeenCalled();
+  });
+
+  it('still auto-looks up non-kiosk staff accounts such as admin', async () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'admin-auth-id', email: 'admin@example.com' } },
+        adminRole: 'admin',
+        permissions: ['canReadAdminData'],
+      },
+      isLoading: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: { member_id: 'MEM-ADMIN', full_name: 'Test Admin User' },
+      isLoading: false,
+    });
+    memberLookupState.handleLookupSubmit.mockResolvedValueOnce({
+      success: true,
+      mode: 'new_registration',
+    });
+
+    const { result } = renderHookWithClient(() => useEventRegistrationPageState());
+
+    await waitFor(() => {
+      expect(memberLookupState.handleLookupSubmit).toHaveBeenCalledWith({
+        memberId: 'MEM-ADMIN',
+      });
+    });
+    expect(result.current.isSignedIn).toBe(true);
+    expect(result.current.shouldSkipCaptcha).toBe(true);
   });
 });

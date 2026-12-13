@@ -48,6 +48,7 @@ export function FormSubmissionPage() {
     handleLookupSubmit,
     clearLookupError,
     isSignedIn,
+    shouldSkipCaptcha,
     isVerifyingSignedInMember,
     // Guest info
     guestInfo,
@@ -270,7 +271,7 @@ export function FormSubmissionPage() {
             )}
           </>
         )}
-        <TurnstileWidget enabled={!isSignedIn} />
+        <TurnstileWidget enabled={!shouldSkipCaptcha} />
       </div>
     </section>
   );

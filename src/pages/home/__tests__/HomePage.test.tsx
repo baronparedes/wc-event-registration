@@ -13,6 +13,7 @@ function renderHomePage() {
 }
 
 const {
+  mockUseAdminAuthQuery,
   mockUsePublicEventListingQuery,
   mockUsePublicFormsQuery,
   mockUseCurrentProfileQuery,
@@ -20,12 +21,17 @@ const {
   mockHubSection,
   mockPastEventList,
 } = vi.hoisted(() => ({
+  mockUseAdminAuthQuery: vi.fn(),
   mockUsePublicEventListingQuery: vi.fn(),
   mockUsePublicFormsQuery: vi.fn(),
   mockUseCurrentProfileQuery: vi.fn(),
   mockEventSection: vi.fn(),
   mockHubSection: vi.fn(),
   mockPastEventList: vi.fn(),
+}));
+
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: () => mockUseAdminAuthQuery(),
 }));
 
 vi.mock('@/hooks/domain/events', async () => {
@@ -65,6 +71,10 @@ vi.mock('@/pages/home/components', () => ({
 describe('HomePage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: { isAuthenticated: false, session: null, adminRole: null, permissions: [] },
+      isLoading: false,
+    });
     mockUseCurrentProfileQuery.mockReturnValue({
       data: null,
       isLoading: false,
@@ -337,5 +347,45 @@ describe('HomePage', () => {
 
     expect(screen.getByText('Unable to load forms. Please try again.')).toBeInTheDocument();
     expect(screen.queryByText('A quiet moment between activities')).not.toBeInTheDocument();
+  });
+
+  it('treats kiosk sessions as unverified and hides Long Leave Request and My Profile CTA', () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'kiosk-auth-id', email: 'kiosk@example.com' } },
+        adminRole: 'kiosk',
+        permissions: ['canAccessAttendanceCheckIn'],
+      },
+      isLoading: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'member-kiosk',
+        member_id: 'MEM-KIOSK',
+        full_name: 'Test Kiosk Account',
+      },
+      isLoading: false,
+    });
+    mockUsePublicEventListingQuery.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    });
+
+    renderHomePage();
+
+    expect(screen.queryByRole('link', { name: 'My Profile →' })).not.toBeInTheDocument();
+    expect(mockHubSection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Available Now',
+        items: [
+          expect.objectContaining({
+            id: 'permanent-volunteer-excuse-request',
+            type: 'excuse',
+          }),
+        ],
+      }),
+    );
   });
 });

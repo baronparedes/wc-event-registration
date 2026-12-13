@@ -4,11 +4,16 @@ import { MemoryRouter } from 'react-router-dom';
 import { toast } from 'sonner';
 import { vi } from 'vitest';
 
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useCurrentProfileQuery, useMemberLookupState } from '@/hooks/domain/members';
 import { useSubmitExcuseMutation } from '@/hooks/domain/services';
 import { useErrorWithFadeout } from '@/hooks/utils';
 
 import { longLeaveFormSchema, useLongLeaveRequestPageState } from '../useLongLeaveRequestPageState';
+
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: vi.fn(),
+}));
 
 vi.mock('@/hooks/domain/members', () => ({
   useCurrentProfileQuery: vi.fn(),
@@ -63,6 +68,11 @@ describe('useLongLeaveRequestPageState', () => {
       error: null,
       showError: mockShowLookupError,
       clearError: mockClearLookupError,
+    });
+
+    (useAdminAuthQuery as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: { isAuthenticated: false, session: null, adminRole: null, permissions: [] },
+      isLoading: false,
     });
 
     (useCurrentProfileQuery as ReturnType<typeof vi.fn>).mockReturnValue({
@@ -198,6 +208,94 @@ describe('useLongLeaveRequestPageState', () => {
     expect(result.current.submitErrorMessage).toBeNull();
     expect(result.current.isSubmissionConfirmed).toBe(false);
     expect(result.current.submissionResult).toBeNull();
+  });
+
+  it('does not auto-lookup or use kiosk profile when logged in as kiosk', async () => {
+    (useAdminAuthQuery as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'kiosk-auth-id', email: 'kiosk@example.com' } },
+        adminRole: 'kiosk',
+        permissions: ['canAccessAttendanceCheckIn'],
+      },
+      isLoading: false,
+    });
+    (useCurrentProfileQuery as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: {
+        id: 'kiosk-member-id',
+        member_id: 'MEM-KIOSK',
+        full_name: 'Test Kiosk Account',
+      },
+      isLoading: false,
+    });
+    (useMemberLookupState as ReturnType<typeof vi.fn>).mockReturnValue({
+      matchedMember: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Scanned Volunteer',
+      },
+      isRegistrationBlocked: false,
+      memberIdHighlight: false,
+      reset: mockResetMemberLookup,
+      lookupForm: {},
+      isLookupPending: false,
+      handleLookupSubmit: mockRunMemberLookupSubmit,
+    });
+    mockMutateAsync.mockResolvedValueOnce({ success: true });
+
+    const { result } = renderHook(() => useLongLeaveRequestPageState(), { wrapper });
+
+    expect(result.current.isSignedIn).toBe(false);
+    expect(result.current.isVerifyingSignedInMember).toBe(false);
+    expect(result.current.volunteerMemberId).toBe('');
+    expect(mockRunMemberLookupSubmit).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.onSubmitLongLeave({
+        start_date: '2023-10-01',
+        end_date: '2023-10-29',
+        reason: 'Family travel',
+      });
+    });
+
+    expect(mockMutateAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        member_token: 'mlt2.mock.token',
+        is_long_leave: true,
+      }),
+    );
+    const submittedPayload = mockMutateAsync.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(submittedPayload.user_id).toBeUndefined();
+    expect(submittedPayload.member_id).toBeUndefined();
+  });
+
+  it('still auto-looks up non-kiosk staff accounts such as admin', async () => {
+    (useAdminAuthQuery as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'admin-auth-id', email: 'admin@example.com' } },
+        adminRole: 'admin',
+        permissions: ['canReadAdminData'],
+      },
+      isLoading: false,
+    });
+    (useCurrentProfileQuery as ReturnType<typeof vi.fn>).mockReturnValue({
+      data: {
+        id: 'admin-member-id',
+        member_id: 'MEM-ADMIN',
+        full_name: 'Test Admin Member',
+      },
+      isLoading: false,
+    });
+    mockRunMemberLookupSubmit.mockResolvedValueOnce({ success: true });
+
+    const { result } = renderHook(() => useLongLeaveRequestPageState(), { wrapper });
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.isSignedIn).toBe(true);
+    expect(mockRunMemberLookupSubmit).toHaveBeenCalledWith({ memberId: 'MEM-ADMIN' });
   });
 });
 

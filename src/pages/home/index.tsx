@@ -2,6 +2,7 @@ import { Calendar } from 'lucide-react';
 
 import { EmptyState } from '@/components/ui';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { usePublicEventListingQuery } from '@/hooks/domain/events';
 import { usePublicFormsQuery } from '@/hooks/domain/forms';
 import { useCurrentProfileQuery } from '@/hooks/domain/members';
@@ -33,8 +34,11 @@ const PERMANENT_LONG_LEAVE_ITEM: HubItem = {
 };
 
 export function HomePage() {
+  const { data: adminAuth, isLoading: isAdminAuthLoading } = useAdminAuthQuery();
   const { data: currentProfile } = useCurrentProfileQuery();
-  const isVerifiedMember = Boolean(currentProfile?.member_id);
+  const isKioskSession = adminAuth?.adminRole === 'kiosk';
+  const isVerifiedMember =
+    !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
   const {
     data: events,
     isLoading: eventsLoading,

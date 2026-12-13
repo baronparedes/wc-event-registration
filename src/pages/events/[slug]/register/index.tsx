@@ -59,6 +59,7 @@ export function EventRegistrationPage() {
     isEffectiveRegistrationBlocked,
     shouldBypassDynamicFieldsStepCard,
     isSignedIn,
+    shouldSkipCaptcha,
     isVerifyingSignedInMember,
     publicRegistrationAccess,
     isPublicOnly,
@@ -296,7 +297,7 @@ export function EventRegistrationPage() {
           )}
         </div>
       )}
-      <TurnstileWidget enabled={!isSignedIn} />
+      <TurnstileWidget enabled={!shouldSkipCaptcha} />
     </section>
   );
 }

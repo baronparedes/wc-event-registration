@@ -12,6 +12,7 @@ const {
   mockUseCurrentProfileQuery,
   mockUseMemberLookupQuery,
   mockUseSubmitExcuseMutation,
+  mockTurnstileWidget,
   mockToastSuccess,
   mockToastError,
   mockNavigate,
@@ -20,6 +21,7 @@ const {
   mockUseCurrentProfileQuery: vi.fn(),
   mockUseMemberLookupQuery: vi.fn(),
   mockUseSubmitExcuseMutation: vi.fn(),
+  mockTurnstileWidget: vi.fn(),
   mockToastSuccess: vi.fn(),
   mockToastError: vi.fn(),
   mockNavigate: vi.fn(),
@@ -49,6 +51,17 @@ vi.mock('react-router-dom', async (importOriginal) => {
   return {
     ...actual,
     useNavigate: () => mockNavigate,
+  };
+});
+
+vi.mock('@/components/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui')>();
+  return {
+    ...actual,
+    TurnstileWidget: (props: { enabled?: boolean }) => {
+      mockTurnstileWidget(props);
+      return null;
+    },
   };
 });
 
@@ -838,5 +851,107 @@ describe('ExcuseRequestPage Wizard', () => {
     expect(screen.getByText(/Staffing forecast is temporarily unavailable/i)).toBeInTheDocument();
     const submitButton = screen.getByRole('button', { name: 'Submit Excuse Request' });
     expect(submitButton).toBeEnabled();
+  });
+
+  it('does not auto-lookup for kiosk sessions, skips Turnstile, and submits for the scanned member', async () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'kiosk-auth-id', email: 'kiosk@example.com' } },
+        adminRole: 'kiosk',
+        permissions: ['canAccessAttendanceCheckIn'],
+      },
+      isLoading: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'c81373ea-9878-43d9-95cb-64a0e98032f2',
+        member_id: 'MEM-KIOSK',
+        full_name: 'Test Kiosk Account',
+        role: 'Prayer Coach',
+      },
+      isLoading: false,
+    });
+    mockMutateLookup.mockResolvedValueOnce({
+      profile: {
+        member_token: 'mlt2.mock.token',
+        full_name: 'Test Scanned Volunteer',
+        first_name: 'Test Scanned',
+        last_initial: 'V',
+        role: 'Prayer Coach',
+      },
+    });
+    mockUseExcuseSundayForecastQuery.mockReturnValue({
+      data: {
+        memberCommitments: {
+          first_sunday: ['9AM'],
+          second_sunday: ['9AM'],
+          third_sunday: ['9AM'],
+          fourth_sunday: ['9AM'],
+          fifth_sunday: ['9AM'],
+        },
+        hasAnyCommitments: true,
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    renderPage();
+
+    // Kiosk stays on Step 1 and skips auto-lookup & Turnstile
+    expect(screen.getByText('Step 1: Find Your Profile')).toBeInTheDocument();
+    expect(mockMutateLookup).not.toHaveBeenCalled();
+    expect(mockTurnstileWidget).toHaveBeenLastCalledWith({ enabled: false });
+
+    // Scan another member on the kiosk
+    fireEvent.click(screen.getByRole('button', { name: /Scan via RFID reader/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Scan or enter your Member ID/i), {
+      target: { value: 'MEM-VOL-99' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Continue/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Step 2: Confirm Your Details')).toBeInTheDocument();
+    });
+    expect(screen.getByRole('button', { name: 'Scan Another Member' })).toBeInTheDocument();
+
+    // Forecast query uses scanned member token rather than kiosk auth session
+    expect(mockUseExcuseSundayForecastQuery).toHaveBeenCalledWith(
+      expect.objectContaining({
+        memberToken: 'mlt2.mock.token',
+        isAuthenticated: false,
+        authUserId: undefined,
+        enabled: true,
+      }),
+    );
+
+    // Proceed to Step 3 and submit
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, I confirm' }));
+    fireEvent.click(screen.getByLabelText(/Sunday Service Date/i));
+    fireEvent.click(await screen.findByRole('button', { name: /Pick Upcoming Sunday/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /9:00 AM/i }));
+    fireEvent.change(screen.getByLabelText(/Reason for Absence/i), {
+      target: { value: 'Out of town' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Excuse Request' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirm & Submit Excuse' }));
+
+    await waitFor(() => {
+      expect(mockMutateSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({
+          member_token: 'mlt2.mock.token',
+          request_date: mockUpcomingSunday.dateOnly,
+          services: ['9AM'],
+          reason: 'Out of town',
+        }),
+      );
+    });
+    const submittedPayload = mockMutateSubmit.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(submittedPayload.user_id).toBeUndefined();
+    expect(submittedPayload.member_id).toBeUndefined();
+
+    // Confirmation card must NOT leak the kiosk account's member_id
+    expect(await screen.findByText('Excuse Request Submitted!')).toBeInTheDocument();
+    expect(screen.queryByText(/MEM-KIOSK/)).not.toBeInTheDocument();
   });
 });
