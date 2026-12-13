@@ -207,14 +207,15 @@ Deno.test('cron-process-email-queue sends and archives valid plain-text emails',
       const response = await handleCronProcessEmailQueue(buildRequest());
       assertEquals(response.status, 200);
       assertEquals(await response.json(), { success: true, processed: 1 });
-      assertEquals(fetchMock.sentEmails, [
-        {
-          from: 'events@example.com',
-          to: 'member@example.com',
-          subject: 'Event update',
-          text: 'The event starts at 9 AM.',
-        },
-      ]);
+      assertEquals(fetchMock.sentEmails.length, 1);
+      assertEquals(fetchMock.sentEmails[0].from, 'events@example.com');
+      assertEquals(fetchMock.sentEmails[0].to, 'member@example.com');
+      assertEquals(fetchMock.sentEmails[0].subject, 'Event update');
+      assertEquals(fetchMock.sentEmails[0].text, 'The event starts at 9 AM.');
+      assertEquals(
+        String(fetchMock.sentEmails[0].html).includes('The event starts at 9 AM.'),
+        true,
+      );
       assertEquals(fetchMock.archivedIds, [41]);
     } finally {
       fetchMock.restore();

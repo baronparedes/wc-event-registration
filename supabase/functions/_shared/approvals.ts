@@ -1,7 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { enqueueEmailNotification, triggerEmailProcessor } from './emailQueue.ts';
-import { buildApprovalOutcomeEmail, buildApprovalReviewEmail } from './emailTemplates/index.ts';
+import {
+  EMAIL_TEMPLATE_SLUGS,
+  buildApprovalOutcomeEmail,
+  buildApprovalReviewEmail,
+} from './emailTemplates/index.ts';
 
 export type ApprovalEntityType = 'service_excuse' | 'form_submission' | 'recruitment_endorsement';
 
@@ -136,7 +140,7 @@ export async function enqueueApprovalReviewEmail(
     recipient: assignedToEmail,
     category: 'approval',
     event_type: 'email_notification',
-    template_slug: 'approval-review-request',
+    template_slug: EMAIL_TEMPLATE_SLUGS.APPROVAL_REVIEW_REQUEST,
     subject: template.subject,
     html: template.html,
     text: template.text,
@@ -202,7 +206,7 @@ export async function enqueueApprovalOutcomeEmail(
     recipient: recipientEmail,
     category: 'approval',
     event_type: 'email_notification',
-    template_slug: 'approval-outcome-notification',
+    template_slug: EMAIL_TEMPLATE_SLUGS.APPROVAL_OUTCOME_NOTIFICATION,
     subject: template.subject,
     html: template.html,
     text: template.text,
@@ -213,7 +217,7 @@ export async function enqueueApprovalOutcomeEmail(
       decision_label: statusLabel,
       title,
       requester_name: requesterName,
-      notes: notes || '',
+      notes: notes?.trim() || 'No additional notes provided.',
     },
   });
 

@@ -6,16 +6,19 @@ This directory contains standalone, responsive HTML email templates designed for
 
 ## System Template Inventory & Source Locations
 
-Welcome Hub tracks 5 email template slugs in `public.email_templates`. Depending on the notification type, template source layouts reside either as **standalone HTML files in this directory**, **hosted directly inside the Resend Dashboard**, or as **programmatic in-code builders**:
+Welcome Hub tracks **9 email template slugs** in `public.email_templates` (registered centrally in `supabase/functions/_shared/emailTemplates/registry.ts`). Resend is the primary template engine for editing copy and layouts without code deploys; each managed slug has a 1:1 source-controlled HTML file (`email-templates/<slug>.html`) for manual Resend sync and a lightweight in-code fallback (`renderBaseEmailLayout`) when a template ID is still set to a placeholder:
 
-| Database Slug                      | Template Name                    | Source / Location                                                                    | Configured Resend ID                                            | Purpose                                                                         |
-| :--------------------------------- | :------------------------------- | :----------------------------------------------------------------------------------- | :-------------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| `volunteer-schedule`               | Volunteer Schedule Reminder      | **Hosted in Resend Dashboard**                                                       | `volunteer-schedule`                                            | Automated Friday email reminder sent to volunteers scheduled for Sunday service |
-| `approval-review-request`          | Approval Review Request          | **[`approval-review-request.html`](approval-review-request.html)**                   | `tmpl_approval_review_placeholder` _(or custom Resend ID)_      | Review notice with tokenized link sent to SLOD reviewers and admins             |
-| `approval-outcome-notification`    | Approval Outcome Notification    | **[`approval-outcome-notification.html`](approval-outcome-notification.html)**       | `tmpl_approval_outcome_placeholder` _(or custom Resend ID)_     | Decision outcome (Approved / Declined) sent to requester                        |
-| `recruitment-application-received` | Recruitment Application Received | **[`recruitment-application-received.html`](recruitment-application-received.html)** | `tmpl_recruitment_received_placeholder` _(or custom Resend ID)_ | Confirmation & magic link tracking email sent to recruitment applicants         |
-| `broadcast`                        | Broadcast Notification           | **In-code builder** (`_shared/emailTemplate.ts`)                                     | `tmpl_broadcast_placeholder` _(or custom Resend ID)_            | Multi-channel broadcast messages sent by administrators                         |
-| `sunday-executive-debrief`         | Sunday Executive Debrief         | **In-code builder** (`_shared/emailTemplate.ts`)                                     | `tmpl_sunday_debrief_placeholder` _(or custom Resend ID)_       | Service stats, turnup rate, and executive summary sent to OICs                  |
+| Database Slug                      | Template Name                    | Source / Location                                                                    | Configured Resend ID                                              | Purpose                                                                         |
+| :--------------------------------- | :------------------------------- | :----------------------------------------------------------------------------------- | :---------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| `volunteer-schedule`               | Volunteer Schedule Reminder      | **[`volunteer-schedule.html`](volunteer-schedule.html)**                             | `volunteer-schedule`                                              | Automated Friday email reminder sent to volunteers scheduled for Sunday service |
+| `approval-review-request`          | Approval Review Request          | **[`approval-review-request.html`](approval-review-request.html)**                   | `tmpl_approval_review_placeholder` _(or custom Resend ID)_        | Review notice with tokenized link sent to SLOD reviewers and admins             |
+| `approval-outcome-notification`    | Approval Outcome Notification    | **[`approval-outcome-notification.html`](approval-outcome-notification.html)**       | `tmpl_approval_outcome_placeholder` _(or custom Resend ID)_       | Decision outcome (Approved / Declined) sent to requester                        |
+| `long-leave-request-notification`  | Long Leave Request Notification  | **[`long-leave-request-notification.html`](long-leave-request-notification.html)**   | `tmpl_long_leave_request_placeholder` _(or custom Resend ID)_     | Alert sent to configured reviewer roles (e.g. OIC) when a volunteer files leave |
+| `recruitment-application-received` | Recruitment Application Received | **[`recruitment-application-received.html`](recruitment-application-received.html)** | `tmpl_recruitment_received_placeholder` _(or custom Resend ID)_   | Confirmation & magic link tracking email sent to recruitment applicants         |
+| `recruitment-stage-update`         | Recruitment Stage Update         | **[`recruitment-stage-update.html`](recruitment-stage-update.html)**                 | `tmpl_recruitment_stage_update_placeholder` _(or custom Resend)_  | Step/schedule update notifications sent to recruitment applicants               |
+| `recruitment-deployment`           | Recruitment Deployment Welcome   | **[`recruitment-deployment.html`](recruitment-deployment.html)**                     | `tmpl_recruitment_deployment_placeholder` _(or custom Resend ID)_ | Welcome & member ID confirmation sent when an applicant is deployed             |
+| `broadcast`                        | Broadcast Notification           | **[`broadcast.html`](broadcast.html)**                                               | `tmpl_broadcast_placeholder` _(or custom Resend ID)_              | Multi-channel broadcast messages sent by administrators                         |
+| `sunday-executive-debrief`         | Sunday Executive Debrief         | **[`sunday-executive-debrief.html`](sunday-executive-debrief.html)**                 | `tmpl_sunday_debrief_placeholder` _(or custom Resend ID)_         | Service stats, turnup rate, and executive summary sent to OICs                  |
 
 ---
 
@@ -121,7 +124,48 @@ The `.html` files in this directory are production-ready email templates designe
 
 ---
 
-## Metadata Passed to Hosted & Programmatic Templates
+### 4. [`long-leave-request-notification.html`](long-leave-request-notification.html)
+
+- **Database Slug**: `long-leave-request-notification`
+- **Purpose**: Sent to configured reviewer roles (default: `OIC`) when a volunteer submits a Long Leave request.
+- **Mustache Tags in HTML**: `{{{requester_name}}}`, `{{{member_id}}}`, `{{{start_date}}}`, `{{{end_date}}}`, `{{{services_text}}}`, `{{{reason}}}`, `{{{action_url}}}`, `{{{action_text}}}`
+- **Metadata Passed via Queue Payload**:
+  ```json
+  {
+    "target_type": "long-leave-request",
+    "excuse_id": "11111111-1111-4111-8111-111111111111",
+    "approval_id": "22222222-2222-4222-8222-222222222222",
+    "requester_name": "Juan Dela Cruz",
+    "member_id": "WC-001",
+    "start_date": "2026-11-01",
+    "end_date": "2026-11-29",
+    "services": ["9:00 AM", "11:30 AM"],
+    "services_text": "9:00 AM, 11:30 AM",
+    "reason": "Family travel",
+    "action_url": "https://welcomehub.app/admin/approvals",
+    "action_text": "Review in Approvals"
+  }
+  ```
+
+---
+
+### 5. [`recruitment-stage-update.html`](recruitment-stage-update.html)
+
+- **Database Slug**: `recruitment-stage-update`
+- **Purpose**: Sent to applicants whenever a reviewer schedules, updates, or advances a recruitment stage.
+- **Mustache Tags in HTML**: `{{{applicant_name}}}`, `{{{title}}}`, `{{{message}}}`, `{{{action_url}}}`, `{{{action_text}}}`
+
+---
+
+### 6. [`recruitment-deployment.html`](recruitment-deployment.html)
+
+- **Database Slug**: `recruitment-deployment`
+- **Purpose**: Sent to newly deployed volunteers with their confirmed ministry role and member ID.
+- **Mustache Tags in HTML**: `{{{applicant_name}}}`, `{{{role}}}`, `{{{member_id}}}`, `{{{message}}}`, `{{{action_url}}}`, `{{{action_text}}}`
+
+---
+
+## Metadata Passed to Hosted & Additional Templates
 
 ### 1. `volunteer-schedule` (Hosted in Resend Dashboard)
 

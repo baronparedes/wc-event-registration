@@ -2,7 +2,10 @@ import { createApprovalRequest, enqueueApprovalReviewEmail } from '../_shared/ap
 import { RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
 import { enqueueEmailNotification, triggerEmailProcessor } from '../_shared/emailQueue.ts';
-import { buildRecruitmentReceivedEmail } from '../_shared/emailTemplates/index.ts';
+import {
+  EMAIL_TEMPLATE_SLUGS,
+  buildRecruitmentReceivedEmail,
+} from '../_shared/emailTemplates/index.ts';
 import { AVATAR_BUCKET, MAX_IMAGE_BYTES, decodeJpegDataUrl } from '../_shared/image.ts';
 import { z } from '../_shared/validation.ts';
 import { calculateAge, hasMinimumTenure, submitRecruitmentApplicationSchema } from './schemas.ts';
@@ -457,7 +460,7 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
     recipient: application.email,
     category: 'approval',
     event_type: 'email_notification',
-    template_slug: 'recruitment-application-received',
+    template_slug: EMAIL_TEMPLATE_SLUGS.RECRUITMENT_APPLICATION_RECEIVED,
     subject: emailData.subject,
     text: emailData.text,
     html: emailData.html,

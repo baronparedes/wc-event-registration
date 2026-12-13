@@ -76,9 +76,16 @@ export async function processDirectMessage(
       emailHtml = payload.metadata.html as string;
     }
 
-    if (!emailHtml && !templateId && rawUrl) {
+    const actionText =
+      typeof payload.metadata?.action_text === 'string' &&
+      payload.metadata.action_text.trim().length > 0
+        ? payload.metadata.action_text
+        : undefined;
+
+    if (!emailHtml && !templateId && (bodyText || emailText)) {
       emailHtml = wrapPlainTextAsHtml(bodyText || emailText || '', emailSubject, {
         actionUrl: rawUrl,
+        actionText,
       });
     }
 

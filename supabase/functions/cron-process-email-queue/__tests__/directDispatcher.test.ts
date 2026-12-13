@@ -162,6 +162,33 @@ Deno.test(
 );
 
 Deno.test(
+  'direct dispatcher wraps plain-text fallback in branded HTML even without action_url',
+  async () => {
+    await withResendFetch(async (sentPayloads) => {
+      const client = new TestEmailQueueClient();
+      client.templateId = 'tmpl_recruitment_stage_update_placeholder';
+      const tracker = new EmailDeliveryTracker();
+
+      await processDirectMessage(
+        client,
+        createMessage({
+          template_slug: 'recruitment-stage-update',
+          subject: 'Stage Update',
+          text: 'Your orientation has been completed.',
+        }),
+        tracker,
+      );
+
+      assertEquals(sentPayloads.length, 1);
+      assertEquals(sentPayloads[0].subject, 'Stage Update');
+      assertStringIncludes(String(sentPayloads[0].html), 'Your orientation has been completed.');
+      assertStringIncludes(String(sentPayloads[0].html), 'welcomehub.app');
+      assertEquals(client.archivedIds, [17]);
+    });
+  },
+);
+
+Deno.test(
   'direct dispatcher archives a template message that has no configured template or text',
   async () => {
     await withResendFetch(async (sentPayloads) => {

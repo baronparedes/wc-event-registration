@@ -80,9 +80,15 @@ async function resolveBatchEmailContent(
   // 3. Fall back to plain text wrapped in responsive HTML layout
   if (payload.text) {
     const defaultSubject = payload.template_slug ? 'Service Reminder' : 'Notification';
+    const actionText =
+      typeof payload.metadata?.action_text === 'string' &&
+      payload.metadata.action_text.trim().length > 0
+        ? payload.metadata.action_text
+        : undefined;
     return {
       bodyHtml: wrapPlainTextAsHtml(fallbackText || payload.text, payload.subject, {
         actionUrl,
+        actionText,
       }),
       subject: payload.subject || defaultSubject,
     };

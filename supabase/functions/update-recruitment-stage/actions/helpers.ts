@@ -1,5 +1,10 @@
 import type { Database, Json } from '@/shared/database.types.ts';
 import { enqueueEmailNotification, triggerEmailProcessor } from '@/shared/emailQueue.ts';
+import { toAbsoluteUrl } from '@/shared/emailTemplate.ts';
+import {
+  EMAIL_TEMPLATE_SLUGS,
+  buildRecruitmentStageUpdateEmail,
+} from '@/shared/emailTemplates/index.ts';
 
 import type {
   RecruitmentApplication,
@@ -232,14 +237,31 @@ export async function notifyApplicant(
     }
   }
 
+  const trackingUrl = toAbsoluteUrl('/recruitment');
+  const emailData = buildRecruitmentStageUpdateEmail({
+    applicantName: application.full_name,
+    title,
+    message,
+    trackingUrl,
+  });
+
   const { error } = await enqueueEmailNotification(supabase, {
     recipient: application.email,
     category: 'approval',
     event_type: 'email_notification',
-    template_slug: 'recruitment-stage-update',
-    subject: title,
-    text: message,
-    metadata: { application_id: application.id, target_type: 'recruitment-application' },
+    template_slug: EMAIL_TEMPLATE_SLUGS.RECRUITMENT_STAGE_UPDATE,
+    subject: emailData.subject,
+    html: emailData.html,
+    text: emailData.text,
+    metadata: {
+      application_id: application.id,
+      target_type: 'recruitment-application',
+      applicant_name: application.full_name,
+      title,
+      message,
+      action_url: trackingUrl,
+      action_text: 'Track My Application',
+    },
   });
   if (error) {
     console.error('Failed to queue recruitment stage notification:', error);

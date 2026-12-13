@@ -97,11 +97,10 @@ Deno.test('wrapPlainTextAsHtml - wraps text with breaklines in responsive html l
   const html = wrapPlainTextAsHtml(plain, 'Service Update');
 
   assertEquals(html.includes('<title>Service Update</title>'), true);
-  assertEquals(html.includes('<h2 class="email-title">Service Update</h2>'), true);
+  assertEquals(html.includes('Service Update</h1>'), true);
   assertEquals(html.includes('Line 1<br />Line 2'), true);
-  assertEquals(html.includes('class="email-container"'), true);
   assertEquals(html.includes('welcomehub.app'), true);
-  assertEquals(html.includes('<div class="email-cta-container"'), false);
+  assertEquals(html.includes('background-color:#1ca0b3'), false);
 });
 
 Deno.test('wrapPlainTextAsHtml - renders CTA button and full domain for relative actionUrl', () => {
@@ -110,10 +109,9 @@ Deno.test('wrapPlainTextAsHtml - renders CTA button and full domain for relative
     actionUrl: '/events/okay-ka-pop/countdown',
   });
 
-  assertEquals(html.includes('<div class="email-cta-container"'), true);
+  assertEquals(html.includes('background-color:#1ca0b3'), true);
   assertEquals(html.includes('href="https://welcomehub.app/events/okay-ka-pop/countdown"'), true);
-  assertEquals(html.includes('View Event &rarr;'), true);
-  assertEquals(html.includes('class="email-button"'), true);
+  assertEquals(html.includes('View Event'), true);
   assertEquals(html.includes('/events/okay-ka-pop/countdown<br />'), false);
 });
 
@@ -123,15 +121,12 @@ Deno.test(
     const text = 'Join us for Christmas party!\n\nSee you there!\n\n/events/okay-ka-pop/countdown';
     const html = wrapPlainTextAsHtml(text, 'Event Notice');
 
-    assertEquals(html.includes('<div class="email-cta-container"'), true);
+    assertEquals(html.includes('background-color:#1ca0b3'), true);
     assertEquals(html.includes('href="https://welcomehub.app/events/okay-ka-pop/countdown"'), true);
-    assertEquals(html.includes('View Event &rarr;'), true);
+    assertEquals(html.includes('View Event'), true);
     // Ensure trailing URL was stripped from the message body
     assertEquals(html.includes('/events/okay-ka-pop/countdown<br />'), false);
-    assertEquals(
-      html.includes('Join us for Christmas party!<br /><br />See you there!\n    </div>'),
-      true,
-    );
+    assertEquals(html.includes('Join us for Christmas party!<br /><br />See you there!'), true);
   },
 );
 
@@ -142,7 +137,7 @@ Deno.test('wrapPlainTextAsHtml - supports custom actionText', () => {
     actionText: 'Complete Survey',
   });
 
-  assertEquals(html.includes('Complete Survey &rarr;'), true);
+  assertEquals(html.includes('Complete Survey'), true);
   assertEquals(html.includes('href="https://welcomehub.app/forms/feedback"'), true);
 });
 
@@ -150,7 +145,7 @@ Deno.test('wrapPlainTextAsHtml - converts inline URLs in body text to hyperlinks
   const plain = 'Please visit https://welcomehub.app for updates.';
   const html = wrapPlainTextAsHtml(plain);
 
-  assertEquals(html.includes('<h2 class="email-title">'), false);
+  assertEquals(html.includes('<h1'), false);
   assertEquals(html.includes('<a href="https://welcomehub.app"'), true);
 });
 

@@ -143,7 +143,12 @@ This file contains the core principles, architecture rules, and domain logic con
   - **Mandatory Confirmation Gate (`BroadcastConfirmDialog`)**: Displays channels, rich recipient profiles, role/event pills, warning notices, and message payload previews.
 - **Edge Functions & Multi-Channel Delivery**:
   - **`send-app-notification`**: Modularized with dedicated services (`pushService.ts`, `emailService.ts`) and target resolvers in `targets/` (`eventTarget.ts`, `roleTarget.ts`, `allTarget.ts`, `userTarget.ts`).
-  - **`cron-process-email-queue`**: Consumes `email_queue` messages and dispatches via Resend API (`/emails`).
+  - **`cron-process-email-queue`**: Consumes `email_queue` messages and dispatches via Resend API (`/emails`). Both `directDispatcher.ts` and `outlookBatchDispatcher.ts` resolve configured `public.email_templates` IDs first, then fall back to `payload.html` or `wrapPlainTextAsHtml` (backed by `renderBaseEmailLayout`).
+  - **Standardized Email Templates & Resend Contract**:
+    - Resend is the primary template engine so admins can edit copy/design without code deploys; `email-templates/<slug>.html` stores source-controlled Mustache HTML templates for manual Resend sync.
+    - All queued template slugs and their variable contracts are registered centrally in `supabase/functions/_shared/emailTemplates/registry.ts` (`EMAIL_TEMPLATE_SLUGS` and `EMAIL_TEMPLATE_CONTRACTS`). Never hardcode raw `template_slug` strings in Edge Functions.
+    - Every new queued email notification MUST include: (1) a `public.email_templates` seed migration with a `tmpl_<slug>_placeholder` default, (2) a registry entry in `registry.ts`, (3) a fallback builder in `supabase/functions/_shared/emailTemplates/` using `renderBaseEmailLayout` (never inline custom email HTML inside feature Edge Functions), and (4) a matching `email-templates/<slug>.html` file with exact `{{{variable}}}` Mustache tags.
+    - `supabase/functions/_shared/emailTemplates/__tests__/templates.test.ts` enforces 1:1 filename-to-slug and Mustache-tag-to-contract alignment.
   - **Local Broadcast Safety Harness (`_shared/resend.ts`)**: When running in local development (`LOCAL_BROADCAST=true` or non-production environment without Resend API keys), all email dispatches through `sendResendEmail` are safely simulated and logged locally (`./local-broadcasts.log`) instead of reaching real email addresses. Output files are gitignored.
 
 ## 10. Domain Logic: Volunteer Recruitment Pipeline & Applicant Lifecycle

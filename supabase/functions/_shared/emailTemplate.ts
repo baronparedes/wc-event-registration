@@ -1,3 +1,7 @@
+import { escapeHtml, renderBaseEmailLayout } from './emailTemplates/base.ts';
+
+export { escapeHtml };
+
 export interface PowerAutomateBatchItem {
   to: string;
   subject: string;
@@ -44,18 +48,6 @@ export function encodeBase64Utf8(value: string): string {
   }
 
   return btoa(binary);
-}
-
-/**
- * Escapes characters for safe HTML output.
- */
-export function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
 }
 
 /**
@@ -187,8 +179,6 @@ export function wrapPlainTextAsHtml(
   title?: string,
   options?: WrapPlainTextAsHtmlOptions,
 ): string {
-  const escapedTitle = title ? escapeHtml(title) : 'Notification';
-
   let cleanText = (text || '').trim();
   let actionUrl = options?.actionUrl?.trim() || '';
 
@@ -223,89 +213,33 @@ export function wrapPlainTextAsHtml(
     ? options?.actionText?.trim() || resolveActionText(actionUrl)
     : '';
 
-  const buttonHtml = finalActionUrl
-    ? `
-    <div class="email-cta-container" style="margin-top: 28px; margin-bottom: 8px; text-align: center;">
-      <a href="${escapeHtml(finalActionUrl)}" class="email-button" style="display: inline-block; background-color: #2563eb; color: #ffffff !important; font-size: 15px; font-weight: 600; text-decoration: none; padding: 12px 24px; border-radius: 6px; text-align: center; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);" target="_blank" rel="noopener noreferrer">
-        <span style="color: #ffffff !important;">${escapeHtml(finalActionText)} &rarr;</span>
-      </a>
-    </div>`
-    : '';
+  const bodyHtml = `
+    <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin-top:0;margin-right:0;margin-bottom:12px;margin-left:0;padding-top:0;padding-right:24px;padding-bottom:0;padding-left:24px;box-sizing:border-box">
+      <tbody>
+        <tr style="margin:0;padding:0">
+          <td data-id="__react-email-column" style="margin:0;padding:16px 20px;background-color:#f4f4f5;border-radius:6px">
+            <div style="margin:0;padding:0;font-size:0.95em;line-height:160%;color:#18181b;word-break:break-word;">
+              ${escapedBody}
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  `;
 
-  return `<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${escapedTitle}</title>
-  <style>
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      line-height: 1.6;
-      color: #1e293b;
-      background-color: #f8fafc;
-      margin: 0;
-      padding: 24px;
-    }
-    .email-container {
-      max-width: 600px;
-      margin: 0 auto;
-      background: #ffffff;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
-      padding: 32px;
-    }
-    .email-title {
-      margin: 0 0 16px 0;
-      color: #0f172a;
-      font-size: 20px;
-      font-weight: 600;
-      line-height: 1.3;
-    }
-    .email-body {
-      font-size: 16px;
-      word-break: break-word;
-    }
-    .email-cta-container {
-      margin-top: 28px;
-      margin-bottom: 8px;
-      text-align: center;
-    }
-    .email-button {
-      display: inline-block;
-      background-color: #2563eb;
-      color: #ffffff !important;
-      font-size: 15px;
-      font-weight: 600;
-      text-decoration: none;
-      padding: 12px 24px;
-      border-radius: 6px;
-      text-align: center;
-    }
-    .email-button:hover {
-      background-color: #1d4ed8;
-    }
-    .email-footer {
-      margin-top: 32px;
-      padding-top: 16px;
-      border-top: 1px solid #e2e8f0;
-      font-size: 13px;
-      color: #64748b;
-    }
-  </style>
-</head>
-<body>
-  <div class="email-container">
-    ${title ? `<h2 class="email-title">${escapedTitle}</h2>` : ''}
-    <div class="email-body">
-      ${escapedBody}
-    </div>${buttonHtml}
-    <div class="email-footer">
-      Sent via <a href="https://welcomehub.app" target="_blank" rel="noopener noreferrer">welcomehub.app</a>
-    </div>
-  </div>
-</body>
-</html>`;
+  return renderBaseEmailLayout({
+    title: title || 'Notification',
+    preheader: cleanText.slice(0, 140),
+    heading: title || undefined,
+    headingColor: '#0f172a',
+    bodyHtml,
+    ctaButton: finalActionUrl
+      ? {
+          label: finalActionText,
+          url: finalActionUrl,
+        }
+      : undefined,
+  });
 }
 
 /**
