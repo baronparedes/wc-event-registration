@@ -1,16 +1,24 @@
 import { useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import {
   NotificationBell,
   PWAInstallPromptBanner,
+  PullToRefreshIndicator,
   PushNotificationPromptBanner,
 } from '@/components/ui';
 import { ROUTE_PATHS, TOAST_MESSAGES, isMinimizedAppShellRoute } from '@/config/constants';
 import { useAdminAuthQuery, useAdminLogoutMutation } from '@/hooks/domain/auth';
 import { useCurrentProfileQuery } from '@/hooks/domain/members';
+import {
+  isStandaloneMode,
+  useIsMobileViewport,
+  useOnlineStatus,
+  usePullToRefresh,
+} from '@/hooks/utils';
 
 import { AppDrawerNavigation } from './AppDrawerNavigation';
 import { AppFooter } from './AppFooter';
@@ -24,11 +32,20 @@ function getCurrentUserLabel(email?: string | null, phone?: string | null, userI
 export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const { data: adminAuth } = useAdminAuthQuery();
   const { data: currentProfile } = useCurrentProfileQuery();
   const logoutMutation = useAdminLogoutMutation();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [isStandalone] = useState<boolean>(() => isStandaloneMode());
+  const isMobileViewport = useIsMobileViewport();
+  const isOnline = useOnlineStatus();
   const isMinimizedShell = isMinimizedAppShellRoute(location.pathname);
+
+  const pullToRefresh = usePullToRefresh({
+    enabled: isStandalone && isMobileViewport && isOnline && !drawerOpen,
+    onRefresh: () => queryClient.refetchQueries({ type: 'active' }),
+  });
   const currentUserLabel = getCurrentUserLabel(
     adminAuth?.session?.user?.email,
     adminAuth?.session?.user?.phone,
@@ -71,6 +88,15 @@ export function AppShell() {
         userBadge={userBadge}
         actions={hasSession ? <NotificationBell compact={isMinimizedShell} /> : undefined}
         onOpenDrawer={() => setDrawerOpen(true)}
+      />
+
+      <PullToRefreshIndicator
+        pullDistance={pullToRefresh.pullDistance}
+        progress={pullToRefresh.progress}
+        isPulling={pullToRefresh.isPulling}
+        isThresholdReached={pullToRefresh.isThresholdReached}
+        isRefreshing={pullToRefresh.isRefreshing}
+        isMinimizedShell={isMinimizedShell}
       />
 
       <AppDrawerNavigation

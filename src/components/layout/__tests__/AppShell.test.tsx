@@ -1,7 +1,8 @@
 import { faker } from '@faker-js/faker';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ROUTE_PATHS, TOAST_MESSAGES } from '@/config/constants';
 
@@ -95,16 +96,38 @@ vi.mock('../AppDrawerNavigation', () => ({
     ) : null,
 }));
 
-function renderShell(initialPath = '/') {
-  return render(
-    <MemoryRouter initialEntries={[initialPath]}>
-      <Routes>
-        <Route path="*" element={<AppShell />}>
-          <Route path="*" element={<div>Outlet Content</div>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
-  );
+function renderShell(initialPath = '/', existingClient?: QueryClient) {
+  const queryClient =
+    existingClient ??
+    new QueryClient({
+      defaultOptions: {
+        queries: { retry: false },
+      },
+    });
+
+  return {
+    queryClient,
+    ...render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={[initialPath]}>
+          <Routes>
+            <Route path="*" element={<AppShell />}>
+              <Route path="*" element={<div>Outlet Content</div>} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    ),
+  };
+}
+
+function dispatchWindowTouch(
+  type: 'touchstart' | 'touchmove' | 'touchend',
+  touches: Array<{ clientX: number; clientY: number }>,
+) {
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'touches', { configurable: true, value: touches });
+  window.dispatchEvent(event);
 }
 
 describe('AppShell', () => {
@@ -113,6 +136,13 @@ describe('AppShell', () => {
     mockMutateAsync.mockResolvedValue(undefined);
     mockUseCurrentProfileQuery.mockReturnValue({ data: null });
     mockUseMemberAvatarQuery.mockReturnValue({ data: null });
+  });
+
+  afterEach(() => {
+    Object.defineProperty(window.navigator, 'standalone', {
+      configurable: true,
+      value: undefined,
+    });
   });
 
   it('renders sign in navigation for unauthenticated users', () => {
@@ -217,5 +247,41 @@ describe('AppShell', () => {
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith(TOAST_MESSAGES.adminSignOutFailure);
     });
+  });
+
+  it('refetches active queries on pull-to-refresh in standalone mobile PWA mode', () => {
+    mockUseAdminAuthQuery.mockReturnValue({ data: { isAuthenticated: false } });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    Object.defineProperty(window.navigator, 'standalone', { configurable: true, value: true });
+
+    const { queryClient } = renderShell('/');
+    const refetchSpy = vi.spyOn(queryClient, 'refetchQueries').mockResolvedValue();
+
+    act(() => {
+      dispatchWindowTouch('touchstart', [{ clientX: 120, clientY: 100 }]);
+      dispatchWindowTouch('touchmove', [{ clientX: 120, clientY: 260 }]);
+      dispatchWindowTouch('touchend', []);
+    });
+
+    expect(refetchSpy).toHaveBeenCalledWith({ type: 'active' });
+  });
+
+  it('does not trigger pull-to-refresh in regular non-standalone browser mode', () => {
+    mockUseAdminAuthQuery.mockReturnValue({ data: { isAuthenticated: false } });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
+    Object.defineProperty(window.navigator, 'standalone', { configurable: true, value: false });
+
+    const { queryClient } = renderShell('/');
+    const refetchSpy = vi.spyOn(queryClient, 'refetchQueries').mockResolvedValue();
+
+    act(() => {
+      dispatchWindowTouch('touchstart', [{ clientX: 120, clientY: 100 }]);
+      dispatchWindowTouch('touchmove', [{ clientX: 120, clientY: 260 }]);
+      dispatchWindowTouch('touchend', []);
+    });
+
+    expect(refetchSpy).not.toHaveBeenCalled();
   });
 });
