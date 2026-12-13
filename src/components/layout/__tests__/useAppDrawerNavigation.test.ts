@@ -265,7 +265,7 @@ describe('useAppDrawerNavigation', () => {
     expect(result.current.formId).toBe('form-123');
   });
 
-  it('builds member workspace navigation for admin on a member route', () => {
+  it('builds member workspace navigation for member-only viewer (imt) on a member route', () => {
     mockUseAdminMemberQuery.mockReturnValue({
       data: { full_name: faker.person.fullName() },
     });
@@ -276,7 +276,7 @@ describe('useAppDrawerNavigation', () => {
         useAppDrawerNavigation({
           isAuthenticated: true,
           hasSession: true,
-          adminRole: 'admin',
+          adminRole: 'imt',
           permissions: ['canReadAdminMemberData'],
         }),
       {
@@ -288,6 +288,34 @@ describe('useAppDrawerNavigation', () => {
       'Edit Member',
       'Service Attendance',
       'Event History',
+    ]);
+    expect(result.current.memberId).toBe('member-123');
+  });
+
+  it('includes Form Submissions in member workspace navigation when canReadAdminData is granted', () => {
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: { full_name: faker.person.fullName() },
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({ data: null });
+
+    const { result } = renderHook(
+      () =>
+        useAppDrawerNavigation({
+          isAuthenticated: true,
+          hasSession: true,
+          adminRole: 'admin',
+          permissions: ['canReadAdminMemberData', 'canReadAdminData'],
+        }),
+      {
+        wrapper: createWrapper('/admin/members/member-123'),
+      },
+    );
+
+    expect(result.current.memberWorkspaceNavItems.map((i) => i.label)).toEqual([
+      'Edit Member',
+      'Service Attendance',
+      'Event History',
+      'Form Submissions',
     ]);
     expect(result.current.memberId).toBe('member-123');
   });

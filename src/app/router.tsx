@@ -296,6 +296,11 @@ const AdminMemberEventHistoryPage = lazy(() =>
     default: module.AdminMemberEventHistoryPage,
   })),
 );
+const AdminMemberFormSubmissionsPage = lazy(() =>
+  import('../pages/admin/members/[id]/form-submissions').then((module) => ({
+    default: module.AdminMemberFormSubmissionsPage,
+  })),
+);
 const AdminServiceAttendanceDataPage = lazy(() =>
   import('../pages/admin/services/attendance/data').then((module) => ({
     default: module.AdminServiceAttendanceDataPage,
@@ -368,6 +373,7 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   adminMemberDetail: AdminMemberDetailPage,
   adminMemberServiceAttendance: AdminMemberServiceAttendancePage,
   adminMemberEventHistory: AdminMemberEventHistoryPage,
+  adminMemberFormSubmissions: AdminMemberFormSubmissionsPage,
   adminChat: AdminChatPage,
   adminEvents: AdminEventsPage,
   adminEventNew: AdminNewEventPage,

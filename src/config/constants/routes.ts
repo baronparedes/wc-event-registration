@@ -27,6 +27,7 @@ export const ROUTE_PATHS = {
   adminMemberDetailPattern: '/admin/members/:id',
   adminMemberServiceAttendancePattern: '/admin/members/:id/service-attendance',
   adminMemberEventHistoryPattern: '/admin/members/:id/event-history',
+  adminMemberFormSubmissionsPattern: '/admin/members/:id/form-submissions',
   adminEvents: '/admin/events',
   adminEventNew: '/admin/events/new',
   adminEventDetailPattern: '/admin/events/:id',
@@ -93,6 +94,7 @@ export type AppRouteKey =
   | 'adminMemberDetail'
   | 'adminMemberServiceAttendance'
   | 'adminMemberEventHistory'
+  | 'adminMemberFormSubmissions'
   | 'adminEvents'
   | 'adminEventNew'
   | 'adminEventDetail'
@@ -244,6 +246,12 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     path: ROUTE_PATHS.adminMemberEventHistoryPattern,
     layout: 'shell',
     requiredPermission: 'canReadAdminMemberData',
+  },
+  {
+    key: 'adminMemberFormSubmissions',
+    path: ROUTE_PATHS.adminMemberFormSubmissionsPattern,
+    layout: 'shell',
+    requiredPermission: 'canReadAdminData',
   },
   {
     key: 'adminEvents',
