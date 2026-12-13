@@ -2,11 +2,15 @@ import { Calendar, FileText, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 import { ROUTE_PATHS } from '@/config/constants';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useCurrentProfileQuery } from '@/hooks/domain/members';
 
 export function CommunityWelcome() {
+  const { data: adminAuth, isLoading: isAdminAuthLoading } = useAdminAuthQuery();
   const { data: currentProfile } = useCurrentProfileQuery();
-  const isVerifiedMember = Boolean(currentProfile?.member_id);
+  const isKioskSession = adminAuth?.adminRole === 'kiosk';
+  const isVerifiedMember =
+    !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
 
   return (
     <section aria-labelledby="community-welcome-title" className="space-y-7">
@@ -43,12 +47,14 @@ export function CommunityWelcome() {
               <UserRound aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
               Your member profile
             </h2>
-            <Link
-              to={ROUTE_PATHS.profile}
-              className="shrink-0 rounded-sm text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-            >
-              {isVerifiedMember ? 'My Profile \u2192' : 'Sign In \u2192'}
-            </Link>
+            {!isKioskSession && (
+              <Link
+                to={ROUTE_PATHS.profile}
+                className="shrink-0 rounded-sm text-sm font-semibold text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              >
+                {isVerifiedMember ? 'My Profile \u2192' : 'Sign In \u2192'}
+              </Link>
+            )}
           </div>
           <p className="text-sm text-muted">
             {isVerifiedMember

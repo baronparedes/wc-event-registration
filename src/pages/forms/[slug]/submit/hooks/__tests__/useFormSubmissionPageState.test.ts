@@ -13,6 +13,7 @@ const guestEmail = faker.internet.exampleEmail();
 const {
   mockUseParams,
   mockNavigate,
+  mockUseAdminAuthQuery,
   mockUseFormBySlugQuery,
   mockUsePublicFormFieldsQuery,
   mockUseSubmitFormMutation,
@@ -29,6 +30,7 @@ const {
   return {
     mockUseParams: vi.fn(),
     mockNavigate: vi.fn(),
+    mockUseAdminAuthQuery: vi.fn(),
     mockUseFormBySlugQuery: vi.fn(),
     mockUsePublicFormFieldsQuery: vi.fn(),
     mockUseSubmitFormMutation: vi.fn(),
@@ -43,6 +45,10 @@ const {
 vi.mock('react-router-dom', () => ({
   useParams: () => mockUseParams(),
   useNavigate: () => mockNavigate,
+}));
+
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: () => mockUseAdminAuthQuery(),
 }));
 
 vi.mock('@/hooks/domain/forms', () => ({
@@ -101,6 +107,10 @@ describe('useFormSubmissionPageState', () => {
     vi.clearAllMocks();
 
     mockUseParams.mockReturnValue({ slug: 'sample-form' });
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: { isAuthenticated: false, session: null, adminRole: null, permissions: [] },
+      isLoading: false,
+    });
     mockUseFormBySlugQuery.mockReturnValue({
       data: sampleForm,
       isLoading: false,
@@ -651,5 +661,76 @@ describe('useFormSubmissionPageState', () => {
       result.current.goHome();
     });
     expect(mockNavigate).toHaveBeenCalledWith(ROUTE_PATHS.home);
+  });
+
+  it('skips auto-lookup and kiosk profile fallback (while skipping CAPTCHA) when logged in as kiosk', async () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'kiosk-auth-id', email: 'kiosk@example.com' } },
+        adminRole: 'kiosk',
+        permissions: ['canAccessAttendanceCheckIn'],
+      },
+      isLoading: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'kiosk-member-id',
+        member_id: 'MEM-KIOSK',
+        full_name: 'Test Kiosk Account',
+      },
+      isLoading: false,
+    });
+
+    const { result } = renderHook(() => useFormSubmissionPageState());
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.isSignedIn).toBe(false);
+    expect(result.current.shouldSkipCaptcha).toBe(true);
+    expect(result.current.isVerifyingSignedInMember).toBe(false);
+    expect(result.current.activeWizardStep).toBe(1);
+    expect(mockMemberLookupSubmit).not.toHaveBeenCalled();
+
+    // Without a scanned member, submission must require lookup instead of falling back to kiosk member_id
+    await act(async () => {
+      await result.current.handleSubmitForm({ comments: 'hello' });
+    });
+
+    expect(mockMutateAsync).not.toHaveBeenCalled();
+    expect(result.current.submitErrorMessage).toBeTruthy();
+  });
+
+  it('still auto-looks up non-kiosk staff accounts such as admin', async () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'admin-auth-id', email: 'admin@example.com' } },
+        adminRole: 'admin',
+        permissions: ['canReadAdminData'],
+      },
+      isLoading: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'admin-member-id',
+        member_id: 'MEM-ADMIN',
+        full_name: 'Test Admin Member',
+      },
+      isLoading: false,
+    });
+    mockMemberLookupSubmit.mockResolvedValueOnce({ success: true });
+
+    const { result } = renderHook(() => useFormSubmissionPageState());
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(result.current.isSignedIn).toBe(true);
+    expect(result.current.shouldSkipCaptcha).toBe(true);
+    expect(mockMemberLookupSubmit).toHaveBeenCalledWith({ memberId: 'MEM-ADMIN' });
   });
 });

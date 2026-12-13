@@ -4,8 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CommunityWelcome } from '../CommunityWelcome';
 
-const { mockUseCurrentProfileQuery } = vi.hoisted(() => ({
+const { mockUseAdminAuthQuery, mockUseCurrentProfileQuery } = vi.hoisted(() => ({
+  mockUseAdminAuthQuery: vi.fn(),
   mockUseCurrentProfileQuery: vi.fn(),
+}));
+
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: () => mockUseAdminAuthQuery(),
 }));
 
 vi.mock('@/hooks/domain/members', () => ({
@@ -23,6 +28,10 @@ function renderComponent() {
 describe('CommunityWelcome', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: { isAuthenticated: false, session: null, adminRole: null, permissions: [] },
+      isLoading: false,
+    });
   });
 
   it('renders "Sign In ->" when user is not signed in', () => {
@@ -58,6 +67,34 @@ describe('CommunityWelcome', () => {
     expect(link).toHaveAttribute('href', '/profile');
     expect(
       screen.getByText('View your profile, commitments, attendance, and events joined.'),
+    ).toBeInTheDocument();
+  });
+
+  it('hides the personal profile CTA and treats kiosk sessions as unverified', () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'kiosk-auth-id', email: 'kiosk@example.com' } },
+        adminRole: 'kiosk',
+        permissions: ['canAccessAttendanceCheckIn'],
+      },
+      isLoading: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'member-kiosk',
+        member_id: 'MEM-KIOSK',
+        full_name: 'Test Kiosk Account',
+      },
+      isLoading: false,
+    });
+
+    renderComponent();
+
+    expect(screen.queryByRole('link', { name: 'My Profile \u2192' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Sign In \u2192' })).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Sign in to see your profile, commitments, attendance, and events joined.'),
     ).toBeInTheDocument();
   });
 });

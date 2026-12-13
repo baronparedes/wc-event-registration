@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { FORM_MESSAGES, ROUTE_PATHS } from '@/config/constants';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useCurrentProfileQuery, useMemberLookupState } from '@/hooks/domain/members';
 import { useExcuseSundayForecastQuery, useSubmitExcuseMutation } from '@/hooks/domain/services';
 import { useErrorWithFadeout } from '@/hooks/utils';
@@ -101,9 +102,14 @@ export function useExcuseRequestPageState() {
     };
   }, []);
 
-  // Profile auto-detection for signed-in members
-  const { data: currentProfile, isLoading: isProfileLoading } = useCurrentProfileQuery();
-  const isSignedIn = Boolean(currentProfile?.member_id);
+  // Profile auto-detection for signed-in members (disabled for kiosk sessions)
+  const { data: adminAuth, isLoading: isAdminAuthLoading } = useAdminAuthQuery();
+  const { data: rawCurrentProfile, isLoading: isProfileLoading } = useCurrentProfileQuery();
+  const isKioskSession = adminAuth?.adminRole === 'kiosk';
+  const hasAuthSession = Boolean(adminAuth?.session);
+  const currentProfile = isKioskSession ? null : rawCurrentProfile;
+  const isSignedIn = !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
+  const shouldSkipCaptcha = isSignedIn || hasAuthSession;
   const [autoLookupStatus, setAutoLookupStatus] = useState<'idle' | 'executing' | 'completed'>(
     'idle',
   );
@@ -235,6 +241,8 @@ export function useExcuseRequestPageState() {
   useEffect(() => {
     if (
       isProfileLoading ||
+      isAdminAuthLoading ||
+      isKioskSession ||
       !currentProfile?.member_id ||
       matchedMember ||
       autoLookupAttemptedRef.current
@@ -259,6 +267,8 @@ export function useExcuseRequestPageState() {
     });
   }, [
     isProfileLoading,
+    isAdminAuthLoading,
+    isKioskSession,
     currentProfile?.member_id,
     matchedMember,
     runMemberLookupSubmit,
@@ -383,6 +393,7 @@ export function useExcuseRequestPageState() {
     // Step 2 Confirm
     matchedMember,
     isSignedIn,
+    shouldSkipCaptcha,
     handleConfirmProfile,
     // Step 3 Details
     excuseForm,

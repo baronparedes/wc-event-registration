@@ -6,14 +6,26 @@ import { ROUTE_PATHS } from '@/config/constants';
 
 import { FormSubmissionPage } from '../index';
 
-const { mockUseFormSubmissionPageState, mockNavigate } = vi.hoisted(() => ({
+const { mockUseFormSubmissionPageState, mockNavigate, mockTurnstileWidget } = vi.hoisted(() => ({
   mockUseFormSubmissionPageState: vi.fn(),
   mockNavigate: vi.fn(),
+  mockTurnstileWidget: vi.fn(),
 }));
 
 vi.mock('../hooks/useFormSubmissionPageState', () => ({
   useFormSubmissionPageState: () => mockUseFormSubmissionPageState(),
 }));
+
+vi.mock('@/components/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui')>();
+  return {
+    ...actual,
+    TurnstileWidget: (props: { enabled?: boolean }) => {
+      mockTurnstileWidget(props);
+      return null;
+    },
+  };
+});
 
 vi.mock('react-router-dom', () => ({
   useNavigate: () => mockNavigate,
@@ -108,6 +120,7 @@ describe('FormSubmissionPage', () => {
     handleLookupSubmit: vi.fn(),
     clearLookupError: vi.fn(),
     isSignedIn: false,
+    shouldSkipCaptcha: false,
     isVerifyingSignedInMember: false,
     guestInfo: null,
     handleGuestInfoSubmit: vi.fn(),
@@ -308,5 +321,23 @@ describe('FormSubmissionPage', () => {
     expect(screen.getByText('Submission Received – Pending Approval')).toBeInTheDocument();
     expect(screen.getByText('Status: Pending Review')).toBeInTheDocument();
     expect(screen.getByText(/sub-pending-123/)).toBeInTheDocument();
+  });
+
+  it('skips Turnstile while keeping Step 3 Back button when shouldSkipCaptcha is true and isSignedIn is false (kiosk mode)', () => {
+    const mockBackToTwo = vi.fn();
+
+    mockUseFormSubmissionPageState.mockReturnValue({
+      ...baseState,
+      isSignedIn: false,
+      shouldSkipCaptcha: true,
+      activeWizardStep: 3,
+      handleBackToStepTwo: mockBackToTwo,
+    });
+
+    render(<FormSubmissionPage />);
+
+    expect(mockTurnstileWidget).toHaveBeenLastCalledWith({ enabled: false });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(mockBackToTwo).toHaveBeenCalledTimes(1);
   });
 });

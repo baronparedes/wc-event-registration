@@ -31,6 +31,7 @@ export function ExcuseRequestPage() {
     handleBackToStepOne,
     matchedMember,
     isSignedIn,
+    shouldSkipCaptcha,
     handleConfirmProfile,
     excuseForm,
     selectedRequestDate,
@@ -138,7 +139,7 @@ export function ExcuseRequestPage() {
             />
           </div>
         )}
-        <TurnstileWidget enabled={!isSignedIn} />
+        <TurnstileWidget enabled={!shouldSkipCaptcha} />
       </div>
 
       <ExcuseSubmitConfirmDialog

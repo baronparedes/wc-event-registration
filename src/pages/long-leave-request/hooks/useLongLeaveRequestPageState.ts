@@ -8,6 +8,7 @@ import { z } from 'zod';
 
 import { FORM_MESSAGES, ROUTE_PATHS } from '@/config/constants';
 import { usePublicAppSettingsQuery } from '@/hooks/domain/app-settings';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useCurrentProfileQuery, useMemberLookupState } from '@/hooks/domain/members';
 import { useSubmitExcuseMutation } from '@/hooks/domain/services';
 import { useErrorWithFadeout } from '@/hooks/utils';
@@ -108,9 +109,12 @@ export function useLongLeaveRequestPageState() {
     };
   }, []);
 
-  // Profile auto-detection for signed-in members
-  const { data: currentProfile, isLoading: isProfileLoading } = useCurrentProfileQuery();
-  const isSignedIn = Boolean(currentProfile?.member_id);
+  // Profile auto-detection for signed-in members (disabled for kiosk sessions)
+  const { data: adminAuth, isLoading: isAdminAuthLoading } = useAdminAuthQuery();
+  const { data: rawCurrentProfile, isLoading: isProfileLoading } = useCurrentProfileQuery();
+  const isKioskSession = adminAuth?.adminRole === 'kiosk';
+  const currentProfile = isKioskSession ? null : rawCurrentProfile;
+  const isSignedIn = !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
   const [autoLookupStatus, setAutoLookupStatus] = useState<'idle' | 'executing' | 'completed'>(
     'idle',
   );
@@ -170,6 +174,8 @@ export function useLongLeaveRequestPageState() {
   useEffect(() => {
     if (
       isProfileLoading ||
+      isAdminAuthLoading ||
+      isKioskSession ||
       !currentProfile?.member_id ||
       matchedMember ||
       autoLookupAttemptedRef.current
@@ -194,6 +200,8 @@ export function useLongLeaveRequestPageState() {
     });
   }, [
     isProfileLoading,
+    isAdminAuthLoading,
+    isKioskSession,
     currentProfile?.member_id,
     matchedMember,
     runMemberLookupSubmit,

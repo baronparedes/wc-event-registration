@@ -12,6 +12,7 @@ const {
   mockUseParams,
   mockToastSuccess,
   mockToastError,
+  mockUseAdminAuthQuery,
   mockUsePublicEventQuery,
   mockUsePublicEventFieldsQuery,
   mockUseEventSlotAvailabilityQuery,
@@ -27,6 +28,7 @@ const {
   mockScanBufferHandler,
   mockDynamicFieldsStepCard,
   mockProfileStepCard,
+  mockTurnstileWidget,
   memberLookupState,
   mockNavigate,
 } = vi.hoisted(() => {
@@ -64,6 +66,7 @@ const {
     mockUseParams: vi.fn(),
     mockToastSuccess: vi.fn(),
     mockToastError: vi.fn(),
+    mockUseAdminAuthQuery: vi.fn(),
     mockUsePublicEventQuery: vi.fn(),
     mockUsePublicEventFieldsQuery: vi.fn(),
     mockUseEventSlotAvailabilityQuery: vi.fn(),
@@ -79,6 +82,7 @@ const {
     mockScanBufferHandler: { current: null as null | ((scanValue: string) => void) },
     mockDynamicFieldsStepCard: vi.fn(),
     mockProfileStepCard: vi.fn(),
+    mockTurnstileWidget: vi.fn(),
     memberLookupState: lookupState,
     mockNavigate: vi.fn(),
   };
@@ -106,6 +110,21 @@ vi.mock('@/config/env', () => ({
     supabaseUrl: 'http://127.0.0.1:54321',
     supabasePublishableKey: 'anon-key',
   },
+}));
+
+vi.mock('@/components/ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/components/ui')>();
+  return {
+    ...actual,
+    TurnstileWidget: (props: { enabled?: boolean }) => {
+      mockTurnstileWidget(props);
+      return null;
+    },
+  };
+});
+
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: () => mockUseAdminAuthQuery(),
 }));
 
 vi.mock('@/hooks/domain/events', async () => {
@@ -242,6 +261,10 @@ describe('EventRegistrationPage', () => {
     vi.clearAllMocks();
     vi.useRealTimers();
     mockUseParams.mockReturnValue({ slug: 'sample-event' });
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: { isAuthenticated: false, session: null, adminRole: null, permissions: [] },
+      isLoading: false,
+    });
     mockUseCurrentProfileQuery.mockReturnValue({ data: null, isLoading: false });
     mockUseRfidAutoFocus.mockReturnValue(mockFocusMemberIdInput);
     mockUseErrorWithFadeout.mockReturnValue({
@@ -929,5 +952,54 @@ describe('EventRegistrationPage', () => {
     fireEvent.click(guestButton);
 
     expect(mockNavigate).toHaveBeenCalledWith('/events/sample-event/register-public');
+  });
+
+  it('shows Step 1 member lookup, keeps kiosk timers active, and skips Turnstile when logged in as kiosk', () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'kiosk-auth-id', email: 'kiosk@example.com' } },
+        adminRole: 'kiosk',
+        permissions: ['canAccessAttendanceCheckIn'],
+      },
+      isLoading: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: { member_id: 'MEM-KIOSK', full_name: 'Test Kiosk Account' },
+      isLoading: false,
+    });
+    mockUseMemberLookupState.mockReturnValue({
+      ...memberLookupState,
+      matchedMember: null,
+    });
+    mockUsePublicEventQuery.mockReturnValue({
+      data: {
+        status: 'available',
+        event: {
+          id: 'event-1',
+          slug: 'sample-event',
+          title: 'Sample Event',
+          description: null,
+          location: null,
+          starts_at: null,
+          ends_at: null,
+          registration_opens_at: null,
+          registration_closes_at: null,
+          registration_mode: 'open',
+          allow_public_registrations: false,
+          require_id_lookup: true,
+        },
+        registration_count: 0,
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    render(<EventRegistrationPage />);
+
+    expect(screen.getByText('Member Lookup')).toBeInTheDocument();
+    expect(screen.queryByText('Verifying Registration Details')).not.toBeInTheDocument();
+    expect(memberLookupState.handleLookupSubmit).not.toHaveBeenCalled();
+    expect(mockTurnstileWidget).toHaveBeenLastCalledWith({ enabled: false });
   });
 });

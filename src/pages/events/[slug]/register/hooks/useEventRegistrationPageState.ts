@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { FORM_MESSAGES, ROUTE_PATHS, TIMING } from '@/config/constants';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
   useEventSlotAvailabilityQuery,
   usePublicEventFieldsQuery,
@@ -46,9 +47,14 @@ export function useEventRegistrationPageState() {
     }
   }, [slug, navigate]);
 
+  const adminAuthQuery = useAdminAuthQuery();
   const profileQuery = useCurrentProfileQuery();
-  const currentProfile = profileQuery.data;
-  const isSignedIn = Boolean(currentProfile?.member_id);
+  const isAdminAuthLoading = adminAuthQuery.isLoading;
+  const isKioskSession = adminAuthQuery.data?.adminRole === 'kiosk';
+  const hasAuthSession = Boolean(adminAuthQuery.data?.session);
+  const currentProfile = isKioskSession ? null : profileQuery.data;
+  const isSignedIn = !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
+  const shouldSkipCaptcha = isSignedIn || hasAuthSession;
 
   const eventQuery = usePublicEventQuery(slug ?? null);
   const availability = eventQuery.data;
@@ -251,7 +257,7 @@ export function useEventRegistrationPageState() {
   const { isVerifyingSignedInMember } = useSignedInAutoLookup({
     isGateReady,
     isPublicOnly,
-    isProfileLoading: profileQuery.isLoading,
+    isProfileLoading: profileQuery.isLoading || isAdminAuthLoading,
     memberId: currentProfile?.member_id,
     hasMatchedMember: Boolean(memberLookup.matchedMember),
     hasLookupError: Boolean(lookupErrorMessage),
@@ -469,6 +475,7 @@ export function useEventRegistrationPageState() {
     scrollToDynamicFieldsStep,
     shouldBypassDynamicFieldsStepCard,
     isSignedIn,
+    shouldSkipCaptcha,
     currentProfile,
     isVerifyingSignedInMember,
     publicRegistrationAccess,
