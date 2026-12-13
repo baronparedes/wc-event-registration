@@ -240,7 +240,7 @@ export async function notifyLongLeaveSubmission(
           end_date: endDate,
           services,
           services_text: services.join(', '),
-          reason: reason ?? '',
+          reason: reason?.trim() || 'Not specified',
           action_url: approvalsUrl,
           action_text: 'Review in Approvals',
         },

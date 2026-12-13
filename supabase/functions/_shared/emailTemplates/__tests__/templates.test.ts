@@ -210,6 +210,11 @@ Deno.test(
         false,
         `email-templates/${contract.htmlFile} must not split CTA text and arrow into adjacent <a> tags`,
       );
+      assertEquals(
+        /\{\{[#/^]/.test(html),
+        false,
+        `email-templates/${contract.htmlFile} must not use Mustache section blocks ({{#...}} / {{/...}} / {{^...}}), which Resend renders as literal text`,
+      );
     }
   },
 );

@@ -128,7 +128,7 @@ The `.html` files in this directory are production-ready email templates designe
 
 - **Database Slug**: `long-leave-request-notification`
 - **Purpose**: Sent to configured reviewer roles (default: `OIC`) when a volunteer submits a Long Leave request.
-- **Mustache Tags in HTML**: `{{{requester_name}}}`, `{{{member_id}}}`, `{{{start_date}}}`, `{{{end_date}}}`, `{{{services_text}}}`, `{{#reason}}...{{{reason}}}...{{/reason}}`, `{{{action_url}}}`, `{{{action_text}}}`
+- **Mustache Tags in HTML**: `{{{requester_name}}}`, `{{{member_id}}}`, `{{{start_date}}}`, `{{{end_date}}}`, `{{{services_text}}}`, `{{{reason}}}`, `{{{action_url}}}`, `{{{action_text}}}`
 - **Metadata Passed via Queue Payload**:
   ```json
   {

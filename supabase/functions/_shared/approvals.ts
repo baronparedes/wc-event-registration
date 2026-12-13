@@ -217,7 +217,7 @@ export async function enqueueApprovalOutcomeEmail(
       decision_label: statusLabel,
       title,
       requester_name: requesterName,
-      notes: notes || '',
+      notes: notes?.trim() || 'No additional notes provided.',
     },
   });
 
