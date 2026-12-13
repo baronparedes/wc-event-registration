@@ -114,29 +114,32 @@ jobs:
           fi
 
           RUN_ID=$(basename "${RUN_DIR}")
-          R2_PREFIX="vmt-data-sync/${RUN_ID}"
-          echo "Uploading ${RUN_DIR} to s3://${CF_R2_VMT_BUCKET_NAME}/${R2_PREFIX}/..."
-          aws s3 cp "${RUN_DIR}" "s3://${CF_R2_VMT_BUCKET_NAME}/${R2_PREFIX}/" \
-            --recursive \
+          ARCHIVE_NAME="vmt-data-sync-${RUN_ID}.zip"
+          ARCHIVE_PATH="${RUNNER_TEMP}/${ARCHIVE_NAME}"
+
+          (cd "$(dirname "${RUN_DIR}")" && zip -rq "${ARCHIVE_PATH}" "${RUN_ID}")
+
+          echo "Uploading ${ARCHIVE_NAME} to s3://${CF_R2_VMT_BUCKET_NAME}/${ARCHIVE_NAME}..."
+          aws s3 cp "${ARCHIVE_PATH}" "s3://${CF_R2_VMT_BUCKET_NAME}/${ARCHIVE_NAME}" \
             --endpoint-url "https://${CF_R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
 
-          echo "r2_prefix=${R2_PREFIX}" >> "$GITHUB_OUTPUT"
-          echo "Upload complete: ${R2_PREFIX}/"
+          echo "r2_object=${ARCHIVE_NAME}" >> "$GITHUB_OUTPUT"
+          echo "Upload complete: ${ARCHIVE_NAME}"
 
       - name: Write Job Summary
         if: always()
         env:
           SYNC_MODE: ${{ inputs.mode }}
           SYNC_THRESHOLD: ${{ inputs.threshold }}
-          R2_PREFIX: ${{ steps.r2.outputs.r2_prefix }}
+          R2_OBJECT: ${{ steps.r2.outputs.r2_object }}
         run: |
           {
             echo "## VMT Data Sync"
             echo ""
             echo "- **Mode:** \`${SYNC_MODE}\`"
             echo "- **Fuzzy Threshold:** \`${SYNC_THRESHOLD}\`"
-            if [ -n "${R2_PREFIX}" ]; then
-              echo "- **R2 Snapshot Prefix:** \`${R2_PREFIX}/\`"
+            if [ -n "${R2_OBJECT}" ]; then
+              echo "- **R2 Snapshot Archive:** \`${R2_OBJECT}\`"
             fi
             if [ -f sync-output.log ]; then
               echo ""

@@ -114,7 +114,7 @@ A manual workflow is available at [`.github/workflows/vmt-data-sync.yml`](../../
   - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SYNC_EMAIL`, `SUPABASE_SYNC_PASSWORD` (dedicated Supabase Auth user with `vmt` or `admin` role — no `service_role` key required)
   - `CF_R2_ACCOUNT_ID`, `CF_R2_VMT_BUCKET_NAME`
   - `CF_R2_VMT_ACCESS_KEY_ID`, `CF_R2_VMT_SECRET_ACCESS_KEY` (optional if your existing `CF_R2_ACCESS_KEY_ID` / `CF_R2_SECRET_ACCESS_KEY` token has access to the VMT bucket; falls back automatically)
-- **Outputs**: Uploads the timestamped snapshot folder (`ccf_vmt.csv`, `wc_vmt.csv`, `wc_ccf_reconciliation.xlsx`, `report.html`) to Cloudflare R2 under `vmt-data-sync/<YYYY-MM-DD_HH-mm-ss>/` and writes aggregate counts to the GitHub Actions job summary.
+- **Outputs**: Zips the timestamped snapshot (`ccf_vmt.csv`, `wc_vmt.csv`, `wc_ccf_reconciliation.xlsx`, `report.html`) and uploads `vmt-data-sync-<YYYY-MM-DD_HH-mm-ss>.zip` to the root of the Cloudflare R2 bucket, and writes aggregate counts to the GitHub Actions job summary.
 
 ```bash
 # Trigger a dry run from the CLI
