@@ -4,6 +4,7 @@ import {
   longLeavePolicySchema,
   serviceStaffingTargetsSchema,
   serviceTimeSlotsSchema,
+  upcomingSundayForecastConfigSchema,
   volunteerRolesSchema,
   weeklyDebriefConfigSchema,
 } from '../_shared/appSettings.ts';
@@ -46,6 +47,10 @@ const updateAppSettingRequestSchema = z.discriminatedUnion('key', [
   z.object({
     key: z.literal('weekly_debrief_config'),
     value: weeklyDebriefConfigSchema,
+  }),
+  z.object({
+    key: z.literal('upcoming_sunday_forecast_config'),
+    value: upcomingSundayForecastConfigSchema,
   }),
 ]);
 

@@ -11,6 +11,7 @@ export const APP_SETTING_KEYS = [
   'service_time_slots',
   'volunteer_roles',
   'weekly_debrief_config',
+  'upcoming_sunday_forecast_config',
   'recruitment',
 ] as const;
 
@@ -91,6 +92,12 @@ export const weeklyDebriefConfigSchema = z.object({
     .min(1, 'At least one debrief recipient role is required'),
 });
 
+export const upcomingSundayForecastConfigSchema = z.object({
+  recipient_roles: z
+    .array(z.string().trim().min(1))
+    .min(1, 'At least one forecast recipient role is required'),
+});
+
 export type ServiceStaffingTargetsSetting = z.infer<typeof serviceStaffingTargetsSchema>;
 export type ForecastConfidenceThresholdsSetting = z.infer<
   typeof forecastConfidenceThresholdsSchema
@@ -100,6 +107,9 @@ export type LongLeavePolicySetting = z.infer<typeof longLeavePolicySchema>;
 export type ServiceTimeSlotSettingItem = z.infer<typeof serviceTimeSlotItemSchema>;
 export type VolunteerRoleSettingItem = z.infer<typeof volunteerRoleItemSchema>;
 export type WeeklyDebriefConfigSetting = z.infer<typeof weeklyDebriefConfigSchema>;
+export type UpcomingSundayForecastConfigSetting = z.infer<
+  typeof upcomingSundayForecastConfigSchema
+>;
 
 export const DEFAULT_SERVICE_STAFFING_TARGETS: ServiceStaffingTargetsSetting = {
   '9AM': {
@@ -204,6 +214,10 @@ export const DEFAULT_VOLUNTEER_ROLES: VolunteerRoleSettingItem[] = [
 ];
 
 export const DEFAULT_WEEKLY_DEBRIEF_CONFIG: WeeklyDebriefConfigSetting = {
+  recipient_roles: ['OIC'],
+};
+
+export const DEFAULT_UPCOMING_SUNDAY_FORECAST_CONFIG: UpcomingSundayForecastConfigSetting = {
   recipient_roles: ['OIC'],
 };
 

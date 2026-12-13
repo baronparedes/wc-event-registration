@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,6 +8,7 @@ import { DEFAULT_APP_SETTINGS } from '@/lib/domain/app-settings';
 import { AdminSystemSettingsPage } from '../index';
 
 const mockMutateAsync = vi.fn();
+const mockSendForecastMutateAsync = vi.fn();
 
 vi.mock('@/hooks/domain/app-settings', () => ({
   useAppSettingsQuery: () => ({
@@ -18,6 +19,13 @@ vi.mock('@/hooks/domain/app-settings', () => ({
   }),
   useUpdateAppSettingMutation: () => ({
     mutateAsync: mockMutateAsync,
+    isPending: false,
+  }),
+}));
+
+vi.mock('@/hooks/domain/hub-calendar', () => ({
+  useSendUpcomingSundayForecastMutation: () => ({
+    mutateAsync: mockSendForecastMutateAsync,
     isPending: false,
   }),
 }));
@@ -34,6 +42,23 @@ describe('AdminSystemSettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockMutateAsync.mockResolvedValue({});
+    mockSendForecastMutateAsync.mockResolvedValue({
+      success: true,
+      forecast: {
+        sundayDate: '2026-12-20',
+        ordinalLabel: '3rd Sunday',
+        overallTurnupRate: 80,
+        totalScheduled: 100,
+        totalExcused: 5,
+        totalActivePool: 95,
+        totalExpected: 76,
+      },
+      brief: { summary: 'Ready', keyHighlights: [], usedAi: true },
+      recipientRoles: ['OIC'],
+      broadcastId: 'notif-1',
+      pushDeliveries: 2,
+      emailDeliveries: 4,
+    });
   });
 
   it('renders staffing & forecast tab by default and switches between tabs', async () => {
@@ -59,6 +84,7 @@ describe('AdminSystemSettingsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Automated Jobs' }));
     expect(screen.getByText('Weekly Sunday Executive Debrief Recipients')).toBeInTheDocument();
+    expect(screen.getByText('Upcoming Sunday Schedule & Forecast Recipients')).toBeInTheDocument();
   });
 
   it('submits updated weekly debrief recipient roles from Automated Jobs tab', async () => {
@@ -71,14 +97,48 @@ describe('AdminSystemSettingsPage', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Automated Jobs' }));
-    await user.click(screen.getByLabelText('Admin'));
-    await user.click(screen.getByRole('button', { name: /save changes/i }));
+    const debriefForm = screen
+      .getByText('Weekly Sunday Executive Debrief Recipients')
+      .closest('form')!;
+    await user.click(within(debriefForm).getByLabelText('Admin'));
+    await user.click(within(debriefForm).getByRole('button', { name: /save changes/i }));
 
     await waitFor(() => {
       expect(mockMutateAsync).toHaveBeenCalledWith({
         key: 'weekly_debrief_config',
         value: { recipient_roles: ['OIC', 'admin'] },
       });
+    });
+  });
+
+  it('submits updated upcoming Sunday forecast recipients and triggers manual send', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter>
+        <AdminSystemSettingsPage />
+      </MemoryRouter>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Automated Jobs' }));
+    const forecastForm = screen
+      .getByText('Upcoming Sunday Schedule & Forecast Recipients')
+      .closest('form')!;
+    await user.click(within(forecastForm).getByLabelText('Admin'));
+    await user.click(within(forecastForm).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(mockMutateAsync).toHaveBeenCalledWith({
+        key: 'upcoming_sunday_forecast_config',
+        value: { recipient_roles: ['OIC', 'admin'] },
+      });
+    });
+
+    await user.click(within(forecastForm).getByRole('button', { name: /send forecast now/i }));
+    await user.click(screen.getByRole('button', { name: /^send forecast$/i }));
+
+    await waitFor(() => {
+      expect(mockSendForecastMutateAsync).toHaveBeenCalledWith({});
     });
   });
 

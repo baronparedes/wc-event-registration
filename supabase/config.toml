@@ -156,6 +156,10 @@ import_map = "./functions/deno.json"
 verify_jwt = false
 import_map = "./functions/deno.json"
 
+[functions.cron-upcoming-sunday-forecast]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
 [functions.cron-sync-members-sheet]
 verify_jwt = false
 import_map = "./functions/deno.json"

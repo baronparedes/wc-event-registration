@@ -8,6 +8,7 @@ import {
   buildRecruitmentDeploymentEmail,
   buildRecruitmentReceivedEmail,
   buildRecruitmentStageUpdateEmail,
+  buildUpcomingSundayForecastEmail,
   renderBaseEmailLayout,
 } from '../index.ts';
 
@@ -177,6 +178,72 @@ Deno.test('buildRecruitmentDeploymentEmail formats welcome message, role, and me
   assertEquals(profileHrefMatch?.[1], 'https://welcomehub.app/profile');
   assertEquals(result.text.includes('Your member ID is WC-999.'), true);
 });
+
+Deno.test(
+  'buildUpcomingSundayForecastEmail formats per-slot forecast, deficits, and highlights',
+  () => {
+    const result = buildUpcomingSundayForecastEmail({
+      sundayDate: '2026-12-20',
+      ordinalLabel: '3rd Sunday',
+      overallTurnupRate: 78,
+      totalScheduled: 120,
+      totalExcused: 8,
+      totalExpected: 87.4,
+      slots: [
+        {
+          slot: '9AM',
+          slotLabel: '9:00 AM',
+          scheduled: 45,
+          excused: 3,
+          activePool: 42,
+          expectedTurnup: 33.2,
+          expectedTurnupPct: 79,
+          solidCount: 30,
+          moderateCount: 8,
+          atRiskCount: 4,
+          volunteers: [
+            { fullName: 'Ana Cruz', role: 'OIC', confidenceTier: 'Solid', isExcused: false },
+            {
+              fullName: 'Juan Dela Cruz',
+              role: 'Usher',
+              confidenceTier: 'Excused',
+              isExcused: true,
+            },
+          ],
+        },
+      ],
+      roleDeficits: [
+        {
+          slot: '9AM',
+          slotLabel: '9:00 AM',
+          role: 'Usher',
+          target: 17,
+          expectedTurnup: 14,
+          deficit: 3,
+        },
+      ],
+      summary: 'Strong coverage expected overall with minor Usher gap at 9:00 AM.',
+      keyHighlights: ['Recruit 3 walk-in Ushers for 9:00 AM.'],
+      actionUrl: 'https://welcomehub.app/admin/hub-calendar?date=2026-12-20',
+    });
+
+    assertEquals(result.subject, 'Upcoming Sunday Schedule & Forecast (2026-12-20)');
+    assertEquals(result.html.includes('2026-12-20 · 3rd Sunday'), true);
+    assertEquals(result.html.includes('9:00 AM'), true);
+    assertEquals(result.html.includes('Usher'), true);
+    assertEquals(result.html.includes('Recruit 3 walk-in Ushers for 9:00 AM.'), true);
+    assertEquals(result.html.includes('Ana Cruz'), true);
+    assertEquals(result.html.includes('Juan Dela Cruz'), true);
+    assertEquals(result.html.includes('Excused'), true);
+    assertEquals(
+      result.html.includes('https://welcomehub.app/admin/hub-calendar?date=2026-12-20'),
+      true,
+    );
+    assertEquals(result.text.includes('9:00 AM Usher: needs 3 more'), true);
+    assertEquals(result.text.includes('[OIC] Ana Cruz (Solid)'), true);
+    assertEquals(result.text.includes('[Usher] Juan Dela Cruz (Excused)'), true);
+  },
+);
 
 Deno.test(
   'EMAIL_TEMPLATE_CONTRACTS matches email-templates/<slug>.html files and Mustache tags',
