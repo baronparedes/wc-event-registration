@@ -29,7 +29,7 @@ export interface EmailTemplateContract {
 export const EMAIL_TEMPLATE_CONTRACTS: Record<EmailTemplateSlug, EmailTemplateContract> = {
   [EMAIL_TEMPLATE_SLUGS.VOLUNTEER_SCHEDULE]: {
     slug: EMAIL_TEMPLATE_SLUGS.VOLUNTEER_SCHEDULE,
-    htmlFile: null,
+    htmlFile: 'volunteer-schedule.html',
     variables: [
       'user_id',
       'first_name',
