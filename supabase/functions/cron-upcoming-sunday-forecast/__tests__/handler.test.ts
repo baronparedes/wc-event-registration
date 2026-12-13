@@ -209,20 +209,28 @@ Deno.test(
           expectedTurnup: 14,
           deficit: 3,
         },
+        {
+          slot: '3PM',
+          slotLabel: '3:00 PM',
+          role: 'Prayer Coach',
+          target: 60,
+          expectedTurnup: 52,
+          deficit: 8,
+        },
       ],
     };
 
     const parsed = parseForecastBriefResponse(
-      '```json\n{"summary":"Ready for Sunday.","keyHighlights":["Top gap: Usher"]}\n```',
+      '```json\n{"summary":"Ready for Sunday.","keyHighlights":["Top gap: Prayer Coach"]}\n```',
       sampleForecast,
     );
     assertEquals(parsed.usedAi, true);
     assertEquals(parsed.summary, 'Ready for Sunday.');
-    assertEquals(parsed.keyHighlights, ['Top gap: Usher']);
+    assertEquals(parsed.keyHighlights, ['Top gap: Prayer Coach']);
 
     const fallback = buildDeterministicFallbackBrief(sampleForecast);
     assertEquals(fallback.usedAi, false);
-    assertEquals(fallback.summary.includes('9:00 AM Usher (needs 3 more)'), true);
+    assertEquals(fallback.summary.includes('3:00 PM Prayer Coach (needs 8 more)'), true);
   },
 );
 
@@ -261,10 +269,20 @@ Deno.test('handleCronUpcomingSundayForecast rejects non-Sunday sunday_date', asy
 
 Deno.test('handleCronUpcomingSundayForecast computes forecast and dispatches to OICs', async () => {
   const calledPaths: string[] = [];
+  let broadcastPayload: Record<string, unknown> | null = null;
+  let enqueuedEmailPayload: Record<string, unknown> | null = null;
+
   await withEnv(
     {
-      onFetch: (url) => {
+      onFetch: (url, init) => {
         calledPaths.push(url.pathname);
+        if (typeof init?.body === 'string') {
+          if (url.pathname === '/rest/v1/rpc/broadcast_app_notification') {
+            broadcastPayload = JSON.parse(init.body) as Record<string, unknown>;
+          } else if (url.pathname === '/rest/v1/rpc/enqueue_email_notification') {
+            enqueuedEmailPayload = JSON.parse(init.body) as Record<string, unknown>;
+          }
+        }
       },
     },
     async (handle) => {
@@ -297,6 +315,36 @@ Deno.test('handleCronUpcomingSundayForecast computes forecast and dispatches to 
       assertEquals(body.forecast.slots[0].volunteers[0].confidenceTier, 'Solid');
       assertEquals(body.forecast.slots[0].volunteers[1].fullName, 'Juan Dela Cruz');
       assertEquals(body.forecast.slots[0].volunteers[1].confidenceTier, 'Excused');
+      // Role deficits are ordered chronologically (9AM -> 12NN -> 3PM) and by configured volunteer role order
+      const deficitSlots = body.forecast.roleDeficits.map((d: { slot: string }) => d.slot);
+      const first12nn = deficitSlots.indexOf('12NN');
+      const first3pm = deficitSlots.indexOf('3PM');
+      assertEquals(deficitSlots[0], '9AM');
+      assertEquals(first12nn > 0 && first3pm > first12nn, true);
+      const nineAmRoles = body.forecast.roleDeficits
+        .filter((d: { slot: string }) => d.slot === '9AM')
+        .map((d: { role: string }) => d.role);
+      assertEquals(nineAmRoles, [
+        'Usher',
+        'Backroom Support',
+        'Prayer Coach',
+        'IMT Support',
+        'VMT Support',
+      ]);
+      // Push / in-app broadcast still surfaces the single largest shortage (3:00 PM Prayer Coach: -60)
+      assertEquals(
+        String(broadcastPayload?.p_message ?? '').includes('Top gap: 3:00 PM Prayer Coach (-60).'),
+        true,
+      );
+      // Enqueued email metadata carries chronologically grouped Staffing Watchlist HTML without nested <ul>
+      const queuedPayload = (enqueuedEmailPayload?.payload ?? {}) as Record<string, unknown>;
+      const emailMetadata = (queuedPayload.metadata ?? {}) as Record<string, unknown>;
+      const deficitHtml = String(emailMetadata.deficit_summary_html ?? '');
+      const htmlIdx9am = deficitHtml.indexOf('9:00 AM');
+      const htmlIdx12nn = deficitHtml.indexOf('12:00 NN');
+      const htmlIdx3pm = deficitHtml.indexOf('3:00 PM');
+      assertEquals(htmlIdx9am >= 0 && htmlIdx12nn > htmlIdx9am && htmlIdx3pm > htmlIdx12nn, true);
+      assertEquals(/<ul\b[^>]*>\s*<ul\b/i.test(String(queuedPayload.html ?? '')), false);
       assertEquals(body.broadcastId, 'notif-123');
       assertEquals(body.emailDeliveries, 1);
       assertEquals(body.brief.usedAi, false);

@@ -48,54 +48,159 @@ export interface UpcomingSundayForecastEmailParams {
   actionUrl: string;
 }
 
+const DEFAULT_SLOT_ORDER: Record<string, number> = {
+  '9AM': 0,
+  '12NN': 1,
+  '3PM': 2,
+};
+
+interface DeficitSlotGroup {
+  slot: string;
+  slotLabel: string;
+  items: UpcomingSundayRoleDeficit[];
+  totalDeficit: number;
+}
+
+function groupDeficitsBySlot(
+  deficits: readonly UpcomingSundayRoleDeficit[],
+  slots?: readonly Pick<UpcomingSundaySlotSummary, 'slot'>[],
+): DeficitSlotGroup[] {
+  const activeDeficits = deficits.filter((d) => d.deficit > 0);
+  if (activeDeficits.length === 0) {
+    return [];
+  }
+
+  const slotOrderMap = new Map<string, number>();
+  if (slots && slots.length > 0) {
+    slots.forEach((s, idx) => {
+      if (!slotOrderMap.has(s.slot)) {
+        slotOrderMap.set(s.slot, idx);
+      }
+    });
+  }
+
+  const groupsBySlot = new Map<string, DeficitSlotGroup>();
+  for (const deficit of activeDeficits) {
+    const existing = groupsBySlot.get(deficit.slot);
+    if (existing) {
+      existing.items.push(deficit);
+      existing.totalDeficit += deficit.deficit;
+    } else {
+      groupsBySlot.set(deficit.slot, {
+        slot: deficit.slot,
+        slotLabel: deficit.slotLabel,
+        items: [deficit],
+        totalDeficit: deficit.deficit,
+      });
+    }
+  }
+
+  const insertionIndex = new Map<string, number>();
+  let idx = 0;
+  for (const key of groupsBySlot.keys()) {
+    insertionIndex.set(key, idx++);
+  }
+
+  return Array.from(groupsBySlot.values()).sort((a, b) => {
+    const orderA =
+      slotOrderMap.get(a.slot) ?? DEFAULT_SLOT_ORDER[a.slot] ?? Number.MAX_SAFE_INTEGER;
+    const orderB =
+      slotOrderMap.get(b.slot) ?? DEFAULT_SLOT_ORDER[b.slot] ?? Number.MAX_SAFE_INTEGER;
+    if (orderA !== orderB) return orderA - orderB;
+    return (insertionIndex.get(a.slot) ?? 0) - (insertionIndex.get(b.slot) ?? 0);
+  });
+}
+
 export function formatUpcomingSlotBreakdownHtml(slots: UpcomingSundaySlotSummary[]): string {
   if (slots.length === 0) {
-    return '<p style="margin:0;padding:0;font-size:0.95em;color:#52525b;">No scheduled service slots found.</p>';
+    return '<p style="margin:0;padding:0;font-size:14px;color:#64748b;">No scheduled service slots found.</p>';
   }
 
   const rows = slots
-    .map(
-      (slot) => `
+    .map((slot, index) => {
+      const borderStyle = index < slots.length - 1 ? 'border-bottom:1px solid #f1f5f9;' : '';
+      return `
       <tr>
-        <td style="padding:10px 8px;border-bottom:1px solid #e4e4e7;font-size:0.9em;font-weight:700;color:#0f172a;white-space:nowrap;">${escapeHtml(slot.slotLabel)}</td>
-        <td style="padding:10px 8px;border-bottom:1px solid #e4e4e7;font-size:0.9em;color:#18181b;text-align:center;">${slot.scheduled} <span style="color:#71717a;font-size:0.85em;">(${slot.excused} exc)</span></td>
-        <td style="padding:10px 8px;border-bottom:1px solid #e4e4e7;font-size:0.9em;font-weight:700;color:#0f172a;text-align:center;">~${Math.round(slot.expectedTurnup)} <span style="color:#0d9488;">(${slot.expectedTurnupPct}%)</span></td>
-        <td style="padding:10px 8px;border-bottom:1px solid #e4e4e7;font-size:0.85em;color:#52525b;text-align:right;white-space:nowrap;">S:${slot.solidCount} / M:${slot.moderateCount} / R:${slot.atRiskCount}</td>
+        <td style="padding:10px 8px 10px 0;${borderStyle}font-size:14px;font-weight:700;color:#0f172a;white-space:nowrap;">${escapeHtml(slot.slotLabel)}</td>
+        <td style="padding:10px 8px;${borderStyle}font-size:13px;color:#18181b;text-align:center;white-space:nowrap;">${slot.scheduled} <span style="color:#64748b;font-size:12px;">(${slot.excused} exc)</span></td>
+        <td style="padding:10px 8px;${borderStyle}font-size:13px;font-weight:700;color:#0f172a;text-align:center;white-space:nowrap;">~${Math.round(slot.expectedTurnup)} <span style="color:#0d9488;">(${slot.expectedTurnupPct}%)</span></td>
+        <td style="padding:10px 0 10px 8px;${borderStyle}font-size:12px;color:#52525b;text-align:right;white-space:nowrap;">S:${slot.solidCount} / M:${slot.moderateCount} / R:${slot.atRiskCount}</td>
       </tr>
-    `,
-    )
+    `;
+    })
     .join('');
 
   return `
     <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-collapse:collapse;width:100%;">
       <thead>
         <tr>
-          <th style="padding:8px;border-bottom:2px solid #d4d4d8;font-size:0.75em;text-transform:uppercase;letter-spacing:0.04em;color:#71717a;text-align:left;">Slot</th>
-          <th style="padding:8px;border-bottom:2px solid #d4d4d8;font-size:0.75em;text-transform:uppercase;letter-spacing:0.04em;color:#71717a;text-align:center;">Scheduled</th>
-          <th style="padding:8px;border-bottom:2px solid #d4d4d8;font-size:0.75em;text-transform:uppercase;letter-spacing:0.04em;color:#71717a;text-align:center;">Expected</th>
-          <th style="padding:8px;border-bottom:2px solid #d4d4d8;font-size:0.75em;text-transform:uppercase;letter-spacing:0.04em;color:#71717a;text-align:right;">Tiers</th>
+          <th style="padding:0 8px 8px 0;border-bottom:1px solid #cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;text-align:left;font-weight:700;">Slot</th>
+          <th style="padding:0 8px 8px 8px;border-bottom:1px solid #cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;text-align:center;font-weight:700;">Scheduled</th>
+          <th style="padding:0 8px 8px 8px;border-bottom:1px solid #cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;text-align:center;font-weight:700;">Expected</th>
+          <th style="padding:0 0 8px 8px;border-bottom:1px solid #cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;text-align:right;font-weight:700;">Tiers</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
     </table>
-    <p style="margin:8px 0 0 0;padding:0;font-size:0.8em;color:#71717a;">Tiers: S = Solid, M = Moderate, R = At Risk</p>
+    <p style="margin:10px 0 0 0;padding:0;font-size:12px;color:#64748b;">Tiers: S = Solid, M = Moderate, R = At Risk</p>
   `;
 }
 
-export function formatUpcomingDeficitSummaryHtml(deficits: UpcomingSundayRoleDeficit[]): string {
-  const activeDeficits = deficits.filter((d) => d.deficit > 0);
-  if (activeDeficits.length === 0) {
-    return '<p style="margin:0;padding:0;font-size:0.95em;color:#059669;font-weight:600;">All tracked roles meet their projected staffing targets across all slots.</p>';
+export function formatUpcomingDeficitSummaryHtml(
+  deficits: UpcomingSundayRoleDeficit[],
+  slots?: readonly Pick<UpcomingSundaySlotSummary, 'slot'>[],
+): string {
+  const slotGroups = groupDeficitsBySlot(deficits, slots);
+  if (slotGroups.length === 0) {
+    return '<div style="padding:12px 14px;background-color:#ecfdf5;border:1px solid #a7f3d0;border-left:4px solid #10b981;border-radius:6px;font-size:14px;line-height:1.5;color:#065f46;font-weight:600;">&#10003; All tracked roles meet their projected staffing targets across all slots.</div>';
   }
 
-  const items = activeDeficits
-    .map(
-      (d) =>
-        `<li style="margin:0 0 6px 0;"><strong>${escapeHtml(d.slotLabel)} &middot; ${escapeHtml(d.role)}:</strong> needs <strong>${d.deficit}</strong> more (expected ~${Math.round(d.expectedTurnup)} / target ${d.target})</li>`,
-    )
+  const slotCards = slotGroups
+    .map((group, groupIndex) => {
+      const roleCountLabel = group.items.length === 1 ? '1 role' : `${group.items.length} roles`;
+      const cardMargin = groupIndex < slotGroups.length - 1 ? 'margin:0 0 12px 0;' : 'margin:0;';
+      const rows = group.items
+        .map((d, rowIndex) => {
+          const borderStyle =
+            rowIndex < group.items.length - 1 ? 'border-bottom:1px solid #f1f5f9;' : '';
+          return `
+            <tr>
+              <td style="padding:8px 8px 8px 0;${borderStyle}font-size:13px;font-weight:600;color:#0f172a;">${escapeHtml(d.role)}</td>
+              <td style="padding:8px 8px;${borderStyle}font-size:13px;color:#3f3f46;text-align:center;white-space:nowrap;">~${Math.round(d.expectedTurnup)} <span style="color:#94a3b8;">/</span> ${d.target}</td>
+              <td style="padding:8px 0 8px 8px;${borderStyle}text-align:right;white-space:nowrap;">
+                <span style="display:inline-block;padding:2px 9px;border-radius:9999px;font-size:12px;font-weight:700;background-color:#ffe4e6;color:#9f1239;white-space:nowrap;">Needs ${d.deficit}</span>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      return `
+        <div style="${cardMargin}background-color:#ffffff;border:1px solid #fde68a;border-radius:6px;padding:10px 12px;">
+          <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-collapse:collapse;width:100%;margin-bottom:6px;">
+            <tbody>
+              <tr>
+                <td style="font-size:14px;font-weight:700;color:#0f172a;padding:0;">${escapeHtml(group.slotLabel)}</td>
+                <td style="font-size:12px;font-weight:600;color:#92400e;text-align:right;white-space:nowrap;padding:0;">${roleCountLabel} &middot; ${group.totalDeficit} needed</td>
+              </tr>
+            </tbody>
+          </table>
+          <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-collapse:collapse;width:100%;">
+            <thead>
+              <tr>
+                <th style="padding:4px 8px 6px 0;border-bottom:1px solid #e2e8f0;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#64748b;text-align:left;font-weight:700;">Role</th>
+                <th style="padding:4px 8px 6px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#64748b;text-align:center;font-weight:700;white-space:nowrap;">Exp / Target</th>
+                <th style="padding:4px 0 6px 8px;border-bottom:1px solid #e2e8f0;font-size:11px;text-transform:uppercase;letter-spacing:0.04em;color:#64748b;text-align:right;font-weight:700;white-space:nowrap;">Gap</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    })
     .join('');
 
-  return `<ul style="margin:0;padding-left:20px;line-height:160%;font-size:0.95em;color:#18181b;">${items}</ul>`;
+  return `<div style="padding:12px;background-color:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:6px;">${slotCards}</div>`;
 }
 
 function getTierBadgeStyle(tier: UpcomingSundayConfidenceTier): string {
@@ -114,11 +219,11 @@ function getTierBadgeStyle(tier: UpcomingSundayConfidenceTier): string {
 export function formatUpcomingVolunteerRosterHtml(slots: UpcomingSundaySlotSummary[]): string {
   const slotsWithVolunteers = slots.filter((s) => (s.volunteers?.length ?? 0) > 0);
   if (slotsWithVolunteers.length === 0) {
-    return '<p style="margin:0;padding:0;font-size:0.95em;color:#52525b;">No scheduled volunteers for this Sunday.</p>';
+    return '<p style="margin:0;padding:0;font-size:14px;color:#64748b;">No scheduled volunteers for this Sunday.</p>';
   }
 
   return slotsWithVolunteers
-    .map((slot) => {
+    .map((slot, slotIndex) => {
       const volunteers = slot.volunteers ?? [];
       const byRole = new Map<string, UpcomingSundayVolunteerEntry[]>();
       for (const v of volunteers) {
@@ -130,16 +235,18 @@ export function formatUpcomingVolunteerRosterHtml(slots: UpcomingSundaySlotSumma
       const roleBlocks = Array.from(byRole.entries())
         .map(([role, members]) => {
           const rows = members
-            .map((m) => {
+            .map((m, memberIndex) => {
               const nameStyle = m.isExcused
                 ? 'color:#71717a;text-decoration:line-through;'
                 : 'color:#18181b;';
               const badgeStyle = getTierBadgeStyle(m.confidenceTier);
+              const rowBorder =
+                memberIndex < members.length - 1 ? 'border-bottom:1px solid #f1f5f9;' : '';
               return `
                 <tr>
-                  <td style="padding:4px 0;font-size:0.9em;${nameStyle}">${escapeHtml(m.fullName)}</td>
-                  <td style="padding:4px 0;text-align:right;white-space:nowrap;">
-                    <span style="display:inline-block;padding:2px 8px;border-radius:9999px;font-size:0.75em;font-weight:600;${badgeStyle}">${escapeHtml(m.confidenceTier)}</span>
+                  <td style="padding:5px 8px 5px 0;${rowBorder}font-size:13px;${nameStyle}">${escapeHtml(m.fullName)}</td>
+                  <td style="padding:5px 0;${rowBorder}text-align:right;white-space:nowrap;">
+                    <span style="display:inline-block;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;${badgeStyle}">${escapeHtml(m.confidenceTier)}</span>
                   </td>
                 </tr>
               `;
@@ -147,8 +254,8 @@ export function formatUpcomingVolunteerRosterHtml(slots: UpcomingSundaySlotSumma
             .join('');
 
           return `
-            <div style="margin:10px 0 0 0;">
-              <div style="font-size:0.8em;font-weight:700;color:#52525b;text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px;">${escapeHtml(role)} (${members.length})</div>
+            <div style="margin:10px 0 0 0;padding:0 2px;">
+              <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:4px;">${escapeHtml(role)} (${members.length})</div>
               <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-collapse:collapse;width:100%;">
                 <tbody>${rows}</tbody>
               </table>
@@ -157,9 +264,18 @@ export function formatUpcomingVolunteerRosterHtml(slots: UpcomingSundaySlotSumma
         })
         .join('');
 
+      const slotSpacing =
+        slotIndex < slotsWithVolunteers.length - 1 ? 'margin:0 0 16px 0;' : 'margin:0;';
       return `
-        <div style="margin:0 0 16px 0;padding-bottom:12px;border-bottom:1px solid #e4e4e7;">
-          <div style="font-size:0.95em;font-weight:700;color:#0f172a;margin-bottom:4px;">${escapeHtml(slot.slotLabel)} <span style="font-weight:500;color:#71717a;font-size:0.85em;">(${slot.scheduled} scheduled, ${slot.excused} excused)</span></div>
+        <div style="${slotSpacing}">
+          <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="border-collapse:collapse;width:100%;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:6px;">
+            <tbody>
+              <tr>
+                <td style="padding:7px 10px;font-size:14px;font-weight:700;color:#0f172a;">${escapeHtml(slot.slotLabel)}</td>
+                <td style="padding:7px 10px;font-size:12px;font-weight:500;color:#64748b;text-align:right;white-space:nowrap;">${slot.scheduled} scheduled &middot; ${slot.excused} excused</td>
+              </tr>
+            </tbody>
+          </table>
           ${roleBlocks}
         </div>
       `;
@@ -186,77 +302,75 @@ export function buildUpcomingSundayForecastEmail(
 
   const subject = `Upcoming Sunday Schedule & Forecast (${sundayDate})`;
   const slotBreakdownHtml = formatUpcomingSlotBreakdownHtml(slots);
-  const deficitSummaryHtml = formatUpcomingDeficitSummaryHtml(roleDeficits);
+  const deficitSummaryHtml = formatUpcomingDeficitSummaryHtml(roleDeficits, slots);
   const keyHighlightsHtml = formatKeyHighlightsHtml(keyHighlights);
   const volunteerRosterHtml = formatUpcomingVolunteerRosterHtml(slots);
 
   const bodyHtml = `
-    <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 12px 0;padding:0 24px;box-sizing:border-box;">
+    <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
       <tbody>
         <tr>
-          <td style="padding:14px;background-color:#f4f4f5;border-radius:6px;width:33%;text-align:center;">
-            <div style="font-size:0.75em;color:#71717a;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Expected Turn-up</div>
-            <div style="font-size:1.4em;font-weight:700;color:#0f172a;margin-top:4px;">~${Math.round(totalExpected)} (${overallTurnupRate}%)</div>
-          </td>
-          <td style="width:10px;"></td>
-          <td style="padding:14px;background-color:#f4f4f5;border-radius:6px;width:33%;text-align:center;">
-            <div style="font-size:0.75em;color:#71717a;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Scheduled</div>
-            <div style="font-size:1.4em;font-weight:700;color:#0f172a;margin-top:4px;">${totalScheduled}</div>
-          </td>
-          <td style="width:10px;"></td>
-          <td style="padding:14px;background-color:#f4f4f5;border-radius:6px;width:33%;text-align:center;">
-            <div style="font-size:0.75em;color:#71717a;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Excused</div>
-            <div style="font-size:1.4em;font-weight:700;color:#0f172a;margin-top:4px;">${totalExcused}</div>
+          <td style="padding:12px 24px 14px 24px;">
+            <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="width:100%;border-collapse:collapse;">
+              <tbody>
+                <tr>
+                  <td class="stat-cell" style="padding:14px 12px;background-color:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;width:32%;text-align:center;">
+                    <div style="font-size:11px;color:#0f766e;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Expected Turn-up</div>
+                    <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:4px;">~${Math.round(totalExpected)} <span style="color:#0d9488;font-size:15px;">(${overallTurnupRate}%)</span></div>
+                  </td>
+                  <td class="stat-spacer" style="width:2%;"></td>
+                  <td class="stat-cell" style="padding:14px 12px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;width:32%;text-align:center;">
+                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Scheduled</div>
+                    <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:4px;">${totalScheduled}</div>
+                  </td>
+                  <td class="stat-spacer" style="width:2%;"></td>
+                  <td class="stat-cell" style="padding:14px 12px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;width:32%;text-align:center;">
+                    <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;">Excused</div>
+                    <div style="font-size:20px;font-weight:700;color:#0f172a;margin-top:4px;">${totalExcused}</div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </td>
         </tr>
-      </tbody>
-    </table>
-    <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 12px 0;padding:0 24px;box-sizing:border-box;">
-      <tbody>
         <tr>
-          <td style="padding:16px 20px;background-color:#f4f4f5;border-radius:6px;">
-            <div style="font-size:0.85em;color:#71717a;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:8px;">Prep Summary</div>
-            <p style="margin:0;padding:0;font-size:0.95em;line-height:160%;color:#18181b;">${escapeHtml(summary)}</p>
+          <td style="padding:0 24px 14px 24px;">
+            <div style="padding:16px 18px;background-color:#f8fafc;border:1px solid #e2e8f0;border-left:4px solid #1ca0b3;border-radius:6px;">
+              <div style="font-size:11px;color:#0f766e;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:8px;">Prep Summary</div>
+              <p style="margin:0;padding:0;font-size:14px;line-height:1.6;color:#18181b;">${escapeHtml(summary)}</p>
+            </div>
           </td>
         </tr>
-      </tbody>
-    </table>
-    <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 12px 0;padding:0 24px;box-sizing:border-box;">
-      <tbody>
         <tr>
-          <td style="padding:16px 20px;background-color:#f4f4f5;border-radius:6px;">
-            <div style="font-size:0.85em;color:#71717a;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:8px;">Per-Slot Forecast</div>
-            ${slotBreakdownHtml}
+          <td style="padding:0 24px 14px 24px;">
+            <div style="padding:16px 18px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+              <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:10px;">Per-Slot Forecast</div>
+              ${slotBreakdownHtml}
+            </div>
           </td>
         </tr>
-      </tbody>
-    </table>
-    <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 12px 0;padding:0 24px;box-sizing:border-box;">
-      <tbody>
         <tr>
-          <td style="padding:16px 20px;background-color:#f4f4f5;border-radius:6px;">
-            <div style="font-size:0.85em;color:#71717a;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:8px;">Staffing Watchlist</div>
-            ${deficitSummaryHtml}
+          <td style="padding:0 24px 14px 24px;">
+            <div style="padding:16px 18px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+              <div style="font-size:11px;color:#92400e;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:10px;">Staffing Watchlist</div>
+              ${deficitSummaryHtml}
+            </div>
           </td>
         </tr>
-      </tbody>
-    </table>
-    <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 12px 0;padding:0 24px;box-sizing:border-box;">
-      <tbody>
         <tr>
-          <td style="padding:16px 20px;background-color:#f4f4f5;border-radius:6px;">
-            <div style="font-size:0.85em;color:#71717a;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:8px;">Key Prep Highlights</div>
-            <ul style="margin:0;padding-left:20px;line-height:160%;font-size:0.95em;color:#18181b;">${keyHighlightsHtml}</ul>
+          <td style="padding:0 24px 14px 24px;">
+            <div style="padding:16px 18px;background-color:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;">
+              <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:8px;">Key Prep Highlights</div>
+              <div style="font-size:14px;line-height:1.6;color:#18181b;">${keyHighlightsHtml}</div>
+            </div>
           </td>
         </tr>
-      </tbody>
-    </table>
-    <table width="100%" border="0" cellPadding="0" cellSpacing="0" role="presentation" style="margin:0 0 12px 0;padding:0 24px;box-sizing:border-box;">
-      <tbody>
         <tr>
-          <td style="padding:16px 20px;background-color:#f4f4f5;border-radius:6px;">
-            <div style="font-size:0.85em;color:#71717a;text-transform:uppercase;letter-spacing:0.05em;font-weight:700;margin-bottom:8px;">Scheduled Volunteers</div>
-            ${volunteerRosterHtml}
+          <td style="padding:0 24px 14px 24px;">
+            <div style="padding:16px 18px;background-color:#ffffff;border:1px solid #e2e8f0;border-radius:8px;">
+              <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;font-weight:700;margin-bottom:10px;">Scheduled Volunteers</div>
+              ${volunteerRosterHtml}
+            </div>
           </td>
         </tr>
       </tbody>
@@ -282,14 +396,20 @@ export function buildUpcomingSundayForecastEmail(
     (s) =>
       `- ${s.slotLabel}: ${s.scheduled} scheduled (${s.excused} excused) | Expected ~${Math.round(s.expectedTurnup)} (${s.expectedTurnupPct}%) | Solid ${s.solidCount}, Moderate ${s.moderateCount}, At Risk ${s.atRiskCount}`,
   );
-  const activeDeficits = roleDeficits.filter((d) => d.deficit > 0);
-  const deficitLines =
-    activeDeficits.length > 0
-      ? activeDeficits.map(
-          (d) =>
-            `- ${d.slotLabel} ${d.role}: needs ${d.deficit} more (expected ~${Math.round(d.expectedTurnup)} / target ${d.target})`,
-        )
-      : ['- All tracked roles meet projected staffing targets.'];
+  const deficitGroups = groupDeficitsBySlot(roleDeficits, slots);
+  const deficitLines: string[] = [];
+  if (deficitGroups.length > 0) {
+    for (const group of deficitGroups) {
+      deficitLines.push(`${group.slotLabel}:`);
+      for (const d of group.items) {
+        deficitLines.push(
+          `  - ${d.role}: needs ${d.deficit} more (expected ~${Math.round(d.expectedTurnup)} / target ${d.target})`,
+        );
+      }
+    }
+  } else {
+    deficitLines.push('- All tracked roles meet projected staffing targets.');
+  }
   const highlightLines = keyHighlights.map((h) => `- ${h}`);
   const rosterLines: string[] = [];
   for (const s of slots) {

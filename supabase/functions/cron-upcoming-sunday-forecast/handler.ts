@@ -26,7 +26,11 @@ import { errorResponse, jsonResponse } from '@/shared/http.ts';
 import { sendWebPushNotification } from '@/shared/push.ts';
 import { resolveRoleEmails } from '@/shared/roleEmails.ts';
 
-import { computeUpcomingSundayForecast, resolveUpcomingSundayDate } from './forecast.ts';
+import {
+  computeUpcomingSundayForecast,
+  resolveUpcomingSundayDate,
+  sortRoleDeficitsBySeverity,
+} from './forecast.ts';
 import {
   buildDeterministicFallbackBrief,
   getForecastSystemPrompt,
@@ -127,7 +131,7 @@ export async function handleCronUpcomingSundayForecast(req: Request): Promise<Re
         recipientRoles = config.recipient_roles.length > 0 ? config.recipient_roles : ['OIC'];
 
         const title = `Upcoming Sunday Schedule & Forecast (${forecast.sundayDate})`;
-        const topDeficit = forecast.roleDeficits[0];
+        const topDeficit = sortRoleDeficitsBySeverity(forecast.roleDeficits)[0];
         const deficitNote = topDeficit
           ? ` Top gap: ${topDeficit.slotLabel} ${topDeficit.role} (-${topDeficit.deficit}).`
           : '';
@@ -214,7 +218,10 @@ export async function handleCronUpcomingSundayForecast(req: Request): Promise<Re
           });
 
           const slotBreakdownHtml = formatUpcomingSlotBreakdownHtml(forecast.slots);
-          const deficitSummaryHtml = formatUpcomingDeficitSummaryHtml(forecast.roleDeficits);
+          const deficitSummaryHtml = formatUpcomingDeficitSummaryHtml(
+            forecast.roleDeficits,
+            forecast.slots,
+          );
           const keyHighlightsHtml = formatKeyHighlightsHtml(brief.keyHighlights);
           const volunteerRosterHtml = formatUpcomingVolunteerRosterHtml(forecast.slots);
 

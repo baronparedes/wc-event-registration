@@ -9,6 +9,7 @@ import {
   buildRecruitmentReceivedEmail,
   buildRecruitmentStageUpdateEmail,
   buildUpcomingSundayForecastEmail,
+  formatUpcomingDeficitSummaryHtml,
   renderBaseEmailLayout,
 } from '../index.ts';
 
@@ -231,7 +232,10 @@ Deno.test(
     assertEquals(result.html.includes('2026-12-20 · 3rd Sunday'), true);
     assertEquals(result.html.includes('9:00 AM'), true);
     assertEquals(result.html.includes('Usher'), true);
+    assertEquals(result.html.includes('Needs 3'), true);
+    assertEquals(result.html.includes('1 role &middot; 3 needed'), true);
     assertEquals(result.html.includes('Recruit 3 walk-in Ushers for 9:00 AM.'), true);
+    assertEquals(/<ul\b[^>]*>\s*<ul\b/i.test(result.html), false);
     assertEquals(result.html.includes('Ana Cruz'), true);
     assertEquals(result.html.includes('Juan Dela Cruz'), true);
     assertEquals(result.html.includes('Excused'), true);
@@ -239,9 +243,79 @@ Deno.test(
       result.html.includes('https://welcomehub.app/admin/hub-calendar?date=2026-12-20'),
       true,
     );
-    assertEquals(result.text.includes('9:00 AM Usher: needs 3 more'), true);
+    assertEquals(
+      result.text.includes('9:00 AM:\n  - Usher: needs 3 more (expected ~14 / target 17)'),
+      true,
+    );
     assertEquals(result.text.includes('[OIC] Ana Cruz (Solid)'), true);
     assertEquals(result.text.includes('[Usher] Juan Dela Cruz (Excused)'), true);
+  },
+);
+
+Deno.test(
+  'formatUpcomingDeficitSummaryHtml groups by chronological slot and preserves role order',
+  () => {
+    const html = formatUpcomingDeficitSummaryHtml([
+      {
+        slot: '3PM',
+        slotLabel: '3:00 PM',
+        role: 'Usher',
+        target: 19,
+        expectedTurnup: 14,
+        deficit: 5,
+      },
+      {
+        slot: '9AM',
+        slotLabel: '9:00 AM',
+        role: 'Usher',
+        target: 17,
+        expectedTurnup: 14,
+        deficit: 3,
+      },
+      {
+        slot: '12NN',
+        slotLabel: '12:00 NN',
+        role: 'Prayer Coach',
+        target: 40,
+        expectedTurnup: 32,
+        deficit: 8,
+      },
+      {
+        slot: '9AM',
+        slotLabel: '9:00 AM',
+        role: 'Prayer Coach',
+        target: 50,
+        expectedTurnup: 40,
+        deficit: 10,
+      },
+      {
+        slot: '12NN',
+        slotLabel: '12:00 NN',
+        role: 'VMT Support',
+        target: 2,
+        expectedTurnup: 2,
+        deficit: 0,
+      },
+    ]);
+
+    const idx9am = html.indexOf('9:00 AM');
+    const idx12nn = html.indexOf('12:00 NN');
+    const idx3pm = html.indexOf('3:00 PM');
+    assertEquals(idx9am >= 0 && idx12nn > idx9am && idx3pm > idx12nn, true);
+
+    // Within 9:00 AM, incoming role order (Usher before Prayer Coach) is preserved even though Prayer Coach has a larger deficit
+    const slot9amSegment = html.slice(idx9am, idx12nn);
+    assertEquals(slot9amSegment.includes('2 roles &middot; 13 needed'), true);
+    assertEquals(slot9amSegment.indexOf('Usher') < slot9amSegment.indexOf('Prayer Coach'), true);
+    assertEquals(slot9amSegment.includes('Needs 3'), true);
+    assertEquals(slot9amSegment.includes('Needs 10'), true);
+    assertEquals(html.includes('VMT Support'), false);
+
+    const allClearHtml = formatUpcomingDeficitSummaryHtml([]);
+    assertEquals(
+      allClearHtml.includes('All tracked roles meet their projected staffing targets'),
+      true,
+    );
   },
 );
 
@@ -287,6 +361,11 @@ Deno.test(
         /\{\{[#/^]/.test(html),
         false,
         `email-templates/${contract.htmlFile} must not use Mustache section blocks ({{#...}} / {{/...}} / {{^...}}), which Resend renders as literal text`,
+      );
+      assertEquals(
+        /<ul\b[^>]*>\s*\{\{\{?\s*key_highlights_html\s*\}?\}\}/i.test(html),
+        false,
+        `email-templates/${contract.htmlFile} must not wrap key_highlights_html inside a <ul> (formatKeyHighlightsHtml already returns a <ul>)`,
       );
     }
   },

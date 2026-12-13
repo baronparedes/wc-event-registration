@@ -89,6 +89,9 @@ export function renderBaseEmailLayout(options: BaseEmailLayoutOptions): string {
         box-sizing: border-box !important;
         margin-bottom: 8px !important;
       }
+      .stat-spacer {
+        display: none !important;
+      }
     }
   </style>
 </head>
