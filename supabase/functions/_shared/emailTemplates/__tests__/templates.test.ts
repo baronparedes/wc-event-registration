@@ -156,7 +156,8 @@ Deno.test('buildRecruitmentStageUpdateEmail formats stage update and tracking li
   assertEquals(result.subject, 'Interview Scheduled');
   assertEquals(result.html.includes('Hello Maria Santos,'), true);
   assertEquals(result.html.includes('Your interview is scheduled for Sunday at 11:00 AM.'), true);
-  assertEquals(result.html.includes('https://welcomehub.app/recruitment'), true);
+  const trackingHrefMatch = result.html.match(/href="([^"]+)"/);
+  assertEquals(trackingHrefMatch?.[1], 'https://welcomehub.app/recruitment');
   assertEquals(result.text.includes('Hello Maria Santos,'), true);
 });
 
