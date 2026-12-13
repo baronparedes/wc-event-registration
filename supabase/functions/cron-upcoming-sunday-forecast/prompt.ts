@@ -1,3 +1,4 @@
+import { sortRoleDeficitsBySeverity } from './forecast.ts';
 import type { ComputedUpcomingSundayForecast, ForecastPrepBrief } from './types.ts';
 
 export function getForecastSystemPrompt(): string {
@@ -29,9 +30,10 @@ export function getForecastUserPrompt(forecast: ComputedUpcomingSundayForecast):
     )
     .join('\n');
 
+  const deficitsBySeverity = sortRoleDeficitsBySeverity(forecast.roleDeficits);
   const deficitLines =
-    forecast.roleDeficits.length > 0
-      ? forecast.roleDeficits
+    deficitsBySeverity.length > 0
+      ? deficitsBySeverity
           .slice(0, 8)
           .map(
             (d) =>
@@ -59,7 +61,7 @@ export function buildDeterministicFallbackBrief(
   forecast: ComputedUpcomingSundayForecast,
 ): ForecastPrepBrief {
   const totalAtRisk = forecast.slots.reduce((sum, s) => sum + s.atRiskCount, 0);
-  const topDeficit = forecast.roleDeficits[0];
+  const topDeficit = sortRoleDeficitsBySeverity(forecast.roleDeficits)[0];
 
   const summary = topDeficit
     ? `Projected turn-up for ${forecast.sundayDate} (${forecast.ordinalLabel}) is ~${Math.round(forecast.totalExpected)} of ${forecast.totalActivePool} active volunteers (${forecast.overallTurnupRate}%), with ${forecast.totalExcused} excused. Primary staffing gap is ${topDeficit.slotLabel} ${topDeficit.role} (needs ${topDeficit.deficit} more). Review walk-in recommendations in Hub Calendar before Sunday.`

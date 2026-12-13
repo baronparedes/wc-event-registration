@@ -15,6 +15,9 @@
           box-sizing: border-box !important;
           margin-bottom: 8px !important;
         }
+        .stat-spacer {
+          display: none !important;
+        }
       }
     </style>
   </head>
@@ -80,16 +83,17 @@
           </td>
         </tr>
         <tr>
-          <td style="padding: 12px 24px">
+          <td style="padding: 12px 24px 14px 24px">
             <table width="100%" border="0" cellpadding="0" cellspacing="0" role="presentation">
               <tbody>
                 <tr>
                   <td
                     class="stat-cell"
                     style="
-                      padding: 14px;
-                      background-color: #f4f4f5;
-                      border-radius: 6px;
+                      padding: 14px 12px;
+                      background-color: #f0fdfa;
+                      border: 1px solid #99f6e4;
+                      border-radius: 8px;
                       width: 32%;
                       text-align: center;
                     "
@@ -97,7 +101,7 @@
                     <div
                       style="
                         font-size: 11px;
-                        color: #71717a;
+                        color: #0f766e;
                         text-transform: uppercase;
                         letter-spacing: 0.05em;
                         font-weight: 700;
@@ -106,16 +110,20 @@
                       Expected Turn-up
                     </div>
                     <div style="font-size: 20px; font-weight: 700; color: #0f172a; margin-top: 4px">
-                      ~{{{total_expected}}} ({{{overall_turnup_rate}}})
+                      ~{{{total_expected}}}
+                      <span style="color: #0d9488; font-size: 15px"
+                        >({{{overall_turnup_rate}}})</span
+                      >
                     </div>
                   </td>
-                  <td style="width: 2%"></td>
+                  <td class="stat-spacer" style="width: 2%"></td>
                   <td
                     class="stat-cell"
                     style="
-                      padding: 14px;
-                      background-color: #f4f4f5;
-                      border-radius: 6px;
+                      padding: 14px 12px;
+                      background-color: #f8fafc;
+                      border: 1px solid #e2e8f0;
+                      border-radius: 8px;
                       width: 32%;
                       text-align: center;
                     "
@@ -123,7 +131,7 @@
                     <div
                       style="
                         font-size: 11px;
-                        color: #71717a;
+                        color: #64748b;
                         text-transform: uppercase;
                         letter-spacing: 0.05em;
                         font-weight: 700;
@@ -135,13 +143,14 @@
                       {{{total_scheduled}}}
                     </div>
                   </td>
-                  <td style="width: 2%"></td>
+                  <td class="stat-spacer" style="width: 2%"></td>
                   <td
                     class="stat-cell"
                     style="
-                      padding: 14px;
-                      background-color: #f4f4f5;
-                      border-radius: 6px;
+                      padding: 14px 12px;
+                      background-color: #f8fafc;
+                      border: 1px solid #e2e8f0;
+                      border-radius: 8px;
                       width: 32%;
                       text-align: center;
                     "
@@ -149,7 +158,7 @@
                     <div
                       style="
                         font-size: 11px;
-                        color: #71717a;
+                        color: #64748b;
                         text-transform: uppercase;
                         letter-spacing: 0.05em;
                         font-weight: 700;
@@ -167,37 +176,52 @@
           </td>
         </tr>
         <tr>
-          <td style="padding: 0 24px 12px 24px">
-            <div style="padding: 16px 20px; background-color: #f4f4f5; border-radius: 6px">
+          <td style="padding: 0 24px 14px 24px">
+            <div
+              style="
+                padding: 16px 18px;
+                background-color: #f8fafc;
+                border: 1px solid #e2e8f0;
+                border-left: 4px solid #1ca0b3;
+                border-radius: 6px;
+              "
+            >
               <div
                 style="
-                  font-size: 12px;
-                  color: #71717a;
+                  font-size: 11px;
+                  color: #0f766e;
                   text-transform: uppercase;
-                  letter-spacing: 0.05em;
+                  letter-spacing: 0.06em;
                   font-weight: 700;
                   margin-bottom: 8px;
                 "
               >
                 Prep Summary
               </div>
-              <p style="margin: 0; font-size: 15px; line-height: 1.6; color: #18181b">
+              <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #18181b">
                 {{{summary}}}
               </p>
             </div>
           </td>
         </tr>
         <tr>
-          <td style="padding: 0 24px 12px 24px">
-            <div style="padding: 16px 20px; background-color: #f4f4f5; border-radius: 6px">
+          <td style="padding: 0 24px 14px 24px">
+            <div
+              style="
+                padding: 16px 18px;
+                background-color: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+              "
+            >
               <div
                 style="
-                  font-size: 12px;
-                  color: #71717a;
+                  font-size: 11px;
+                  color: #64748b;
                   text-transform: uppercase;
-                  letter-spacing: 0.05em;
+                  letter-spacing: 0.06em;
                   font-weight: 700;
-                  margin-bottom: 8px;
+                  margin-bottom: 10px;
                 "
               >
                 Per-Slot Forecast
@@ -207,16 +231,23 @@
           </td>
         </tr>
         <tr>
-          <td style="padding: 0 24px 12px 24px">
-            <div style="padding: 16px 20px; background-color: #f4f4f5; border-radius: 6px">
+          <td style="padding: 0 24px 14px 24px">
+            <div
+              style="
+                padding: 16px 18px;
+                background-color: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+              "
+            >
               <div
                 style="
-                  font-size: 12px;
-                  color: #71717a;
+                  font-size: 11px;
+                  color: #92400e;
                   text-transform: uppercase;
-                  letter-spacing: 0.05em;
+                  letter-spacing: 0.06em;
                   font-weight: 700;
-                  margin-bottom: 8px;
+                  margin-bottom: 10px;
                 "
               >
                 Staffing Watchlist
@@ -226,45 +257,51 @@
           </td>
         </tr>
         <tr>
-          <td style="padding: 0 24px 12px 24px">
-            <div style="padding: 16px 20px; background-color: #f4f4f5; border-radius: 6px">
+          <td style="padding: 0 24px 14px 24px">
+            <div
+              style="
+                padding: 16px 18px;
+                background-color: #f8fafc;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+              "
+            >
               <div
                 style="
-                  font-size: 12px;
-                  color: #71717a;
+                  font-size: 11px;
+                  color: #64748b;
                   text-transform: uppercase;
-                  letter-spacing: 0.05em;
+                  letter-spacing: 0.06em;
                   font-weight: 700;
                   margin-bottom: 8px;
                 "
               >
                 Key Prep Highlights
               </div>
-              <ul
-                style="
-                  margin: 0;
-                  padding-left: 20px;
-                  line-height: 1.6;
-                  font-size: 15px;
-                  color: #18181b;
-                "
-              >
+              <div style="line-height: 1.6; font-size: 14px; color: #18181b">
                 {{{key_highlights_html}}}
-              </ul>
+              </div>
             </div>
           </td>
         </tr>
         <tr>
-          <td style="padding: 0 24px 12px 24px">
-            <div style="padding: 16px 20px; background-color: #f4f4f5; border-radius: 6px">
+          <td style="padding: 0 24px 14px 24px">
+            <div
+              style="
+                padding: 16px 18px;
+                background-color: #ffffff;
+                border: 1px solid #e2e8f0;
+                border-radius: 8px;
+              "
+            >
               <div
                 style="
-                  font-size: 12px;
-                  color: #71717a;
+                  font-size: 11px;
+                  color: #64748b;
                   text-transform: uppercase;
-                  letter-spacing: 0.05em;
+                  letter-spacing: 0.06em;
                   font-weight: 700;
-                  margin-bottom: 8px;
+                  margin-bottom: 10px;
                 "
               >
                 Scheduled Volunteers

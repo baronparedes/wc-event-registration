@@ -431,7 +431,7 @@ export async function computeUpcomingSundayForecast(
     }
   }
 
-  roleDeficits.sort((a, b) => b.deficit - a.deficit);
+  // Preserve chronological slot order (9AM -> 12NN -> 3PM) and configured volunteer role sort_order.
 
   const overallTurnupRate =
     totalActivePool > 0 ? Math.round((totalExpected / totalActivePool) * 100) : 0;
@@ -447,4 +447,14 @@ export async function computeUpcomingSundayForecast(
     slots,
     roleDeficits,
   };
+}
+
+/**
+ * Returns a copy of role deficits ordered by largest deficit descending (for top-gap highlights
+ * and AI prompt prioritization), preserving chronological slot/role order on ties.
+ */
+export function sortRoleDeficitsBySeverity(
+  deficits: readonly UpcomingSundayRoleDeficit[],
+): UpcomingSundayRoleDeficit[] {
+  return [...deficits].sort((a, b) => b.deficit - a.deficit);
 }
