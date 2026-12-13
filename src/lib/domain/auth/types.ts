@@ -61,3 +61,13 @@ export type ApproverUserItem = {
   role: string;
   avatar_object_key: string | null;
 };
+
+export type ApproverCandidateItem = {
+  auth_user_id: string | null;
+  member_user_id: string | null;
+  email: string;
+  name: string;
+  role: string;
+  avatar_object_key: string | null;
+  source: 'admin' | 'member';
+};

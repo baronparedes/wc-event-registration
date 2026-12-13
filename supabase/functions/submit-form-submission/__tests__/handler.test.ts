@@ -61,6 +61,9 @@ function mockFetch(
     form?: unknown;
     fields?: unknown[];
     user?: unknown;
+    roleMembers?: Array<{ email: string; role: string }>;
+    roleAdmins?: Array<{ auth_user_id: string }>;
+    authUsersById?: Record<string, { email: string }>;
     existing?: unknown;
     failPath?: string;
   } = {},
@@ -91,8 +94,26 @@ function mockFetch(
             : options.form,
         ),
       );
-    if (url.pathname === '/rest/v1/users')
-      return Promise.resolve(Response.json(options.user ?? { id: 'member-1' }));
+    if (url.pathname === '/rest/v1/users') {
+      if (url.searchParams.has('member_id')) {
+        return Promise.resolve(Response.json(options.user ?? { id: 'member-1' }));
+      }
+      return Promise.resolve(Response.json(options.roleMembers ?? []));
+    }
+    if (url.pathname === '/rest/v1/admins')
+      return Promise.resolve(Response.json(options.roleAdmins ?? []));
+    if (url.pathname.startsWith('/auth/v1/admin/users/')) {
+      const userId = url.pathname.split('/').pop() ?? '';
+      const authUser = options.authUsersById?.[userId];
+      return Promise.resolve(
+        authUser
+          ? Response.json({ id: userId, email: authUser.email })
+          : Response.json({ message: 'not found' }, { status: 404 }),
+      );
+    }
+    if (url.pathname === '/rest/v1/rpc/enqueue_email_notification') {
+      return Promise.resolve(Response.json(1));
+    }
     if (url.pathname === '/rest/v1/form_fields')
       return Promise.resolve(Response.json(options.fields ?? [FIELD]));
     if (url.pathname === '/rest/v1/form_submissions' && method === 'GET')
@@ -573,6 +594,109 @@ Deno.test(
           (postApprovalCall?.body as Record<string, unknown>)?.assigned_to_email,
           'manager@example.com',
         );
+      } finally {
+        fetchMock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'submit-form-submission creates user and role approval requests and fans out emails to all role holders',
+  async () => {
+    await withEnv(async () => {
+      const fetchMock = mockFetch({
+        form: {
+          id: FORM_ID,
+          title: 'Ministry Request',
+          duplicate_policy: 'allow_multiple',
+          audience: 'public',
+          status: 'published',
+        },
+        roleMembers: [
+          { email: 'coach1@example.com', role: 'Prayer Coach' },
+          { email: 'coach2@example.com', role: 'Prayer Coach, OIC' },
+          { email: 'usher@example.com', role: 'Usher' },
+        ],
+        roleAdmins: [],
+        fields: [
+          FIELD,
+          {
+            id: '44444444-4444-4444-8444-444444444444',
+            field_key: 'director_approval',
+            label: 'Director Approval',
+            field_type: 'required_approval',
+            field_applicability: 'all',
+            is_required: true,
+            options: [],
+            validation_rules: {
+              approver_type: 'user',
+              approver_email: 'director@example.com',
+              approver_name: 'Director Jane',
+              approver_user_id: '66666666-6666-4666-8666-666666666666',
+            },
+          },
+          {
+            id: '55555555-5555-4555-8555-555555555555',
+            field_key: 'prayer_coach_approval',
+            label: 'Prayer Coach Approval',
+            field_type: 'required_approval',
+            field_applicability: 'all',
+            is_required: true,
+            options: [],
+            validation_rules: {
+              approver_type: 'role',
+              approver_role: 'Prayer Coach',
+              approver_role_label: 'Prayer Coach',
+            },
+          },
+        ],
+      });
+
+      try {
+        const response = await handleSubmitFormSubmission(
+          request({
+            ...payload({
+              note: 'Mixed approvals',
+              director_approval: 'pending_approval',
+              prayer_coach_approval: 'pending_approval',
+            }),
+            public_registrant_info: { first_name: 'Alex', email: 'alex@example.com' },
+          }),
+        );
+        assertEquals(response.status, 200);
+        const data = await response.json();
+        assertEquals(data.success, true);
+        assertEquals(data.status, 'pending_approval');
+
+        const approvalInserts = fetchMock.calls.filter(
+          (call) => call.path === '/rest/v1/approval_requests' && call.method === 'POST',
+        );
+        assertEquals(approvalInserts.length, 2);
+
+        const userReq = approvalInserts.find(
+          (c) => (c.body as Record<string, unknown>)?.assigned_to_email === 'director@example.com',
+        );
+        const roleReq = approvalInserts.find(
+          (c) => (c.body as Record<string, unknown>)?.assigned_to_role === 'Prayer Coach',
+        );
+        assertEquals(Boolean(userReq), true);
+        assertEquals((userReq?.body as Record<string, unknown>)?.assigned_to_user_id, undefined);
+        assertEquals(Boolean(roleReq), true);
+        assertEquals((roleReq?.body as Record<string, unknown>)?.assigned_to_email, null);
+
+        // Verify email queue fan-out: 1 for director + 2 for Prayer Coach holders
+        const emailJobs = fetchMock.calls.filter(
+          (call) => call.path === '/rest/v1/rpc/enqueue_email_notification',
+        );
+        const recipients = emailJobs.map(
+          (c) =>
+            ((c.body as Record<string, unknown>)?.payload as Record<string, unknown>)?.recipient,
+        );
+        assertEquals(recipients.includes('director@example.com'), true);
+        assertEquals(recipients.includes('coach1@example.com'), true);
+        assertEquals(recipients.includes('coach2@example.com'), true);
+        assertEquals(recipients.includes('usher@example.com'), false);
       } finally {
         fetchMock.restore();
       }

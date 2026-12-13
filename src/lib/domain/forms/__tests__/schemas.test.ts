@@ -167,4 +167,36 @@ describe('forms schemas', () => {
     });
     expect(validForm.success).toBe(true);
   });
+
+  it('validates role-based approver requirements in formFieldFormSchema', () => {
+    const missingRole = formFieldFormSchema.safeParse({
+      field_key: 'slod_approval',
+      label: 'SLOD Approval',
+      field_type: 'required_approval',
+      is_required: true,
+      is_active: true,
+      options: [],
+      field_applicability: 'all',
+      val_approver_type: 'role',
+      val_approver_role: '',
+    });
+    expect(missingRole.success).toBe(false);
+    if (!missingRole.success) {
+      expect(missingRole.error.issues[0]?.message).toBe('Please select an approver role.');
+    }
+
+    const validRole = formFieldFormSchema.safeParse({
+      field_key: 'slod_approval',
+      label: 'SLOD Approval',
+      field_type: 'required_approval',
+      is_required: true,
+      is_active: true,
+      options: [],
+      field_applicability: 'all',
+      val_approver_type: 'role',
+      val_approver_role: 'slod',
+      val_approver_role_label: 'SLOD',
+    });
+    expect(validRole.success).toBe(true);
+  });
 });

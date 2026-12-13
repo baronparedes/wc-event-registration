@@ -2,6 +2,7 @@ import type { FieldValues, Path, UseFormRegister, UseFormRegisterReturn } from '
 
 import { ApproverSelectField } from '@/components/ui/ApproverSelectField';
 import { SectionCard } from '@/components/ui/SectionCard';
+import type { ApproverTargetType } from '@/lib/domain/approvals';
 import type { ApproverUserItem } from '@/lib/domain/auth';
 
 type RuleInputProps = {
@@ -70,9 +71,18 @@ export interface DynamicFieldValidationRulesSectionProps<TFieldValues extends Fi
   showDateValidation?: boolean;
   showApprovalValidation?: boolean;
   approverEmail?: string;
+  approverName?: string;
   onApproverChange?: (approver: ApproverUserItem | null) => void;
   disabledApproverEmails?: string[];
   approverError?: string;
+  allowMemberApprovers?: boolean;
+  allowRoleApprovers?: boolean;
+  approverType?: ApproverTargetType;
+  onApproverTypeChange?: (type: ApproverTargetType) => void;
+  approverRole?: string;
+  onApproverRoleChange?: (role: string, label: string) => void;
+  disabledApproverRoles?: string[];
+  approverRoleError?: string;
   disabled?: boolean;
   register: UseFormRegister<TFieldValues>;
   allowUniqueMatching?: boolean;
@@ -91,9 +101,18 @@ export function DynamicFieldValidationRulesSection<TFieldValues extends FieldVal
   showDateValidation,
   showApprovalValidation,
   approverEmail,
+  approverName,
   onApproverChange,
   disabledApproverEmails,
   approverError,
+  allowMemberApprovers = false,
+  allowRoleApprovers = false,
+  approverType = 'user',
+  onApproverTypeChange,
+  approverRole,
+  onApproverRoleChange,
+  disabledApproverRoles,
+  approverRoleError,
   disabled = false,
   register,
   allowUniqueMatching = false,
@@ -127,10 +146,19 @@ export function DynamicFieldValidationRulesSection<TFieldValues extends FieldVal
           <div className="sm:col-span-2">
             <ApproverSelectField
               value={approverEmail}
+              selectedApproverName={approverName}
               onChange={onApproverChange}
               disabled={disabled}
               disabledEmails={disabledApproverEmails}
               error={approverError}
+              allowMemberCandidates={allowMemberApprovers}
+              allowRoleSelection={allowRoleApprovers}
+              approverType={approverType}
+              onApproverTypeChange={onApproverTypeChange}
+              selectedRole={approverRole}
+              onRoleChange={onApproverRoleChange}
+              disabledRoles={disabledApproverRoles}
+              roleError={approverRoleError}
             />
           </div>
         )}

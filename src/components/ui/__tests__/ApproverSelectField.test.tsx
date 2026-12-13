@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApproverSelectField } from '../ApproverSelectField';
 
 const mockUseApproverUsersQuery = vi.fn();
+const mockUseApproverCandidatesQuery = vi.fn();
 
 vi.mock('@/hooks/domain/auth', () => ({
   useApproverUsersQuery: () => mockUseApproverUsersQuery(),
+  useApproverCandidatesQuery: () => mockUseApproverCandidatesQuery(),
 }));
 
 vi.mock('@/hooks/domain/members/queries/useMemberAvatarQuery', () => ({
@@ -42,6 +44,13 @@ describe('ApproverSelectField', () => {
     mockUseApproverUsersQuery.mockReturnValue({
       data: mockApprovers,
       isLoading: false,
+      isFetching: false,
+      isError: false,
+    });
+    mockUseApproverCandidatesQuery.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isFetching: false,
       isError: false,
     });
   });
@@ -298,5 +307,39 @@ describe('ApproverSelectField', () => {
       />,
     );
     expect(screen.getByRole('button', { name: /Remove designated approver/i })).toBeInTheDocument();
+  });
+
+  it('supports switching to role mode and selecting a role while disabling already-assigned roles', () => {
+    const onApproverTypeChange = vi.fn();
+    const onRoleChange = vi.fn();
+
+    render(
+      <ApproverSelectField
+        onChange={vi.fn()}
+        allowRoleSelection
+        approverType="role"
+        onApproverTypeChange={onApproverTypeChange}
+        selectedRole=""
+        onRoleChange={onRoleChange}
+        disabledRoles={['slod']}
+      />,
+    );
+
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+
+    expect(screen.getByText('Auth / Admin Roles')).toBeInTheDocument();
+    expect(screen.getByText('Member / Volunteer Roles')).toBeInTheDocument();
+
+    // SLOD is disabled
+    const slodOption = screen.getByText('SLOD').closest('[role="option"]');
+    expect(slodOption).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(slodOption!);
+    expect(onRoleChange).not.toHaveBeenCalled();
+
+    // Prayer Coach is selectable
+    const pcOption = screen.getByText('Prayer Coach').closest('[role="option"]');
+    fireEvent.click(pcOption!);
+    expect(onRoleChange).toHaveBeenCalledWith('Prayer Coach', 'Prayer Coach');
   });
 });

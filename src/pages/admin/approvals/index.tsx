@@ -11,7 +11,8 @@ import {
   useSlodUsersQuery,
   useSubmitApprovalDecisionMutation,
 } from '@/hooks/domain/approvals';
-import { useAdminAuthQuery } from '@/hooks/domain/auth';
+import { useAdminAuthQuery, useApproverUsersQuery } from '@/hooks/domain/auth';
+import { useCurrentProfileQuery } from '@/hooks/domain/members';
 import { useIsMobileViewport } from '@/hooks/utils';
 import type { ApprovalEntityType, ApprovalRequest, ApprovalStatus } from '@/lib/domain/approvals';
 
@@ -54,13 +55,27 @@ export function AdminApprovalsPage() {
   const { data: slodUsers = [], isLoading: isLoadingSlod } = useSlodUsersQuery({
     enabled: canDelegate,
   });
+  const currentAdminRole = authData?.adminRole?.trim().toLowerCase() ?? null;
+  const isSuperAdmin = currentAdminRole === 'super_admin';
+  const { data: approverUsers = [] } = useApproverUsersQuery(canDelegate && !isSuperAdmin);
+  const { data: currentProfile } = useCurrentProfileQuery();
+  const currentMemberRole = currentProfile?.role?.trim().toLowerCase() ?? null;
+  const superAdminEmails = useMemo(
+    () =>
+      new Set(
+        approverUsers
+          .filter((u) => u.role.toLowerCase() === 'super_admin')
+          .map((u) => u.email.trim().toLowerCase()),
+      ),
+    [approverUsers],
+  );
   const { mutate: delegateApproval, isPending: isDelegating } = useDelegateApprovalMutation();
   const { mutate: submitDecision, isPending: isSubmitting } = useSubmitApprovalDecisionMutation();
 
-  const attestationAnswers = useMemo(() => {
-    if (!inspectingRequest?.metadata?.attestation_answers) return null;
-    const raw = inspectingRequest.metadata.attestation_answers;
-    if (typeof raw === 'object' && raw !== null) {
+  const attestationAnswers = (() => {
+    const raw = inspectingRequest?.metadata?.attestation_answers;
+    if (!raw) return null;
+    if (typeof raw === 'object') {
       return raw as Record<string, unknown>;
     }
     if (typeof raw === 'string') {
@@ -71,7 +86,7 @@ export function AdminApprovalsPage() {
       }
     }
     return null;
-  }, [inspectingRequest?.metadata?.attestation_answers]);
+  })();
 
   const openInspectRequest = (req: ApprovalRequest) => {
     setInspectingRequest(req);
@@ -137,20 +152,54 @@ export function AdminApprovalsPage() {
   const currentUserEmail = authData?.session?.user?.email?.trim().toLowerCase() ?? null;
   const currentUserId = authData?.session?.user?.id ?? null;
 
-  const canDecideInspectingRequest = (() => {
-    if (!inspectingRequest) return false;
-    if (canDelegate) return true;
-    const assignedEmail = inspectingRequest.assigned_to_email?.trim().toLowerCase() ?? null;
+  const isAssignedToSuperAdmin = (req: ApprovalRequest | null) => {
+    if (!req) return false;
+    if (req.assigned_to_role?.trim().toLowerCase() === 'super_admin') return true;
+    const assignedEmail = req.assigned_to_email?.trim().toLowerCase() ?? null;
+    return Boolean(assignedEmail && superAdminEmails.has(assignedEmail));
+  };
+
+  const isProtectedFromCurrentAdmin = (req: ApprovalRequest | null) =>
+    Boolean(req && !isSuperAdmin && isAssignedToSuperAdmin(req));
+
+  const isDirectlyAssignedToCurrentUser = (req: ApprovalRequest | null) => {
+    if (!req) return false;
+    const assignedEmail = req.assigned_to_email?.trim().toLowerCase() ?? null;
+    const assignedRole = req.assigned_to_role?.trim().toLowerCase() ?? null;
     const isAssignedByEmail = Boolean(
       assignedEmail && currentUserEmail && assignedEmail === currentUserEmail,
     );
     const isAssignedByUserId = Boolean(
-      inspectingRequest.assigned_to_user_id &&
-      currentUserId &&
-      inspectingRequest.assigned_to_user_id === currentUserId,
+      req.assigned_to_user_id && currentUserId && req.assigned_to_user_id === currentUserId,
     );
-    return isAssignedByEmail || isAssignedByUserId;
-  })();
+    const isAssignedByRole = Boolean(
+      assignedRole &&
+      ((currentAdminRole && assignedRole === currentAdminRole) ||
+        (currentMemberRole && currentMemberRole.includes(assignedRole))),
+    );
+    return isAssignedByEmail || isAssignedByUserId || isAssignedByRole;
+  };
+
+  const isOverrideRequest = (req: ApprovalRequest | null) =>
+    Boolean(
+      req &&
+      canDelegate &&
+      !isProtectedFromCurrentAdmin(req) &&
+      (req.assigned_to_email || req.assigned_to_user_id || req.assigned_to_role) &&
+      !isDirectlyAssignedToCurrentUser(req),
+    );
+
+  const canDecideInspectingRequest = Boolean(
+    inspectingRequest &&
+    !isProtectedFromCurrentAdmin(inspectingRequest) &&
+    (canDelegate || isDirectlyAssignedToCurrentUser(inspectingRequest)),
+  );
+
+  const canDelegateInspectingRequest = Boolean(
+    canDelegate && !isProtectedFromCurrentAdmin(inspectingRequest),
+  );
+
+  const isOverrideDecision = isOverrideRequest(inspectingRequest);
 
   const handleDecision = (decision: 'approved' | 'rejected') => {
     if (!inspectingRequest) return;
@@ -227,9 +276,17 @@ export function AdminApprovalsPage() {
         {!isError && requests.length > 0 && (
           <div>
             {isMobileViewport ? (
-              <ApprovalsMobileList requests={requests} onInspect={openInspectRequest} />
+              <ApprovalsMobileList
+                requests={requests}
+                onInspect={openInspectRequest}
+                isOverrideRequest={isOverrideRequest}
+              />
             ) : (
-              <ApprovalsTable requests={requests} onInspect={openInspectRequest} />
+              <ApprovalsTable
+                requests={requests}
+                onInspect={openInspectRequest}
+                isOverrideRequest={isOverrideRequest}
+              />
             )}
           </div>
         )}
@@ -239,8 +296,10 @@ export function AdminApprovalsPage() {
       <ApprovalInspectDialog
         request={inspectingRequest}
         onClose={closeInspectRequest}
-        canDelegate={canDelegate}
+        canDelegate={canDelegateInspectingRequest}
         canDecide={canDecideInspectingRequest}
+        isOverrideDecision={isOverrideDecision}
+        isSuperAdminProtected={isProtectedFromCurrentAdmin(inspectingRequest)}
         slodUsers={slodUsers}
         isLoadingSlod={isLoadingSlod}
         delegatedEmail={delegatedEmail}

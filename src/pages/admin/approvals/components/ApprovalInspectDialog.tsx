@@ -1,7 +1,11 @@
 import { CheckCircle2, XCircle } from 'lucide-react';
 
-import { Avatar, Badge, Button, Dialog } from '@/components/ui';
-import type { ApprovalRequest, SlodUserItem } from '@/lib/domain/approvals';
+import { AlertBanner, Avatar, Badge, Button, Dialog } from '@/components/ui';
+import {
+  type ApprovalRequest,
+  type SlodUserItem,
+  getApproverRoleLabel,
+} from '@/lib/domain/approvals';
 
 import { ApprovalReviewerDelegationSection } from './ApprovalReviewerDelegationSection';
 import { FormRegistrationInspectSection } from './FormRegistrationInspectSection';
@@ -18,6 +22,8 @@ export interface ApprovalInspectDialogProps {
   onClose: () => void;
   canDelegate?: boolean;
   canDecide?: boolean;
+  isOverrideDecision?: boolean;
+  isSuperAdminProtected?: boolean;
   slodUsers: SlodUserItem[];
   isLoadingSlod: boolean;
   delegatedEmail: string;
@@ -36,6 +42,8 @@ export function ApprovalInspectDialog({
   onClose,
   canDelegate = true,
   canDecide = true,
+  isOverrideDecision = false,
+  isSuperAdminProtected = false,
   slodUsers,
   isLoadingSlod,
   delegatedEmail,
@@ -209,6 +217,28 @@ export function ApprovalInspectDialog({
           </div>
         )}
 
+        {/* Explicit Admin Override Warning */}
+        {isPending && canDecide && isOverrideDecision && (
+          <AlertBanner
+            variant="warning"
+            title="Overriding Assigned Approver"
+            description={(() => {
+              let targetLabel = 'another approver';
+              if (request.assigned_to_email) {
+                const matchedSlod = slodUsers.find(
+                  (u) => u.email.toLowerCase() === request.assigned_to_email?.toLowerCase(),
+                );
+                targetLabel = matchedSlod?.name
+                  ? `${matchedSlod.name} (${request.assigned_to_email})`
+                  : request.assigned_to_email;
+              } else if (request.assigned_to_role) {
+                targetLabel = `the ${getApproverRoleLabel(request.assigned_to_role)} role`;
+              }
+              return `This request is assigned to ${targetLabel}. Approving or declining here will override the assigned approver on their behalf.`;
+            })()}
+          />
+        )}
+
         {/* Decision Notes Input */}
         {isPending && canDecide && (
           <div>
@@ -216,7 +246,9 @@ export function ApprovalInspectDialog({
               htmlFor="admin-decision-notes"
               className="block text-xs font-semibold text-text mb-1"
             >
-              Decision Notes (Optional for approval, required if declining)
+              {isOverrideDecision
+                ? 'Override Decision Notes (Recommended for overrides, required if declining)'
+                : 'Decision Notes (Optional for approval, required if declining)'}
             </label>
             <textarea
               id="admin-decision-notes"
@@ -232,9 +264,15 @@ export function ApprovalInspectDialog({
 
         {isPending && !canDecide && (
           <div className="rounded-xl border border-border bg-surface-subtle p-3.5 text-xs text-muted">
-            {request.assigned_to_email
-              ? `This request is delegated to ${request.assigned_to_email}. Only administrators or the assigned reviewer can approve or decline it.`
-              : 'View-only access. Only administrators or an assigned reviewer can approve or decline this request.'}
+            {(() => {
+              if (isSuperAdminProtected) {
+                return 'This request is assigned to a Super Admin. Only a Super Admin can approve, decline, or reassign it.';
+              }
+              if (request.assigned_to_email) {
+                return `This request is delegated to ${request.assigned_to_email}. Only administrators or the assigned reviewer can approve or decline it.`;
+              }
+              return 'View-only access. Only administrators or an assigned reviewer can approve or decline this request.';
+            })()}
           </div>
         )}
       </Dialog.Body>
@@ -258,17 +296,17 @@ export function ApprovalInspectDialog({
               onClick={() => onDecision('rejected')}
             >
               <XCircle className="mr-1.5 h-4 w-4" />
-              Decline
+              {isOverrideDecision ? 'Override & Decline' : 'Decline'}
             </Button>
 
             <Button
               type="button"
-              variant="default"
+              variant={isOverrideDecision ? 'accent' : 'default'}
               disabled={isSubmitting}
               onClick={() => onDecision('approved')}
             >
               <CheckCircle2 className="mr-1.5 h-4 w-4" />
-              Approve Request
+              {isOverrideDecision ? 'Override & Approve' : 'Approve Request'}
             </Button>
           </>
         )}

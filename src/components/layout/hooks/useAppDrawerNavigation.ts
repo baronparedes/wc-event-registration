@@ -24,6 +24,7 @@ import { useLocation } from 'react-router-dom';
 
 import { AiBrandIcon } from '@/components/ui';
 import { ROUTE_PATHS, toRoute } from '@/config/constants';
+import { useApprovalRequestsQuery, useMyAssignedApprovalsQuery } from '@/hooks/domain/approvals';
 import { useAdminEventQuery } from '@/hooks/domain/events';
 import { useAdminFormQuery } from '@/hooks/domain/forms';
 import { useAdminMemberQuery, useCurrentProfileQuery } from '@/hooks/domain/members';
@@ -33,6 +34,7 @@ export type DrawerNavItem = {
   to: string;
   label: string;
   icon: ComponentType<{ className?: string }>;
+  badgeCount?: number;
 };
 
 export type UseAppDrawerNavigationProps = {
@@ -116,6 +118,18 @@ export function useAppDrawerNavigation({
   const canReadDashboard = canAdminPerform(permissions, 'canReadDashboard');
   const canManageServices = canAdminPerform(permissions, 'canManageServices');
 
+  const hasAdminApprovalsAccess = isAuthenticated && canRead;
+  const showMyApprovalsLink = hasSession && !hasAdminApprovalsAccess;
+
+  const { data: myAssignedApprovals = [] } = useMyAssignedApprovalsQuery(showMyApprovalsLink);
+  const pendingMyApprovalsCount = myAssignedApprovals.filter((r) => r.status === 'pending').length;
+
+  const { data: pendingAdminApprovals = [] } = useApprovalRequestsQuery(
+    { status: 'pending' },
+    { enabled: hasAdminApprovalsAccess },
+  );
+  const pendingAdminApprovalsCount = pendingAdminApprovals.length;
+
   const hasProfileAccess = hasSession && Boolean(currentProfile);
   const displayName = currentProfile?.full_name ?? currentUserLabel;
   const avatarObjectKey = currentProfile?.avatar_object_key;
@@ -138,6 +152,15 @@ export function useAppDrawerNavigation({
       });
     }
 
+    if (showMyApprovalsLink) {
+      items.push({
+        to: ROUTE_PATHS.approvals,
+        label: 'My Approvals',
+        icon: CheckSquare,
+        badgeCount: pendingMyApprovalsCount > 0 ? pendingMyApprovalsCount : undefined,
+      });
+    }
+
     if (!hasSession) {
       items.push({
         to: ROUTE_PATHS.login,
@@ -147,7 +170,7 @@ export function useAppDrawerNavigation({
     }
 
     return items;
-  }, [hasProfileAccess, hasSession]);
+  }, [hasProfileAccess, hasSession, showMyApprovalsLink, pendingMyApprovalsCount]);
 
   const adminNavItems = useMemo<DrawerNavItem[]>(() => {
     if (!isAuthenticated) return [];
@@ -167,6 +190,7 @@ export function useAppDrawerNavigation({
         to: ROUTE_PATHS.adminApprovals,
         label: 'Approvals',
         icon: CheckSquare,
+        badgeCount: pendingAdminApprovalsCount > 0 ? pendingAdminApprovalsCount : undefined,
       });
       items.push({
         to: ROUTE_PATHS.adminRecruitment,
@@ -232,6 +256,7 @@ export function useAppDrawerNavigation({
     canAccessCheckIn,
     canReadMembers,
     canManageServices,
+    pendingAdminApprovalsCount,
   ]);
 
   const eventWorkspaceNavItems = useMemo<DrawerNavItem[]>(() => {

@@ -7,6 +7,7 @@ import { ROUTE_PATHS } from '@/config/constants';
 import { type ThemePreference, useTheme } from '@/hooks/utils';
 import type { AdminPermissionKey, AdminRole } from '@/lib/domain/auth';
 
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { ButtonGroup, type ButtonGroupOption } from '../ui/ButtonGroup';
 import { UserIdentity } from './UserIdentity';
@@ -35,11 +36,13 @@ function DrawerNavLink({
   to,
   label,
   icon: Icon,
+  badgeCount,
   onClose,
 }: {
   to: string;
   label: string;
   icon?: ComponentType<{ className?: string }>;
+  badgeCount?: number;
   onClose: () => void;
 }) {
   return (
@@ -49,7 +52,15 @@ function DrawerNavLink({
       className={({ isActive }) => `${linkClassName} ${isActive ? activeLinkClassName : ''}`.trim()}
     >
       {Icon && <Icon className="h-5 w-5 shrink-0 opacity-80" aria-hidden="true" />}
-      <span>{label}</span>
+      <span className="flex-1 truncate">{label}</span>
+      {typeof badgeCount === 'number' && badgeCount > 0 && (
+        <Badge
+          variant="accent"
+          className="ml-auto shrink-0 px-2 py-0.5 text-xs font-bold leading-none"
+        >
+          {badgeCount > 99 ? '99+' : badgeCount}
+        </Badge>
+      )}
     </NavLink>
   );
 }
@@ -141,6 +152,7 @@ export function AppDrawerNavigation({
                   to={item.to}
                   label={item.label}
                   icon={item.icon}
+                  badgeCount={item.badgeCount}
                   onClose={onClose}
                 />
               ))}
@@ -155,6 +167,7 @@ export function AppDrawerNavigation({
                     to={item.to}
                     label={item.label}
                     icon={item.icon}
+                    badgeCount={item.badgeCount}
                     onClose={onClose}
                   />
                 ))}

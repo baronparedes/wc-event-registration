@@ -139,13 +139,15 @@ export function AdminFormSubmissionsPage() {
         <div
           className={`rounded-lg p-3 ${
             isFormArchived
-              ? 'border border-yellow-200 bg-yellow-50'
-              : 'border border-blue-200 bg-blue-50'
+              ? 'border border-amber-200 bg-amber-50 dark:border-amber-800/60 dark:bg-amber-950/45'
+              : 'border border-blue-200 bg-blue-50 dark:border-blue-800/60 dark:bg-blue-950/45'
           }`}
         >
           <p
             className={`text-sm font-medium ${
-              isFormArchived ? 'text-yellow-800' : 'text-blue-800'
+              isFormArchived
+                ? 'text-amber-900 dark:text-amber-200'
+                : 'text-blue-900 dark:text-blue-200'
             }`}
           >
             {isFormArchived

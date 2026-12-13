@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Clock, FileText, UserCheck, XCircle } from '
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
+import { getApproverRoleLabel } from '@/lib/domain/approvals';
 import type { MemberFormSubmissionItem } from '@/lib/domain/forms';
 import { formatDateTime } from '@/lib/infrastructure';
 
@@ -118,6 +119,21 @@ export function FormSubmissionDetailsModal({ submission, isOpen, onClose }: Prop
                     <p className="text-xs text-muted">
                       Approver:{' '}
                       <span className="font-medium text-text">{req.assigned_to_email}</span>
+                    </p>
+                  )}
+                  {!req.assigned_to_email && req.assigned_to_role && (
+                    <p className="text-xs text-muted">
+                      Approver Role:{' '}
+                      <span className="font-medium text-text">
+                        {req.approver_role_label || getApproverRoleLabel(req.assigned_to_role)} (Any
+                        holder)
+                      </span>
+                    </p>
+                  )}
+                  {req.decided_by_email && (
+                    <p className="text-xs text-muted">
+                      Decided by:{' '}
+                      <span className="font-medium text-text">{req.decided_by_email}</span>
                     </p>
                   )}
                   {req.decided_at && (

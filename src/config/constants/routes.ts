@@ -11,6 +11,7 @@ export const ROUTE_PATHS = {
   notFound: '/404',
   login: '/login',
   profile: '/profile',
+  approvals: '/approvals',
   excuseRequest: '/excuse-request',
   longLeaveRequest: '/long-leave-request',
   forms: '/forms',
@@ -83,6 +84,7 @@ export type AppRouteKey =
   | 'eventCountdown'
   | 'login'
   | 'profile'
+  | 'approvals'
   | 'excuseRequest'
   | 'longLeaveRequest'
   | 'adminUserRoles'
@@ -195,6 +197,7 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
   { key: 'eventCountdown', path: ROUTE_PATHS.eventCountdownPattern, layout: 'standalone' },
   { key: 'login', path: ROUTE_PATHS.login, layout: 'shell' },
   { key: 'profile', path: ROUTE_PATHS.profile, layout: 'shell' },
+  { key: 'approvals', path: ROUTE_PATHS.approvals, layout: 'shell' },
   { key: 'excuseRequest', path: ROUTE_PATHS.excuseRequest, layout: 'shell' },
   { key: 'longLeaveRequest', path: ROUTE_PATHS.longLeaveRequest, layout: 'shell' },
   {

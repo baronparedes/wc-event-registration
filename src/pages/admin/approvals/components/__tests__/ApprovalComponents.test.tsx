@@ -133,7 +133,7 @@ describe('Approval Sub-components', () => {
       fireEvent.click(viewDetailsButtons[0]);
       expect(onInspect).toHaveBeenCalledWith(requests[0]);
 
-      const reviewButton = screen.getByRole('button', { name: /Review & Decide/i });
+      const reviewButton = screen.getByRole('button', { name: /^Review$/i });
       fireEvent.click(reviewButton);
       expect(onInspect).toHaveBeenCalledWith(requests[2]);
     });

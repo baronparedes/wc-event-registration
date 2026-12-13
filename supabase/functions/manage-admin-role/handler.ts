@@ -116,6 +116,7 @@ export async function handleManageAdminRole(req: Request): Promise<Response> {
       const { error } = await adminClient.from('admins').delete().eq('id', payload.admin_id);
 
       if (error) {
+        console.error('Failed to revoke admin role:', error);
         return errorResponse(corsHeaders, 500, 'Failed to revoke admin role');
       }
 

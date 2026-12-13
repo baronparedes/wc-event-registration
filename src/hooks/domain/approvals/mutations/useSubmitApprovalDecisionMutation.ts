@@ -8,6 +8,7 @@ import {
 
 import { APPROVAL_REQUESTS_QUERY_KEY } from '../queries/useApprovalRequestsQuery';
 import { APPROVAL_REVIEW_QUERY_KEY } from '../queries/useApprovalReviewQuery';
+import { MY_ASSIGNED_APPROVALS_QUERY_KEY } from '../queries/useMyAssignedApprovalsQuery';
 
 export function useSubmitApprovalDecisionMutation() {
   const queryClient = useQueryClient();
@@ -17,6 +18,7 @@ export function useSubmitApprovalDecisionMutation() {
     onSuccess: (_, variables) => {
       // Invalidate general approval requests query
       queryClient.invalidateQueries({ queryKey: APPROVAL_REQUESTS_QUERY_KEY });
+      queryClient.invalidateQueries({ queryKey: MY_ASSIGNED_APPROVALS_QUERY_KEY });
       queryClient.invalidateQueries({ queryKey: ['admin-members-excuses-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['admin-members-excuses'] });
 

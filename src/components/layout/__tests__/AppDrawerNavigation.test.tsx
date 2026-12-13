@@ -21,6 +21,11 @@ const {
   mockUseMemberAvatarQuery: vi.fn(),
 }));
 
+vi.mock('@/hooks/domain/approvals', () => ({
+  useApprovalRequestsQuery: () => ({ data: [], isLoading: false, isError: false }),
+  useMyAssignedApprovalsQuery: () => ({ data: [], isLoading: false, isError: false }),
+}));
+
 vi.mock('@/hooks/domain/events', () => ({
   useAdminEventQuery: (...args: unknown[]) => mockUseAdminEventQuery(...args),
 }));
