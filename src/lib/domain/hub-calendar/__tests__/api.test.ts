@@ -1,14 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { RecommendStandInPayload, RecommendStandInResponse } from '../api';
-import { recommendStandIn } from '../api';
+import type {
+  RecommendStandInPayload,
+  RecommendStandInResponse,
+  SendUpcomingSundayForecastResponse,
+} from '../api';
+import { recommendStandIn, sendUpcomingSundayForecast } from '../api';
 
-const { mockCallRecommendStandIn } = vi.hoisted(() => ({
+const { mockCallRecommendStandIn, mockCallUpcomingSundayForecast } = vi.hoisted(() => ({
   mockCallRecommendStandIn: vi.fn(),
+  mockCallUpcomingSundayForecast: vi.fn(),
 }));
 
 vi.mock('@/lib/infrastructure', () => ({
-  createEdgeFunctionCaller: () => mockCallRecommendStandIn,
+  createEdgeFunctionCaller: (functionName: string) =>
+    functionName === 'cron-upcoming-sunday-forecast'
+      ? mockCallUpcomingSundayForecast
+      : mockCallRecommendStandIn,
 }));
 
 describe('hub-calendar api', () => {
@@ -83,5 +91,78 @@ describe('hub-calendar api', () => {
     await expect(recommendStandIn(payload)).rejects.toThrow(
       'Failed to generate stand-in recommendation',
     );
+  });
+
+  describe('sendUpcomingSundayForecast', () => {
+    const mockForecastResponse: SendUpcomingSundayForecastResponse = {
+      success: true,
+      forecast: {
+        sundayDate: '2026-12-20',
+        ordinalLabel: '3rd Sunday',
+        overallTurnupRate: 86,
+        totalScheduled: 24,
+        totalExcused: 2,
+        totalActivePool: 22,
+        totalExpected: 19,
+      },
+      brief: {
+        summary: 'Strong staffing across all services.',
+        keyHighlights: ['9AM fully staffed'],
+        usedAi: true,
+      },
+      recipientRoles: ['OIC'],
+      broadcastId: 'bcast-123',
+      pushDeliveries: 3,
+      emailDeliveries: 2,
+    };
+
+    it('sends forecast with default empty payload and returns response on success', async () => {
+      mockCallUpcomingSundayForecast.mockResolvedValueOnce(mockForecastResponse);
+
+      const result = await sendUpcomingSundayForecast();
+
+      expect(mockCallUpcomingSundayForecast).toHaveBeenCalledWith({});
+      expect(result).toEqual(mockForecastResponse);
+    });
+
+    it('forwards explicit payload options to the edge function', async () => {
+      mockCallUpcomingSundayForecast.mockResolvedValueOnce(mockForecastResponse);
+
+      const result = await sendUpcomingSundayForecast({
+        sunday_date: '2026-12-20',
+        notify: true,
+      });
+
+      expect(mockCallUpcomingSundayForecast).toHaveBeenCalledWith({
+        sunday_date: '2026-12-20',
+        notify: true,
+      });
+      expect(result).toEqual(mockForecastResponse);
+    });
+
+    it('throws the edge function error message when success is false', async () => {
+      mockCallUpcomingSundayForecast.mockResolvedValueOnce({
+        success: false,
+        error: 'No OIC recipients configured',
+      });
+
+      await expect(sendUpcomingSundayForecast({ sunday_date: '2026-12-20' })).rejects.toThrow(
+        'No OIC recipients configured',
+      );
+    });
+
+    it('throws a fallback error when response is null or lacks an error message', async () => {
+      mockCallUpcomingSundayForecast.mockResolvedValueOnce(null);
+
+      await expect(sendUpcomingSundayForecast()).rejects.toThrow(
+        'Failed to send upcoming Sunday forecast notification',
+      );
+
+      mockCallUpcomingSundayForecast.mockResolvedValueOnce({ success: false });
+
+      await expect(sendUpcomingSundayForecast()).rejects.toThrow(
+        'Failed to send upcoming Sunday forecast notification',
+      );
+    });
   });
 });

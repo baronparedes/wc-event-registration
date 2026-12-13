@@ -96,5 +96,36 @@ describe('app-settings API', () => {
     await expect(
       updateAppSetting({ key: 'weekly_debrief_config', value: updated }),
     ).rejects.toThrow('Forbidden');
+
+    mocks.edgeCaller.mockResolvedValueOnce({
+      success: true,
+      setting: undefined,
+    });
+
+    await expect(
+      updateAppSetting({ key: 'upcoming_sunday_forecast_config', value: updated }),
+    ).rejects.toThrow('Failed to update setting "upcoming_sunday_forecast_config"');
+  });
+
+  it('handles null rows in fetchAppSettings by returning all defaults', async () => {
+    const inMock = vi.fn().mockResolvedValue({ data: null, error: null });
+    mocks.from.mockReturnValue({ select: vi.fn().mockReturnValue({ in: inMock }) });
+
+    const result = await fetchAppSettings();
+
+    expect(result).toEqual(DEFAULT_APP_SETTINGS);
+  });
+
+  it('handles non-object RPC data and RPC errors in fetchPublicAppSettings', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: ['unexpected'], error: null });
+
+    const fallbackResult = await fetchPublicAppSettings();
+    expect(fallbackResult).toEqual(DEFAULT_PUBLIC_APP_SETTINGS);
+
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'RPC timeout' } });
+
+    await expect(fetchPublicAppSettings()).rejects.toThrow(
+      'Failed to fetch public app settings: RPC timeout',
+    );
   });
 });

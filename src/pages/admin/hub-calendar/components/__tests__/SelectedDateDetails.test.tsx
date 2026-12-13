@@ -1,13 +1,30 @@
 import { faker } from '@faker-js/faker';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { toast } from 'sonner';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useAppSettingsQuery } from '@/hooks/domain/app-settings';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import type { MemberScheduleEntry, TimeSlot } from '@/hooks/domain/members';
+import { DEFAULT_APP_SETTINGS } from '@/lib/domain/app-settings';
 import type { ExcusedMemberMap, MilestoneEntry } from '@/lib/domain/hub-calendar';
 import type { AdminMember, MemberAttendanceStats } from '@/lib/domain/members';
 
 import { SelectedDateDetails } from '../SelectedDateDetails';
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
+}));
+
+vi.mock('@/hooks/domain/app-settings', () => ({
+  useAppSettingsQuery: vi.fn(() => ({
+    data: DEFAULT_APP_SETTINGS,
+  })),
+}));
 
 vi.mock('@/hooks/domain/members', () => ({
   useMemberAvatarQuery: vi.fn(() => ({ data: null })),
@@ -107,6 +124,18 @@ const entriesByTimeSlot: Record<TimeSlot, MemberScheduleEntry[]> = {
 };
 
 describe('SelectedDateDetails', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(useAppSettingsQuery).mockReturnValue({
+      data: DEFAULT_APP_SETTINGS,
+    } as ReturnType<typeof useAppSettingsQuery>);
+    vi.mocked(useAdminAuthQuery).mockReturnValue({
+      role: 'admin',
+      permissions: ['canWriteAdminData'],
+      can: () => true,
+    } as unknown as ReturnType<typeof useAdminAuthQuery>);
+  });
+
   it('correctly tags excused status only for the active service tab matching excused slots', () => {
     // Member 1 is only excused for 9AM on 2026-09-20
     // Member 2 is not excused
@@ -962,6 +991,210 @@ describe('SelectedDateDetails', () => {
       expect(mockSendForecastMutateAsync).toHaveBeenCalledWith({
         sunday_date: '2026-09-20',
       });
+    });
+  });
+
+  it('cancels forecast confirmation dialog, formats singular email toast, and handles forecast errors', async () => {
+    render(
+      <MemoryRouter>
+        <SelectedDateDetails
+          viewYear={2026}
+          viewMonthIndex={8}
+          selectedDayNumber={20}
+          selectedMilestones={[]}
+          selectedEntries={[entry1]}
+          entriesByTimeSlot={{ '9AM': [entry1], '12NN': [], '3PM': [] }}
+          isCurrentSelectedSunday={true}
+          activeTab="9AM"
+          selectedRole={null}
+          searchQuery=""
+          onTabChange={vi.fn()}
+          onRoleChange={vi.fn()}
+          onSearchQueryChange={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    // Open and cancel dialog
+    fireEvent.click(screen.getByRole('button', { name: /send forecast/i }));
+    expect(screen.getByText('Send Sunday Forecast Notification?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('Send Sunday Forecast Notification?')).not.toBeInTheDocument();
+    });
+    expect(mockSendForecastMutateAsync).not.toHaveBeenCalled();
+
+    // Singular email count (emailDeliveries === 1)
+    mockSendForecastMutateAsync.mockResolvedValueOnce({
+      success: true,
+      forecast: {
+        sundayDate: '2026-09-20',
+        ordinalLabel: '3rd Sunday',
+        overallTurnupRate: 80,
+        totalScheduled: 1,
+        totalExcused: 0,
+        totalActivePool: 1,
+        totalExpected: 0.8,
+      },
+      brief: { summary: 'Ready', keyHighlights: [], usedAi: true },
+      recipientRoles: ['OIC'],
+      broadcastId: 'notif-2',
+      pushDeliveries: 2,
+      emailDeliveries: 1,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /send forecast/i }));
+    const confirmButtons = screen.getAllByRole('button', { name: /^send forecast$/i });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith('Forecast sent for 2026-09-20 (1 email, 2 push)');
+    });
+
+    // Error instance failure
+    mockSendForecastMutateAsync.mockRejectedValueOnce(new Error('Forecast service unavailable'));
+    fireEvent.click(screen.getByRole('button', { name: /send forecast/i }));
+    const retryConfirmButtons = screen.getAllByRole('button', { name: /^send forecast$/i });
+    fireEvent.click(retryConfirmButtons[retryConfirmButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Forecast service unavailable');
+    });
+
+    // Non-Error failure fallback
+    mockSendForecastMutateAsync.mockRejectedValueOnce('unexpected failure');
+    const fallbackConfirmButtons = screen.getAllByRole('button', { name: /^send forecast$/i });
+    fireEvent.click(fallbackConfirmButtons[fallbackConfirmButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Failed to send Sunday forecast notification');
+    });
+  });
+
+  it('falls back to default staffing targets, thresholds, and recipient roles when appSettings are missing or partial', () => {
+    vi.mocked(useAppSettingsQuery).mockReturnValue({
+      data: undefined,
+    } as ReturnType<typeof useAppSettingsQuery>);
+
+    const { rerender } = render(
+      <MemoryRouter>
+        <SelectedDateDetails
+          viewYear={2026}
+          viewMonthIndex={8}
+          selectedDayNumber={20}
+          selectedMilestones={[]}
+          selectedEntries={[entry1]}
+          entriesByTimeSlot={{ '9AM': [entry1], '12NN': [], '3PM': [] }}
+          isCurrentSelectedSunday={true}
+          activeTab="9AM"
+          selectedRole={null}
+          searchQuery=""
+          onTabChange={vi.fn()}
+          onRoleChange={vi.fn()}
+          onSearchQueryChange={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /send forecast/i }));
+    expect(screen.getByText(/configured roles \(OIC\)/i)).toBeInTheDocument();
+
+    // Partial service_staffing_targets missing per-slot keys
+    vi.mocked(useAppSettingsQuery).mockReturnValue({
+      data: {
+        ...DEFAULT_APP_SETTINGS,
+        service_staffing_targets: {},
+      },
+    } as unknown as ReturnType<typeof useAppSettingsQuery>);
+
+    rerender(
+      <MemoryRouter>
+        <SelectedDateDetails
+          viewYear={2026}
+          viewMonthIndex={8}
+          selectedDayNumber={20}
+          selectedMilestones={[]}
+          selectedEntries={[entry1]}
+          entriesByTimeSlot={{ '9AM': [entry1], '12NN': [], '3PM': [] }}
+          isCurrentSelectedSunday={true}
+          activeTab="9AM"
+          selectedRole={null}
+          searchQuery=""
+          onTabChange={vi.fn()}
+          onRoleChange={vi.fn()}
+          onSearchQueryChange={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText('Volunteer Staffing Forecast')).toBeInTheDocument();
+  });
+
+  it('hides Send Forecast button for non-write admins and closes Share, QuickView (ALL tab), and StandIn dialogs', async () => {
+    vi.mocked(useAdminAuthQuery).mockReturnValue({
+      role: 'slod',
+      permissions: [],
+      can: () => false,
+    } as unknown as ReturnType<typeof useAdminAuthQuery>);
+
+    const excusedMap: ExcusedMemberMap = new Map([
+      ['2026-09-20', new Map([['mem-001', new Set<TimeSlot>(['9AM'])]])],
+    ]);
+
+    render(
+      <MemoryRouter>
+        <SelectedDateDetails
+          viewYear={2026}
+          viewMonthIndex={8}
+          selectedDayNumber={20}
+          selectedMilestones={[]}
+          selectedEntries={[entry1]}
+          entriesByTimeSlot={{ '9AM': [entry1], '12NN': [], '3PM': [] }}
+          isCurrentSelectedSunday={true}
+          excusedMap={excusedMap}
+          activeTab="ALL"
+          selectedRole={null}
+          searchQuery=""
+          allMembers={[mockMember1]}
+          allScheduleEntries={[entry1]}
+          onTabChange={vi.fn()}
+          onRoleChange={vi.fn()}
+          onSearchQueryChange={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('button', { name: /send forecast/i })).not.toBeInTheDocument();
+
+    // Open and close ShareSundayScheduleDialog
+    fireEvent.click(screen.getByRole('button', { name: /Share Schedule/i }));
+    expect(screen.getByRole('heading', { name: 'Share Sunday Schedule' })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /close/i })[0]);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: 'Share Sunday Schedule' }),
+      ).not.toBeInTheDocument();
+    });
+
+    // Open MemberQuickViewDialog on ALL tab and close it
+    fireEvent.click(screen.getByText(mockMember1.full_name));
+    expect(screen.getByText('Member Details')).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /close/i })[0]);
+    await waitFor(() => {
+      expect(screen.queryByText('Member Details')).not.toBeInTheDocument();
+    });
+
+    // Open and close StandInRecommenderModal
+    const viewRecommendationsBtn = screen.getAllByRole('button', {
+      name: /View Recommendations/i,
+    })[0];
+    fireEvent.click(viewRecommendationsBtn);
+    expect(screen.getByRole('heading', { name: /Walk-in Recommendations/i })).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole('button', { name: /close/i })[0]);
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('heading', { name: /Walk-in Recommendations/i }),
+      ).not.toBeInTheDocument();
     });
   });
 });
