@@ -84,7 +84,9 @@ Offline CSV runs require **no environment variables**. When using `--download-cc
 Required variables by flag:
 
 - `--download-ccf`: `CCF_VMT_EMAIL`, `CCF_VMT_PASSWORD` (optional: `CCF_VMT_URL`, `CCF_VMT_TARGET_PATH`, `CCF_VMT_TIMEOUT_MS`)
-- `--fetch-wc` / `--upload`: `SUPABASE_URL` (or `VITE_SUPABASE_URL`), `SUPABASE_SERVICE_ROLE_KEY`
+- `--fetch-wc` / `--upload`: `SUPABASE_URL` (or `VITE_SUPABASE_URL`) plus either:
+  - **Bot user (recommended for CI)**: `SUPABASE_ANON_KEY` (or `VITE_SUPABASE_PUBLISHABLE_KEY` / `VITE_SUPABASE_ANON_KEY`), `SUPABASE_SYNC_EMAIL`, `SUPABASE_SYNC_PASSWORD` (a dedicated Supabase Auth user assigned the `vmt` or `admin` role)
+  - **Local fallback**: `SUPABASE_SERVICE_ROLE_KEY`
 
 ## Workbook Sheets
 
@@ -101,6 +103,26 @@ Required variables by flag:
 11. `10_WC_VMT_Snapshot` — Original WC CSV rows
 12. `11_CCF_VMT_Snapshot` — Original CCF CSV rows
 13. `12_Not_In_WC` — Unmatched CCF rows with `snake_case` headers
+
+## Running via GitHub Actions
+
+A manual workflow is available at [`.github/workflows/vmt-data-sync.yml`](../../.github/workflows/vmt-data-sync.yml) (`workflow_dispatch`).
+
+- **Modes**: `dry-run` (default), `push`, or `reconcile-only`.
+- **Required GitHub Repository Secrets**:
+  - `CCF_VMT_EMAIL`, `CCF_VMT_PASSWORD`
+  - `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SYNC_EMAIL`, `SUPABASE_SYNC_PASSWORD` (dedicated Supabase Auth user with `vmt` or `admin` role — no `service_role` key required)
+  - `CF_R2_ACCOUNT_ID`, `CF_R2_VMT_BUCKET_NAME`
+  - `CF_R2_VMT_ACCESS_KEY_ID`, `CF_R2_VMT_SECRET_ACCESS_KEY` (optional if your existing `CF_R2_ACCESS_KEY_ID` / `CF_R2_SECRET_ACCESS_KEY` token has access to the VMT bucket; falls back automatically)
+- **Outputs**: Uploads the timestamped snapshot folder (`ccf_vmt.csv`, `wc_vmt.csv`, `wc_ccf_reconciliation.xlsx`, `report.html`) to Cloudflare R2 under `vmt-data-sync/<YYYY-MM-DD_HH-mm-ss>/` and writes aggregate counts to the GitHub Actions job summary.
+
+```bash
+# Trigger a dry run from the CLI
+gh workflow run vmt-data-sync.yml -f mode=dry-run
+
+# Trigger a live push
+gh workflow run vmt-data-sync.yml -f mode=push
+```
 
 ## Tests
 
