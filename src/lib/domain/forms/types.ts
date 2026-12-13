@@ -98,6 +98,8 @@ export type MemberFormSubmissionApprovalItem = {
   title?: string | null;
   summary?: string | null;
   assigned_to_email: string | null;
+  assigned_to_role?: string | null;
+  approver_role_label?: string | null;
   decided_by_email: string | null;
   decided_at: string | null;
   decision_notes: string | null;

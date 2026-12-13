@@ -167,6 +167,14 @@ export async function submitApprovalDecision(
   };
 }
 
+export async function fetchMyAssignedApprovals(): Promise<ApprovalRequest[]> {
+  const { data, error } = await supabase.rpc('get_my_assigned_approvals');
+  if (error) {
+    throw new Error(`Failed to fetch assigned approvals: ${error.message}`);
+  }
+  return Array.isArray(data) ? (data as ApprovalRequest[]) : [];
+}
+
 export async function fetchSlodUsers(): Promise<SlodUserItem[]> {
   const { data, error } = await supabase.rpc('list_slod_users');
   if (error) {

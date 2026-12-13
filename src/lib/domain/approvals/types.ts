@@ -14,6 +14,7 @@ export interface ApprovalRequest {
   requester_avatar_object_key?: string | null;
   assigned_to_email: string | null;
   assigned_to_user_id: string | null;
+  assigned_to_role?: string | null;
   decided_by_user_id: string | null;
   decided_by_email: string | null;
   decided_at: string | null;
@@ -38,6 +39,7 @@ export interface ApprovalReviewData {
     requester_email: string | null;
     requester_avatar_object_key?: string | null;
     assigned_to_email: string | null;
+    assigned_to_role?: string | null;
     decided_at: string | null;
     decided_by_email: string | null;
     decision_notes: string | null;

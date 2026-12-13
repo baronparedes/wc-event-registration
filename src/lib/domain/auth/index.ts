@@ -6,6 +6,7 @@ export {
   type AdminRole,
   type AssignableAdminRole,
   type AdminRoleAssignment,
+  type ApproverCandidateItem,
   type ApproverUserItem,
   type AuthUserItem,
 } from './types';
@@ -22,6 +23,7 @@ export {
   fetchAuthUsers,
   fetchMyAdminAuthContext,
   manageAdminRole,
+  searchApproverCandidates,
   type ManageAdminRoleResponse,
   type ManageAdminRoleVariables,
 } from './api';

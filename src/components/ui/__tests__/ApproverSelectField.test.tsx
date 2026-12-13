@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApproverSelectField } from '../ApproverSelectField';
 
 const mockUseApproverUsersQuery = vi.fn();
+const mockUseApproverCandidatesQuery = vi.fn();
 
 vi.mock('@/hooks/domain/auth', () => ({
   useApproverUsersQuery: () => mockUseApproverUsersQuery(),
+  useApproverCandidatesQuery: () => mockUseApproverCandidatesQuery(),
 }));
 
 vi.mock('@/hooks/domain/members/queries/useMemberAvatarQuery', () => ({
@@ -42,6 +44,13 @@ describe('ApproverSelectField', () => {
     mockUseApproverUsersQuery.mockReturnValue({
       data: mockApprovers,
       isLoading: false,
+      isFetching: false,
+      isError: false,
+    });
+    mockUseApproverCandidatesQuery.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isFetching: false,
       isError: false,
     });
   });
@@ -298,5 +307,135 @@ describe('ApproverSelectField', () => {
       />,
     );
     expect(screen.getByRole('button', { name: /Remove designated approver/i })).toBeInTheDocument();
+  });
+
+  it('supports switching to role mode and selecting a role while disabling already-assigned roles', () => {
+    const onApproverTypeChange = vi.fn();
+    const onRoleChange = vi.fn();
+
+    render(
+      <ApproverSelectField
+        onChange={vi.fn()}
+        allowRoleSelection
+        approverType="role"
+        onApproverTypeChange={onApproverTypeChange}
+        selectedRole=""
+        onRoleChange={onRoleChange}
+        disabledRoles={['slod']}
+      />,
+    );
+
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+
+    expect(screen.getByText('Auth / Admin Roles')).toBeInTheDocument();
+    expect(screen.getByText('Member / Volunteer Roles')).toBeInTheDocument();
+
+    // SLOD is disabled
+    const slodOption = screen.getByText('SLOD').closest('[role="option"]');
+    expect(slodOption).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(slodOption!);
+    expect(onRoleChange).not.toHaveBeenCalled();
+
+    // Prayer Coach is selectable
+    const pcOption = screen.getByText('Prayer Coach').closest('[role="option"]');
+    fireEvent.click(pcOption!);
+    expect(onRoleChange).toHaveBeenCalledWith('Prayer Coach', 'Prayer Coach');
+  });
+
+  it('supports role search, keyboard navigation, switching target type, and clearing selected role', () => {
+    const onApproverTypeChange = vi.fn();
+    const onRoleChange = vi.fn();
+
+    const { rerender } = render(
+      <ApproverSelectField
+        onChange={vi.fn()}
+        allowRoleSelection
+        approverType="role"
+        onApproverTypeChange={onApproverTypeChange}
+        selectedRole=""
+        onRoleChange={onRoleChange}
+        roleError="Please select an approver role."
+      />,
+    );
+
+    expect(screen.getByText('Please select an approver role.')).toBeInTheDocument();
+
+    // Switch type to Specific User
+    fireEvent.click(screen.getByRole('button', { name: 'Specific User' }));
+    expect(onApproverTypeChange).toHaveBeenCalledWith('user');
+
+    // Open role listbox via keyboard, filter, navigate, and select with Enter
+    const input = screen.getByRole('combobox');
+    fireEvent.click(input);
+    fireEvent.change(input, { target: { value: 'nonexistent-role-xyz' } });
+    expect(screen.getByText(/No roles found matching/i)).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: 'Prayer' } });
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    fireEvent.keyDown(input, { key: 'ArrowUp' });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onRoleChange).toHaveBeenCalledWith('Prayer Coach', 'Prayer Coach');
+
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: 'Escape' });
+
+    // Rerender with selectedRole and clear it
+    rerender(
+      <ApproverSelectField
+        onChange={vi.fn()}
+        allowRoleSelection
+        approverType="role"
+        onApproverTypeChange={onApproverTypeChange}
+        selectedRole="Prayer Coach"
+        onRoleChange={onRoleChange}
+      />,
+    );
+    expect(screen.getByText('Prayer Coach')).toBeInTheDocument();
+    expect(screen.getByText('Any user holding this role can decide')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Remove designated approver role/i }));
+    expect(onRoleChange).toHaveBeenCalledWith('', '');
+  });
+
+  it('supports allowMemberCandidates mode and selectedApproverName fallback', () => {
+    mockUseApproverCandidatesQuery.mockReturnValue({
+      data: [
+        {
+          auth_user_id: null,
+          member_user_id: 'mem-1',
+          email: 'coach@example.com',
+          name: 'Coach Sam',
+          role: 'Prayer Coach',
+          avatar_object_key: null,
+          source: 'member',
+        },
+      ],
+      isLoading: false,
+      isFetching: false,
+      isError: false,
+    });
+    const onChange = vi.fn();
+
+    const { rerender } = render(<ApproverSelectField onChange={onChange} allowMemberCandidates />);
+
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+    expect(screen.getByText('Coach Sam')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Coach Sam').closest('[role="option"]')!);
+    expect(onChange).toHaveBeenCalledWith(
+      expect.objectContaining({ email: 'coach@example.com', name: 'Coach Sam', auth_user_id: '' }),
+    );
+
+    // Fallback card when saved approver email is not in current candidate page
+    rerender(
+      <ApproverSelectField
+        onChange={onChange}
+        allowMemberCandidates
+        value="other.member@example.com"
+        selectedApproverName="Other Member"
+      />,
+    );
+    expect(screen.getByText('Other Member')).toBeInTheDocument();
+    expect(screen.getByText('other.member@example.com')).toBeInTheDocument();
   });
 });

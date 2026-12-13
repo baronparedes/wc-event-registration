@@ -16,6 +16,7 @@ import {
   Avatar,
   Badge,
   Button,
+  FormInputField,
   FormTextareaField,
   SectionCard,
   Skeleton,
@@ -27,6 +28,7 @@ import {
   useSubmitApprovalDecisionMutation,
 } from '@/hooks/domain/approvals';
 import { useWizardStepScroll } from '@/hooks/utils';
+import { getApproverRoleLabel } from '@/lib/domain/approvals';
 
 import { RecruitmentEndorsementReviewSection } from './components/RecruitmentEndorsementReviewSection';
 
@@ -34,6 +36,7 @@ export function ApprovalReviewPage() {
   const { token } = useParams<{ token: string }>();
   const [activeStep, setActiveStep] = useState<number>(1);
   const [decisionNotes, setDecisionNotes] = useState('');
+  const [reviewerEmail, setReviewerEmail] = useState('');
   const [selectedAction, setSelectedAction] = useState<'approved' | 'rejected' | null>(null);
 
   const stepOneRef = useRef<HTMLDivElement | null>(null);
@@ -60,6 +63,7 @@ export function ApprovalReviewPage() {
         token,
         decision,
         notes: decisionNotes.trim() || null,
+        reviewer_email: reviewerEmail.trim() || null,
         attestation_answers: attestationAnswers,
       },
       {
@@ -392,6 +396,16 @@ export function ApprovalReviewPage() {
                               : 'Service Excuse'}
                           </div>
                         </div>
+                        {approval.assigned_to_role && (
+                          <div className="sm:col-span-2">
+                            <div className="text-xs text-muted">Designated Approver Role</div>
+                            <div className="mt-1">
+                              <Badge variant="secondary">
+                                {getApproverRoleLabel(approval.assigned_to_role)} (Any holder)
+                              </Badge>
+                            </div>
+                          </div>
+                        )}
                       </div>
                     </SectionCard>
 
@@ -399,17 +413,31 @@ export function ApprovalReviewPage() {
                       title="Reviewer Notes"
                       subtitle="Optional for approval, required if declining."
                     >
-                      <FormTextareaField
-                        id="decision-notes"
-                        label="Notes / Feedback for Applicant"
-                        value={decisionNotes}
-                        onChange={(e) => setDecisionNotes(e.target.value)}
-                        rows={3}
-                        textareaClassName="resize-none"
-                        placeholder="e.g. Approved. Thank you for your commitment to our community."
-                        helperText="A note is required when declining a request."
-                        disabled={isSubmitting}
-                      />
+                      <div className="space-y-4">
+                        {approval.assigned_to_role && (
+                          <FormInputField
+                            id="reviewer-email"
+                            type="email"
+                            label="Your Email (Optional)"
+                            value={reviewerEmail}
+                            onChange={(e) => setReviewerEmail(e.target.value)}
+                            placeholder="your.email@example.com"
+                            helperText="Recorded in the approval audit trail if you are not currently signed in."
+                            disabled={isSubmitting}
+                          />
+                        )}
+                        <FormTextareaField
+                          id="decision-notes"
+                          label="Notes / Feedback for Applicant"
+                          value={decisionNotes}
+                          onChange={(e) => setDecisionNotes(e.target.value)}
+                          rows={3}
+                          textareaClassName="resize-none"
+                          placeholder="e.g. Approved. Thank you for your commitment to our community."
+                          helperText="A note is required when declining a request."
+                          disabled={isSubmitting}
+                        />
+                      </div>
                     </SectionCard>
 
                     <div className="flex flex-col-reverse gap-3 pt-3 sm:flex-row sm:justify-between">

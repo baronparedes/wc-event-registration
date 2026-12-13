@@ -234,9 +234,19 @@ Handles submission of single-Sunday and multi-week Long Leave requests.
     - Displays current reviewer (`Assigned to: {name} ({email})` or `Unassigned (Open to all Admins)`).
     - Dropdown populated via `useSlodUsersQuery()`.
     - **Assign & Notify** button triggering `useDelegateApprovalMutation()`.
-  - **Direct Decision Buttons**:
-    - `Approve Request` and `Decline` buttons are always accessible to Administrators, guaranteeing that admins can decide directly at any time.
+  - **Direct Decision & Explicit Admin Override**:
+    - Unassigned requests or requests assigned directly to the logged-in user show **`Review`** in the inbox and **`Approve Request`** / **`Decline`** in the dialog.
+    - Pending requests assigned to another user or role show **`Override`** (warning `accent` button) in the inbox, a warning banner (_"Overriding Assigned Approver"_), and **`Override & Approve`** / **`Override & Decline`** buttons in the dialog.
+    - **Super Admin Protection**: An `admin` cannot override or reassign an approval assigned to the `super_admin` role or to any `super_admin`'s email (enforced on both frontend and `process-approval-decision` with `403 FORBIDDEN_SUPER_ADMIN_APPROVAL`).
     - Close button follows the standard `variant="primaryOutline"` modal dismissal pattern.
+
+### 5.2.1 Multi-Approver Form Fields & Member My Approvals (`/approvals`)
+
+- **Unlimited Parallel Approval Fields**: Forms can include multiple `required_approval` fields. Each field targets either:
+  - **Specific User** (any admin or active registered member via `search_approver_candidates`), or
+  - **Role (Any Holder)** (Auth/Admin roles `super_admin`, `admin`, `slod`, `vmt`, `imt`, `kiosk` or Member/Volunteer roles `Prayer Coach`, `OIC`, `Usher`, `Backroom Support`, `IMT Support`, `VMT Support`).
+- **Role Email Fan-Out & First-to-Decide**: On form submission, `submit-form-submission` creates one `approval_requests` row per target (`assigned_to_role` for role targets), resolves all current holders via `resolveRoleEmails`, and emails each holder a review link. The first holder to decide settles that approval; all required approvals must be approved for the submission to be finalized.
+- **Dedicated My Approvals Page (`/approvals`)**: Any signed-in user without Admin Approvals access (`canReadAdminData`) sees **My Approvals** in the App Drawer (with a live pending count badge). Powered by `get_my_assigned_approvals()` and `process-approval-decision`, members and non-admin roles can review and decide requests assigned to their email, user ID, admin role, or volunteer role directly in-app. Users who already have Admin Approvals access see a single **Approvals** entry with a pending count badge.
 
 ### 5.3 DGroup Leader Magic-Link Endorsement Review Flow (`/approvals/review/:token`)
 

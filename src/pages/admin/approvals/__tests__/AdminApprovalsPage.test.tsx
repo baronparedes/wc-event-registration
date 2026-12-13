@@ -54,6 +54,24 @@ vi.mock('@/hooks/domain/auth', () => ({
     isLoading: false,
     error: null,
   }),
+  useApproverUsersQuery: () => ({
+    data: [
+      {
+        auth_user_id: 'super-1',
+        email: 'super@example.com',
+        name: 'Super Admin',
+        role: 'super_admin',
+        avatar_object_key: null,
+      },
+    ],
+    isLoading: false,
+    isError: false,
+  }),
+}));
+
+vi.mock('@/hooks/domain/members', () => ({
+  useCurrentProfileQuery: () => ({ data: null, isLoading: false, isError: false }),
+  useMemberAvatarQuery: () => ({ data: null }),
 }));
 
 vi.mock('sonner', () => ({
@@ -292,15 +310,16 @@ describe('AdminApprovalsPage', () => {
   it('opens review dialog when Review button is clicked with delegation section', () => {
     renderWithClient(<AdminApprovalsPage />);
 
-    const reviewButtons = screen.getAllByRole('button', { name: /Review/i });
+    const reviewButtons = screen.getAllByRole('button', { name: /^Override$/i });
     fireEvent.click(reviewButtons[0]);
 
     expect(screen.getByText(/Review request details/i)).toBeInTheDocument();
     expect(screen.getByText(/Dietary Needs/i)).toBeInTheDocument();
     expect(screen.getByText(/Delegate Review to SLOD/i)).toBeInTheDocument();
-    expect(screen.getByText(/Assigned to/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Approve Request/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /^Decline$/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/Assigned to/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/Overriding Assigned Approver/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Override & Approve/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Override & Decline/i })).toBeInTheDocument();
   });
 
   it('allows admin to delegate review to an SLOD user with callbacks', () => {
@@ -312,7 +331,7 @@ describe('AdminApprovalsPage', () => {
 
     renderWithClient(<AdminApprovalsPage />);
 
-    const reviewButtons = screen.getAllByRole('button', { name: /Review/i });
+    const reviewButtons = screen.getAllByRole('button', { name: /^Override$/i });
     fireEvent.click(reviewButtons[0]);
 
     const trigger = screen.getByLabelText(/Select SLOD Reviewer/i);
@@ -364,10 +383,10 @@ describe('AdminApprovalsPage', () => {
 
     renderWithClient(<AdminApprovalsPage />);
 
-    const reviewButtons = screen.getAllByRole('button', { name: /Review/i });
+    const reviewButtons = screen.getAllByRole('button', { name: /^Override$/i });
     fireEvent.click(reviewButtons[0]);
 
-    const approveBtn = screen.getByRole('button', { name: /Approve Request/i });
+    const approveBtn = screen.getByRole('button', { name: /Override & Approve/i });
     fireEvent.click(approveBtn);
 
     expect(mockSubmitDecision).toHaveBeenCalledWith(
@@ -387,7 +406,7 @@ describe('AdminApprovalsPage', () => {
         options?.onError?.(new Error('Decision submission failed'));
       },
     );
-    const approveBtn2 = screen.getByRole('button', { name: /Approve Request/i });
+    const approveBtn2 = screen.getByRole('button', { name: /Override & Approve/i });
     fireEvent.click(approveBtn2);
     expect(toast.error).toHaveBeenCalledWith('Decision submission failed');
   });
@@ -401,11 +420,11 @@ describe('AdminApprovalsPage', () => {
 
     renderWithClient(<AdminApprovalsPage />);
 
-    const reviewButtons = screen.getAllByRole('button', { name: /Review/i });
+    const reviewButtons = screen.getAllByRole('button', { name: /^Override$/i });
     fireEvent.click(reviewButtons[0]);
 
     // Decline without note
-    const declineBtn = screen.getByRole('button', { name: /^Decline$/i });
+    const declineBtn = screen.getByRole('button', { name: /Override & Decline/i });
     fireEvent.click(declineBtn);
 
     expect(toast.error).toHaveBeenCalledWith(
@@ -465,7 +484,7 @@ describe('AdminApprovalsPage', () => {
     renderWithClient(<AdminApprovalsPage />);
 
     expect(screen.getByText('Camp Registration Submission')).toBeInTheDocument();
-    const mobileReviewButtons = screen.getAllByRole('button', { name: /Review & Decide/i });
+    const mobileReviewButtons = screen.getAllByRole('button', { name: /^Override$/i });
     expect(mobileReviewButtons.length).toBeGreaterThan(0);
 
     fireEvent.click(mobileReviewButtons[0]);
@@ -572,7 +591,7 @@ describe('AdminApprovalsPage', () => {
 
     renderWithClient(<AdminApprovalsPage />);
 
-    const reviewButton = screen.getByRole('button', { name: /Review & Decide/i });
+    const reviewButton = screen.getByRole('button', { name: /^(Override|Review)$/i });
     fireEvent.click(reviewButton);
 
     // Verify 5 grouped sections header and content
@@ -677,7 +696,7 @@ describe('AdminApprovalsPage', () => {
     renderWithClient(<AdminApprovalsPage />);
 
     // Inspect first request (stringified JSON)
-    const reviewBtn = screen.getByRole('button', { name: /Review & Decide/i });
+    const reviewBtn = screen.getByRole('button', { name: /^(Override|Review)$/i });
     fireEvent.click(reviewBtn);
     expect(screen.getByText('Baron Paredes (JSON String)')).toBeInTheDocument();
 
@@ -747,7 +766,7 @@ describe('AdminApprovalsPage', () => {
 
     renderWithClient(<AdminApprovalsPage />);
 
-    const reviewButton = screen.getByRole('button', { name: /Review & Decide/i });
+    const reviewButton = screen.getByRole('button', { name: /^(Override|Review)$/i });
     fireEvent.click(reviewButton);
 
     // Verify grouped Long Leave headers and content
@@ -821,7 +840,7 @@ describe('AdminApprovalsPage', () => {
 
     renderWithClient(<AdminApprovalsPage />);
 
-    const reviewButton = screen.getByRole('button', { name: /Review & Decide/i });
+    const reviewButton = screen.getByRole('button', { name: /^(Override|Review)$/i });
     fireEvent.click(reviewButton);
 
     // Verify grouped Form Registration headers and content
@@ -855,7 +874,7 @@ describe('AdminApprovalsPage', () => {
 
     expect(mockUseSlodUsersQuery).toHaveBeenCalledWith({ enabled: false });
 
-    const reviewButton = screen.getByRole('button', { name: /Review & Decide/i });
+    const reviewButton = screen.getByRole('button', { name: /^(Override|Review)$/i });
     fireEvent.click(reviewButton);
 
     expect(screen.queryByRole('button', { name: /Approve Request/i })).not.toBeInTheDocument();
@@ -875,7 +894,7 @@ describe('AdminApprovalsPage', () => {
 
     renderWithClient(<AdminApprovalsPage />);
 
-    const reviewButton = screen.getByRole('button', { name: /Review & Decide/i });
+    const reviewButton = screen.getByRole('button', { name: /^(Override|Review)$/i });
     fireEvent.click(reviewButton);
 
     expect(screen.getByRole('button', { name: /Approve Request/i })).toBeInTheDocument();
@@ -884,5 +903,34 @@ describe('AdminApprovalsPage', () => {
 
     mockCan.mockReturnValue(true);
     mockSessionEmail.mockReturnValue(null);
+  });
+
+  it('prevents an admin from overriding or delegating a request assigned to a super_admin', () => {
+    mockUseApprovalRequestsQuery.mockReturnValue({
+      data: [
+        {
+          ...mockRequests[0],
+          id: 'req-super-admin',
+          assigned_to_email: 'super@example.com',
+          assigned_to_role: null,
+        },
+      ],
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: mockRefetch,
+    });
+
+    renderWithClient(<AdminApprovalsPage />);
+
+    // Should NOT show Override button for an admin on a super_admin request
+    expect(screen.queryByRole('button', { name: /^Override$/i })).not.toBeInTheDocument();
+    const reviewButton = screen.getByRole('button', { name: /^Review$/i });
+    fireEvent.click(reviewButton);
+
+    expect(screen.getByText(/This request is assigned to a Super Admin/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Override & Approve/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve Request/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Delegate Review to SLOD/i)).not.toBeInTheDocument();
   });
 });

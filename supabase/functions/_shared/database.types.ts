@@ -214,6 +214,7 @@ export type Database = {
         Row: {
           access_token: string;
           assigned_to_email: string | null;
+          assigned_to_role: string | null;
           assigned_to_user_id: string | null;
           created_at: string;
           decided_at: string | null;
@@ -237,6 +238,7 @@ export type Database = {
         Insert: {
           access_token?: string;
           assigned_to_email?: string | null;
+          assigned_to_role?: string | null;
           assigned_to_user_id?: string | null;
           created_at?: string;
           decided_at?: string | null;
@@ -260,6 +262,7 @@ export type Database = {
         Update: {
           access_token?: string;
           assigned_to_email?: string | null;
+          assigned_to_role?: string | null;
           assigned_to_user_id?: string | null;
           created_at?: string;
           decided_at?: string | null;

@@ -7,6 +7,7 @@ import {
   fetchApprovalRequestById,
   fetchApprovalRequests,
   fetchApprovalReviewByToken,
+  fetchMyAssignedApprovals,
   fetchSlodUsers,
   submitApprovalDecision,
 } from '../api';
@@ -319,6 +320,20 @@ describe('approvals API', () => {
       await expect(fetchSlodUsers()).resolves.toEqual([]);
       mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'Unavailable' } });
       await expect(fetchSlodUsers()).rejects.toThrow('Failed to fetch SLOD users: Unavailable');
+    });
+
+    it('fetches my assigned approvals and handles errors', async () => {
+      mockRpc.mockResolvedValueOnce({ data: [{ id: 'req-1' }], error: null });
+      await expect(fetchMyAssignedApprovals()).resolves.toEqual([{ id: 'req-1' }]);
+      expect(mockRpc).toHaveBeenCalledWith('get_my_assigned_approvals');
+
+      mockRpc.mockResolvedValueOnce({ data: null, error: null });
+      await expect(fetchMyAssignedApprovals()).resolves.toEqual([]);
+
+      mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'Denied' } });
+      await expect(fetchMyAssignedApprovals()).rejects.toThrow(
+        'Failed to fetch assigned approvals: Denied',
+      );
     });
 
     it('delegates approval with explicit and fallback messages', async () => {

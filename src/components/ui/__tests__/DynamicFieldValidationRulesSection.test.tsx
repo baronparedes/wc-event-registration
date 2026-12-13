@@ -19,6 +19,13 @@ vi.mock('@/hooks/domain/auth', () => ({
       },
     ],
     isLoading: false,
+    isFetching: false,
+    isError: false,
+  }),
+  useApproverCandidatesQuery: () => ({
+    data: [],
+    isLoading: false,
+    isFetching: false,
     isError: false,
   }),
 }));

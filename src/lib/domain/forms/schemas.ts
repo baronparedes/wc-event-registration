@@ -112,13 +112,25 @@ export const formFieldFormSchema = z
     val_max_selections: z.string().optional().catch(''),
     val_min_date: z.string().optional().catch(''),
     val_max_date: z.string().optional().catch(''),
+    val_approver_type: z.enum(['user', 'role']).optional().catch('user'),
     val_approver_email: z.string().optional().catch(''),
     val_approver_name: z.string().optional().catch(''),
     val_approver_user_id: z.string().optional().catch(''),
+    val_approver_role: z.string().optional().catch(''),
+    val_approver_role_label: z.string().optional().catch(''),
   })
   .superRefine((values, context) => {
     if (values.field_type === 'required_approval') {
-      if (!values.val_approver_email || values.val_approver_email.trim() === '') {
+      const approverType = values.val_approver_type === 'role' ? 'role' : 'user';
+      if (approverType === 'role') {
+        if (!values.val_approver_role || values.val_approver_role.trim() === '') {
+          context.addIssue({
+            code: z.ZodIssueCode.custom,
+            message: 'Please select an approver role.',
+            path: ['val_approver_role'],
+          });
+        }
+      } else if (!values.val_approver_email || values.val_approver_email.trim() === '') {
         context.addIssue({
           code: z.ZodIssueCode.custom,
           message: 'Please select an approver.',
@@ -160,7 +172,10 @@ export const DEFAULT_FORM_FIELD_VALUES: FormFieldFormValues = {
   val_max_selections: '',
   val_min_date: '',
   val_max_date: '',
+  val_approver_type: 'user',
   val_approver_email: '',
   val_approver_name: '',
   val_approver_user_id: '',
+  val_approver_role: '',
+  val_approver_role_label: '',
 };

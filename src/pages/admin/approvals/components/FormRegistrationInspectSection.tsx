@@ -1,7 +1,7 @@
 import { ClipboardList, FileText } from 'lucide-react';
 
 import { Badge } from '@/components/ui';
-import type { ApprovalRequest } from '@/lib/domain/approvals';
+import { type ApprovalRequest, getApproverRoleLabel } from '@/lib/domain/approvals';
 
 import { extractFormSubmissionResponses, renderFormResponseRow } from './helpers';
 
@@ -52,6 +52,16 @@ export function FormRegistrationInspectSection({ request }: FormRegistrationInsp
                 <span className="mt-1 inline-block font-mono text-xs text-text font-semibold">
                   {formSlug}
                 </span>
+              </div>
+            )}
+            {request.assigned_to_role && (
+              <div>
+                <span className="text-xs font-medium text-muted block">Designated Role</span>
+                <div className="mt-1">
+                  <Badge variant="secondary" className="text-xs font-medium">
+                    {getApproverRoleLabel(request.assigned_to_role)} (Any holder)
+                  </Badge>
+                </div>
               </div>
             )}
             {request.summary && (

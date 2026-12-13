@@ -10,7 +10,7 @@ import {
   ListTableHeaderRow,
   ListTableRow,
 } from '@/components/ui';
-import type { ApprovalRequest } from '@/lib/domain/approvals';
+import { type ApprovalRequest, getApproverRoleLabel } from '@/lib/domain/approvals';
 import { formatDateOnly } from '@/lib/infrastructure';
 
 import {
@@ -22,9 +22,10 @@ import {
 export interface ApprovalsTableProps {
   requests: ApprovalRequest[];
   onInspect: (req: ApprovalRequest) => void;
+  isOverrideRequest?: (req: ApprovalRequest) => boolean;
 }
 
-export function ApprovalsTable({ requests, onInspect }: ApprovalsTableProps) {
+export function ApprovalsTable({ requests, onInspect, isOverrideRequest }: ApprovalsTableProps) {
   return (
     <div className="rounded-2xl border border-border bg-surface overflow-hidden shadow-xs">
       <ListTable>
@@ -80,15 +81,40 @@ export function ApprovalsTable({ requests, onInspect }: ApprovalsTableProps) {
                     {req.assigned_to_email}
                   </p>
                 )}
+                {!req.assigned_to_email && req.assigned_to_role && (
+                  <p
+                    className="mt-1 text-[11px] text-muted truncate max-w-[150px]"
+                    title={`Role: ${getApproverRoleLabel(req.assigned_to_role)}`}
+                  >
+                    Role: {getApproverRoleLabel(req.assigned_to_role)}
+                  </p>
+                )}
               </ListTableCell>
               <ListTableCell className="text-right px-6" onClick={(e) => e.stopPropagation()}>
-                <Button
-                  size="sm"
-                  variant={req.status === 'pending' ? 'default' : 'outline'}
-                  onClick={() => onInspect(req)}
-                >
-                  {req.status === 'pending' ? 'Review & Decide' : 'Details'}
-                </Button>
+                {(() => {
+                  const isPending = req.status === 'pending';
+                  const isOverride = isPending && Boolean(isOverrideRequest?.(req));
+                  let buttonVariant: 'accent' | 'default' | 'outline' = 'outline';
+                  let buttonLabel = 'Details';
+                  if (isOverride) {
+                    buttonVariant = 'accent';
+                    buttonLabel = 'Override';
+                  } else if (isPending) {
+                    buttonVariant = 'default';
+                    buttonLabel = 'Review';
+                  }
+
+                  return (
+                    <Button
+                      size="sm"
+                      variant={buttonVariant}
+                      className="w-24 justify-center"
+                      onClick={() => onInspect(req)}
+                    >
+                      {buttonLabel}
+                    </Button>
+                  );
+                })()}
               </ListTableCell>
             </ListTableRow>
           ))}

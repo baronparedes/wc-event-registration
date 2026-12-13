@@ -14,10 +14,14 @@ export const approvalRequestsQueryKey = (filters?: FetchApprovalsFilters) =>
     filters?.search ?? '',
   ] as const;
 
-export function useApprovalRequestsQuery(filters?: FetchApprovalsFilters) {
+export function useApprovalRequestsQuery(
+  filters?: FetchApprovalsFilters,
+  options?: { enabled?: boolean },
+) {
   return useQuery<ApprovalRequest[], Error>({
     queryKey: approvalRequestsQueryKey(filters),
     queryFn: () => fetchApprovalRequests(filters),
+    enabled: options?.enabled ?? true,
     staleTime: QUERY_STALE_TIME_MS.adminList,
   });
 }

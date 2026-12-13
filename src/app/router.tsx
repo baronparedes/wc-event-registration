@@ -65,6 +65,9 @@ const LoginPage = lazy(() =>
 const ProfilePage = lazy(() =>
   import('../pages/profile').then((module) => ({ default: module.ProfilePage })),
 );
+const MyApprovalsPage = lazy(() =>
+  import('../pages/approvals').then((module) => ({ default: module.MyApprovalsPage })),
+);
 const ExcuseRequestPage = lazy(() =>
   import('../pages/excuse-request').then((module) => ({ default: module.ExcuseRequestPage })),
 );
@@ -358,6 +361,7 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   eventCountdown: EventCountdownPage,
   login: LoginPage,
   profile: ProfilePage,
+  approvals: MyApprovalsPage,
   excuseRequest: ExcuseRequestPage,
   longLeaveRequest: LongLeaveRequestPage,
   adminUserRoles: AdminUserRolesPage,

@@ -9,7 +9,7 @@ import {
   MobileCardContentItem,
   MobileCardHeader,
 } from '@/components/ui';
-import type { ApprovalRequest } from '@/lib/domain/approvals';
+import { type ApprovalRequest, getApproverRoleLabel } from '@/lib/domain/approvals';
 import { formatDateOnly } from '@/lib/infrastructure';
 
 import {
@@ -21,9 +21,14 @@ import {
 export interface ApprovalsMobileListProps {
   requests: ApprovalRequest[];
   onInspect: (req: ApprovalRequest) => void;
+  isOverrideRequest?: (req: ApprovalRequest) => boolean;
 }
 
-export function ApprovalsMobileList({ requests, onInspect }: ApprovalsMobileListProps) {
+export function ApprovalsMobileList({
+  requests,
+  onInspect,
+  isOverrideRequest,
+}: ApprovalsMobileListProps) {
   return (
     <div className="space-y-3 pb-3">
       {requests.map((req) => (
@@ -72,6 +77,13 @@ export function ApprovalsMobileList({ requests, onInspect }: ApprovalsMobileList
                   <span className="text-xs text-muted truncate">{req.assigned_to_email}</span>
                 </MobileCardContentItem>
               )}
+              {!req.assigned_to_email && req.assigned_to_role && (
+                <MobileCardContentItem label="Assigned Role">
+                  <span className="text-xs text-muted truncate">
+                    {getApproverRoleLabel(req.assigned_to_role)} (Any holder)
+                  </span>
+                </MobileCardContentItem>
+              )}
               {req.summary && (
                 <MobileCardContentItem label="Details">
                   <span className="text-muted line-clamp-2">{req.summary}</span>
@@ -80,14 +92,30 @@ export function ApprovalsMobileList({ requests, onInspect }: ApprovalsMobileList
             </MobileCardContent>
 
             <MobileCardActions>
-              <Button
-                className="w-full"
-                size="sm"
-                variant={req.status === 'pending' ? 'default' : 'outline'}
-                onClick={() => onInspect(req)}
-              >
-                {req.status === 'pending' ? 'Review & Decide' : 'View Details'}
-              </Button>
+              {(() => {
+                const isPending = req.status === 'pending';
+                const isOverride = isPending && Boolean(isOverrideRequest?.(req));
+                let buttonVariant: 'accent' | 'default' | 'outline' = 'outline';
+                let buttonLabel = 'View Details';
+                if (isOverride) {
+                  buttonVariant = 'accent';
+                  buttonLabel = 'Override';
+                } else if (isPending) {
+                  buttonVariant = 'default';
+                  buttonLabel = 'Review';
+                }
+
+                return (
+                  <Button
+                    className="w-full"
+                    size="sm"
+                    variant={buttonVariant}
+                    onClick={() => onInspect(req)}
+                  >
+                    {buttonLabel}
+                  </Button>
+                );
+              })()}
             </MobileCardActions>
           </MobileCardBody>
         </MobileCard>

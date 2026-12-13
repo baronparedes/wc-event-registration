@@ -166,6 +166,7 @@ export async function handleGetReviewData(
       requester_email: approval.requester_email,
       requester_avatar_object_key: extractAvatarObjectKey(approval.metadata),
       assigned_to_email: approval.assigned_to_email,
+      assigned_to_role: approval.assigned_to_role ?? null,
       decided_at: approval.decided_at,
       decided_by_email: approval.decided_by_email,
       decision_notes: approval.decision_notes,

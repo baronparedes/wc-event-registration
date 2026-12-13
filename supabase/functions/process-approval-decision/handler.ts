@@ -1,5 +1,6 @@
 import { AUTH, RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
+import { resolveRoleEmails } from '../_shared/roleEmails.ts';
 import { requireAdminAccess } from '../_shared/security.ts';
 import { parseFunctionEnvironment } from '../_shared/validation.ts';
 import { handleDelegateApproval, handleSubmitDecision } from './decisionHandler.ts';
@@ -12,10 +13,10 @@ import {
 
 export { type ProcessApprovalDecisionRequest, processApprovalDecisionSchema };
 
-async function resolveOptionalAuthenticatedEmail(
+async function resolveAuthenticatedUser(
   supabase: Parameters<typeof handleSubmitDecision>[0]['supabase'],
   authHeader: string | null,
-): Promise<string | null> {
+): Promise<{ userId: string; email: string | null } | null> {
   if (!authHeader || !authHeader.startsWith(AUTH.bearerPrefix)) {
     return null;
   }
@@ -27,13 +28,24 @@ async function resolveOptionalAuthenticatedEmail(
 
   try {
     const { data, error } = await supabase.auth.getUser(bearerToken);
-    if (error || !data?.user?.email) {
+    if (error || !data?.user?.id) {
       return null;
     }
-    return data.user.email.trim().toLowerCase() || null;
+    return {
+      userId: data.user.id,
+      email: data.user.email?.trim().toLowerCase() || null,
+    };
   } catch {
     return null;
   }
+}
+
+async function resolveOptionalAuthenticatedEmail(
+  supabase: Parameters<typeof handleSubmitDecision>[0]['supabase'],
+  authHeader: string | null,
+): Promise<string | null> {
+  const user = await resolveAuthenticatedUser(supabase, authHeader);
+  return user?.email ?? null;
 }
 
 export async function handleProcessApprovalDecision(req: Request): Promise<Response> {
@@ -57,13 +69,15 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
   const supabase = guard.client;
   const authHeader = req.headers.get('authorization');
 
-  // Enforce admin authorization for delegation and approval_id-based actions (no public review token).
-  const requiresAdminAuth = action === 'delegate_approval' || !token;
+  // Enforce admin authorization for delegation; allow any authenticated assigned approver (or admin) for approval_id actions.
+  const isDelegateAction = action === 'delegate_approval';
   let authenticatedEmail: string | null = null;
   let authenticatedUserId: string | null = null;
   let authenticatedRole: string | null = null;
+  let memberUserId: string | null = null;
+  let memberRole: string | null = null;
 
-  if (requiresAdminAuth) {
+  if (isDelegateAction) {
     const env = parseFunctionEnvironment();
     if (!env) {
       return jsonResponse(guard.corsHeaders, 500, {
@@ -72,7 +86,6 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
       });
     }
 
-    const isDelegateAction = action === 'delegate_approval';
     const adminAccess = await requireAdminAccess({
       requestId: guard.requestId,
       logPrefix: 'process-approval-decision',
@@ -80,12 +93,7 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
       supabaseServiceKey: env.supabaseServiceKey,
       authHeader,
       corsHeaders: guard.corsHeaders,
-      ...(isDelegateAction
-        ? { requiredPermission: 'canWriteAdminData' as const }
-        : {
-            allowedRoles: ['super_admin', 'admin', 'slod'] as const,
-            requiredPermission: 'canReadAdminData' as const,
-          }),
+      requiredPermission: 'canWriteAdminData' as const,
     });
 
     if (!adminAccess.ok) {
@@ -95,6 +103,43 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
     authenticatedEmail = adminAccess.email;
     authenticatedUserId = adminAccess.userId;
     authenticatedRole = adminAccess.role;
+  } else if (!token) {
+    const authUser = await resolveAuthenticatedUser(supabase, authHeader);
+    if (!authUser) {
+      return jsonResponse(guard.corsHeaders, 401, {
+        success: false,
+        error: 'Authentication required',
+        error_code: 'UNAUTHORIZED',
+      });
+    }
+
+    authenticatedUserId = authUser.userId;
+    authenticatedEmail = authUser.email;
+
+    const { data: adminRow } = await supabase
+      .from('admins')
+      .select('role')
+      .eq('auth_user_id', authUser.userId)
+      .maybeSingle();
+    authenticatedRole = typeof adminRow?.role === 'string' ? adminRow.role : null;
+
+    if (authenticatedEmail) {
+      const { data: userRows } = await supabase
+        .from('users')
+        .select('id, email, role')
+        .ilike('email', authenticatedEmail)
+        .limit(5);
+      const exactMember = Array.isArray(userRows)
+        ? userRows.find(
+            (u) =>
+              typeof u.email === 'string' && u.email.trim().toLowerCase() === authenticatedEmail,
+          )
+        : null;
+      if (exactMember) {
+        memberUserId = exactMember.id;
+        memberRole = typeof exactMember.role === 'string' ? exactMember.role : null;
+      }
+    }
   } else if (action === 'submit_decision') {
     authenticatedEmail = await resolveOptionalAuthenticatedEmail(supabase, authHeader);
   }
@@ -137,23 +182,63 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
     }
 
     if (action === 'submit_decision') {
-      // SLOD users can view all approvals, but can only approve/decline requests delegated to them
-      if (!token && authenticatedRole === 'slod') {
-        const assignedEmail = approval.assigned_to_email?.trim().toLowerCase() ?? null;
+      const normalizedAssignedRole = approval.assigned_to_role?.trim().toLowerCase() ?? null;
+      const normalizedAssignedEmail = approval.assigned_to_email?.trim().toLowerCase() ?? null;
+
+      // Admins cannot override approvals assigned to a Super Admin (by role or specific user)
+      if (!token && authenticatedRole === 'admin') {
+        let targetsSuperAdmin = normalizedAssignedRole === 'super_admin';
+        if (!targetsSuperAdmin && normalizedAssignedEmail) {
+          try {
+            const superAdminEmails = await resolveRoleEmails(supabase, ['super_admin']);
+            targetsSuperAdmin = superAdminEmails.includes(normalizedAssignedEmail);
+          } catch {
+            // Fall back to role check if email resolution fails
+          }
+        }
+
+        if (targetsSuperAdmin) {
+          return jsonResponse(guard.corsHeaders, 403, {
+            success: false,
+            error: 'Admins cannot override approvals assigned to a Super Admin.',
+            error_code: 'FORBIDDEN_SUPER_ADMIN_APPROVAL',
+          });
+        }
+      }
+
+      // Non-admin roles and members can only approve/decline requests assigned to them directly or to their role
+      const isFullAdmin = authenticatedRole === 'super_admin' || authenticatedRole === 'admin';
+      if (!token && !isFullAdmin) {
+        const assignedEmail = normalizedAssignedEmail;
         const normalizedAuthEmail = authenticatedEmail?.trim().toLowerCase() ?? null;
+        const assignedRole = normalizedAssignedRole;
+        const normalizedAuthRole = authenticatedRole?.trim().toLowerCase() ?? null;
+        const normalizedMemberRole = memberRole?.trim().toLowerCase() ?? null;
+
         const isAssignedByEmail = Boolean(
           assignedEmail && normalizedAuthEmail && assignedEmail === normalizedAuthEmail,
         );
         const isAssignedByUserId = Boolean(
           approval.assigned_to_user_id &&
-          authenticatedUserId &&
-          approval.assigned_to_user_id === authenticatedUserId,
+          ((authenticatedUserId && approval.assigned_to_user_id === authenticatedUserId) ||
+            (memberUserId && approval.assigned_to_user_id === memberUserId)),
+        );
+        const isAssignedByAdminRole = Boolean(
+          assignedRole && normalizedAuthRole && assignedRole === normalizedAuthRole,
+        );
+        const isAssignedByMemberRole = Boolean(
+          assignedRole && normalizedMemberRole && normalizedMemberRole.includes(assignedRole),
         );
 
-        if (!isAssignedByEmail && !isAssignedByUserId) {
+        if (
+          !isAssignedByEmail &&
+          !isAssignedByUserId &&
+          !isAssignedByAdminRole &&
+          !isAssignedByMemberRole
+        ) {
           return jsonResponse(guard.corsHeaders, 403, {
             success: false,
-            error: 'You can only approve or decline requests delegated to you.',
+            error: 'You can only approve or decline requests delegated to you or your role.',
             error_code: 'FORBIDDEN_NOT_DELEGATED',
           });
         }
@@ -170,6 +255,27 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
     }
 
     if (action === 'delegate_approval') {
+      if (authenticatedRole === 'admin') {
+        const normalizedAssignedRole = approval.assigned_to_role?.trim().toLowerCase() ?? null;
+        const normalizedAssignedEmail = approval.assigned_to_email?.trim().toLowerCase() ?? null;
+        let targetsSuperAdmin = normalizedAssignedRole === 'super_admin';
+        if (!targetsSuperAdmin && normalizedAssignedEmail) {
+          try {
+            const superAdminEmails = await resolveRoleEmails(supabase, ['super_admin']);
+            targetsSuperAdmin = superAdminEmails.includes(normalizedAssignedEmail);
+          } catch {
+            // Fall back to role check
+          }
+        }
+        if (targetsSuperAdmin) {
+          return jsonResponse(guard.corsHeaders, 403, {
+            success: false,
+            error: 'Admins cannot reassign approvals assigned to a Super Admin.',
+            error_code: 'FORBIDDEN_SUPER_ADMIN_APPROVAL',
+          });
+        }
+      }
+
       return await handleDelegateApproval({
         supabase,
         requestData: guard.data,

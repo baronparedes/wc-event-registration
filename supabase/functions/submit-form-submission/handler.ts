@@ -2,6 +2,7 @@ import { enqueueApprovalReviewEmail } from '../_shared/approvals.ts';
 import { RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
 import { decodeMemberLookupToken } from '../_shared/memberLookupToken.ts';
+import { resolveRoleEmails } from '../_shared/roleEmails.ts';
 import {
   EventFieldWithValidation,
   FieldValidationError,
@@ -304,21 +305,6 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
     const approvalFields = formFields.filter((f) => f.field_type === 'required_approval');
     const formMeta = (formData.metadata ?? {}) as Record<string, unknown>;
     const requiresApproval = Boolean(formMeta.requires_approval || approvalFields.length > 0);
-
-    const approverEmailsSet = new Set<string>();
-    for (const field of approvalFields) {
-      const fieldRules = (field.validation_rules ?? {}) as Record<string, unknown>;
-      if (typeof fieldRules.approver_email === 'string' && fieldRules.approver_email.trim()) {
-        approverEmailsSet.add(fieldRules.approver_email.trim().toLowerCase());
-      }
-    }
-    if (
-      approverEmailsSet.size === 0 &&
-      typeof formMeta.approver_email === 'string' &&
-      formMeta.approver_email.trim()
-    ) {
-      approverEmailsSet.add(formMeta.approver_email.trim().toLowerCase());
-    }
     const initialSubmissionStatus = requiresApproval ? 'pending_approval' : 'submitted';
 
     if (!submissionId) {
@@ -383,7 +369,10 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
 
       let primaryApprovalId: string | null = null;
       const targets: Array<{
+        approverType: 'user' | 'role';
         approverEmail: string | null;
+        approverRole?: string | null;
+        approverRoleLabel?: string | null;
         fieldKey?: string;
         formFieldId?: string;
         fieldLabel?: string;
@@ -391,8 +380,39 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
 
       if (approvalFields.length > 0) {
         const seenEmails = new Set<string>();
+        const seenRoles = new Set<string>();
         for (const field of approvalFields) {
           const fieldRules = (field.validation_rules ?? {}) as Record<string, unknown>;
+          const approverType = fieldRules.approver_type === 'role' ? 'role' : 'user';
+
+          if (approverType === 'role') {
+            const role =
+              typeof fieldRules.approver_role === 'string' && fieldRules.approver_role.trim()
+                ? fieldRules.approver_role.trim()
+                : null;
+            if (!role) continue;
+            const normalizedRole = role.toLowerCase();
+            if (seenRoles.has(normalizedRole)) continue;
+            seenRoles.add(normalizedRole);
+
+            const roleLabel =
+              typeof fieldRules.approver_role_label === 'string' &&
+              fieldRules.approver_role_label.trim()
+                ? fieldRules.approver_role_label.trim()
+                : role;
+
+            targets.push({
+              approverType: 'role',
+              approverEmail: null,
+              approverRole: role,
+              approverRoleLabel: roleLabel,
+              fieldKey: field.field_key,
+              formFieldId: field.id,
+              fieldLabel: field.label,
+            });
+            continue;
+          }
+
           const email =
             typeof fieldRules.approver_email === 'string' && fieldRules.approver_email.trim()
               ? fieldRules.approver_email.trim().toLowerCase()
@@ -402,6 +422,7 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
             seenEmails.add(email);
           }
           targets.push({
+            approverType: 'user',
             approverEmail: email,
             fieldKey: field.field_key,
             formFieldId: field.id,
@@ -409,9 +430,12 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
           });
         }
       } else if (typeof formMeta.approver_email === 'string' && formMeta.approver_email.trim()) {
-        targets.push({ approverEmail: formMeta.approver_email.trim().toLowerCase() });
+        targets.push({
+          approverType: 'user',
+          approverEmail: formMeta.approver_email.trim().toLowerCase(),
+        });
       } else {
-        targets.push({ approverEmail: null });
+        targets.push({ approverType: 'user', approverEmail: null });
       }
 
       for (const target of targets) {
@@ -434,6 +458,7 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
             requester_name: requesterName,
             requester_email: requesterEmail,
             assigned_to_email: target.approverEmail,
+            assigned_to_role: target.approverRole ?? null,
             metadata: JSON.parse(
               JSON.stringify({
                 form_slug,
@@ -441,41 +466,74 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
                 form_field_id: target.formFieldId,
                 field_key: target.fieldKey,
                 field_label: target.fieldLabel,
+                approver_type: target.approverType,
+                ...(target.approverRole
+                  ? {
+                      approver_role: target.approverRole,
+                      approver_role_label: target.approverRoleLabel ?? target.approverRole,
+                    }
+                  : {}),
               }),
             ),
           })
           .select('id, access_token')
           .single();
 
-        if (!approvalErr && approvalRecord) {
+        if (approvalErr) {
+          console.error('Failed to insert approval request:', approvalErr);
+          continue;
+        }
+
+        if (approvalRecord) {
           if (!primaryApprovalId) {
             primaryApprovalId = approvalRecord.id;
           }
 
-          if (target.approverEmail) {
+          let recipientEmails: string[] = [];
+          if (target.approverType === 'role' && target.approverRole) {
             try {
-              const details = [
-                { label: 'Form', value: formData.title || 'Form' },
-                { label: 'Applicant', value: requesterName },
-              ];
-              if (target.fieldLabel) {
-                details.push({ label: 'Approval Requirement', value: target.fieldLabel });
-              }
-              if (requesterEmail) {
-                details.push({ label: 'Email', value: requesterEmail });
-              }
+              recipientEmails = await resolveRoleEmails(supabase, [target.approverRole]);
+            } catch (roleErr) {
+              console.error('Failed to resolve role emails for approval:', roleErr);
+            }
+          } else if (target.approverEmail) {
+            recipientEmails = [target.approverEmail];
+          }
 
-              await enqueueApprovalReviewEmail(supabase, {
-                assignedToEmail: target.approverEmail,
-                subjectTitle: `${formData.title || 'Form Submission'} - ${requesterName}`,
-                heading: 'Approval Required',
-                description: 'A new form registration requires your review and approval:',
-                details,
-                accessToken: approvalRecord.access_token,
-                approvalId: approvalRecord.id,
-              });
-            } catch (emailErr) {
-              console.error('Failed to dispatch approval request email:', emailErr);
+          if (recipientEmails.length > 0) {
+            const details = [
+              { label: 'Form', value: formData.title || 'Form' },
+              { label: 'Applicant', value: requesterName },
+            ];
+            if (target.fieldLabel) {
+              details.push({ label: 'Approval Requirement', value: target.fieldLabel });
+            }
+            if (target.approverType === 'role' && target.approverRoleLabel) {
+              details.push({ label: 'Designated Role', value: target.approverRoleLabel });
+            }
+            if (requesterEmail) {
+              details.push({ label: 'Email', value: requesterEmail });
+            }
+
+            const emailDescription =
+              target.approverType === 'role' && target.approverRoleLabel
+                ? `A new form registration requires approval from anyone with the ${target.approverRoleLabel} role:`
+                : 'A new form registration requires your review and approval:';
+
+            for (const recipientEmail of recipientEmails) {
+              try {
+                await enqueueApprovalReviewEmail(supabase, {
+                  assignedToEmail: recipientEmail,
+                  subjectTitle: `${formData.title || 'Form Submission'} - ${requesterName}`,
+                  heading: 'Approval Required',
+                  description: emailDescription,
+                  details,
+                  accessToken: approvalRecord.access_token,
+                  approvalId: approvalRecord.id,
+                });
+              } catch (emailErr) {
+                console.error('Failed to dispatch approval request email:', emailErr);
+              }
             }
           }
         }

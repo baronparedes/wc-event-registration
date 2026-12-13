@@ -36,19 +36,21 @@ function PublishEventModal({ eventData, isPending, onConfirm, onClose }: Publish
       title="Publish Event"
       description={
         <div className="space-y-4">
-          <div className="rounded-lg border border-blue-200 bg-blue-50 p-3">
-            <h4 className="mb-2 font-semibold text-sm text-blue-900">
+          <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 dark:border-blue-800/60 dark:bg-blue-950/45">
+            <h4 className="mb-2 font-semibold text-sm text-blue-900 dark:text-blue-200">
               Requirements ({filledCount}/{requirements.length})
             </h4>
             <ul className="space-y-2">
               {requirements.map((req) => (
                 <li key={req.key} className="flex items-center gap-2 text-sm">
                   {req.filled ? (
-                    <span className="text-green-600">✓</span>
+                    <span className="text-emerald-600 dark:text-emerald-400">✓</span>
                   ) : (
-                    <span className="text-red-500">✗</span>
+                    <span className="text-rose-500 dark:text-rose-400">✗</span>
                   )}
-                  <span className={req.filled ? 'text-text' : 'text-red-600'}>{req.label}</span>
+                  <span className={req.filled ? 'text-text' : 'text-rose-600 dark:text-rose-400'}>
+                    {req.label}
+                  </span>
                 </li>
               ))}
             </ul>

@@ -1,7 +1,11 @@
 import { UserPlus } from 'lucide-react';
 
 import { Badge, Button, FormSelectField } from '@/components/ui';
-import type { ApprovalRequest, SlodUserItem } from '@/lib/domain/approvals';
+import {
+  type ApprovalRequest,
+  type SlodUserItem,
+  getApproverRoleLabel,
+} from '@/lib/domain/approvals';
 
 export interface ApprovalReviewerDelegationSectionProps {
   request: ApprovalRequest;
@@ -30,23 +34,44 @@ export function ApprovalReviewerDelegationSection({
             Reviewer Assignment
           </span>
           <p className="text-sm font-medium text-text mt-0.5">
-            {request.assigned_to_email ? (
-              <>
-                Assigned to{' '}
-                <span className="font-semibold text-primary">
-                  {slodUsers.find(
-                    (u) => u.email.toLowerCase() === request.assigned_to_email?.toLowerCase(),
-                  )?.name || request.assigned_to_email}
-                </span>{' '}
-                ({request.assigned_to_email})
-              </>
-            ) : (
-              'Unassigned (Open to all Admins)'
-            )}
+            {(() => {
+              if (request.assigned_to_email) {
+                const matchedName = slodUsers.find(
+                  (u) => u.email.toLowerCase() === request.assigned_to_email?.toLowerCase(),
+                )?.name;
+                return (
+                  <>
+                    Assigned to{' '}
+                    <span className="font-semibold text-primary">
+                      {matchedName || request.assigned_to_email}
+                    </span>{' '}
+                    ({request.assigned_to_email})
+                  </>
+                );
+              }
+              if (request.assigned_to_role) {
+                return (
+                  <>
+                    Assigned to role{' '}
+                    <span className="font-semibold text-primary">
+                      {getApproverRoleLabel(request.assigned_to_role)}
+                    </span>{' '}
+                    (Any holder)
+                  </>
+                );
+              }
+              return 'Unassigned (Open to all Admins)';
+            })()}
           </p>
         </div>
-        <Badge variant={request.assigned_to_email ? 'secondary' : 'outline'}>
-          {request.assigned_to_email ? 'Delegated' : 'Unassigned'}
+        <Badge
+          variant={request.assigned_to_email || request.assigned_to_role ? 'secondary' : 'outline'}
+        >
+          {(() => {
+            if (request.assigned_to_email) return 'Delegated';
+            if (request.assigned_to_role) return 'Role Assigned';
+            return 'Unassigned';
+          })()}
         </Badge>
       </div>
 

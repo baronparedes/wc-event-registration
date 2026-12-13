@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Dialog } from '@/components/ui/Dialog';
 import { useDeleteFormFieldMutation, useSaveFormFieldMutation } from '@/hooks/domain/forms';
+import type { ApproverTargetType } from '@/lib/domain/approvals';
 import type { ApproverUserItem } from '@/lib/domain/auth';
 import {
   fieldTypeHasDateValidation,
@@ -64,18 +65,30 @@ function fieldToFormValues(field: FormField): FormFieldFormValues {
     val_max_selections: rules.max_selections != null ? String(rules.max_selections) : '',
     val_min_date: typeof rules.min_date === 'string' ? rules.min_date : '',
     val_max_date: typeof rules.max_date === 'string' ? rules.max_date : '',
+    val_approver_type: rules.approver_type === 'role' ? 'role' : 'user',
     val_approver_email: typeof rules.approver_email === 'string' ? rules.approver_email : '',
     val_approver_name: typeof rules.approver_name === 'string' ? rules.approver_name : '',
     val_approver_user_id: typeof rules.approver_user_id === 'string' ? rules.approver_user_id : '',
+    val_approver_role: typeof rules.approver_role === 'string' ? rules.approver_role : '',
+    val_approver_role_label:
+      typeof rules.approver_role_label === 'string' ? rules.approver_role_label : '',
   };
 }
 
 function toFormValidationRules(values: FormFieldFormValues): Record<string, unknown> {
   const rules: Record<string, unknown> = {};
   if (values.field_type === 'required_approval') {
-    if (values.val_approver_email) rules.approver_email = values.val_approver_email;
-    if (values.val_approver_name) rules.approver_name = values.val_approver_name;
-    if (values.val_approver_user_id) rules.approver_user_id = values.val_approver_user_id;
+    const approverType: ApproverTargetType = values.val_approver_type === 'role' ? 'role' : 'user';
+    rules.approver_type = approverType;
+    if (approverType === 'role') {
+      if (values.val_approver_role) rules.approver_role = values.val_approver_role;
+      if (values.val_approver_role_label)
+        rules.approver_role_label = values.val_approver_role_label;
+    } else {
+      if (values.val_approver_email) rules.approver_email = values.val_approver_email;
+      if (values.val_approver_name) rules.approver_name = values.val_approver_name;
+      if (values.val_approver_user_id) rules.approver_user_id = values.val_approver_user_id;
+    }
   }
   if (values.val_min_length) rules.min_length = parseInt(values.val_min_length, 10);
   if (values.val_max_length) rules.max_length = parseInt(values.val_max_length, 10);
@@ -114,8 +127,22 @@ export function FormFieldEditPanel({
       .filter((f) => f.id !== field?.id && f.field_type === 'required_approval')
       .map((f) => {
         const rules = (f.validation_rules ?? {}) as Record<string, unknown>;
+        if (rules.approver_type === 'role') return '';
         return typeof rules.approver_email === 'string'
           ? rules.approver_email.trim().toLowerCase()
+          : '';
+      })
+      .filter(Boolean);
+  }, [existingFields, field?.id]);
+
+  const disabledApproverRoles = useMemo(() => {
+    return (existingFields ?? [])
+      .filter((f) => f.id !== field?.id && f.field_type === 'required_approval')
+      .map((f) => {
+        const rules = (f.validation_rules ?? {}) as Record<string, unknown>;
+        if (rules.approver_type !== 'role') return '';
+        return typeof rules.approver_role === 'string'
+          ? rules.approver_role.trim().toLowerCase()
           : '';
       })
       .filter(Boolean);
@@ -164,7 +191,23 @@ export function FormFieldEditPanel({
   const showApprovalValidation = selectedFieldType === 'required_approval';
   const showValidationSection =
     fieldTypeHasValidation(selectedFieldType as EventFieldTypeEnum) || showApprovalValidation;
+  const approverType: ApproverTargetType =
+    useWatch({ control, name: 'val_approver_type' }) === 'role' ? 'role' : 'user';
   const approverEmail = useWatch({ control, name: 'val_approver_email' });
+  const approverName = useWatch({ control, name: 'val_approver_name' });
+  const approverRole = useWatch({ control, name: 'val_approver_role' });
+
+  function handleApproverTypeChange(nextType: ApproverTargetType) {
+    setValue('val_approver_type', nextType, { shouldDirty: true, shouldValidate: true });
+    if (nextType === 'role') {
+      setValue('val_approver_email', '', { shouldDirty: true, shouldValidate: true });
+      setValue('val_approver_name', '', { shouldDirty: true });
+      setValue('val_approver_user_id', '', { shouldDirty: true });
+    } else {
+      setValue('val_approver_role', '', { shouldDirty: true, shouldValidate: true });
+      setValue('val_approver_role_label', '', { shouldDirty: true });
+    }
+  }
 
   function handleApproverChange(approver: ApproverUserItem | null) {
     setValue('val_approver_email', approver?.email ?? '', {
@@ -173,6 +216,11 @@ export function FormFieldEditPanel({
     });
     setValue('val_approver_name', approver?.name ?? '', { shouldDirty: true });
     setValue('val_approver_user_id', approver?.auth_user_id ?? '', { shouldDirty: true });
+  }
+
+  function handleApproverRoleChange(role: string, label: string) {
+    setValue('val_approver_role', role, { shouldDirty: true, shouldValidate: true });
+    setValue('val_approver_role_label', label, { shouldDirty: true });
   }
 
   function handleTypeSelect(type: EventFieldTypeEnum) {
@@ -191,9 +239,12 @@ export function FormFieldEditPanel({
     setValue('val_max_selections', '');
     setValue('val_min_date', '');
     setValue('val_max_date', '');
+    setValue('val_approver_type', 'user');
     setValue('val_approver_email', '');
     setValue('val_approver_name', '');
     setValue('val_approver_user_id', '');
+    setValue('val_approver_role', '');
+    setValue('val_approver_role_label', '');
 
     if (type === 'required_approval') {
       setValue('is_required', true, { shouldDirty: true, shouldValidate: true });
@@ -202,13 +253,23 @@ export function FormFieldEditPanel({
   }
 
   async function onSubmit(values: FormFieldFormValues) {
-    if (
-      values.field_type === 'required_approval' &&
-      values.val_approver_email &&
-      disabledApproverEmails.includes(values.val_approver_email.trim().toLowerCase())
-    ) {
-      toast.error('This approver is already assigned to another field on this form.');
-      return;
+    if (values.field_type === 'required_approval') {
+      if (
+        values.val_approver_type === 'role' &&
+        values.val_approver_role &&
+        disabledApproverRoles.includes(values.val_approver_role.trim().toLowerCase())
+      ) {
+        toast.error('This approver role is already assigned to another field on this form.');
+        return;
+      }
+      if (
+        values.val_approver_type !== 'role' &&
+        values.val_approver_email &&
+        disabledApproverEmails.includes(values.val_approver_email.trim().toLowerCase())
+      ) {
+        toast.error('This approver is already assigned to another field on this form.');
+        return;
+      }
     }
 
     const normalizedOptions = showOptions
@@ -288,11 +349,11 @@ export function FormFieldEditPanel({
         </Dialog.Header>
 
         {!isDraft && (
-          <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5">
-            <p className="text-sm font-medium text-blue-800">
+          <div className="mt-2 rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 dark:border-blue-800/60 dark:bg-blue-950/45">
+            <p className="text-sm font-medium text-blue-900 dark:text-blue-200">
               {formStatus === 'published' ? 'Published form' : 'Archived form'}
             </p>
-            <p className="mt-0.5 text-xs text-blue-700">
+            <p className="mt-0.5 text-xs text-blue-800 dark:text-blue-300">
               {formStatus === 'published'
                 ? 'You can edit labels, audience, and display text on published forms.'
                 : 'Field edits are disabled on archived forms.'}
@@ -349,9 +410,16 @@ export function FormFieldEditPanel({
                 showDateValidation={showDateValidation}
                 showApprovalValidation={showApprovalValidation}
                 approverEmail={approverEmail}
+                approverName={approverName}
                 onApproverChange={handleApproverChange}
                 disabledApproverEmails={disabledApproverEmails}
                 approverError={errors.val_approver_email?.message}
+                approverType={approverType}
+                onApproverTypeChange={handleApproverTypeChange}
+                approverRole={approverRole}
+                onApproverRoleChange={handleApproverRoleChange}
+                disabledApproverRoles={disabledApproverRoles}
+                approverRoleError={errors.val_approver_role?.message}
                 disabled={!isDraft}
                 register={register}
               />

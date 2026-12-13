@@ -3,6 +3,7 @@ import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
 import type {
   AdminAuthContextRow,
   AdminRoleAssignment,
+  ApproverCandidateItem,
   ApproverUserItem,
   AssignableAdminRole,
   AuthUserItem,
@@ -77,4 +78,18 @@ export async function fetchApproverUsers(): Promise<ApproverUserItem[]> {
     throw error;
   }
   return (data as ApproverUserItem[]) ?? [];
+}
+
+export async function searchApproverCandidates(
+  search = '',
+  limit = 50,
+): Promise<ApproverCandidateItem[]> {
+  const { data, error } = await supabase.rpc('search_approver_candidates', {
+    p_search: search.trim() || null,
+    p_limit: limit,
+  });
+  if (error) {
+    throw error;
+  }
+  return (data as ApproverCandidateItem[]) ?? [];
 }

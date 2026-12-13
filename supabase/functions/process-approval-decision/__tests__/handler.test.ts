@@ -53,7 +53,7 @@ function mockFetch(
     authUser?: { id: string; email?: string | null } | null;
     adminRecord?: { id: string; role: string } | null;
     adminPermissions?: Array<{ permission: string }>;
-    publicUsers?: Array<{ id: string; email: string | null }>;
+    publicUsers?: Array<{ id: string; email: string | null; role?: string | null }>;
   } = {},
 ) {
   const originalFetch = globalThis.fetch;
@@ -980,6 +980,148 @@ Deno.test(
           ),
         );
         assertEquals(res.status, 401);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'process-approval-decision allows non-admin volunteer role holder to decide role-assigned approval',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        authUser: { id: 'auth-member-1', email: 'coach@example.com' },
+        adminRecord: null,
+        publicUsers: [
+          {
+            id: '77777777-7777-4777-8777-777777777777',
+            email: 'coach@example.com',
+            role: 'Prayer Coach, OIC',
+          },
+        ],
+        approvalRecord: {
+          id: APPROVAL_ID,
+          entity_type: 'form_submission',
+          entity_id: '44444444-4444-4444-8444-444444444444',
+          status: 'pending',
+          title: 'Ministry Form – Prayer Coach Approval',
+          requester_name: 'Jane Doe',
+          requester_email: 'jane@example.com',
+          assigned_to_email: null,
+          assigned_to_user_id: null,
+          assigned_to_role: 'Prayer Coach',
+          access_token: VALID_TOKEN,
+          token_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          metadata: {},
+        },
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'submit_decision',
+              approval_id: APPROVAL_ID,
+              decision: 'approved',
+            },
+            'Bearer valid-member-jwt',
+          ),
+        );
+        assertEquals(res.status, 200);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test('process-approval-decision rejects non-assigned regular member with 403', async () => {
+  await withEnv(async () => {
+    const mock = mockFetch({
+      authUser: { id: 'auth-member-2', email: 'usher@example.com' },
+      adminRecord: null,
+      publicUsers: [
+        {
+          id: '88888888-8888-4888-8888-888888888888',
+          email: 'usher@example.com',
+          role: 'Usher',
+        },
+      ],
+      approvalRecord: {
+        id: APPROVAL_ID,
+        entity_type: 'form_submission',
+        entity_id: '44444444-4444-4444-8444-444444444444',
+        status: 'pending',
+        title: 'Ministry Form – Prayer Coach Approval',
+        requester_name: 'Jane Doe',
+        requester_email: 'jane@example.com',
+        assigned_to_email: null,
+        assigned_to_user_id: null,
+        assigned_to_role: 'Prayer Coach',
+        access_token: VALID_TOKEN,
+        token_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        metadata: {},
+      },
+    });
+    try {
+      const res = await handleProcessApprovalDecision(
+        createRequest(
+          {
+            action: 'submit_decision',
+            approval_id: APPROVAL_ID,
+            decision: 'approved',
+          },
+          'Bearer valid-member-jwt',
+        ),
+      );
+      assertEquals(res.status, 403);
+      const data = await res.json();
+      assertEquals(data.error_code, 'FORBIDDEN_NOT_DELEGATED');
+    } finally {
+      mock.restore();
+    }
+  });
+});
+
+Deno.test(
+  'process-approval-decision rejects admin attempting to override a super_admin approval',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        authUser: { id: 'auth-admin-1', email: 'admin@example.com' },
+        adminRecord: { id: 'admin-row-1', role: 'admin' },
+        publicUsers: [],
+        approvalRecord: {
+          id: APPROVAL_ID,
+          entity_type: 'form_submission',
+          entity_id: '44444444-4444-4444-8444-444444444444',
+          status: 'pending',
+          title: 'Ministry Form – Super Admin Approval',
+          requester_name: 'Jane Doe',
+          requester_email: 'jane@example.com',
+          assigned_to_email: null,
+          assigned_to_user_id: null,
+          assigned_to_role: 'super_admin',
+          access_token: VALID_TOKEN,
+          token_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+          metadata: {},
+        },
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'submit_decision',
+              approval_id: APPROVAL_ID,
+              decision: 'approved',
+            },
+            'Bearer valid-admin-jwt',
+          ),
+        );
+        assertEquals(res.status, 403);
+        const data = await res.json();
+        assertEquals(data.error_code, 'FORBIDDEN_SUPER_ADMIN_APPROVAL');
       } finally {
         mock.restore();
       }
