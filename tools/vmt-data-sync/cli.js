@@ -6,6 +6,7 @@ import { HELP_TEXT, parseConfig, resolveRunPaths } from './config.js';
 import { readCsvFile, writeCsvFile } from './csv.js';
 import { reconcileVmtData } from './reconcile.js';
 import { buildDataSyncReportPayload, writeReportHtml } from './reportViewer.js';
+import { createAuthenticatedSupabaseClient } from './supabaseClient.js';
 import { uploadMatchedRows } from './uploader.js';
 import { fetchWcMembersFromSupabase } from './wcFetcher.js';
 import { writeReconciliationWorkbook } from './workbook.js';
@@ -47,6 +48,7 @@ async function main() {
     console.log(`[vmt-data-sync] Snapshot directory: ${paths.runDir}`);
   }
 
+  let supabaseSession = null;
   try {
     if (config.downloadCcf) {
       await downloadCcfVmtCsv({
@@ -55,11 +57,20 @@ async function main() {
       });
     }
 
+    if (config.fetchWc || config.upload) {
+      supabaseSession = await createAuthenticatedSupabaseClient({
+        supabaseUrl: config.supabaseUrl,
+        supabaseAnonKey: config.supabaseAnonKey,
+        supabaseSyncEmail: config.supabaseSyncEmail,
+        supabaseSyncPassword: config.supabaseSyncPassword,
+        supabaseServiceRoleKey: config.supabaseServiceRoleKey,
+      });
+    }
+
     let wcCsv = null;
     if (config.fetchWc) {
       wcCsv = await fetchWcMembersFromSupabase({
-        supabaseUrl: config.supabaseUrl,
-        supabaseServiceRoleKey: config.supabaseServiceRoleKey,
+        supabaseClient: supabaseSession.client,
       });
       const savedWcPath = writeCsvFile(paths.wcPath, wcCsv);
       console.log(`[vmt-data-sync] Saved WC VMT CSV to ${savedWcPath}`);
@@ -100,8 +111,7 @@ async function main() {
     if (config.upload) {
       uploadResult = await uploadMatchedRows({
         matchedUploadRows: result.matchedUploadRows,
-        supabaseUrl: config.supabaseUrl,
-        supabaseServiceRoleKey: config.supabaseServiceRoleKey,
+        supabaseClient: supabaseSession.client,
         dryRun: config.dryRun,
       });
     }
@@ -119,6 +129,8 @@ async function main() {
   } catch (error) {
     console.error(`[vmt-data-sync] Error: ${error.message}`);
     process.exitCode = 1;
+  } finally {
+    await supabaseSession?.cleanup();
   }
 }
 

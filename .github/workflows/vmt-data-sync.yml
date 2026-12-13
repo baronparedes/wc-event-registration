@@ -1,0 +1,149 @@
+name: VMT Data Sync
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Sync mode'
+        required: true
+        default: 'dry-run'
+        type: choice
+        options:
+          - dry-run
+          - push
+          - reconcile-only
+      threshold:
+        description: 'Fuzzy name match threshold (0 to 1)'
+        required: false
+        default: '0.90'
+        type: string
+
+concurrency:
+  group: vmt-data-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    name: Reconcile and Sync CCF VMT Data
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Pin npm
+        run: npm i -g npm@10.9.2 && npm --version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run VMT Data Sync
+        id: sync
+        env:
+          CCF_VMT_EMAIL: ${{ secrets.CCF_VMT_EMAIL }}
+          CCF_VMT_PASSWORD: ${{ secrets.CCF_VMT_PASSWORD }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_SYNC_EMAIL: ${{ secrets.SUPABASE_SYNC_EMAIL }}
+          SUPABASE_SYNC_PASSWORD: ${{ secrets.SUPABASE_SYNC_PASSWORD }}
+          SYNC_MODE: ${{ inputs.mode }}
+          SYNC_THRESHOLD: ${{ inputs.threshold }}
+        run: |
+          set -euo pipefail
+
+          missing=()
+          [ -z "${CCF_VMT_EMAIL}" ] && missing+=("CCF_VMT_EMAIL")
+          [ -z "${CCF_VMT_PASSWORD}" ] && missing+=("CCF_VMT_PASSWORD")
+          [ -z "${SUPABASE_URL}" ] && missing+=("SUPABASE_URL")
+          [ -z "${SUPABASE_ANON_KEY}" ] && missing+=("SUPABASE_ANON_KEY")
+          [ -z "${SUPABASE_SYNC_EMAIL}" ] && missing+=("SUPABASE_SYNC_EMAIL")
+          [ -z "${SUPABASE_SYNC_PASSWORD}" ] && missing+=("SUPABASE_SYNC_PASSWORD")
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "Error: Missing required GitHub secrets: ${missing[*]}"
+            exit 1
+          fi
+
+          case "${SYNC_MODE}" in
+            dry-run)
+              npm run sync:vmt-data:push -- --dry-run --threshold "${SYNC_THRESHOLD}" | tee sync-output.log
+              ;;
+            push)
+              npm run sync:vmt-data:push -- --threshold "${SYNC_THRESHOLD}" | tee sync-output.log
+              ;;
+            reconcile-only)
+              npm run sync:vmt-data:auto -- --threshold "${SYNC_THRESHOLD}" | tee sync-output.log
+              ;;
+            *)
+              echo "Error: Unsupported mode '${SYNC_MODE}'."
+              exit 1
+              ;;
+          esac
+
+      - name: Upload Snapshot to Cloudflare R2
+        if: always()
+        id: r2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CF_R2_VMT_ACCESS_KEY_ID || secrets.CF_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CF_R2_VMT_SECRET_ACCESS_KEY || secrets.CF_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          CF_R2_ACCOUNT_ID: ${{ secrets.CF_R2_ACCOUNT_ID }}
+          CF_R2_VMT_BUCKET_NAME: ${{ secrets.CF_R2_VMT_BUCKET_NAME }}
+        run: |
+          set -euo pipefail
+
+          RUN_DIR=$(find tools/vmt-data-sync/data -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort | tail -n 1 || true)
+          if [ -z "${RUN_DIR}" ]; then
+            echo "No snapshot directory found to upload."
+            exit 0
+          fi
+
+          if [ -z "${CF_R2_ACCOUNT_ID}" ] || [ -z "${CF_R2_VMT_BUCKET_NAME}" ] || [ -z "${AWS_ACCESS_KEY_ID}" ] || [ -z "${AWS_SECRET_ACCESS_KEY}" ]; then
+            echo "Error: Cloudflare R2 secrets are missing (requires CF_R2_ACCOUNT_ID, CF_R2_VMT_BUCKET_NAME, and R2 credentials)."
+            exit 1
+          fi
+
+          RUN_ID=$(basename "${RUN_DIR}")
+          R2_PREFIX="vmt-data-sync/${RUN_ID}"
+          echo "Uploading ${RUN_DIR} to s3://${CF_R2_VMT_BUCKET_NAME}/${R2_PREFIX}/..."
+          aws s3 cp "${RUN_DIR}" "s3://${CF_R2_VMT_BUCKET_NAME}/${R2_PREFIX}/" \
+            --recursive \
+            --endpoint-url "https://${CF_R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
+          echo "r2_prefix=${R2_PREFIX}" >> "$GITHUB_OUTPUT"
+          echo "Upload complete: ${R2_PREFIX}/"
+
+      - name: Write Job Summary
+        if: always()
+        env:
+          SYNC_MODE: ${{ inputs.mode }}
+          SYNC_THRESHOLD: ${{ inputs.threshold }}
+          R2_PREFIX: ${{ steps.r2.outputs.r2_prefix }}
+        run: |
+          {
+            echo "## VMT Data Sync"
+            echo ""
+            echo "- **Mode:** \`${SYNC_MODE}\`"
+            echo "- **Fuzzy Threshold:** \`${SYNC_THRESHOLD}\`"
+            if [ -n "${R2_PREFIX}" ]; then
+              echo "- **R2 Snapshot Prefix:** \`${R2_PREFIX}/\`"
+            fi
+            if [ -f sync-output.log ]; then
+              echo ""
+              echo "### Reconciliation Summary"
+              echo '```text'
+              awk '/^={10,}$/{count++; print; if (count==3) exit; next} count>=1 && count<3 {print}' sync-output.log
+              grep -E '^\[vmt-data-sync\] (DRY RUN:|Uploaded to WelcomeHub:)' sync-output.log || true
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

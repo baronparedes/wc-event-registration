@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { createAuthenticatedSupabaseClient } from './supabaseClient.js';
 
 export const WC_SUPABASE_HEADERS = [
   'member_id',
@@ -41,49 +41,62 @@ export function mapUserRowToWcRecord(row) {
 
 export async function fetchWcMembersFromSupabase({
   supabaseUrl,
+  supabaseAnonKey,
+  supabaseSyncEmail,
+  supabaseSyncPassword,
   supabaseServiceRoleKey,
+  supabaseClient = null,
   pageSize = 1000,
   logger = console,
 }) {
-  const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
-    auth: {
-      persistSession: false,
-      autoRefreshToken: false,
-    },
-  });
+  const ownedSession = supabaseClient
+    ? null
+    : await createAuthenticatedSupabaseClient({
+        supabaseUrl,
+        supabaseAnonKey,
+        supabaseSyncEmail,
+        supabaseSyncPassword,
+        supabaseServiceRoleKey,
+        logger,
+      });
+  const supabase = supabaseClient ?? ownedSession.client;
 
   logger.info('[vmt-data-sync] Fetching WC members from Supabase (public.users)...');
 
-  const rawRows = [];
-  let from = 0;
+  try {
+    const rawRows = [];
+    let from = 0;
 
-  while (true) {
-    const to = from + pageSize - 1;
-    const { data, error } = await supabase
-      .from('users')
-      .select('id, member_id, first_name, last_name, nickname, email, phone, role, is_active')
-      .order('id', { ascending: true })
-      .range(from, to);
+    while (true) {
+      const to = from + pageSize - 1;
+      const { data, error } = await supabase
+        .from('users')
+        .select('id, member_id, first_name, last_name, nickname, email, phone, role, is_active')
+        .order('id', { ascending: true })
+        .range(from, to);
 
-    if (error) {
-      throw new Error(`Failed to fetch WC members from Supabase: ${error.message}`);
+      if (error) {
+        throw new Error(`Failed to fetch WC members from Supabase: ${error.message}`);
+      }
+
+      if (!data || data.length === 0) {
+        break;
+      }
+
+      rawRows.push(...data);
+      if (data.length < pageSize) {
+        break;
+      }
+      from += pageSize;
     }
 
-    if (!data || data.length === 0) {
-      break;
-    }
+    logger.info(`[vmt-data-sync] Fetched ${rawRows.length} WC member records from Supabase.`);
 
-    rawRows.push(...data);
-    if (data.length < pageSize) {
-      break;
-    }
-    from += pageSize;
+    return {
+      headers: [...WC_SUPABASE_HEADERS],
+      rows: rawRows.map(mapUserRowToWcRecord),
+    };
+  } finally {
+    await ownedSession?.cleanup();
   }
-
-  logger.info(`[vmt-data-sync] Fetched ${rawRows.length} WC member records from Supabase.`);
-
-  return {
-    headers: [...WC_SUPABASE_HEADERS],
-    rows: rawRows.map(mapUserRowToWcRecord),
-  };
 }

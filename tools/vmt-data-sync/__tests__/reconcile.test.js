@@ -20,6 +20,7 @@ import {
 } from '../normalize.js';
 import { reconcileVmtData } from '../reconcile.js';
 import { buildDataSyncReportPayload, buildReportHtml, writeReportHtml } from '../reportViewer.js';
+import { createAuthenticatedSupabaseClient } from '../supabaseClient.js';
 import { buildUploadPlan, formatIsoDateOnly, uploadMatchedRows } from '../uploader.js';
 import { formatRoleValue, mapUserRowToWcRecord } from '../wcFetcher.js';
 import { writeReconciliationWorkbook } from '../workbook.js';
@@ -824,4 +825,102 @@ test('buildReportHtml and writeReportHtml generate self-contained report with es
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test('parseConfig supports bot-user auth without SUPABASE_SERVICE_ROLE_KEY and validates partial bot credentials', () => {
+  const botCfg = parseConfig({
+    argv: ['--fetch-wc', '--upload'],
+    cwd: '/tmp/work',
+    env: {
+      SUPABASE_URL: 'https://example.supabase.co',
+      SUPABASE_ANON_KEY: 'anon-key',
+      SUPABASE_SYNC_EMAIL: 'vmt-bot@example.com',
+      SUPABASE_SYNC_PASSWORD: 'secret-password',
+    },
+    envFilePaths: [],
+  });
+
+  assert.equal(botCfg.supabaseUrl, 'https://example.supabase.co');
+  assert.equal(botCfg.supabaseAnonKey, 'anon-key');
+  assert.equal(botCfg.supabaseSyncEmail, 'vmt-bot@example.com');
+  assert.equal(botCfg.supabaseSyncPassword, 'secret-password');
+  assert.equal(botCfg.supabaseServiceRoleKey, undefined);
+
+  assert.throws(
+    () =>
+      parseConfig({
+        argv: ['--fetch-wc'],
+        cwd: '/tmp/work',
+        env: {
+          SUPABASE_URL: 'https://example.supabase.co',
+          SUPABASE_SYNC_EMAIL: 'vmt-bot@example.com',
+        },
+        envFilePaths: [],
+      }),
+    /SUPABASE_ANON_KEY.*SUPABASE_SYNC_PASSWORD/,
+  );
+});
+
+test('createAuthenticatedSupabaseClient signs in with bot user, cleans up session, and supports service_role fallback', async () => {
+  const silentLogger = { info() {}, warn() {}, error() {} };
+  const calls = [];
+  let signedOut = false;
+
+  const mockCreateClient = (url, key) => {
+    calls.push({ url, key });
+    return {
+      auth: {
+        async signInWithPassword({ email, password }) {
+          if (password === 'bad') {
+            return { data: { session: null }, error: { message: 'Invalid login credentials' } };
+          }
+          return { data: { session: { access_token: `token-for-${email}` } }, error: null };
+        },
+        async signOut() {
+          signedOut = true;
+          return { error: null };
+        },
+      },
+    };
+  };
+
+  const botSession = await createAuthenticatedSupabaseClient({
+    supabaseUrl: 'https://example.supabase.co',
+    supabaseAnonKey: 'anon-key',
+    supabaseSyncEmail: 'vmt-bot@example.com',
+    supabaseSyncPassword: 'good',
+    createClientFn: mockCreateClient,
+    logger: silentLogger,
+  });
+
+  assert.equal(botSession.authMode, 'bot_user');
+  assert.deepEqual(calls[0], { url: 'https://example.supabase.co', key: 'anon-key' });
+  await botSession.cleanup();
+  assert.equal(signedOut, true);
+
+  await assert.rejects(
+    () =>
+      createAuthenticatedSupabaseClient({
+        supabaseUrl: 'https://example.supabase.co',
+        supabaseAnonKey: 'anon-key',
+        supabaseSyncEmail: 'vmt-bot@example.com',
+        supabaseSyncPassword: 'bad',
+        createClientFn: mockCreateClient,
+        logger: silentLogger,
+      }),
+    /Supabase bot sign-in failed: Invalid login credentials/,
+  );
+
+  const serviceSession = await createAuthenticatedSupabaseClient({
+    supabaseUrl: 'https://example.supabase.co',
+    supabaseServiceRoleKey: 'service-role-key',
+    createClientFn: mockCreateClient,
+    logger: silentLogger,
+  });
+
+  assert.equal(serviceSession.authMode, 'service_role');
+  assert.deepEqual(calls[calls.length - 1], {
+    url: 'https://example.supabase.co',
+    key: 'service-role-key',
+  });
 });

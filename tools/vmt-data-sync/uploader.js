@@ -1,6 +1,5 @@
-import { createClient } from '@supabase/supabase-js';
-
 import { isBlank } from './normalize.js';
+import { createAuthenticatedSupabaseClient } from './supabaseClient.js';
 
 export const CCF_METADATA_UPLOAD_KEYS = [
   'ccf_vmt_id',
@@ -227,43 +226,83 @@ async function fetchAllExistingUsers(supabase, pageSize = 1000) {
 export async function uploadMatchedRows({
   matchedUploadRows,
   supabaseUrl,
+  supabaseAnonKey,
+  supabaseSyncEmail,
+  supabaseSyncPassword,
   supabaseServiceRoleKey,
   dryRun = false,
   batchSize = 200,
   supabaseClient = null,
   logger = console,
 }) {
-  const supabase =
-    supabaseClient ??
-    createClient(supabaseUrl, supabaseServiceRoleKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
-    });
+  const ownedSession = supabaseClient
+    ? null
+    : await createAuthenticatedSupabaseClient({
+        supabaseUrl,
+        supabaseAnonKey,
+        supabaseSyncEmail,
+        supabaseSyncPassword,
+        supabaseServiceRoleKey,
+        logger,
+      });
+  const supabase = supabaseClient ?? ownedSession.client;
 
-  logger.info('[vmt-data-sync] Loading existing WelcomeHub members for upload diff...');
-  const existingUsers = await fetchAllExistingUsers(supabase);
-  const plan = buildUploadPlan(matchedUploadRows, existingUsers);
+  try {
+    logger.info('[vmt-data-sync] Loading existing WelcomeHub members for upload diff...');
+    const existingUsers = await fetchAllExistingUsers(supabase);
+    const plan = buildUploadPlan(matchedUploadRows, existingUsers);
 
-  if (dryRun) {
+    if (dryRun) {
+      logger.info(
+        `[vmt-data-sync] DRY RUN: ${plan.rpcRows.length} member(s) would be updated, ${plan.unchanged.length} already up to date, ${plan.notFoundInDb.length} not found in DB, ${plan.skippedIncomplete.length} skipped (incomplete profile).`,
+      );
+      for (const diff of plan.diffs.slice(0, 25)) {
+        const summary = Object.entries(diff.changes)
+          .map(([k, v]) => `${k}: ${v.from ?? '(empty)'} -> ${v.to}`)
+          .join('; ');
+        logger.info(`  - ${diff.memberId} (${diff.name}): ${summary}`);
+      }
+      if (plan.diffs.length > 25) {
+        logger.info(`  ... and ${plan.diffs.length - 25} more member(s).`);
+      }
+
+      return {
+        dryRun: true,
+        updatedCount: 0,
+        wouldUpdateCount: plan.rpcRows.length,
+        unchangedCount: plan.unchanged.length,
+        notFoundInDbCount: plan.notFoundInDb.length,
+        skippedIncompleteCount: plan.skippedIncomplete.length,
+        skippedDuplicateCount: plan.skippedDuplicates.length,
+        diffs: plan.diffs,
+        notFoundInDb: plan.notFoundInDb,
+        skippedIncomplete: plan.skippedIncomplete,
+      };
+    }
+
+    let updatedCount = 0;
+    for (let i = 0; i < plan.rpcRows.length; i += batchSize) {
+      const batch = plan.rpcRows.slice(i, i + batchSize);
+      const { data, error } = await supabase.rpc('apply_bulk_member_upsert', {
+        p_rows: batch,
+      });
+
+      if (error) {
+        throw new Error(`apply_bulk_member_upsert failed: ${error.message}`);
+      }
+
+      const summary = Array.isArray(data) ? data[0] : data;
+      updatedCount += Number(summary?.updated_count ?? batch.length);
+    }
+
     logger.info(
-      `[vmt-data-sync] DRY RUN: ${plan.rpcRows.length} member(s) would be updated, ${plan.unchanged.length} already up to date, ${plan.notFoundInDb.length} not found in DB, ${plan.skippedIncomplete.length} skipped (incomplete profile).`,
+      `[vmt-data-sync] Uploaded to WelcomeHub: ${updatedCount} updated, ${plan.unchanged.length} unchanged, ${plan.notFoundInDb.length} not found in DB, ${plan.skippedIncomplete.length} skipped (incomplete profile).`,
     );
-    for (const diff of plan.diffs.slice(0, 25)) {
-      const summary = Object.entries(diff.changes)
-        .map(([k, v]) => `${k}: ${v.from ?? '(empty)'} -> ${v.to}`)
-        .join('; ');
-      logger.info(`  - ${diff.memberId} (${diff.name}): ${summary}`);
-    }
-    if (plan.diffs.length > 25) {
-      logger.info(`  ... and ${plan.diffs.length - 25} more member(s).`);
-    }
 
     return {
-      dryRun: true,
-      updatedCount: 0,
-      wouldUpdateCount: plan.rpcRows.length,
+      dryRun: false,
+      updatedCount,
+      wouldUpdateCount: 0,
       unchangedCount: plan.unchanged.length,
       notFoundInDbCount: plan.notFoundInDb.length,
       skippedIncompleteCount: plan.skippedIncomplete.length,
@@ -272,37 +311,7 @@ export async function uploadMatchedRows({
       notFoundInDb: plan.notFoundInDb,
       skippedIncomplete: plan.skippedIncomplete,
     };
+  } finally {
+    await ownedSession?.cleanup();
   }
-
-  let updatedCount = 0;
-  for (let i = 0; i < plan.rpcRows.length; i += batchSize) {
-    const batch = plan.rpcRows.slice(i, i + batchSize);
-    const { data, error } = await supabase.rpc('apply_bulk_member_upsert', {
-      p_rows: batch,
-    });
-
-    if (error) {
-      throw new Error(`apply_bulk_member_upsert failed: ${error.message}`);
-    }
-
-    const summary = Array.isArray(data) ? data[0] : data;
-    updatedCount += Number(summary?.updated_count ?? batch.length);
-  }
-
-  logger.info(
-    `[vmt-data-sync] Uploaded to WelcomeHub: ${updatedCount} updated, ${plan.unchanged.length} unchanged, ${plan.notFoundInDb.length} not found in DB, ${plan.skippedIncomplete.length} skipped (incomplete profile).`,
-  );
-
-  return {
-    dryRun: false,
-    updatedCount,
-    wouldUpdateCount: 0,
-    unchangedCount: plan.unchanged.length,
-    notFoundInDbCount: plan.notFoundInDb.length,
-    skippedIncompleteCount: plan.skippedIncomplete.length,
-    skippedDuplicateCount: plan.skippedDuplicates.length,
-    diffs: plan.diffs,
-    notFoundInDb: plan.notFoundInDb,
-    skippedIncomplete: plan.skippedIncomplete,
-  };
 }

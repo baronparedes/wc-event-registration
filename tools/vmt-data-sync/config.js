@@ -48,7 +48,9 @@ Credentials (only required for --download-ccf / --fetch-wc / --upload):
   Loads from process.env, tools/vmt-data-sync/.env, tools/vmt-status-sync/.env,
   .env.local, and .env (in that priority order).
   - --download-ccf:      CCF_VMT_EMAIL, CCF_VMT_PASSWORD (optional: CCF_VMT_URL, CCF_VMT_TARGET_PATH)
-  - --fetch-wc/--upload: SUPABASE_URL (or VITE_SUPABASE_URL), SUPABASE_SERVICE_ROLE_KEY
+  - --fetch-wc/--upload: SUPABASE_URL (or VITE_SUPABASE_URL) plus either:
+                         (a) Bot user (recommended for CI): SUPABASE_ANON_KEY (or VITE_SUPABASE_PUBLISHABLE_KEY / VITE_SUPABASE_ANON_KEY), SUPABASE_SYNC_EMAIL, SUPABASE_SYNC_PASSWORD
+                         (b) Local fallback: SUPABASE_SERVICE_ROLE_KEY
 
 Examples:
   # Offline reconciliation from local CSVs
@@ -326,6 +328,12 @@ export function parseConfig({
 
   const supabaseUrl =
     get('SUPABASE_URL') ?? get('VITE_SUPABASE_URL') ?? get('NEXT_PUBLIC_SUPABASE_URL');
+  const supabaseAnonKey =
+    get('SUPABASE_ANON_KEY') ??
+    get('VITE_SUPABASE_PUBLISHABLE_KEY') ??
+    get('VITE_SUPABASE_ANON_KEY');
+  const supabaseSyncEmail = get('SUPABASE_SYNC_EMAIL');
+  const supabaseSyncPassword = get('SUPABASE_SYNC_PASSWORD');
   const supabaseServiceRoleKey = get('SUPABASE_SERVICE_ROLE_KEY');
 
   const timeoutMs =
@@ -341,7 +349,21 @@ export function parseConfig({
   }
   if (cli.fetchWc || cli.upload) {
     if (!supabaseUrl) missing.push('SUPABASE_URL (or VITE_SUPABASE_URL)');
-    if (!supabaseServiceRoleKey) missing.push('SUPABASE_SERVICE_ROLE_KEY');
+
+    const hasAnyBotCreds = Boolean(supabaseSyncEmail || supabaseSyncPassword);
+    const hasFullBotCreds = Boolean(supabaseAnonKey && supabaseSyncEmail && supabaseSyncPassword);
+
+    if (hasAnyBotCreds) {
+      if (!supabaseAnonKey) {
+        missing.push('SUPABASE_ANON_KEY (or VITE_SUPABASE_PUBLISHABLE_KEY)');
+      }
+      if (!supabaseSyncEmail) missing.push('SUPABASE_SYNC_EMAIL');
+      if (!supabaseSyncPassword) missing.push('SUPABASE_SYNC_PASSWORD');
+    } else if (!hasFullBotCreds && !supabaseServiceRoleKey) {
+      missing.push(
+        'SUPABASE_ANON_KEY + SUPABASE_SYNC_EMAIL + SUPABASE_SYNC_PASSWORD (or SUPABASE_SERVICE_ROLE_KEY)',
+      );
+    }
   }
 
   if (missing.length > 0) {
@@ -357,6 +379,9 @@ export function parseConfig({
     vmtEmail,
     vmtPassword,
     supabaseUrl,
+    supabaseAnonKey,
+    supabaseSyncEmail,
+    supabaseSyncPassword,
     supabaseServiceRoleKey,
     timeoutMs,
   };
