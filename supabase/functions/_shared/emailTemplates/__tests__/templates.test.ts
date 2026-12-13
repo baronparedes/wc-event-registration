@@ -172,7 +172,8 @@ Deno.test('buildRecruitmentDeploymentEmail formats welcome message, role, and me
   assertEquals(result.html.includes('Welcome, Pedro Reyes!'), true);
   assertEquals(result.html.includes('Usher'), true);
   assertEquals(result.html.includes('WC-999'), true);
-  assertEquals(result.html.includes('https://welcomehub.app/profile'), true);
+  const profileHrefMatch = result.html.match(/href="([^"]+)"/);
+  assertEquals(profileHrefMatch?.[1], 'https://welcomehub.app/profile');
   assertEquals(result.text.includes('Your member ID is WC-999.'), true);
 });
 
