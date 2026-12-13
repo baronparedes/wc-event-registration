@@ -77,12 +77,14 @@ export function NotificationDrawer({ isOpen, onClose }: NotificationDrawerProps)
         <button
           type="button"
           aria-label="Close notifications drawer overlay"
+          data-pull-to-refresh-ignore="true"
           className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[1px] select-none"
           onClick={onClose}
         />
       )}
 
       <aside
+        data-pull-to-refresh-ignore="true"
         className={`fixed right-0 top-0 z-50 h-full w-full max-w-sm sm:max-w-md border-l border-border bg-surface shadow-xl transition-transform duration-200 select-none ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
