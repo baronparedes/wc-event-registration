@@ -8,6 +8,7 @@ export const APP_SETTING_KEYS = [
   'service_time_slots',
   'volunteer_roles',
   'weekly_debrief_config',
+  'upcoming_sunday_forecast_config',
   'recruitment',
 ] as const;
 
@@ -90,6 +91,12 @@ export const weeklyDebriefConfigSchema = z.object({
     .min(1, 'At least one debrief recipient role is required'),
 });
 
+export const upcomingSundayForecastConfigSchema = z.object({
+  recipient_roles: z
+    .array(z.string().trim().min(1))
+    .min(1, 'At least one forecast recipient role is required'),
+});
+
 export type ServiceStaffingTargetsSetting = z.infer<typeof serviceStaffingTargetsSchema>;
 export type ForecastConfidenceThresholdsSetting = z.infer<
   typeof forecastConfidenceThresholdsSchema
@@ -99,6 +106,9 @@ export type LongLeavePolicySetting = z.infer<typeof longLeavePolicySchema>;
 export type ServiceTimeSlotSetting = z.infer<typeof serviceTimeSlotSettingSchema>;
 export type VolunteerRoleSetting = z.infer<typeof volunteerRoleSettingSchema>;
 export type WeeklyDebriefConfigSetting = z.infer<typeof weeklyDebriefConfigSchema>;
+export type UpcomingSundayForecastConfigSetting = z.infer<
+  typeof upcomingSundayForecastConfigSchema
+>;
 
 export interface AppSettingsMap {
   service_staffing_targets: ServiceStaffingTargetsSetting;
@@ -108,6 +118,7 @@ export interface AppSettingsMap {
   service_time_slots: ServiceTimeSlotSetting[];
   volunteer_roles: VolunteerRoleSetting[];
   weekly_debrief_config: WeeklyDebriefConfigSetting;
+  upcoming_sunday_forecast_config: UpcomingSundayForecastConfigSetting;
 }
 
 export interface PublicAppSettingsMap {

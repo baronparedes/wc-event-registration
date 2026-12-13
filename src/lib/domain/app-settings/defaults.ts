@@ -6,6 +6,7 @@ import type {
   PublicAppSettingsMap,
   ServiceStaffingTargetsSetting,
   ServiceTimeSlotSetting,
+  UpcomingSundayForecastConfigSetting,
   VolunteerRoleSetting,
   WeeklyDebriefConfigSetting,
 } from './schemas';
@@ -116,6 +117,10 @@ export const DEFAULT_WEEKLY_DEBRIEF_CONFIG: WeeklyDebriefConfigSetting = {
   recipient_roles: ['OIC'],
 };
 
+export const DEFAULT_UPCOMING_SUNDAY_FORECAST_CONFIG: UpcomingSundayForecastConfigSetting = {
+  recipient_roles: ['OIC'],
+};
+
 export const DEFAULT_APP_SETTINGS: AppSettingsMap = {
   service_staffing_targets: DEFAULT_SERVICE_STAFFING_TARGETS,
   forecast_confidence_thresholds: DEFAULT_FORECAST_CONFIDENCE_THRESHOLDS,
@@ -124,6 +129,7 @@ export const DEFAULT_APP_SETTINGS: AppSettingsMap = {
   service_time_slots: DEFAULT_SERVICE_TIME_SLOTS,
   volunteer_roles: DEFAULT_VOLUNTEER_ROLES,
   weekly_debrief_config: DEFAULT_WEEKLY_DEBRIEF_CONFIG,
+  upcoming_sunday_forecast_config: DEFAULT_UPCOMING_SUNDAY_FORECAST_CONFIG,
 };
 
 export const DEFAULT_PUBLIC_APP_SETTINGS: PublicAppSettingsMap = {

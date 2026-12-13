@@ -1,5 +1,5 @@
 import { faker } from '@faker-js/faker';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,16 @@ import { SelectedDateDetails } from '../SelectedDateDetails';
 vi.mock('@/hooks/domain/members', () => ({
   useMemberAvatarQuery: vi.fn(() => ({ data: null })),
 }));
+
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: vi.fn(() => ({
+    role: 'admin',
+    permissions: ['canWriteAdminData'],
+    can: () => true,
+  })),
+}));
+
+const mockSendForecastMutateAsync = vi.fn();
 
 vi.mock('@/hooks/domain/hub-calendar', () => ({
   useRecommendStandInMutation: vi.fn(() => ({
@@ -26,6 +36,10 @@ vi.mock('@/hooks/domain/hub-calendar', () => ({
     isError: false,
     error: null,
     refetch: vi.fn(),
+  })),
+  useSendUpcomingSundayForecastMutation: vi.fn(() => ({
+    mutateAsync: mockSendForecastMutateAsync,
+    isPending: false,
   })),
 }));
 
@@ -894,5 +908,60 @@ describe('SelectedDateDetails', () => {
     expect(screen.getByText('Test Charlie Brown')).toBeInTheDocument();
     expect(screen.queryByText('Test Alice Cooper')).not.toBeInTheDocument();
     expect(screen.queryByText('Test Bob Marley')).not.toBeInTheDocument();
+  });
+
+  it('opens confirmation dialog and sends Sunday forecast for selected Sunday', async () => {
+    mockSendForecastMutateAsync.mockReset();
+    mockSendForecastMutateAsync.mockResolvedValue({
+      success: true,
+      forecast: {
+        sundayDate: '2026-09-20',
+        ordinalLabel: '3rd Sunday',
+        overallTurnupRate: 80,
+        totalScheduled: 1,
+        totalExcused: 0,
+        totalActivePool: 1,
+        totalExpected: 0.8,
+      },
+      brief: { summary: 'Ready', keyHighlights: [], usedAi: true },
+      recipientRoles: ['OIC'],
+      broadcastId: 'notif-1',
+      pushDeliveries: 1,
+      emailDeliveries: 2,
+    });
+
+    render(
+      <MemoryRouter>
+        <SelectedDateDetails
+          viewYear={2026}
+          viewMonthIndex={8}
+          selectedDayNumber={20}
+          selectedMilestones={[]}
+          selectedEntries={[entry1]}
+          entriesByTimeSlot={{ '9AM': [entry1], '12NN': [], '3PM': [] }}
+          isCurrentSelectedSunday={true}
+          activeTab="9AM"
+          selectedRole={null}
+          searchQuery=""
+          onTabChange={vi.fn()}
+          onRoleChange={vi.fn()}
+          onSearchQueryChange={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    const triggerButton = screen.getByRole('button', { name: /send forecast/i });
+    fireEvent.click(triggerButton);
+
+    expect(screen.getByText('Send Sunday Forecast Notification?')).toBeInTheDocument();
+
+    const confirmButtons = screen.getAllByRole('button', { name: /^send forecast$/i });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(mockSendForecastMutateAsync).toHaveBeenCalledWith({
+        sunday_date: '2026-09-20',
+      });
+    });
   });
 });

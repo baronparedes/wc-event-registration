@@ -11,6 +11,7 @@ import {
   longLeavePolicySchema,
   serviceStaffingTargetsSchema,
   serviceTimeSlotsSettingSchema,
+  upcomingSundayForecastConfigSchema,
   volunteerRolesSettingSchema,
   weeklyDebriefConfigSchema,
 } from './schemas';
@@ -51,6 +52,7 @@ export async function fetchAppSettings(): Promise<AppSettingsMap> {
       'service_time_slots',
       'volunteer_roles',
       'weekly_debrief_config',
+      'upcoming_sunday_forecast_config',
     ]);
 
   if (error) {
@@ -97,6 +99,11 @@ export async function fetchAppSettings(): Promise<AppSettingsMap> {
       byKey.get('weekly_debrief_config'),
       weeklyDebriefConfigSchema,
       DEFAULT_APP_SETTINGS.weekly_debrief_config,
+    ),
+    upcoming_sunday_forecast_config: parseOrDefault(
+      byKey.get('upcoming_sunday_forecast_config'),
+      upcomingSundayForecastConfigSchema,
+      DEFAULT_APP_SETTINGS.upcoming_sunday_forecast_config,
     ),
   };
 }

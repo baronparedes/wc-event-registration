@@ -6,3 +6,4 @@ export * from './recruitmentReceived.ts';
 export * from './longLeaveRequest.ts';
 export * from './recruitmentStageUpdate.ts';
 export * from './recruitmentDeployment.ts';
+export * from './upcomingSundayForecast.ts';

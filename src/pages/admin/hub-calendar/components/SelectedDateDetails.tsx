@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { CalendarDays, Share2 } from 'lucide-react';
+import { CalendarDays, Send, Share2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 
-import { Badge, Button, EmptyState, SectionCard } from '@/components/ui';
+import { Badge, Button, ConfirmDialog, EmptyState, SectionCard } from '@/components/ui';
 import { useAppSettingsQuery } from '@/hooks/domain/app-settings';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
+import { useSendUpcomingSundayForecastMutation } from '@/hooks/domain/hub-calendar';
 import type { MemberScheduleEntry, TimeSlot } from '@/hooks/domain/members';
 import {
   DEFAULT_FORECAST_CONFIDENCE_THRESHOLDS,
@@ -95,10 +98,17 @@ export function SelectedDateDetails({
   const handleConfidenceChange = onConfidenceChange ?? setInternalConfidence;
 
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [isSendForecastOpen, setIsSendForecastOpen] = useState(false);
   const [selectedMemberForQuickView, setSelectedMemberForQuickView] = useState<AdminMember | null>(
     null,
   );
+  const { can } = useAdminAuthQuery();
+  const canWriteAdminData = can('canWriteAdminData');
+  const sendForecastMutation = useSendUpcomingSundayForecastMutation();
   const { data: appSettings } = useAppSettingsQuery();
+  const forecastRecipientRoles = appSettings?.upcoming_sunday_forecast_config?.recipient_roles ?? [
+    'OIC',
+  ];
   const dbTargets = appSettings?.service_staffing_targets ?? DEFAULT_SERVICE_STAFFING_TARGETS;
   const volunteerTargets: VolunteerTargetsBySlot = {
     '9AM': dbTargets['9AM'] ?? DEFAULT_SERVICE_STAFFING_TARGETS['9AM'],
@@ -130,6 +140,20 @@ export function SelectedDateDetails({
     entriesByTimeSlot['9AM'].length +
     entriesByTimeSlot['12NN'].length +
     entriesByTimeSlot['3PM'].length;
+
+  const handleConfirmSendForecast = async () => {
+    try {
+      const result = await sendForecastMutation.mutateAsync({ sunday_date: isoDateKey });
+      setIsSendForecastOpen(false);
+      toast.success(
+        `Forecast sent for ${result.forecast.sundayDate} (${result.emailDeliveries} email${result.emailDeliveries === 1 ? '' : 's'}, ${result.pushDeliveries} push)`,
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to send Sunday forecast notification',
+      );
+    }
+  };
 
   const renderServiceScheduleContent = () => {
     if (!isCurrentSelectedSunday) {
@@ -270,6 +294,19 @@ export function SelectedDateDetails({
               </div>
               {isCurrentSelectedSunday && selectedEntries.length > 0 && (
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto sm:justify-end">
+                  {canWriteAdminData && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="primaryOutline"
+                      className="w-full sm:w-auto justify-center"
+                      disabled={sendForecastMutation.isPending}
+                      onClick={() => setIsSendForecastOpen(true)}
+                    >
+                      <Send className="mr-1.5 h-4 w-4" />
+                      Send Forecast
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     size="sm"
@@ -306,6 +343,17 @@ export function SelectedDateDetails({
         dayNumber={selectedDayNumber}
         entriesByTimeSlot={entriesByTimeSlot}
         excusedMap={excusedMap}
+      />
+
+      <ConfirmDialog
+        isOpen={isSendForecastOpen}
+        title="Send Sunday Forecast Notification?"
+        description={`Send the schedule forecast and AI prep summary for ${isoDateKey} to configured roles (${forecastRecipientRoles.join(', ')}) via in-app notification, web push, and email.`}
+        confirmLabel="Send Forecast"
+        confirmLoadingLabel="Sending..."
+        isPending={sendForecastMutation.isPending}
+        onConfirm={handleConfirmSendForecast}
+        onCancel={() => setIsSendForecastOpen(false)}
       />
 
       <MemberQuickViewDialog

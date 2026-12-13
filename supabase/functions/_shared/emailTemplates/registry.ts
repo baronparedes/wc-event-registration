@@ -14,6 +14,7 @@ export const EMAIL_TEMPLATE_SLUGS = {
   LONG_LEAVE_REQUEST_NOTIFICATION: 'long-leave-request-notification',
   RECRUITMENT_STAGE_UPDATE: 'recruitment-stage-update',
   RECRUITMENT_DEPLOYMENT: 'recruitment-deployment',
+  UPCOMING_SUNDAY_FORECAST: 'upcoming-sunday-forecast',
 } as const;
 
 export type EmailTemplateSlug = (typeof EMAIL_TEMPLATE_SLUGS)[keyof typeof EMAIL_TEMPLATE_SLUGS];
@@ -172,6 +173,30 @@ export const EMAIL_TEMPLATE_CONTRACTS: Record<EmailTemplateSlug, EmailTemplateCo
       'role',
       'member_id',
       'message',
+      'action_url',
+      'action_text',
+    ],
+  },
+  [EMAIL_TEMPLATE_SLUGS.UPCOMING_SUNDAY_FORECAST]: {
+    slug: EMAIL_TEMPLATE_SLUGS.UPCOMING_SUNDAY_FORECAST,
+    htmlFile: 'upcoming-sunday-forecast.html',
+    variables: [
+      'broadcast_title',
+      'title',
+      'target_type',
+      'sunday_date',
+      'ordinal_label',
+      'overall_turnup_rate',
+      'total_scheduled',
+      'total_excused',
+      'total_expected',
+      'summary',
+      'key_highlights',
+      'key_highlights_html',
+      'slot_breakdown_html',
+      'deficit_summary_html',
+      'volunteer_roster_html',
+      'url',
       'action_url',
       'action_text',
     ],
