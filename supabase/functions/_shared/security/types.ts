@@ -57,7 +57,8 @@ export type AdminPermissionKey =
   | 'canViewMemberHistory'
   | 'canManageAdminRoles'
   | 'canReadDashboard'
-  | 'canManageServices';
+  | 'canManageServices'
+  | 'canManageAppAccess';
 
 export interface AdminGuardOptions {
   requestId: string;

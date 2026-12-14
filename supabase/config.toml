@@ -364,6 +364,26 @@ import_map = "./functions/deno.json"
 verify_jwt = true
 import_map = "./functions/deno.json"
 
+[functions.issue-app-auth-code]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.app-auth-exchange]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.app-access-check]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
+[functions.manage-connected-app]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.dispatch-app-access-webhooks]
+verify_jwt = false
+import_map = "./functions/deno.json"
+
 # Email testing server. Emails sent with the local dev setup are not actually sent - rather, they
 # are monitored, and you can view the emails that would have been sent from the web interface.
 [local_smtp]
