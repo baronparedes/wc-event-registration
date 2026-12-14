@@ -189,9 +189,57 @@ Welcome Hub allows up to **2 active API keys** per connected app:
 
 ---
 
-## 7. Local development & joint test plan
+## 7. Welcome Hub Admin Configuration
 
-Copy `supabase/seeds/connected_apps_local_fixtures.sql.example` to `supabase/seeds/connected_apps_local_fixtures.sql` (gitignored) and run `supabase db reset` locally to seed:
+### Production setup (one-time per connected app)
+
+1. **Register the connected app** (via `manage-connected-app` or `/admin/settings/connected-apps`):
+   - `slug`: lowercase identifier (`^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$`, e.g. `miner-companion` — already seeded by migration).
+   - `redirect_urls`: exact callback URLs allowed (no wildcards; exact match is enforced).
+   - `allowed_roles`: app-specific roles (e.g. `["miner"]`).
+   - `webhook_url`: partner server's revocation endpoint (e.g. `https://ccfminercompanion.upskillsolution.app/api/webhooks/welcome-hub`).
+   - `webhook_secret_vault_name`: name of the Supabase Vault secret storing the HMAC signing key (e.g. `connected_app_webhook_secret_miner_companion`).
+2. **Generate an API key:**
+   - Call `manage-connected-app` with `{ "action": "create_key", "app_slug": "miner-companion", "label": "Production Primary" }`.
+   - Copy the returned `plaintext_key` (`wh_app_...`) — it is shown **once** and only its SHA-256 hash is stored in `connected_app_keys`.
+   - Up to **2 active keys** can exist at once for zero-downtime key rotation.
+3. **Configure Supabase Vault secrets** (Supabase Studio → Vault, when webhooks are enabled):
+   - `project_url`: Supabase project URL (shared with existing cron jobs).
+   - `cron_role_key`: matches `CRON_ROLE_KEY` Edge Function secret (shared with existing cron jobs).
+   - `<webhook_secret_vault_name>` (e.g. `connected_app_webhook_secret_miner_companion`): HMAC signing secret shared with the partner app server.
+4. **Edge Function secrets:** uses existing Welcome Hub secrets (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `ALLOWED_ORIGINS`, `CRON_ROLE_KEY`). No new global secrets are required.
+
+---
+
+## 8. Partner App Configuration
+
+Partner apps store these values **server-side only** (never in client bundles):
+
+```bash
+WELCOME_HUB_CONNECT_URL=https://<welcome-hub-domain>/connect/miner-companion
+WELCOME_HUB_API_BASE=https://<api-host>/functions/v1
+WELCOME_HUB_APP_KEY=wh_app_...
+WELCOME_HUB_REDIRECT_URI=https://ccfminercompanion.upskillsolution.app/auth/welcome-hub/callback
+WELCOME_HUB_WEBHOOK_SECRET=<shared-hmac-secret>
+```
+
+Partner apps do **not** configure or receive Welcome Hub's Supabase URL, anon key, service-role key, or user JWTs.
+
+---
+
+## 9. Local Development & Step-by-Step Testing
+
+### Step 1: Load local seed fixtures
+
+Copy `supabase/seeds/connected_apps_local_fixtures.sql.example` to `supabase/seeds/connected_apps_local_fixtures.sql` (gitignored) and reset your local database:
+
+```bash
+cp supabase/seeds/connected_apps_local_fixtures.sql.example supabase/seeds/connected_apps_local_fixtures.sql
+npx supabase start
+npx supabase db reset
+```
+
+This seeds:
 
 - Connected app `miner-companion` with `http://localhost:4318/auth/welcome-hub/callback`.
 - Local-only dev API key: `wh_app_local_dev_miner_companion_key_do_not_use_in_prod` (**never use in production**).
@@ -200,6 +248,118 @@ Copy `supabase/seeds/connected_apps_local_fixtures.sql.example` to `supabase/see
   - `miner.noflag@example.test` (active, no grant)
   - `miner.expired@example.test` (active, expired grant)
   - `miner.inactive@example.test` (`is_active = false`, enabled grant)
+
+### Step 2: Serve Edge Functions locally
+
+In a separate terminal:
+
+```bash
+npm run supabase:fn
+```
+
+### Step 3: Create a fictional local Auth user and obtain a user JWT
+
+Use `ANON_KEY` and `SERVICE_ROLE_KEY` from `npx supabase status`:
+
+```bash
+ANON_KEY="<ANON_KEY from supabase status>"
+SERVICE_KEY="<SERVICE_ROLE_KEY from supabase status>"
+
+# 1. Create a confirmed fictional auth user via local GoTrue Admin API
+curl -s -X POST "http://127.0.0.1:54321/auth/v1/admin/users" \
+  -H "apikey: $SERVICE_KEY" \
+  -H "Authorization: Bearer $SERVICE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "miner.enabled@example.test",
+    "password": "TestPassword123!",
+    "email_confirm": true
+  }'
+
+# 2. Sign in to obtain a user JWT (simulates a Welcome Hub Google session)
+USER_JWT=$(curl -s -X POST "http://127.0.0.1:54321/auth/v1/token?grant_type=password" \
+  -H "apikey: $ANON_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"miner.enabled@example.test","password":"TestPassword123!"}' | jq -r '.access_token')
+```
+
+### Step 4: Exercise the broker flow (`issue` → `exchange` → `check`)
+
+```bash
+APP_KEY="wh_app_local_dev_miner_companion_key_do_not_use_in_prod"
+REDIRECT="http://localhost:4318/auth/welcome-hub/callback"
+
+# 1. Inspect (validates app + redirect_uri and returns first-time link status)
+curl -s -X POST "http://127.0.0.1:54321/functions/v1/issue-app-auth-code" \
+  -H "Origin: http://localhost:5173" \
+  -H "Authorization: Bearer $USER_JWT" \
+  -H "Content-Type: application/json" \
+  -d "{\"app_slug\":\"miner-companion\",\"redirect_uri\":\"$REDIRECT\",\"action\":\"inspect\"}" | jq
+
+# 2. Issue one-time 60s authorization code
+CODE=$(curl -s -X POST "http://127.0.0.1:54321/functions/v1/issue-app-auth-code" \
+  -H "Origin: http://localhost:5173" \
+  -H "Authorization: Bearer $USER_JWT" \
+  -H "Content-Type: application/json" \
+  -d "{\"app_slug\":\"miner-companion\",\"redirect_uri\":\"$REDIRECT\",\"action\":\"issue\"}" | jq -r '.code')
+
+# 3. Exchange code server-to-server (no Origin header, authenticates with x-app-key)
+EXCHANGE=$(curl -s -X POST "http://127.0.0.1:54321/functions/v1/app-auth-exchange" \
+  -H "x-app-key: $APP_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"code\":\"$CODE\",\"redirect_uri\":\"$REDIRECT\"}")
+echo "$EXCHANGE" | jq
+
+# 4. Replay the same code -> MUST return HTTP 401
+curl -i -s -X POST "http://127.0.0.1:54321/functions/v1/app-auth-exchange" \
+  -H "x-app-key: $APP_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"code\":\"$CODE\",\"redirect_uri\":\"$REDIRECT\"}"
+
+# 5. Live server-to-server access check for linked user
+AUTH_USER_ID=$(echo "$EXCHANGE" | jq -r '.auth_user_id')
+curl -s -X POST "http://127.0.0.1:54321/functions/v1/app-access-check" \
+  -H "x-app-key: $APP_KEY" \
+  -H "Content-Type: application/json" \
+  -d "{\"auth_user_id\":\"$AUTH_USER_ID\"}" | jq
+
+# 6. Check an unlinked random UUID -> MUST return reason: "not_granted" with null email/member_id
+curl -s -X POST "http://127.0.0.1:54321/functions/v1/app-access-check" \
+  -H "x-app-key: $APP_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"auth_user_id":"00000000-0000-4000-8000-000000000099"}' | jq
+```
+
+### Step 5: Test revocation webhooks locally
+
+1. Update `connected_apps.webhook_url` for `miner-companion` to point to a local receiver (e.g. `http://host.docker.internal:4318/api/webhooks/welcome-hub`) and set `CONNECTED_APP_WEBHOOK_SECRET_MINER_COMPANION=local-webhook-secret` in `.env`.
+2. Disable the member's grant in local Postgres (`UPDATE public.app_access_grants SET enabled = false WHERE ...`).
+3. Manually invoke the webhook dispatcher:
+
+```bash
+curl -s -X POST "http://127.0.0.1:54321/functions/v1/dispatch-app-access-webhooks" \
+  -H "X-Cron-Key: <CRON_ROLE_KEY from .env>" \
+  -H "Content-Type: application/json" \
+  -d '{}' | jq
+```
+
+4. Confirm your receiver receives `x-welcome-hub-event-id` and `x-welcome-hub-signature: t=...,v1=...`, and that `app-access-check` immediately returns `access.enabled: false`, `reason: "not_granted"`.
+
+### Step 6: Run automated tests
+
+```bash
+# Focused Deno tests for Connected Apps
+cd supabase/functions && deno test -A \
+  _shared/__tests__/connectedApps.test.ts \
+  issue-app-auth-code/__tests__/ \
+  app-auth-exchange/__tests__/ \
+  app-access-check/__tests__/ \
+  manage-connected-app/__tests__/ \
+  dispatch-app-access-webhooks/__tests__/
+
+# Fast pre-commit checks
+npm run precommit
+```
 
 ### Joint local test checklist
 
