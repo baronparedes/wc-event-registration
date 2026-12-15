@@ -2,7 +2,14 @@ import { useState } from 'react';
 
 import { Unlink } from 'lucide-react';
 
-import { AlertBanner, Badge, Button, FormSelectField, SectionCard } from '@/components/ui';
+import {
+  AlertBanner,
+  Badge,
+  Button,
+  FormInputField,
+  FormSelectField,
+  SectionCard,
+} from '@/components/ui';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
   useManageConnectedAppMutation,
@@ -18,6 +25,11 @@ interface MemberConnectedAppsSectionProps {
   disabled?: boolean;
 }
 
+interface PendingGrantDraft {
+  role: string;
+  expiresDate: string;
+}
+
 export function MemberConnectedAppsSection({
   memberId,
   authUserId,
@@ -30,6 +42,7 @@ export function MemberConnectedAppsSection({
   const upsertMutation = useUpsertMemberAppAccessMutation();
   const manageMutation = useManageConnectedAppMutation();
 
+  const [drafts, setDrafts] = useState<Record<string, PendingGrantDraft>>({});
   const [unlinkedSuccess, setUnlinkedSuccess] = useState(false);
 
   if (!canManage) {
@@ -39,41 +52,36 @@ export function MemberConnectedAppsSection({
   const items = accessQuery.data ?? [];
   const actorAuthId = authState?.session?.user?.id ?? null;
 
+  const getDraft = (item: MemberAppAccessItem): PendingGrantDraft => {
+    const existing = drafts[item.app_slug];
+    if (existing) return existing;
+    return {
+      role: item.roles[0] ?? item.allowed_roles[0] ?? '',
+      expiresDate: item.expires_at ? item.expires_at.slice(0, 10) : '',
+    };
+  };
+
+  const updateDraft = (item: MemberAppAccessItem, patch: Partial<PendingGrantDraft>) => {
+    const current = getDraft(item);
+    setDrafts((prev) => ({
+      ...prev,
+      [item.app_slug]: { ...current, ...patch },
+    }));
+  };
+
   const handleToggle = async (item: MemberAppAccessItem) => {
     const nextEnabled = !item.enabled;
-    const defaultRoles =
-      nextEnabled && item.roles.length === 0 && item.allowed_roles.length > 0
-        ? [item.allowed_roles[0]]
-        : item.roles;
+    const draft = getDraft(item);
+    const expiresAt =
+      nextEnabled && draft.expiresDate
+        ? new Date(`${draft.expiresDate}T23:59:59Z`).toISOString()
+        : null;
 
     await upsertMutation.mutateAsync({
       userId: memberId,
       appSlug: item.app_slug,
       enabled: nextEnabled,
-      roles: nextEnabled ? defaultRoles : [],
-      expiresAt: nextEnabled ? item.expires_at : null,
-      updatedBy: actorAuthId,
-    });
-  };
-
-  const handleRoleChange = async (item: MemberAppAccessItem, nextRole: string) => {
-    await upsertMutation.mutateAsync({
-      userId: memberId,
-      appSlug: item.app_slug,
-      enabled: item.enabled,
-      roles: nextRole ? [nextRole] : [],
-      expiresAt: item.expires_at,
-      updatedBy: actorAuthId,
-    });
-  };
-
-  const handleExpiryChange = async (item: MemberAppAccessItem, dateValue: string) => {
-    const expiresAt = dateValue ? new Date(`${dateValue}T23:59:59Z`).toISOString() : null;
-    await upsertMutation.mutateAsync({
-      userId: memberId,
-      appSlug: item.app_slug,
-      enabled: item.enabled,
-      roles: item.roles,
+      roles: nextEnabled && draft.role ? [draft.role] : [],
       expiresAt,
       updatedBy: actorAuthId,
     });
@@ -132,14 +140,23 @@ export function MemberConnectedAppsSection({
           <p className="text-sm text-muted py-2">No connected apps are registered yet.</p>
         ) : (
           items.map((item) => {
-            const expiryInputValue = item.expires_at ? item.expires_at.slice(0, 10) : '';
             const roleOptions = item.allowed_roles.map((r) => ({ value: r, label: r }));
-            const currentRole = item.roles[0] ?? item.allowed_roles[0] ?? '';
+            const draft = getDraft(item);
+            const displayRole = item.enabled
+              ? (item.roles[0] ?? item.allowed_roles[0] ?? '')
+              : draft.role;
+            const displayExpiry = item.enabled
+              ? item.expires_at
+                ? item.expires_at.slice(0, 10)
+                : ''
+              : draft.expiresDate;
+            const fieldsDisabled =
+              disabled || item.enabled || !item.app_is_active || upsertMutation.isPending;
 
             return (
               <div
                 key={item.app_slug}
-                className="flex flex-col gap-3 rounded-xl border border-border bg-surface-subtle p-4 sm:flex-row sm:items-center sm:justify-between"
+                className="flex flex-col gap-4 rounded-xl border border-border bg-surface-subtle p-4 lg:flex-row lg:items-center lg:justify-between"
               >
                 <div className="space-y-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -159,42 +176,34 @@ export function MemberConnectedAppsSection({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-end gap-2">
-                  {item.enabled && roleOptions.length > 0 && (
-                    <div className="w-36">
+                <div className="flex flex-wrap items-end gap-3">
+                  {roleOptions.length > 0 && (
+                    <div className="w-40">
                       <FormSelectField
                         label="Role"
                         placeholder=""
                         options={roleOptions}
-                        value={currentRole}
-                        disabled={disabled || upsertMutation.isPending}
-                        onChange={(nextRole) => handleRoleChange(item, nextRole)}
+                        value={displayRole}
+                        disabled={fieldsDisabled}
+                        onChange={(nextRole) => updateDraft(item, { role: nextRole })}
                       />
                     </div>
                   )}
 
-                  {item.enabled && (
-                    <div className="flex flex-col gap-1">
-                      <label
-                        htmlFor={`expiry-${item.app_slug}`}
-                        className="text-xs font-medium text-muted"
-                      >
-                        Expires
-                      </label>
-                      <input
-                        id={`expiry-${item.app_slug}`}
-                        type="date"
-                        value={expiryInputValue}
-                        disabled={disabled || upsertMutation.isPending}
-                        onChange={(e) => handleExpiryChange(item, e.target.value)}
-                        className="h-9 rounded-lg border border-border bg-surface px-2.5 text-xs text-text"
-                      />
-                    </div>
-                  )}
+                  <div className="w-44">
+                    <FormInputField
+                      id={`expiry-${item.app_slug}`}
+                      label="Expires"
+                      type="date"
+                      value={displayExpiry}
+                      disabled={fieldsDisabled}
+                      onChange={(e) => updateDraft(item, { expiresDate: e.target.value })}
+                    />
+                  </div>
 
                   <Button
                     type="button"
-                    size="sm"
+                    size="md"
                     variant={item.enabled ? 'outline' : 'default'}
                     disabled={disabled || !item.app_is_active || upsertMutation.isPending}
                     onClick={() => handleToggle(item)}
