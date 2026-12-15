@@ -166,18 +166,17 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
             registration={register('redirect_urls')}
           />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
-            <FormInputField
-              label="Launch URL"
-              placeholder="https://app.example.com"
-              registration={register('launch_url')}
-            />
-            <FormInputField
-              label="Role Options"
-              placeholder="e.g. operator, lead (leave blank for on/off only)"
-              registration={register('allowed_roles')}
-            />
-          </div>
+          <FormInputField
+            label="Launch URL"
+            placeholder="https://app.example.com"
+            registration={register('launch_url')}
+          />
+
+          <FormInputField
+            label="Role Options"
+            placeholder="e.g. operator, lead (leave blank for on/off only)"
+            registration={register('allowed_roles')}
+          />
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
             <FormInputField
