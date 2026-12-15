@@ -168,7 +168,7 @@ export function AppDrawerNavigation({
 
             {(hasSession || isAuthenticated) && launchableConnectedApps.length > 0 && (
               <div className="space-y-2">
-                <SectionHeading label="Connected Apps" />
+                <SectionHeading label="Apps" />
                 {launchableConnectedApps.map((app) => (
                   <a
                     key={app.slug}
