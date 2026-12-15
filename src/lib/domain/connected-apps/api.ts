@@ -1,0 +1,148 @@
+import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
+
+import type {
+  AppAccessEvent,
+  BulkSetAppAccessParams,
+  ConnectedApp,
+  ConnectedAppKey,
+  IssueAppAuthCodePayload,
+  IssueAppAuthCodeResponse,
+  ManageConnectedAppPayload,
+  ManageConnectedAppResponse,
+  MemberAppAccessItem,
+  MyConnectedApp,
+  ReconcileMemberRow,
+  UpsertMemberAppAccessParams,
+} from './types';
+
+export const callManageConnectedApp = createEdgeFunctionCaller<
+  ManageConnectedAppPayload,
+  ManageConnectedAppResponse
+>('manage-connected-app');
+
+export const callIssueAppAuthCode = createEdgeFunctionCaller<
+  IssueAppAuthCodePayload,
+  IssueAppAuthCodeResponse
+>('issue-app-auth-code');
+
+export async function fetchConnectedApps(): Promise<ConnectedApp[]> {
+  const { data, error } = await supabase
+    .from('connected_apps')
+    .select('*')
+    .order('name', { ascending: true });
+
+  if (error) {
+    throw new Error(`Failed to fetch connected apps: ${error.message}`);
+  }
+
+  return (data ?? []) as ConnectedApp[];
+}
+
+export async function fetchConnectedAppKeys(appSlug: string): Promise<ConnectedAppKey[]> {
+  const { data, error } = await supabase
+    .from('connected_app_keys')
+    .select('id, app_slug, key_prefix, label, created_by, created_at, last_used_at, revoked_at')
+    .eq('app_slug', appSlug)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to fetch API keys: ${error.message}`);
+  }
+
+  return (data ?? []) as ConnectedAppKey[];
+}
+
+export async function fetchAppAccessEvents(
+  appSlug?: string,
+  limit = 50,
+): Promise<AppAccessEvent[]> {
+  let query = supabase
+    .from('app_access_events')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(limit);
+
+  if (appSlug && appSlug !== 'all') {
+    query = query.eq('app_slug', appSlug);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error(`Failed to fetch app access activity: ${error.message}`);
+  }
+
+  return (data ?? []) as AppAccessEvent[];
+}
+
+export async function fetchMemberAppAccess(userId: string): Promise<MemberAppAccessItem[]> {
+  const { data, error } = await supabase.rpc('get_member_app_access', {
+    p_user_id: userId,
+  });
+
+  if (error) {
+    throw new Error(`Failed to fetch member connected apps: ${error.message}`);
+  }
+
+  return (data ?? []) as MemberAppAccessItem[];
+}
+
+export async function upsertMemberAppAccess(params: UpsertMemberAppAccessParams): Promise<void> {
+  const { error } = await supabase.from('app_access_grants').upsert(
+    {
+      user_id: params.userId,
+      app_slug: params.appSlug,
+      enabled: params.enabled,
+      roles: params.roles,
+      expires_at: params.expiresAt,
+      updated_by: params.updatedBy ?? null,
+    },
+    { onConflict: 'user_id,app_slug' },
+  );
+
+  if (error) {
+    throw new Error(`Failed to update member app access: ${error.message}`);
+  }
+}
+
+export async function bulkSetAppAccess(params: BulkSetAppAccessParams): Promise<number> {
+  const { data, error } = await supabase.rpc('bulk_set_app_access', {
+    p_app_slug: params.appSlug,
+    p_user_ids: params.userIds,
+    p_enabled: params.enabled,
+    p_roles: params.roles ?? null,
+    p_expires_at: params.expiresAt ?? null,
+  });
+
+  if (error) {
+    throw new Error(`Failed to bulk update app access: ${error.message}`);
+  }
+
+  return typeof data === 'number' ? data : 0;
+}
+
+export async function reconcileAppMembers(
+  appSlug: string,
+  emails: string[],
+): Promise<ReconcileMemberRow[]> {
+  const { data, error } = await supabase.rpc('reconcile_app_members', {
+    p_app_slug: appSlug,
+    p_emails: emails,
+  });
+
+  if (error) {
+    throw new Error(`Failed to reconcile member emails: ${error.message}`);
+  }
+
+  return (data ?? []) as ReconcileMemberRow[];
+}
+
+export async function fetchMyConnectedApps(): Promise<MyConnectedApp[]> {
+  const { data, error } = await supabase.rpc('get_my_connected_apps');
+
+  if (error) {
+    throw new Error(`Failed to fetch your connected apps: ${error.message}`);
+  }
+
+  return (data ?? []) as MyConnectedApp[];
+}

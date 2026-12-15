@@ -67,6 +67,8 @@ export const ROUTE_PATHS = {
   adminSettings: '/admin/settings',
   adminSettingsEmailTemplates: '/admin/settings/email-templates',
   adminSettingsSystem: '/admin/settings/system',
+  adminSettingsConnectedApps: '/admin/settings/connected-apps',
+  connectAppPattern: '/connect/:appSlug',
   adminApprovals: '/admin/approvals',
   approvalReviewPattern: '/approvals/review/:token',
   adminRecruitment: '/admin/recruitment',
@@ -135,6 +137,8 @@ export type AppRouteKey =
   | 'adminSettings'
   | 'adminSettingsEmailTemplates'
   | 'adminSettingsSystem'
+  | 'adminSettingsConnectedApps'
+  | 'connectApp'
   | 'adminApprovals'
   | 'approvalReview'
   | 'adminRecruitment'
@@ -173,6 +177,17 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     path: ROUTE_PATHS.adminSettingsSystem,
     layout: 'shell',
     requiredPermission: 'canWriteAdminData',
+  },
+  {
+    key: 'adminSettingsConnectedApps',
+    path: ROUTE_PATHS.adminSettingsConnectedApps,
+    layout: 'shell',
+    requiredPermission: 'canManageAppAccess',
+  },
+  {
+    key: 'connectApp',
+    path: ROUTE_PATHS.connectAppPattern,
+    layout: 'shell',
   },
   {
     key: 'approvalReview',

@@ -1,0 +1,215 @@
+import { useEffect } from 'react';
+
+import { useForm } from 'react-hook-form';
+
+import { AlertBanner, Button, Dialog, FormInputField, FormTextareaField } from '@/components/ui';
+import { useManageConnectedAppMutation } from '@/hooks/domain/connected-apps';
+import type { ConnectedApp } from '@/lib/domain/connected-apps';
+
+interface ConnectedAppFormValues {
+  slug: string;
+  name: string;
+  description: string;
+  launch_url: string;
+  redirect_urls: string;
+  allowed_roles: string;
+  webhook_url: string;
+  webhook_secret_vault_name: string;
+  is_active: boolean;
+}
+
+interface ConnectedAppFormDialogProps {
+  open: boolean;
+  app: ConnectedApp | null;
+  onClose: () => void;
+}
+
+function getDefaultValues(app: ConnectedApp | null): ConnectedAppFormValues {
+  if (!app) {
+    return {
+      slug: '',
+      name: '',
+      description: '',
+      launch_url: '',
+      redirect_urls: '',
+      allowed_roles: 'miner',
+      webhook_url: '',
+      webhook_secret_vault_name: '',
+      is_active: true,
+    };
+  }
+  return {
+    slug: app.slug,
+    name: app.name,
+    description: app.description ?? '',
+    launch_url: app.launch_url ?? '',
+    redirect_urls: (app.redirect_urls ?? []).join('\n'),
+    allowed_roles: (app.allowed_roles ?? []).join(', '),
+    webhook_url: app.webhook_url ?? '',
+    webhook_secret_vault_name: app.webhook_secret_vault_name ?? '',
+    is_active: app.is_active,
+  };
+}
+
+export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormDialogProps) {
+  const isEditing = Boolean(app);
+  const mutation = useManageConnectedAppMutation();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<ConnectedAppFormValues>({
+    defaultValues: getDefaultValues(app),
+  });
+
+  useEffect(() => {
+    if (open) {
+      reset(getDefaultValues(app));
+    }
+  }, [open, app, reset]);
+
+  const onSubmit = async (values: ConnectedAppFormValues) => {
+    const redirectUrls = values.redirect_urls
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+
+    const allowedRoles = values.allowed_roles
+      .split(',')
+      .map((role) => role.trim())
+      .filter(Boolean);
+
+    const common = {
+      slug: values.slug.trim().toLowerCase(),
+      name: values.name.trim(),
+      description: values.description.trim(),
+      launch_url: values.launch_url.trim() || null,
+      redirect_urls: redirectUrls,
+      allowed_roles: allowedRoles,
+      webhook_url: values.webhook_url.trim() || null,
+      webhook_secret_vault_name: values.webhook_secret_vault_name.trim() || null,
+      is_active: values.is_active,
+    };
+
+    try {
+      if (isEditing) {
+        await mutation.mutateAsync({ action: 'update', ...common });
+      } else {
+        await mutation.mutateAsync({ action: 'create', ...common });
+      }
+      onClose();
+    } catch {
+      // Error displayed via mutation.error
+    }
+  };
+
+  return (
+    <Dialog isOpen={open} onClose={onClose} size="lg">
+      <Dialog.Header>
+        <Dialog.Title>{isEditing ? `Edit ${app?.name}` : 'Register Connected App'}</Dialog.Title>
+        <Dialog.Description>
+          Configure redirect allowlist, app roles, and optional revocation webhook settings.
+        </Dialog.Description>
+        <Dialog.CloseButton />
+      </Dialog.Header>
+
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <Dialog.Body className="space-y-4">
+          {mutation.isError && (
+            <AlertBanner
+              variant="error"
+              title="Unable to save connected app"
+              description={mutation.error.message}
+            />
+          )}
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormInputField
+              label="App Name"
+              placeholder="Miner Companion"
+              error={errors.name?.message}
+              registration={register('name', { required: 'App name is required' })}
+            />
+            <FormInputField
+              label="Slug"
+              placeholder="miner-companion"
+              disabled={isEditing}
+              error={errors.slug?.message}
+              registration={register('slug', {
+                required: 'Slug is required',
+                pattern: {
+                  value: /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/,
+                  message: '3–64 lowercase letters, numbers, or hyphens',
+                },
+              })}
+            />
+          </div>
+
+          <FormTextareaField
+            label="Description"
+            rows={2}
+            textareaClassName="resize-none"
+            placeholder="Brief description shown to members on /connect and /profile"
+            registration={register('description')}
+          />
+
+          <FormTextareaField
+            label="Allowed Redirect URLs (one exact URL per line)"
+            rows={3}
+            textareaClassName="resize-none font-mono text-xs"
+            placeholder={
+              'https://app.example.com/auth/welcome-hub/callback\nhttp://localhost:4318/auth/welcome-hub/callback'
+            }
+            registration={register('redirect_urls')}
+          />
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormInputField
+              label="Launch URL"
+              placeholder="https://ccfminercompanion.upskillsolution.app"
+              registration={register('launch_url')}
+            />
+            <FormInputField
+              label="Allowed Roles (comma-separated)"
+              placeholder="miner"
+              registration={register('allowed_roles')}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormInputField
+              label="Revocation Webhook URL (optional)"
+              placeholder="https://app.example.com/api/webhooks/welcome-hub"
+              registration={register('webhook_url')}
+            />
+            <FormInputField
+              label="Vault Secret Name (optional)"
+              placeholder="connected_app_webhook_secret_miner_companion"
+              registration={register('webhook_secret_vault_name')}
+            />
+          </div>
+
+          <label className="flex items-center gap-2.5 text-sm text-text cursor-pointer pt-1">
+            <input
+              type="checkbox"
+              className="h-4 w-4 rounded border-border accent-primary"
+              {...register('is_active')}
+            />
+            <span>App is active (disabling revokes access for all linked users)</span>
+          </label>
+        </Dialog.Body>
+
+        <Dialog.Footer>
+          <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="default" disabled={mutation.isPending}>
+            {mutation.isPending ? 'Saving…' : isEditing ? 'Save Changes' : 'Register App'}
+          </Button>
+        </Dialog.Footer>
+      </form>
+    </Dialog>
+  );
+}

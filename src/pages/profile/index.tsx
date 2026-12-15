@@ -11,6 +11,7 @@ import { useIsMobileViewport } from '@/hooks/utils';
 import { formatDateTime } from '@/lib/infrastructure';
 import { WelcomeHelloBanner } from '@/pages/home/components';
 
+import { ConnectedAppsTab } from './components/ConnectedAppsTab';
 import { EventHistoryTab } from './components/EventHistoryTab';
 import { FormSubmissionsTab } from './components/FormSubmissionsTab';
 import { MemberInfoTab } from './components/MemberInfoTab';
@@ -101,6 +102,7 @@ export function ProfilePage() {
             <TabsTrigger value="events">Events</TabsTrigger>
             <TabsTrigger value="forms">Forms</TabsTrigger>
             <TabsTrigger value="service_attendance">Commitments</TabsTrigger>
+            <TabsTrigger value="apps">Apps</TabsTrigger>
           </TabsList>
           <TabsContent value="member_info">
             <MemberInfoTab member={member} />
@@ -120,6 +122,10 @@ export function ProfilePage() {
               memberCode={member.member_id}
               metadata={extraMetadata}
             />
+          </TabsContent>
+
+          <TabsContent value="apps">
+            <ConnectedAppsTab />
           </TabsContent>
         </Tabs>
       </AdminPageShell.Content>

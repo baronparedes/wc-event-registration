@@ -1,4 +1,4 @@
-export type ProfileTab = 'member_info' | 'events' | 'forms' | 'service_attendance';
+export type ProfileTab = 'member_info' | 'events' | 'forms' | 'service_attendance' | 'apps';
 
 export function resolveProfileTab(tabParam: string | null): ProfileTab {
   if (!tabParam) return 'member_info';
@@ -29,6 +29,12 @@ export function resolveProfileTab(tabParam: string | null): ProfileTab {
     normalized === 'form-submissions'
   ) {
     return 'forms';
+  }
+  if (normalized === 'apps' || normalized === 'connected_apps' || normalized === 'connected-apps') {
+    return 'apps';
+  }
+  if (normalized === 'apps' || normalized === 'connected_apps' || normalized === 'connected-apps') {
+    return 'apps';
   }
   return 'member_info';
 }

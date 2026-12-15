@@ -198,6 +198,7 @@ Deno.test('manage-connected-app revokes key and unlinks member auth account', as
       );
       assertEquals(unlinkRes.status, 200);
       assertEquals(await unlinkRes.json(), {
+        success: true,
         unlinked: true,
         user_id: '33333333-3333-4333-8333-333333333333',
       });

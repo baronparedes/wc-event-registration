@@ -92,6 +92,7 @@ export async function handleIssueAppAuthCode(req: Request): Promise<Response> {
         .maybeSingle();
 
       return noStoreJsonResponse(corsHeaders, {
+        success: true,
         version: CONNECTED_APP_CONTRACT_VERSION,
         app: {
           slug: app.slug,
@@ -139,6 +140,7 @@ export async function handleIssueAppAuthCode(req: Request): Promise<Response> {
     });
 
     return noStoreJsonResponse(corsHeaders, {
+      success: true,
       version: CONNECTED_APP_CONTRACT_VERSION,
       code: rawCode,
       expires_in_seconds: CODE_TTL_SECONDS,

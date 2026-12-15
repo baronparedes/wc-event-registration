@@ -133,7 +133,7 @@ export async function handleManageConnectedApp(req: Request): Promise<Response> 
 
       return noStoreJsonResponse(
         corsHeaders,
-        { app: data as ConnectedAppRow },
+        { success: true, app: data as ConnectedAppRow },
         HTTP_STATUS.created,
       );
     }
@@ -171,7 +171,7 @@ export async function handleManageConnectedApp(req: Request): Promise<Response> 
         return noStoreErrorResponse(corsHeaders, HTTP_STATUS.notFound, 'Connected app not found');
       }
 
-      return noStoreJsonResponse(corsHeaders, { app: data as ConnectedAppRow });
+      return noStoreJsonResponse(corsHeaders, { success: true, app: data as ConnectedAppRow });
     }
 
     if (payload.action === 'create_key') {
@@ -208,6 +208,7 @@ export async function handleManageConnectedApp(req: Request): Promise<Response> 
       return noStoreJsonResponse(
         corsHeaders,
         {
+          success: true,
           key: data as ConnectedAppKeyRow,
           plaintext_key: plaintext,
         },
@@ -241,7 +242,7 @@ export async function handleManageConnectedApp(req: Request): Promise<Response> 
         );
       }
 
-      return noStoreJsonResponse(corsHeaders, { key: data as ConnectedAppKeyRow });
+      return noStoreJsonResponse(corsHeaders, { success: true, key: data as ConnectedAppKeyRow });
     }
 
     // action === 'unlink_member_auth'
@@ -264,7 +265,11 @@ export async function handleManageConnectedApp(req: Request): Promise<Response> 
       return noStoreErrorResponse(corsHeaders, HTTP_STATUS.notFound, 'Member not found');
     }
 
-    return noStoreJsonResponse(corsHeaders, { unlinked: true, user_id: payload.user_id });
+    return noStoreJsonResponse(corsHeaders, {
+      success: true,
+      unlinked: true,
+      user_id: payload.user_id,
+    });
   } catch (error) {
     console.error('[manage-connected-app] Unexpected error:', error);
     return noStoreErrorResponse(

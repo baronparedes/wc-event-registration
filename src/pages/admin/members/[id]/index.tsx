@@ -34,6 +34,7 @@ import { RequestLongLeaveModal } from '@/pages/profile/components/service-attend
 import { CivilStatusEditor } from './components/CivilStatusEditor';
 import { DGroupEditor } from './components/DGroupEditor';
 import { EditableMemberAvatar } from './components/EditableMemberAvatar';
+import { MemberConnectedAppsSection } from './components/MemberConnectedAppsSection';
 import { MemberLifecycleActions } from './components/MemberLifecycleActions';
 import { MemberNotes } from './components/MemberNotes';
 import { MetadataEntriesEditor } from './components/MetadataEntriesEditor';
@@ -411,6 +412,12 @@ export function AdminMemberDetailPage() {
               disabled={!canWrite || isDeletedMember}
             />
           )}
+
+          <MemberConnectedAppsSection
+            memberId={member.id}
+            authUserId={member.auth_user_id}
+            disabled={isDeletedMember}
+          />
 
           {(canWrite || canRead) && (
             <SectionCard
