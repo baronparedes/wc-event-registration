@@ -88,7 +88,7 @@ export function ConnectedAppKeysDialog({ open, app, onClose }: ConnectedAppKeysD
   };
 
   return (
-    <Dialog isOpen={open} onClose={handleClose} size="2xl">
+    <Dialog isOpen={open} onClose={handleClose} size="4xl">
       <Dialog.Header showCloseButton>
         <Dialog.Title>API Keys — {app?.name}</Dialog.Title>
         <Dialog.Description>

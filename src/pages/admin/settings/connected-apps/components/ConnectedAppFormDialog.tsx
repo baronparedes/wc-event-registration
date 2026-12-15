@@ -106,7 +106,7 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
   };
 
   return (
-    <Dialog isOpen={open} onClose={onClose} size="2xl">
+    <Dialog isOpen={open} onClose={onClose} size="4xl">
       <Dialog.Header showCloseButton>
         <Dialog.Title>{isEditing ? `Edit ${app?.name}` : 'Register Connected App'}</Dialog.Title>
         <Dialog.Description>
