@@ -127,12 +127,14 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
             <FormInputField
               label="App Name"
+              required
               placeholder="Miner Companion"
               error={errors.name?.message}
               registration={register('name', { required: 'App name is required' })}
             />
             <FormInputField
               label="Slug"
+              required
               placeholder="miner-companion"
               disabled={isEditing}
               error={errors.slug?.message}
@@ -171,7 +173,7 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
               registration={register('launch_url')}
             />
             <FormInputField
-              label="Role Options (optional)"
+              label="Role Options"
               placeholder="e.g. operator, lead (leave blank for on/off only)"
               registration={register('allowed_roles')}
             />
@@ -179,12 +181,12 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
             <FormInputField
-              label="Revocation Webhook URL (optional)"
+              label="Revocation Webhook URL"
               placeholder="https://app.example.com/api/webhooks/welcome-hub"
               registration={register('webhook_url')}
             />
             <FormInputField
-              label="Webhook Signing Secret Name (optional)"
+              label="Webhook Signing Secret Name"
               placeholder="Supabase Vault secret name"
               registration={register('webhook_secret_vault_name')}
             />

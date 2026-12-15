@@ -179,7 +179,7 @@ export function MemberConnectedAppsSection({
                         htmlFor={`expiry-${item.app_slug}`}
                         className="text-xs font-medium text-muted"
                       >
-                        Expires (optional)
+                        Expires
                       </label>
                       <input
                         id={`expiry-${item.app_slug}`}
