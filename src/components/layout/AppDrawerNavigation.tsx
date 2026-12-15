@@ -1,15 +1,17 @@
 import { type ComponentType } from 'react';
 
-import { FileText, LogOut, Monitor, Moon, ShieldCheck, Sun, X } from 'lucide-react';
+import { ExternalLink, FileText, LogOut, Monitor, Moon, ShieldCheck, Sun, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
 import { ROUTE_PATHS } from '@/config/constants';
+import { useMyConnectedAppsQuery } from '@/hooks/domain/connected-apps';
 import { type ThemePreference, useTheme } from '@/hooks/utils';
 import type { AdminPermissionKey, AdminRole } from '@/lib/domain/auth';
 
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { ButtonGroup, type ButtonGroupOption } from '../ui/ButtonGroup';
+import { ConnectedAppIcon } from '../ui/ConnectedAppIcon';
 import { UserIdentity } from './UserIdentity';
 import { useAppDrawerNavigation } from './hooks/useAppDrawerNavigation';
 
@@ -112,6 +114,11 @@ export function AppDrawerNavigation({
     currentUserLabel,
   });
 
+  const connectedAppsQuery = useMyConnectedAppsQuery(Boolean(hasSession || isAuthenticated));
+  const launchableConnectedApps = (connectedAppsQuery.data ?? []).filter((app) =>
+    Boolean(app.launch_url),
+  );
+
   return (
     <>
       {isOpen && (
@@ -157,6 +164,26 @@ export function AppDrawerNavigation({
                 />
               ))}
             </div>
+
+            {(hasSession || isAuthenticated) && launchableConnectedApps.length > 0 && (
+              <div className="space-y-2">
+                <SectionHeading label="Connected Apps" />
+                {launchableConnectedApps.map((app) => (
+                  <a
+                    key={app.slug}
+                    href={app.launch_url ?? '#'}
+                    target="_blank"
+                    rel="noreferrer"
+                    onClick={onClose}
+                    className={linkClassName}
+                  >
+                    <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="sm" />
+                    <span className="flex-1 truncate">{app.name}</span>
+                    <ExternalLink className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                  </a>
+                ))}
+              </div>
+            )}
 
             {isAuthenticated && adminNavItems.length > 0 && (
               <div className="space-y-2">
