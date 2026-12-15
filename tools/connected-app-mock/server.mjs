@@ -406,9 +406,14 @@ const server = http.createServer(async (req, res) => {
 
     const maskedKey = APP_KEY.length > 14 ? `${APP_KEY.slice(0, 14)}…` : '***';
 
+    const initials = escapeHtml(
+      (session?.full_name ?? session?.email ?? '?').slice(0, 2).toUpperCase(),
+    );
+    const fallbackAvatarStyle =
+      'width:52px;height:52px;border-radius:999px;background:#334155;align-items:center;justify-content:center;font-weight:700;color:#e2e8f0;flex-shrink:0;';
     const avatarHtml = session?.avatar_url
-      ? `<img src="${escapeHtml(session.avatar_url)}" alt="${escapeHtml(session.full_name ?? session.email ?? 'Member')} avatar" style="width:52px;height:52px;border-radius:999px;object-fit:cover;border:1px solid #475569;flex-shrink:0;" />`
-      : `<div style="width:52px;height:52px;border-radius:999px;background:#334155;display:flex;align-items:center;justify-content:center;font-weight:700;color:#e2e8f0;flex-shrink:0;">${escapeHtml((session?.full_name ?? session?.email ?? '?').slice(0, 2).toUpperCase())}</div>`;
+      ? `<img src="${escapeHtml(session.avatar_url)}" alt="${escapeHtml(session.full_name ?? session.email ?? 'Member')} avatar" style="width:52px;height:52px;border-radius:999px;object-fit:cover;border:1px solid #475569;flex-shrink:0;" onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" /><div style="display:none;${fallbackAvatarStyle}">${initials}</div>`
+      : `<div style="display:flex;${fallbackAvatarStyle}">${initials}</div>`;
 
     const sessionHtml = session
       ? `<div class="card">
