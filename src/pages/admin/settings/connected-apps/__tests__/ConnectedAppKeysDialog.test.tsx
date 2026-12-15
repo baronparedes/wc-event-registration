@@ -61,6 +61,49 @@ describe('ConnectedAppKeysDialog', () => {
     });
 
     expect(await screen.findByText('wh_app_newkey1234567890abcdef')).toBeInTheDocument();
+
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Copy Key/i }));
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledWith('wh_app_newkey1234567890abcdef');
+    });
+  });
+
+  it('revokes an active key and closes dialog cleanly', async () => {
+    vi.spyOn(connectedAppsApi, 'fetchConnectedAppKeys').mockResolvedValue([
+      {
+        id: 'k1',
+        app_slug: 'miner-companion',
+        key_prefix: 'wh_app_key1____',
+        label: 'Primary',
+        created_by: null,
+        created_at: '2026-12-14T00:00:00Z',
+        last_used_at: '2026-12-14T02:00:00Z',
+        revoked_at: null,
+      },
+    ]);
+    const manageSpy = vi
+      .spyOn(connectedAppsApi, 'callManageConnectedApp')
+      .mockResolvedValue({ success: true });
+    const onClose = vi.fn();
+
+    renderWithQuery(<ConnectedAppKeysDialog open={true} app={SAMPLE_APP} onClose={onClose} />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Revoke/i }));
+    await waitFor(() => {
+      expect(manageSpy).toHaveBeenCalledWith({
+        action: 'revoke_key',
+        app_slug: 'miner-companion',
+        key_id: 'k1',
+      });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Close$/i }));
+    expect(onClose).toHaveBeenCalled();
   });
 
   it('disables key generation when 2 active keys already exist', async () => {
