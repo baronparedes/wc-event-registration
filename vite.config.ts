@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import { URL, fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { type Plugin, defineConfig, build as viteBuild } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const packageJson = JSON.parse(fs.readFileSync('./package.json', 'utf-8'));
@@ -103,10 +103,77 @@ function getVendorChunkName(id: string) {
   return 'vendor';
 }
 
+function welcomeHubSdkDevPlugin(): Plugin {
+  const sdkRoute = '/sdk/v1/signin-button.js';
+  const sdkEntry = fileURLToPath(new URL('./src/sdk/signin-button.ts', import.meta.url));
+
+  return {
+    name: 'welcome-hub-sdk-dev',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const pathname = (req.url ?? '').split('?')[0];
+        if (pathname !== sdkRoute) {
+          next();
+          return;
+        }
+
+        try {
+          const result = await viteBuild({
+            configFile: false,
+            publicDir: false,
+            logLevel: 'silent',
+            build: {
+              write: false,
+              minify: false,
+              lib: {
+                entry: sdkEntry,
+                name: 'WelcomeHubSignInSDK',
+                formats: ['iife'],
+                fileName: () => 'signin-button.js',
+              },
+            },
+          });
+
+          const output = Array.isArray(result) ? result[0] : result;
+          const chunk =
+            output && 'output' in output
+              ? output.output.find((item) => item.type === 'chunk')
+              : null;
+
+          if (!chunk || chunk.type !== 'chunk') {
+            res.statusCode = 500;
+            res.end('// Failed to compile Welcome Hub Sign-in SDK');
+            return;
+          }
+
+          res.statusCode = 200;
+          res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(chunk.code);
+        } catch (err) {
+          server.ssrFixStacktrace(err as Error);
+          next(err);
+        }
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const pathname = (req.url ?? '').split('?')[0];
+        if (pathname === sdkRoute) {
+          res.setHeader('Access-Control-Allow-Origin', '*');
+        }
+        next();
+      });
+    },
+  };
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
+    welcomeHubSdkDevPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
       manifest: false,
@@ -119,6 +186,7 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/sdk\//],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         importScripts: ['/push-worker.js'],
       },

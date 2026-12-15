@@ -33,6 +33,7 @@ import { AccessActivityTab } from './components/AccessActivityTab';
 import { ConnectedAppFormDialog } from './components/ConnectedAppFormDialog';
 import { ConnectedAppKeysDialog } from './components/ConnectedAppKeysDialog';
 import { ReconcileMembersTab } from './components/ReconcileMembersTab';
+import { SignInButtonEmbedSection } from './components/SignInButtonEmbedSection';
 
 export function AdminConnectedAppsPage() {
   const isMobile = useIsMobileViewport();
@@ -236,6 +237,10 @@ export function AdminConnectedAppsPage() {
                 </ListTableBody>
               </ListTable>
             )}
+
+            <div className="mt-6">
+              <SignInButtonEmbedSection />
+            </div>
           </TabsContent>
 
           <TabsContent value="reconcile">

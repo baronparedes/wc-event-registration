@@ -121,12 +121,14 @@ function verifyWebhookSignature(signatureHeader, rawBody, secret) {
 }
 
 function renderLayout(title, bodyHtml) {
+  const sdkScriptUrl = `${WELCOME_HUB_URL}/sdk/v1/signin-button.js`;
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>${escapeHtml(title)}</title>
+  <script src="${escapeHtml(sdkScriptUrl)}" async></script>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 2rem; line-height: 1.5; }
     .container { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 1.25rem; }
@@ -137,6 +139,11 @@ function renderLayout(title, bodyHtml) {
     p { margin: 0.35rem 0; color: #cbd5e1; }
     .muted { color: #94a3b8; font-size: 0.875rem; }
     .row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 1rem; }
+    .showcase-grid { display: grid; gap: 0.85rem; margin-top: 0.9rem; }
+    .showcase-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; padding: 0.9rem 1rem; border-radius: 10px; border: 1px solid #334155; background: #0f172a; }
+    .showcase-row.light-surface { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+    .showcase-label { width: 100%; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: #94a3b8; }
+    .showcase-row.light-surface .showcase-label { color: #475569; }
     a.btn, button.btn { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1rem; border-radius: 8px; border: 1px solid #475569; background: #0ea5e9; color: #0f172a; font-weight: 600; text-decoration: none; cursor: pointer; font-size: 0.9rem; }
     a.btn.secondary, button.btn.secondary { background: transparent; color: #e2e8f0; }
     a.btn.danger, button.btn.danger { background: #ef4444; color: #fff; border-color: #dc2626; }
@@ -438,14 +445,61 @@ const server = http.createServer(async (req, res) => {
           <h1>Connected App Local Mock</h1>
           <p>Simulates a portfolio partner app authenticating through Welcome Hub&apos;s broker flow with zero Supabase keys.</p>
           <div class="row">
-            <a class="btn" href="/login">Sign in with Welcome Hub</a>
+            <welcome-hub-signin href="/login"></welcome-hub-signin>
           </div>
         </div>`;
+
+    const sdkShowcaseHtml = `<div class="card">
+      <h2>Shared Sign-in Component Showcase</h2>
+      <p class="muted">Loaded live from <code>${escapeHtml(WELCOME_HUB_URL)}/sdk/v1/signin-button.js</code> via Shadow DOM Web Component (<code>&lt;welcome-hub-signin&gt;</code>).</p>
+      <div class="showcase-grid">
+        <div class="showcase-row">
+          <span class="showcase-label">Themes on dark surface (brand, dark, auto)</span>
+          <welcome-hub-signin href="/login" theme="brand"></welcome-hub-signin>
+          <welcome-hub-signin href="/login" theme="dark"></welcome-hub-signin>
+          <welcome-hub-signin href="/login" theme="auto"></welcome-hub-signin>
+        </div>
+        <div class="showcase-row light-surface">
+          <span class="showcase-label">Themes on light surface (brand, light, auto)</span>
+          <welcome-hub-signin href="/login" theme="brand"></welcome-hub-signin>
+          <welcome-hub-signin href="/login" theme="light"></welcome-hub-signin>
+          <welcome-hub-signin href="/login" theme="auto"></welcome-hub-signin>
+        </div>
+        <div class="showcase-row">
+          <span class="showcase-label">Sizes (sm, md, lg)</span>
+          <welcome-hub-signin href="/login" size="sm"></welcome-hub-signin>
+          <welcome-hub-signin href="/login" size="md"></welcome-hub-signin>
+          <welcome-hub-signin href="/login" size="lg"></welcome-hub-signin>
+        </div>
+        <div class="showcase-row">
+          <span class="showcase-label">Custom label, states &amp; JS event</span>
+          <welcome-hub-signin id="mock-event-demo" label="Continue with Welcome Hub"></welcome-hub-signin>
+          <welcome-hub-signin label="Signing in…" loading></welcome-hub-signin>
+          <welcome-hub-signin disabled></welcome-hub-signin>
+        </div>
+        <div class="showcase-row">
+          <span class="showcase-label">Full-width</span>
+          <welcome-hub-signin href="/login" full-width></welcome-hub-signin>
+        </div>
+      </div>
+      <p id="mock-event-log" class="muted" style="margin-top:0.75rem;">Tip: Click &ldquo;Continue with Welcome Hub&rdquo; to test the <code>welcome-hub-signin</code> custom event without navigation.</p>
+      <script>
+        (function () {
+          var el = document.getElementById('mock-event-demo');
+          var log = document.getElementById('mock-event-log');
+          if (!el || !log) return;
+          el.addEventListener('welcome-hub-signin', function () {
+            log.textContent = 'Received "welcome-hub-signin" CustomEvent at ' + new Date().toLocaleTimeString();
+          });
+        })();
+      </script>
+    </div>`;
 
     const configHtml = `<div class="card">
       <h2>Mock App Configuration</h2>
       <p class="muted"><strong>App Slug:</strong> <code>${escapeHtml(APP_SLUG)}</code></p>
       <p class="muted"><strong>Welcome Hub URL:</strong> <code>${escapeHtml(WELCOME_HUB_URL)}</code></p>
+      <p class="muted"><strong>Sign-in SDK URL:</strong> <code>${escapeHtml(WELCOME_HUB_URL)}/sdk/v1/signin-button.js</code></p>
       <p class="muted"><strong>API Base:</strong> <code>${escapeHtml(WELCOME_HUB_API_BASE)}</code></p>
       <p class="muted"><strong>Redirect URI:</strong> <code>${escapeHtml(REDIRECT_URI)}</code></p>
       <p class="muted"><strong>API Key:</strong> <code>${escapeHtml(maskedKey)}</code></p>
@@ -464,7 +518,10 @@ const server = http.createServer(async (req, res) => {
     sendHtml(
       res,
       200,
-      renderLayout('Connected App Local Mock', sessionHtml + configHtml + webhookHtml),
+      renderLayout(
+        'Connected App Local Mock',
+        sessionHtml + sdkShowcaseHtml + configHtml + webhookHtml,
+      ),
     );
     return;
   }
