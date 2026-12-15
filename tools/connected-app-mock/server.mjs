@@ -162,7 +162,7 @@ function startWelcomeHubLogin(res) {
 
   res.writeHead(302, {
     Location: connectUrl.toString(),
-    'Set-Cookie': `mock_oauth_state=${state}; HttpOnly; Path=/; SameSite=Lax`,
+    'Set-Cookie': `mock_oauth_state=${state}; HttpOnly; Secure; Path=/; SameSite=Lax`,
   });
   res.end();
 }
@@ -249,8 +249,8 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(302, {
         Location: '/',
         'Set-Cookie': [
-          `mock_session=${newSessionId}; HttpOnly; Path=/; SameSite=Lax`,
-          'mock_oauth_state=; HttpOnly; Path=/; Max-Age=0',
+          `mock_session=${newSessionId}; HttpOnly; Secure; Path=/; SameSite=Lax`,
+          'mock_oauth_state=; HttpOnly; Secure; Path=/; Max-Age=0; SameSite=Lax',
         ],
       });
       res.end();
@@ -305,7 +305,7 @@ const server = http.createServer(async (req, res) => {
               <pre>${escapeHtml(JSON.stringify(payload, null, 2))}</pre>
               <div class="row"><a class="btn" href="/">Back to Login</a></div>
             </div>`,
-            { 'Set-Cookie': 'mock_session=; HttpOnly; Path=/; Max-Age=0' },
+            { 'Set-Cookie': 'mock_session=; HttpOnly; Secure; Path=/; Max-Age=0; SameSite=Lax' },
           ),
         );
         return;
@@ -340,7 +340,7 @@ const server = http.createServer(async (req, res) => {
     if (sessionId) sessions.delete(sessionId);
     res.writeHead(302, {
       Location: '/',
-      'Set-Cookie': 'mock_session=; HttpOnly; Path=/; Max-Age=0',
+      'Set-Cookie': 'mock_session=; HttpOnly; Secure; Path=/; Max-Age=0; SameSite=Lax',
     });
     res.end();
     return;
