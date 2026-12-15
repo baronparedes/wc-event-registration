@@ -6,6 +6,7 @@ import {
   AlertBanner,
   Badge,
   Button,
+  Dialog,
   FormInputField,
   FormSelectField,
   SectionCard,
@@ -43,6 +44,7 @@ export function MemberConnectedAppsSection({
   const manageMutation = useManageConnectedAppMutation();
 
   const [drafts, setDrafts] = useState<Record<string, PendingGrantDraft>>({});
+  const [confirmUnlinkOpen, setConfirmUnlinkOpen] = useState(false);
   const [unlinkedSuccess, setUnlinkedSuccess] = useState(false);
 
   if (!canManage) {
@@ -93,6 +95,7 @@ export function MemberConnectedAppsSection({
       action: 'unlink_member_auth',
       user_id: memberId,
     });
+    setConfirmUnlinkOpen(false);
     setUnlinkedSuccess(true);
   };
 
@@ -105,12 +108,12 @@ export function MemberConnectedAppsSection({
           <Button
             type="button"
             size="sm"
-            variant="outline"
+            variant="destructive"
             disabled={disabled || manageMutation.isPending}
-            onClick={handleUnlinkAuth}
+            onClick={() => setConfirmUnlinkOpen(true)}
           >
             <Unlink className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
-            {manageMutation.isPending ? 'Unlinking…' : 'Unlink Google Account'}
+            Unlink Google Account
           </Button>
         ) : undefined
       }
@@ -216,6 +219,46 @@ export function MemberConnectedAppsSection({
           })
         )}
       </div>
+
+      <Dialog
+        isOpen={confirmUnlinkOpen}
+        onClose={() => setConfirmUnlinkOpen(false)}
+        role="alertdialog"
+        size="md"
+      >
+        <Dialog.Header showCloseButton>
+          <Dialog.Title>Unlink Google Account?</Dialog.Title>
+          <Dialog.Description>
+            This detaches the linked Google login from this member&apos;s profile so they can
+            connect a different Google account on their next sign-in.
+          </Dialog.Description>
+        </Dialog.Header>
+        <Dialog.Body>
+          <p className="text-sm text-muted">
+            Use this only if the wrong Google account was linked or the volunteer is permanently
+            switching Google accounts. Their member profile and connected app grants will not be
+            deleted.
+          </p>
+        </Dialog.Body>
+        <Dialog.Footer>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={manageMutation.isPending}
+            onClick={() => setConfirmUnlinkOpen(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={manageMutation.isPending}
+            onClick={handleUnlinkAuth}
+          >
+            {manageMutation.isPending ? 'Unlinking…' : 'Unlink Google Account'}
+          </Button>
+        </Dialog.Footer>
+      </Dialog>
     </SectionCard>
   );
 }
