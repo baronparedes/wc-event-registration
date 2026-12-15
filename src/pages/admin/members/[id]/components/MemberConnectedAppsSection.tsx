@@ -1,0 +1,181 @@
+import { useState } from 'react';
+
+import {
+  AlertBanner,
+  Badge,
+  Button,
+  FormInputField,
+  FormSelectField,
+  SectionCard,
+} from '@/components/ui';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
+import {
+  useMemberAppAccessQuery,
+  useUpsertMemberAppAccessMutation,
+} from '@/hooks/domain/connected-apps';
+import type { MemberAppAccessItem } from '@/lib/domain/connected-apps';
+import { formatDateTime } from '@/lib/infrastructure';
+
+interface MemberConnectedAppsSectionProps {
+  memberId: string;
+  disabled?: boolean;
+}
+
+interface PendingGrantDraft {
+  role: string;
+  expiresDate: string;
+}
+
+export function MemberConnectedAppsSection({
+  memberId,
+  disabled = false,
+}: MemberConnectedAppsSectionProps) {
+  const { data: authState, can } = useAdminAuthQuery();
+  const canManage = can('canManageAppAccess');
+
+  const accessQuery = useMemberAppAccessQuery(memberId, canManage);
+  const upsertMutation = useUpsertMemberAppAccessMutation();
+
+  const [drafts, setDrafts] = useState<Record<string, PendingGrantDraft>>({});
+
+  if (!canManage) {
+    return null;
+  }
+
+  const items = accessQuery.data ?? [];
+  const actorAuthId = authState?.session?.user?.id ?? null;
+
+  const getDraft = (item: MemberAppAccessItem): PendingGrantDraft => {
+    const existing = drafts[item.app_slug];
+    if (existing) return existing;
+    return {
+      role: item.roles[0] ?? item.allowed_roles[0] ?? '',
+      expiresDate: item.expires_at ? item.expires_at.slice(0, 10) : '',
+    };
+  };
+
+  const updateDraft = (item: MemberAppAccessItem, patch: Partial<PendingGrantDraft>) => {
+    const current = getDraft(item);
+    setDrafts((prev) => ({
+      ...prev,
+      [item.app_slug]: { ...current, ...patch },
+    }));
+  };
+
+  const handleToggle = async (item: MemberAppAccessItem) => {
+    const nextEnabled = !item.enabled;
+    const draft = getDraft(item);
+    const expiresAt =
+      nextEnabled && draft.expiresDate
+        ? new Date(`${draft.expiresDate}T23:59:59Z`).toISOString()
+        : null;
+
+    await upsertMutation.mutateAsync({
+      userId: memberId,
+      appSlug: item.app_slug,
+      enabled: nextEnabled,
+      roles: nextEnabled && draft.role ? [draft.role] : [],
+      expiresAt,
+      updatedBy: actorAuthId,
+    });
+  };
+
+  return (
+    <SectionCard
+      title="Connected Apps"
+      subtitle="Control which external portfolio apps this volunteer can sign in to via Welcome Hub."
+    >
+      <div className="space-y-3">
+        {upsertMutation.isError && (
+          <AlertBanner
+            variant="error"
+            title="Unable to update connected app access"
+            description={upsertMutation.error?.message ?? 'Unknown error'}
+          />
+        )}
+
+        {accessQuery.isLoading ? (
+          <p className="text-sm text-muted py-2">Loading connected apps…</p>
+        ) : items.length === 0 ? (
+          <p className="text-sm text-muted py-2">No connected apps are registered yet.</p>
+        ) : (
+          items.map((item) => {
+            const roleOptions = item.allowed_roles.map((r) => ({ value: r, label: r }));
+            const draft = getDraft(item);
+            const displayRole = item.enabled
+              ? (item.roles[0] ?? item.allowed_roles[0] ?? '')
+              : draft.role;
+            const displayExpiry = item.enabled
+              ? item.expires_at
+                ? item.expires_at.slice(0, 10)
+                : ''
+              : draft.expiresDate;
+            const fieldsDisabled =
+              disabled || item.enabled || !item.app_is_active || upsertMutation.isPending;
+
+            return (
+              <div
+                key={item.app_slug}
+                className="flex flex-col gap-4 rounded-xl border border-border bg-surface-subtle p-4 lg:flex-row lg:items-center lg:justify-between"
+              >
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-medium text-sm text-text">{item.app_name}</span>
+                    <Badge variant={item.enabled ? 'default' : 'outline'}>
+                      {item.enabled ? 'Enabled' : 'Disabled'}
+                    </Badge>
+                    {!item.app_is_active && <Badge variant="secondary">App Inactive</Badge>}
+                  </div>
+                  {item.app_description && (
+                    <p className="text-xs text-muted">{item.app_description}</p>
+                  )}
+                  {item.updated_at && (
+                    <p className="text-xs text-muted">
+                      Last updated {formatDateTime(item.updated_at)}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-end gap-3">
+                  {roleOptions.length > 0 && (
+                    <div className="w-40">
+                      <FormSelectField
+                        label="Role"
+                        placeholder=""
+                        options={roleOptions}
+                        value={displayRole}
+                        disabled={fieldsDisabled}
+                        onChange={(nextRole) => updateDraft(item, { role: nextRole })}
+                      />
+                    </div>
+                  )}
+
+                  <div className="w-44">
+                    <FormInputField
+                      id={`expiry-${item.app_slug}`}
+                      label="Expires"
+                      type="date"
+                      value={displayExpiry}
+                      disabled={fieldsDisabled}
+                      onChange={(e) => updateDraft(item, { expiresDate: e.target.value })}
+                    />
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="md"
+                    variant={item.enabled ? 'outline' : 'default'}
+                    disabled={disabled || !item.app_is_active || upsertMutation.isPending}
+                    onClick={() => handleToggle(item)}
+                  >
+                    {item.enabled ? 'Revoke Access' : 'Enable Access'}
+                  </Button>
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </SectionCard>
+  );
+}

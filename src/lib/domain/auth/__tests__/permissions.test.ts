@@ -16,6 +16,7 @@ describe('canAdminPerform (strict backend permissions)', () => {
       'canManageAdminRoles',
       'canReadDashboard',
       'canManageServices',
+      'canManageAppAccess',
     ]);
   });
 

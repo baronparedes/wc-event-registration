@@ -15,6 +15,7 @@ export const ALL_ADMIN_PERMISSION_KEYS = [
   'canManageAdminRoles',
   'canReadDashboard',
   'canManageServices',
+  'canManageAppAccess',
 ] as const;
 
 export type AdminPermissionKey = (typeof ALL_ADMIN_PERMISSION_KEYS)[number];

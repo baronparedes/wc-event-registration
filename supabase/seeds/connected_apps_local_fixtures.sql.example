@@ -1,0 +1,78 @@
+-- Local development fixtures for Connected Apps (Miner Companion) testing.
+-- Applied ONLY during local `supabase db reset` (never in production).
+--
+-- Local dev API key (plaintext — LOCAL ONLY, never use in production):
+--   x-app-key: wh_app_local_dev_miner_companion_key_do_not_use_in_prod
+
+do $$
+declare
+  v_enabled_id uuid;
+  v_expired_id uuid;
+  v_inactive_id uuid;
+begin
+  -- 1. Seed Miner Companion connected app (local only)
+  insert into public.connected_apps (
+    slug,
+    name,
+    description,
+    launch_url,
+    redirect_urls,
+    allowed_roles,
+    is_active
+  )
+  values (
+    'miner-companion',
+    'Miner Companion',
+    'Volunteer mining companion portal authenticated through Welcome Hub.',
+    'https://ccfminercompanion.upskillsolution.app',
+    array[
+      'https://ccfminercompanion.upskillsolution.app/auth/welcome-hub/callback',
+      'http://localhost:4318/auth/welcome-hub/callback'
+    ],
+    array['miner'],
+    true
+  )
+  on conflict (slug) do nothing;
+
+  -- 2. Add a known local dev API key for Miner Companion
+  insert into public.connected_app_keys (app_slug, key_hash, key_prefix, label)
+  values (
+    'miner-companion',
+    'cea4800078940ab4faf27238a82d24df089e89b2c1231c5b58b7db4fd9e85f55',
+    'wh_app_local_de',
+    'Local Dev Key'
+  )
+  on conflict (key_hash) do nothing;
+
+  -- 3. Fictional test members (no real PII)
+  insert into public.users (member_id, first_name, last_name, full_name, email, is_active)
+  values
+    ('LOCAL-MINER-001', 'Maya', 'Enabled', 'Maya Enabled', 'miner.enabled@example.test', true),
+    ('LOCAL-MINER-002', 'Noah', 'Noflag', 'Noah Noflag', 'miner.noflag@example.test', true),
+    ('LOCAL-MINER-003', 'Eli', 'Expired', 'Eli Expired', 'miner.expired@example.test', true),
+    ('LOCAL-MINER-004', 'Iris', 'Inactive', 'Iris Inactive', 'miner.inactive@example.test', false)
+  on conflict (member_id) do nothing;
+
+  select id into v_enabled_id from public.users where member_id = 'LOCAL-MINER-001';
+  select id into v_expired_id from public.users where member_id = 'LOCAL-MINER-003';
+  select id into v_inactive_id from public.users where member_id = 'LOCAL-MINER-004';
+
+  -- 4. Grants matching the joint local test plan
+  if v_enabled_id is not null then
+    insert into public.app_access_grants (user_id, app_slug, enabled, roles, expires_at)
+    values (v_enabled_id, 'miner-companion', true, array['miner'], null)
+    on conflict (user_id, app_slug) do nothing;
+  end if;
+
+  if v_expired_id is not null then
+    insert into public.app_access_grants (user_id, app_slug, enabled, roles, expires_at)
+    values (v_expired_id, 'miner-companion', true, array['miner'], now() - interval '1 day')
+    on conflict (user_id, app_slug) do nothing;
+  end if;
+
+  if v_inactive_id is not null then
+    insert into public.app_access_grants (user_id, app_slug, enabled, roles, expires_at)
+    values (v_inactive_id, 'miner-companion', true, array['miner'], null)
+    on conflict (user_id, app_slug) do nothing;
+  end if;
+end $$;

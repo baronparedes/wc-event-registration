@@ -13,12 +13,24 @@ const {
   mockUseAdminMemberQuery,
   mockUseCurrentProfileQuery,
   mockUseMemberAvatarQuery,
+  mockUseMyConnectedAppsQuery,
 } = vi.hoisted(() => ({
   mockUseAdminEventQuery: vi.fn(),
   mockUseAdminFormQuery: vi.fn(),
   mockUseAdminMemberQuery: vi.fn(),
   mockUseCurrentProfileQuery: vi.fn(),
   mockUseMemberAvatarQuery: vi.fn(),
+  mockUseMyConnectedAppsQuery: vi.fn<
+    (enabled?: boolean) => { data: unknown[]; isLoading: boolean; isError: boolean }
+  >(() => ({
+    data: [],
+    isLoading: false,
+    isError: false,
+  })),
+}));
+
+vi.mock('@/hooks/domain/connected-apps', () => ({
+  useMyConnectedAppsQuery: (enabled?: boolean) => mockUseMyConnectedAppsQuery(enabled),
 }));
 
 vi.mock('@/hooks/domain/approvals', () => ({

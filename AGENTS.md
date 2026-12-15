@@ -173,14 +173,21 @@ This file contains the core principles, architecture rules, and domain logic con
   - Stepper navigation pills must use semantic theme tokens (`border-primary bg-surface text-primary font-semibold` for active step) without Tailwind opacity modifiers (`/80`, `/10`), ensuring full 2px border rendering without vertical clipping.
   - Scroll tracks must provide vertical breathing room (`py-1.5`) and sanitized focus styles (`outline-none`) to prevent browser-native focus rings from obscuring tab geometry.
 
-## 11. Testing
+## 11. Domain Logic: Connected Apps (Broker Identity & Access)
+
+- **Broker Pattern (No Supabase Details Shared)**: Connected apps (starting with `miner-companion`) never receive Welcome Hub's Supabase URL, anon key, service-role key, or user JWTs. Volunteers sign in through Welcome Hub's `/connect/:appSlug` flow, which issues a 60-second single-use hashed code (`app_auth_codes`) exchanged server-to-server via `app-auth-exchange` using a per-app `x-app-key` (`connected_app_keys`, max 2 active keys per app for zero-downtime rotation).
+- **Permissions & Tables**: Managed via the `canManageAppAccess` RBAC permission (`super_admin`, `admin`, `vmt`) across `connected_apps`, `connected_app_keys`, `app_access_grants`, `app_user_links`, and `app_access_events`. Grants write audit entries (`grant_app_access`, `revoke_app_access`, `update_app_access`) to `admin_audit_logs` under `resource_type = 'member'`.
+- **Live Checks & Revocation Webhooks**: `app-access-check` evaluates live access only for users already linked to that app (`app_user_links`) and fails closed (`not_granted`) for unlinked IDs. Grant revocation, grant expiry (`sweep_expired_app_access_grants_5m`), member deactivation/deletion (including sheet sync), and app deactivation enqueue HMAC-SHA256 signed `access.revoked` webhooks onto the `app_access_webhooks` PGMQ queue (`dispatch-app-access-webhooks`).
+- See [`docs/guides/connected-apps-integration.md`](docs/guides/connected-apps-integration.md).
+
+## 12. Testing
 
 - **Unit Tests (React/Frontend)**: Executed with `npm run test:unit` using Vitest.
 - **Unit Tests (Edge Functions)**: Executed with Deno test runner (`npm run test:edge` or `npm run precommit`). Tests reside in `supabase/functions/<name>/__tests__/`. AI Agents modifying or adding Edge Functions MUST always author or update corresponding Deno unit tests.
 - **Environment**: Vitest expects Supabase environment variables to be defined in `.env.local`.
 - **Coverage**: Supabase Edge Functions (`supabase/functions/**`) are intentionally excluded from Vitest test coverage reporting as they are tested via Deno.
 
-## 12. Repository Skills & Specialized Guides (`.agent/skills/`)
+## 13. Repository Skills & Specialized Guides (`.agent/skills/`)
 
 The repository maintains specialized skills in [`.agent/skills/`](.agent/skills/). AI Agents MUST check and follow these skills when working in their respective domains:
 

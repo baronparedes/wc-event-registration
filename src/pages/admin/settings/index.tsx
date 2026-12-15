@@ -1,6 +1,15 @@
 import { useMemo } from 'react';
 
-import { BarChart3, Bell, Calendar, Mail, Shield, Sliders, UserCheck } from 'lucide-react';
+import {
+  BarChart3,
+  Bell,
+  Calendar,
+  KeyRound,
+  Mail,
+  Shield,
+  Sliders,
+  UserCheck,
+} from 'lucide-react';
 
 import { AdminBaseNavigation, AdminPageShell } from '@/components/layout';
 import { Button, EmptyState, SearchInputField } from '@/components/ui';
@@ -20,7 +29,7 @@ type SettingFeatureItem = {
   tag?: string;
   tagVariant?: 'default' | 'secondary' | 'accent' | 'outline';
   actionLabel?: string;
-  requiredPermission?: 'canManageAdminRoles' | 'canWriteAdminData';
+  requiredPermission?: 'canManageAdminRoles' | 'canWriteAdminData' | 'canManageAppAccess';
 };
 
 const SETTINGS_FEATURES: SettingFeatureItem[] = [
@@ -84,6 +93,19 @@ const SETTINGS_FEATURES: SettingFeatureItem[] = [
     tagVariant: 'secondary',
     actionLabel: 'Configure Roles',
     requiredPermission: 'canManageAdminRoles',
+  },
+  {
+    id: 'connected-apps',
+    category: 'Access & Security',
+    title: 'Connected Apps',
+    description:
+      'Register partner apps, generate and rotate server API keys, reconcile member emails, and review app access activity.',
+    to: ROUTE_PATHS.adminSettingsConnectedApps,
+    icon: KeyRound,
+    tag: 'API Keys & Access',
+    tagVariant: 'secondary',
+    actionLabel: 'Manage Connected Apps',
+    requiredPermission: 'canManageAppAccess',
   },
   {
     id: 'system-service-settings',

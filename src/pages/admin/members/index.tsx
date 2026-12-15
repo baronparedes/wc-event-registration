@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { BadgeCheck, Download, Edit, RefreshCw, Upload, User, Users } from 'lucide-react';
+import { BadgeCheck, Download, Edit, KeyRound, RefreshCw, Upload, User, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -40,6 +40,7 @@ import {
   MobileMemberCard,
   UpdateMemberIdDialog,
 } from './components';
+import { BulkSetAppAccessDialog } from './components/BulkSetAppAccessDialog';
 
 function getHeaderDescription(canWrite: boolean) {
   if (canWrite) {
@@ -143,10 +144,46 @@ export function AdminMembersPage() {
   const isLoading = membersQuery.isLoading;
   const error = membersQuery.error;
   const canWrite = can('canWriteAdminData');
+  const canManageAppAccess = can('canManageAppAccess');
   const isMobileViewport = useIsMobileViewport();
   const hasError = Boolean(error);
   const hasNoMembers = !hasError && members.length === 0;
   const hasMembers = !hasError && members.length > 0;
+
+  const [selectedMemberIds, setSelectedMemberIds] = useState<Set<string>>(() => new Set());
+  const [bulkAppAccessOpen, setBulkAppAccessOpen] = useState(false);
+
+  const visibleMemberIds = members.map((m) => m.id);
+  const allVisibleSelected =
+    visibleMemberIds.length > 0 && visibleMemberIds.every((id) => selectedMemberIds.has(id));
+
+  function toggleMemberSelection(memberId: string) {
+    setSelectedMemberIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(memberId)) {
+        next.delete(memberId);
+      } else {
+        next.add(memberId);
+      }
+      return next;
+    });
+  }
+
+  function toggleSelectAllVisible() {
+    setSelectedMemberIds((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) {
+        for (const id of visibleMemberIds) next.delete(id);
+      } else {
+        for (const id of visibleMemberIds) next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function clearMemberSelection() {
+    setSelectedMemberIds(new Set());
+  }
 
   const { sentinelRef } = useInfiniteScrollTrigger({
     hasNextPage,
@@ -290,17 +327,63 @@ export function AdminMembersPage() {
         {hasNoMembers && <EmptyMembersState hasSearch={normalizedSearchTerm.length > 0} />}
         {hasMembers && (
           <>
+            {canManageAppAccess && selectedMemberIds.size > 0 && (
+              <div className="mb-3 flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm font-medium text-text">
+                  {selectedMemberIds.size} member(s) selected
+                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="default"
+                    onClick={() => setBulkAppAccessOpen(true)}
+                  >
+                    <KeyRound className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                    Set App Access
+                  </Button>
+                  <Button type="button" size="sm" variant="outline" onClick={clearMemberSelection}>
+                    Clear
+                  </Button>
+                </div>
+              </div>
+            )}
+
             <div className={isMobileViewport ? '' : 'rounded-2xl border border-border bg-surface'}>
               {isMobileViewport ? (
                 <div className="space-y-3 pb-3">
                   {members.map((member) => (
-                    <MobileMemberCard key={member.id} member={member} canWrite={canWrite} />
+                    <div key={member.id} className="space-y-1.5">
+                      {canManageAppAccess && (
+                        <label className="inline-flex items-center gap-2 text-xs text-muted px-1 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 rounded border-border accent-primary"
+                            checked={selectedMemberIds.has(member.id)}
+                            onChange={() => toggleMemberSelection(member.id)}
+                          />
+                          <span>Select for bulk app access</span>
+                        </label>
+                      )}
+                      <MobileMemberCard member={member} canWrite={canWrite} />
+                    </div>
                   ))}
                 </div>
               ) : (
                 <ListTable>
                   <ListTableHead>
                     <ListTableHeaderRow>
+                      {canManageAppAccess && (
+                        <ListTableHeaderCell className="w-10">
+                          <input
+                            type="checkbox"
+                            aria-label="Select all visible members"
+                            className="h-4 w-4 rounded border-border accent-primary"
+                            checked={allVisibleSelected}
+                            onChange={toggleSelectAllVisible}
+                          />
+                        </ListTableHeaderCell>
+                      )}
                       <ListTableHeaderCell></ListTableHeaderCell>
                       <ListTableHeaderCell>Full Name</ListTableHeaderCell>
                       <ListTableHeaderCell className="px-6">Member ID</ListTableHeaderCell>
@@ -321,6 +404,17 @@ export function AdminMembersPage() {
                         className={getMemberRowClassName(member.is_active)}
                         onClick={() => navigate(toRoute('adminMemberDetail', { id: member.id }))}
                       >
+                        {canManageAppAccess && (
+                          <ListTableCell onClick={(e) => e.stopPropagation()}>
+                            <input
+                              type="checkbox"
+                              aria-label={`Select ${member.full_name}`}
+                              className="h-4 w-4 rounded border-border accent-primary"
+                              checked={selectedMemberIds.has(member.id)}
+                              onChange={() => toggleMemberSelection(member.id)}
+                            />
+                          </ListTableCell>
+                        )}
                         <ListTableCell>
                           <Avatar
                             size="sm"
@@ -402,6 +496,15 @@ export function AdminMembersPage() {
                 sentinelRef={sentinelRef}
               />
             </div>
+
+            {canManageAppAccess && (
+              <BulkSetAppAccessDialog
+                isOpen={bulkAppAccessOpen}
+                selectedUserIds={Array.from(selectedMemberIds)}
+                onClose={() => setBulkAppAccessOpen(false)}
+                onSuccess={clearMemberSelection}
+              />
+            )}
           </>
         )}
       </AdminPageShell.Content>

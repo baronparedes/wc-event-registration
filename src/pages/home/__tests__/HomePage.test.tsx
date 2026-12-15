@@ -34,6 +34,10 @@ vi.mock('@/hooks/domain/auth', () => ({
   useAdminAuthQuery: () => mockUseAdminAuthQuery(),
 }));
 
+vi.mock('@/hooks/domain/connected-apps', () => ({
+  useMyConnectedAppsQuery: () => ({ data: [], isLoading: false, isError: false }),
+}));
+
 vi.mock('@/hooks/domain/events', async () => {
   const actual =
     await vi.importActual<typeof import('@/hooks/domain/events')>('@/hooks/domain/events');

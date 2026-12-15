@@ -171,6 +171,22 @@ export const RATE_LIMIT_PRESETS = {
     windowMs: 60_000,
     maxHits: 10,
   },
+  issueAppAuthCode: {
+    windowMs: 60_000,
+    maxHits: 30,
+  },
+  appAuthExchange: {
+    windowMs: 60_000,
+    maxHits: 120,
+  },
+  appAccessCheck: {
+    windowMs: 60_000,
+    maxHits: 300,
+  },
+  manageConnectedApp: {
+    windowMs: 60_000,
+    maxHits: 30,
+  },
   cron: {
     upcomingSundayExcusedExportEmail: {
       windowMs: 60_000,
@@ -191,6 +207,10 @@ export const RATE_LIMIT_PRESETS = {
     syncMembersSheet: {
       windowMs: 60_000,
       maxHits: 5,
+    },
+    dispatchAppAccessWebhooks: {
+      windowMs: 60_000,
+      maxHits: 30,
     },
   },
 } as const;

@@ -115,6 +115,12 @@ export function PrivacyPolicyPage({ embedded = false }: { embedded?: boolean } =
               responsible for managing attendance and logistics for events you register for.
             </li>
             <li>
+              <strong>Authorized Connected Apps:</strong> When you choose to sign in to an
+              organization-approved partner app through Welcome Hub, we confirm your permanent
+              account identifier, verified email, member ID, and app access status. Your password
+              and Welcome Hub session token are never shared with connected apps.
+            </li>
+            <li>
               <strong>Service Providers:</strong> Secure infrastructure providers (such as hosting
               and database services) operating under strict data protection terms.
             </li>
