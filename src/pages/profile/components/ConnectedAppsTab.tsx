@@ -3,6 +3,7 @@ import { AppWindow, ExternalLink } from 'lucide-react';
 import { Badge, Button, EmptyState } from '@/components/ui';
 import { ConnectedAppIcon } from '@/components/ui/ConnectedAppIcon';
 import { useMyConnectedAppsQuery } from '@/hooks/domain/connected-apps';
+import { buildConnectedAppLaunchUrl } from '@/lib/domain/connected-apps';
 import { formatDateOnly } from '@/lib/infrastructure';
 
 export function ConnectedAppsTab() {
@@ -62,7 +63,11 @@ export function ConnectedAppsTab() {
           {app.launch_url && (
             <div className="pt-2 border-t border-border">
               <Button type="button" variant="outline" size="sm" asChild className="w-full">
-                <a href={app.launch_url} target="_blank" rel="noreferrer">
+                <a
+                  href={buildConnectedAppLaunchUrl(app.launch_url) ?? app.launch_url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   Open {app.name}
                   <ExternalLink className="h-3.5 w-3.5 ml-1.5" aria-hidden="true" />
                 </a>

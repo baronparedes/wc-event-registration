@@ -139,6 +139,18 @@ export async function reconcileAppMembers(
   return (data ?? []) as ReconcileMemberRow[];
 }
 
+export function buildConnectedAppLaunchUrl(launchUrl: string | null | undefined): string | null {
+  const trimmed = launchUrl?.trim() ?? '';
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    url.searchParams.set('sso', 'welcome-hub');
+    return url.toString();
+  } catch {
+    return trimmed;
+  }
+}
+
 export async function fetchMyConnectedApps(): Promise<MyConnectedApp[]> {
   const { data, error } = await supabase.rpc('get_my_connected_apps');
 

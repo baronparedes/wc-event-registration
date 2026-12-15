@@ -34,6 +34,7 @@ Partner App Server: Verifies state, links on auth_user_id, applies own rules, cr
 
 - **First sign-in:** Match `email` (only when `email_verified: true`) against your existing records. If exactly one record matches, store `auth_user_id` permanently (e.g., `welcomeHubUserId`). If zero or multiple match, deny access and send the case to your admin review queue.
 - **Returning sign-ins:** Match **only** on `auth_user_id`, never on `email`. An email change on either side will never hijack or break an existing link.
+- **Silent pass-through & IdP-initiated launch (`?sso=welcome-hub`):** When a volunteer launches your app from Welcome Hub's App Drawer or `/profile`, Welcome Hub appends `?sso=welcome-hub` to your `launch_url`. If the user has no active session in your app and arrives with `?sso=welcome-hub`, immediately redirect them to `/connect/<app-slug>` (with your normal `redirect_uri` and CSRF `state`). Already-linked volunteers will silently pass through `/connect/<app-slug>` with zero clicks. _(To force the consent / account-picker screen, append `&prompt=consent` to `/connect/<app-slug>`.)_
 
 ---
 

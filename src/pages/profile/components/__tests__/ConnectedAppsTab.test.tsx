@@ -36,6 +36,9 @@ describe('ConnectedAppsTab', () => {
     expect(await screen.findByText('Miner Companion')).toBeInTheDocument();
     expect(screen.getByText('miner')).toBeInTheDocument();
     const link = screen.getByRole('link', { name: /Open Miner Companion/i });
-    expect(link).toHaveAttribute('href', 'https://ccfminercompanion.upskillsolution.app');
+    expect(link).toHaveAttribute(
+      'href',
+      'https://ccfminercompanion.upskillsolution.app/?sso=welcome-hub',
+    );
   });
 });

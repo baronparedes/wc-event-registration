@@ -154,6 +154,19 @@ function renderLayout(title, bodyHtml) {
 </html>`;
 }
 
+function startWelcomeHubLogin(res) {
+  const state = crypto.randomBytes(16).toString('hex');
+  const connectUrl = new URL(`${WELCOME_HUB_URL}/connect/${encodeURIComponent(APP_SLUG)}`);
+  connectUrl.searchParams.set('redirect_uri', REDIRECT_URI);
+  connectUrl.searchParams.set('state', state);
+
+  res.writeHead(302, {
+    Location: connectUrl.toString(),
+    'Set-Cookie': `mock_oauth_state=${state}; HttpOnly; Path=/; SameSite=Lax`,
+  });
+  res.end();
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url ?? '/', `http://localhost:${PORT}`);
   const cookies = parseCookies(req);
@@ -162,16 +175,7 @@ const server = http.createServer(async (req, res) => {
 
   // 1. Start broker login
   if (req.method === 'GET' && url.pathname === '/login') {
-    const state = crypto.randomBytes(16).toString('hex');
-    const connectUrl = new URL(`${WELCOME_HUB_URL}/connect/${encodeURIComponent(APP_SLUG)}`);
-    connectUrl.searchParams.set('redirect_uri', REDIRECT_URI);
-    connectUrl.searchParams.set('state', state);
-
-    res.writeHead(302, {
-      Location: connectUrl.toString(),
-      'Set-Cookie': `mock_oauth_state=${state}; HttpOnly; Path=/; SameSite=Lax`,
-    });
-    res.end();
+    startWelcomeHubLogin(res);
     return;
   }
 
@@ -393,8 +397,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 6. Home dashboard
+  // 6. Home dashboard (auto-initiates Welcome Hub SSO when launched with ?sso=welcome-hub)
   if (req.method === 'GET' && url.pathname === '/') {
+    if (!session && url.searchParams.get('sso') === 'welcome-hub') {
+      startWelcomeHubLogin(res);
+      return;
+    }
+
     const maskedKey = APP_KEY.length > 14 ? `${APP_KEY.slice(0, 14)}…` : '***';
 
     const avatarHtml = session?.avatar_url

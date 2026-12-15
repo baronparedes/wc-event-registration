@@ -7,6 +7,7 @@ import { ROUTE_PATHS } from '@/config/constants';
 import { useMyConnectedAppsQuery } from '@/hooks/domain/connected-apps';
 import { type ThemePreference, useTheme } from '@/hooks/utils';
 import type { AdminPermissionKey, AdminRole } from '@/lib/domain/auth';
+import { buildConnectedAppLaunchUrl } from '@/lib/domain/connected-apps';
 
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -171,7 +172,7 @@ export function AppDrawerNavigation({
                 {launchableConnectedApps.map((app) => (
                   <a
                     key={app.slug}
-                    href={app.launch_url ?? '#'}
+                    href={buildConnectedAppLaunchUrl(app.launch_url) ?? '#'}
                     target="_blank"
                     rel="noreferrer"
                     onClick={onClose}
