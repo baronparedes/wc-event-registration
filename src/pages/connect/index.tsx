@@ -1,10 +1,11 @@
 import { useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, LogOut, ShieldCheck } from 'lucide-react';
+import { ArrowRight, LogOut } from 'lucide-react';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { AlertBanner, Button } from '@/components/ui';
+import { ConnectedAppIcon } from '@/components/ui/ConnectedAppIcon';
 import { ROUTE_PATHS } from '@/config/constants';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useIssueAppAuthCodeMutation } from '@/hooks/domain/connected-apps';
@@ -163,9 +164,7 @@ export function ConnectAppPage() {
     <div className="mx-auto max-w-md py-12 px-4">
       <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm space-y-6">
         <div className="flex flex-col items-center text-center space-y-2">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-subtle border border-border text-primary">
-            <ShieldCheck className="h-6 w-6" aria-hidden="true" />
-          </div>
+          <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="lg" />
           <h1 className="text-xl font-bold text-text">Sign in to {app.name}</h1>
           {app.description && <p className="text-sm text-muted">{app.description}</p>}
         </div>

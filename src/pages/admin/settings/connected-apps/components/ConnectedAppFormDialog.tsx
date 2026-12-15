@@ -1,8 +1,9 @@
 import { useEffect } from 'react';
 
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { AlertBanner, Button, Dialog, FormInputField, FormTextareaField } from '@/components/ui';
+import { ConnectedAppIcon } from '@/components/ui/ConnectedAppIcon';
 import { useManageConnectedAppMutation } from '@/hooks/domain/connected-apps';
 import type { ConnectedApp } from '@/lib/domain/connected-apps';
 
@@ -10,6 +11,7 @@ interface ConnectedAppFormValues {
   slug: string;
   name: string;
   description: string;
+  icon_url: string;
   launch_url: string;
   redirect_urls: string;
   allowed_roles: string;
@@ -30,6 +32,7 @@ function getDefaultValues(app: ConnectedApp | null): ConnectedAppFormValues {
       slug: '',
       name: '',
       description: '',
+      icon_url: '',
       launch_url: '',
       redirect_urls: '',
       allowed_roles: '',
@@ -42,6 +45,7 @@ function getDefaultValues(app: ConnectedApp | null): ConnectedAppFormValues {
     slug: app.slug,
     name: app.name,
     description: app.description ?? '',
+    icon_url: app.icon_url ?? '',
     launch_url: app.launch_url ?? '',
     redirect_urls: (app.redirect_urls ?? []).join('\n'),
     allowed_roles: (app.allowed_roles ?? []).join(', '),
@@ -56,6 +60,7 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
   const mutation = useManageConnectedAppMutation();
 
   const {
+    control,
     register,
     handleSubmit,
     reset,
@@ -63,6 +68,9 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
   } = useForm<ConnectedAppFormValues>({
     defaultValues: getDefaultValues(app),
   });
+
+  const watchedIconUrl = useWatch({ control, name: 'icon_url' });
+  const watchedName = useWatch({ control, name: 'name' });
 
   useEffect(() => {
     if (open) {
@@ -85,6 +93,7 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
       slug: values.slug.trim().toLowerCase(),
       name: values.name.trim(),
       description: values.description.trim(),
+      icon_url: values.icon_url.trim() || null,
       launch_url: values.launch_url.trim() || null,
       redirect_urls: redirectUrls,
       allowed_roles: allowedRoles,
@@ -156,11 +165,27 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
               />
             </div>
 
-            <FormInputField
-              label="Launch URL"
-              placeholder="https://app.example.com"
-              registration={register('launch_url')}
-            />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
+              <FormInputField
+                label="Launch URL"
+                placeholder="https://app.example.com"
+                registration={register('launch_url')}
+              />
+              <div className="flex items-end gap-3">
+                <div className="flex-1">
+                  <FormInputField
+                    label="Logo / Icon URL"
+                    placeholder="https://app.example.com/logo.png"
+                    registration={register('icon_url')}
+                  />
+                </div>
+                <ConnectedAppIcon
+                  iconUrl={watchedIconUrl}
+                  name={watchedName || 'Connected App'}
+                  size="md"
+                />
+              </div>
+            </div>
 
             <FormTextareaField
               label="Description"

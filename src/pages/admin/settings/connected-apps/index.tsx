@@ -24,6 +24,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui';
+import { ConnectedAppIcon } from '@/components/ui/ConnectedAppIcon';
 import { useConnectedAppsQuery } from '@/hooks/domain/connected-apps';
 import { useIsMobileViewport } from '@/hooks/utils';
 import type { ConnectedApp } from '@/lib/domain/connected-apps';
@@ -97,9 +98,12 @@ export function AdminConnectedAppsPage() {
                 {apps.map((app) => (
                   <MobileCard key={app.slug}>
                     <MobileCardHeader>
-                      <div className="min-w-0">
-                        <h3 className="font-semibold text-text truncate">{app.name}</h3>
-                        <p className="font-mono text-xs text-muted">{app.slug}</p>
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="sm" />
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-text truncate">{app.name}</h3>
+                          <p className="font-mono text-xs text-muted">{app.slug}</p>
+                        </div>
                       </div>
                       <Badge variant={app.is_active ? 'default' : 'outline'}>
                         {app.is_active ? 'Active' : 'Disabled'}
@@ -158,22 +162,25 @@ export function AdminConnectedAppsPage() {
                   {apps.map((app) => (
                     <ListTableRow key={app.slug}>
                       <ListTableCell>
-                        <div className="space-y-0.5">
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-medium text-text">{app.name}</span>
-                            {app.launch_url && (
-                              <a
-                                href={app.launch_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="text-muted hover:text-primary"
-                                aria-label={`Open ${app.name}`}
-                              >
-                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                              </a>
-                            )}
+                        <div className="flex items-center gap-3">
+                          <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="sm" />
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-medium text-text">{app.name}</span>
+                              {app.launch_url && (
+                                <a
+                                  href={app.launch_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-muted hover:text-primary"
+                                  aria-label={`Open ${app.name}`}
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                </a>
+                              )}
+                            </div>
+                            <p className="font-mono text-xs text-muted">{app.slug}</p>
                           </div>
-                          <p className="font-mono text-xs text-muted">{app.slug}</p>
                         </div>
                       </ListTableCell>
                       <ListTableCell>

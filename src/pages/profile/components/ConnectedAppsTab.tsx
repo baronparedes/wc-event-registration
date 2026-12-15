@@ -1,6 +1,7 @@
 import { AppWindow, ExternalLink } from 'lucide-react';
 
 import { Badge, Button, EmptyState } from '@/components/ui';
+import { ConnectedAppIcon } from '@/components/ui/ConnectedAppIcon';
 import { useMyConnectedAppsQuery } from '@/hooks/domain/connected-apps';
 import { formatDateOnly } from '@/lib/infrastructure';
 
@@ -32,9 +33,7 @@ export function ConnectedAppsTab() {
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-subtle text-primary">
-                  <AppWindow className="h-4 w-4" aria-hidden="true" />
-                </div>
+                <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="md" />
                 <div className="min-w-0">
                   <h3 className="font-semibold text-text truncate">{app.name}</h3>
                   {app.expires_at && (
