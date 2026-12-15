@@ -15,12 +15,12 @@ Zero-dependency local Node.js server (`http://localhost:4318`) that simulates an
    - _(Optional)_ **Revocation Webhook URL:** `http://host.docker.internal:4318/api/webhooks/welcome-hub`
    - Click **API Keys** → **Generate Key** and copy the `wh_app_...` key.
    - Enable access for your test volunteer on their Member Details → **Connected Apps** panel.
-3. Run the mock app with your app slug and generated key:
+3. Copy `.env.example` to `tools/connected-app-mock/.env` and set your `WELCOME_HUB_APP_SLUG` and `WELCOME_HUB_APP_KEY`, then start the mock app:
    ```bash
-   WELCOME_HUB_APP_SLUG=test-app \
-   WELCOME_HUB_APP_KEY=wh_app_... \
+   cp tools/connected-app-mock/.env.example tools/connected-app-mock/.env
    npm run mock:connected-app
    ```
+   _(Shell environment variables still override values in `tools/connected-app-mock/.env`.)_
 4. Open **`http://localhost:4318`** and click **Sign in with Welcome Hub**.
 
 ## Environment Variables (all optional)
