@@ -128,14 +128,14 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
             <FormInputField
               label="App Name"
               required
-              placeholder="Miner Companion"
+              placeholder="Volunteer Portal"
               error={errors.name?.message}
               registration={register('name', { required: 'App name is required' })}
             />
             <FormInputField
               label="Slug"
               required
-              placeholder="miner-companion"
+              placeholder="volunteer-portal"
               disabled={isEditing}
               error={errors.slug?.message}
               registration={register('slug', {
@@ -169,7 +169,7 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
             <FormInputField
               label="Launch URL"
-              placeholder="https://ccfminercompanion.upskillsolution.app"
+              placeholder="https://app.example.com"
               registration={register('launch_url')}
             />
             <FormInputField

@@ -84,7 +84,7 @@ export function AdminConnectedAppsPage() {
               <EmptyState
                 icon={<KeyRound className="h-8 w-8" aria-hidden="true" />}
                 title="No connected apps yet"
-                description="Register your first connected app (such as Miner Companion) to generate server API keys and control member access."
+                description="Register your first connected app to generate server API keys and control member access."
                 action={
                   <Button type="button" variant="default" onClick={handleOpenCreate}>
                     <Plus className="h-4 w-4 mr-1.5" aria-hidden="true" />

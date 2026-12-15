@@ -17,7 +17,7 @@ export function ConnectedAppsTab() {
       <EmptyState
         icon={<AppWindow className="h-8 w-8" aria-hidden="true" />}
         title="No connected apps enabled"
-        description="When an administrator enables access to partner apps (such as Miner Companion), they will appear here for quick launch."
+        description="When an administrator enables access to connected apps, they will appear here for quick launch."
       />
     );
   }
