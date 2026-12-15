@@ -41,6 +41,11 @@ create policy "service_role can manage app_access_events" on public.app_access_e
 with
   check (true);
 
+revoke all on table public.app_access_events
+from
+  public,
+  anon;
+
 grant
 select
   on public.app_access_events to authenticated;

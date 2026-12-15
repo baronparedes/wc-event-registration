@@ -110,11 +110,221 @@ export type Database = {
   };
   public: {
     Tables: {
+      app_access_events: {
+        Row: {
+          app_slug: string;
+          auth_user_id: string | null;
+          created_at: string;
+          event: string;
+          id: string;
+          metadata: Json;
+          reason: string | null;
+          request_id: string | null;
+          result: string;
+          user_id: string | null;
+        };
+        Insert: {
+          app_slug: string;
+          auth_user_id?: string | null;
+          created_at?: string;
+          event: string;
+          id?: string;
+          metadata?: Json;
+          reason?: string | null;
+          request_id?: string | null;
+          result: string;
+          user_id?: string | null;
+        };
+        Update: {
+          app_slug?: string;
+          auth_user_id?: string | null;
+          created_at?: string;
+          event?: string;
+          id?: string;
+          metadata?: Json;
+          reason?: string | null;
+          request_id?: string | null;
+          result?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
+      app_access_grants: {
+        Row: {
+          app_slug: string;
+          created_at: string;
+          enabled: boolean;
+          expires_at: string | null;
+          expiry_notified_at: string | null;
+          id: string;
+          roles: string[];
+          updated_at: string;
+          updated_by: string | null;
+          user_id: string;
+        };
+        Insert: {
+          app_slug: string;
+          created_at?: string;
+          enabled?: boolean;
+          expires_at?: string | null;
+          expiry_notified_at?: string | null;
+          id?: string;
+          roles?: string[];
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id: string;
+        };
+        Update: {
+          app_slug?: string;
+          created_at?: string;
+          enabled?: boolean;
+          expires_at?: string | null;
+          expiry_notified_at?: string | null;
+          id?: string;
+          roles?: string[];
+          updated_at?: string;
+          updated_by?: string | null;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      app_auth_codes: {
+        Row: {
+          app_slug: string;
+          auth_user_id: string;
+          code_hash: string;
+          consumed_at: string | null;
+          created_at: string;
+          expires_at: string;
+          redirect_uri: string;
+        };
+        Insert: {
+          app_slug: string;
+          auth_user_id: string;
+          code_hash: string;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          redirect_uri: string;
+        };
+        Update: {
+          app_slug?: string;
+          auth_user_id?: string;
+          code_hash?: string;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          redirect_uri?: string;
+        };
+        Relationships: [];
+      };
       app_settings: {
         Row: AppSettingRow;
         Insert: Pick<AppSettingRow, 'key' | 'value'> &
           Partial<Omit<AppSettingRow, 'key' | 'value'>>;
         Update: Partial<AppSettingRow>;
+        Relationships: [];
+      };
+      app_user_links: {
+        Row: {
+          app_slug: string;
+          auth_user_id: string;
+          first_linked_at: string;
+          last_exchanged_at: string;
+        };
+        Insert: {
+          app_slug: string;
+          auth_user_id: string;
+          first_linked_at?: string;
+          last_exchanged_at?: string;
+        };
+        Update: {
+          app_slug?: string;
+          auth_user_id?: string;
+          first_linked_at?: string;
+          last_exchanged_at?: string;
+        };
+        Relationships: [];
+      };
+      connected_app_keys: {
+        Row: {
+          app_slug: string;
+          created_at: string;
+          created_by: string | null;
+          id: string;
+          key_hash: string;
+          key_prefix: string;
+          label: string;
+          last_used_at: string | null;
+          revoked_at: string | null;
+        };
+        Insert: {
+          app_slug: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          key_hash: string;
+          key_prefix: string;
+          label?: string;
+          last_used_at?: string | null;
+          revoked_at?: string | null;
+        };
+        Update: {
+          app_slug?: string;
+          created_at?: string;
+          created_by?: string | null;
+          id?: string;
+          key_hash?: string;
+          key_prefix?: string;
+          label?: string;
+          last_used_at?: string | null;
+          revoked_at?: string | null;
+        };
+        Relationships: [];
+      };
+      connected_apps: {
+        Row: {
+          allowed_roles: string[];
+          created_at: string;
+          description: string;
+          icon_url: string | null;
+          is_active: boolean;
+          launch_url: string | null;
+          name: string;
+          redirect_urls: string[];
+          slug: string;
+          updated_at: string;
+          webhook_secret_vault_name: string | null;
+          webhook_url: string | null;
+        };
+        Insert: {
+          allowed_roles?: string[];
+          created_at?: string;
+          description?: string;
+          icon_url?: string | null;
+          is_active?: boolean;
+          launch_url?: string | null;
+          name: string;
+          redirect_urls?: string[];
+          slug: string;
+          updated_at?: string;
+          webhook_secret_vault_name?: string | null;
+          webhook_url?: string | null;
+        };
+        Update: {
+          allowed_roles?: string[];
+          created_at?: string;
+          description?: string;
+          icon_url?: string | null;
+          is_active?: boolean;
+          launch_url?: string | null;
+          name?: string;
+          redirect_urls?: string[];
+          slug?: string;
+          updated_at?: string;
+          webhook_secret_vault_name?: string | null;
+          webhook_url?: string | null;
+        };
         Relationships: [];
       };
       recruitment_applications: {
@@ -1735,6 +1945,7 @@ export type Database = {
       };
       users: {
         Row: {
+          auth_user_id: string | null;
           avatar_object_key: string | null;
           category: string;
           created_at: string;
@@ -1754,6 +1965,7 @@ export type Database = {
           last_activity: string | null;
         };
         Insert: {
+          auth_user_id?: string | null;
           avatar_object_key?: string | null;
           category?: string;
           created_at?: string;
@@ -1772,6 +1984,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          auth_user_id?: string | null;
           avatar_object_key?: string | null;
           category?: string;
           created_at?: string;
@@ -1838,6 +2051,40 @@ export type Database = {
       };
     };
     Functions: {
+      archive_app_access_webhook: {
+        Args: { message_id: number };
+        Returns: boolean;
+      };
+      consume_app_auth_code: {
+        Args: { p_code_hash: string; p_app_slug: string; p_redirect_uri: string };
+        Returns: string | null;
+      };
+      get_connected_app_webhook_secret: {
+        Args: { p_app_slug: string };
+        Returns: string | null;
+      };
+      link_member_auth_user: {
+        Args: { p_auth_user_id: string };
+        Returns: string | null;
+      };
+      move_app_access_webhook_to_dlq: {
+        Args: { message_id: number; payload: Json; failure_reason: string };
+        Returns: boolean;
+      };
+      pop_app_access_webhooks: {
+        Args: { batch_size?: number };
+        Returns: {
+          msg_id: number;
+          read_ct: number;
+          enqueued_at: string;
+          vt: string;
+          message: Json;
+        }[];
+      };
+      resolve_app_access: {
+        Args: { p_auth_user_id: string; p_app_slug: string };
+        Returns: Json;
+      };
       check_and_increment_rate_limit: {
         Args: {
           p_key: string;

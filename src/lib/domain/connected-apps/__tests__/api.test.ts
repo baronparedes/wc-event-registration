@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildConnectedAppLaunchUrl,
   bulkSetAppAccess,
-  fetchAppAccessEvents,
+  fetchAppAccessEventsPage,
   fetchConnectedAppKeys,
   fetchConnectedApps,
   fetchMemberAppAccess,
@@ -66,22 +66,32 @@ describe('connected-apps api', () => {
     );
   });
 
-  it('fetchAppAccessEvents supports all and filtered app slugs', async () => {
-    const eq = vi.fn().mockResolvedValue({ data: [{ id: 'ev2' }], error: null });
-    const limit = vi.fn().mockReturnValue({
+  it('fetchAppAccessEventsPage supports all and filtered app slugs with pagination', async () => {
+    const eq = vi.fn().mockResolvedValue({ data: [{ id: 'ev2' }], count: 12, error: null });
+    const range = vi.fn().mockReturnValue({
       eq,
-      then: (resolve: (val: unknown) => void) => resolve({ data: [{ id: 'ev1' }], error: null }),
+      then: (resolve: (val: unknown) => void) =>
+        resolve({ data: [{ id: 'ev1' }], count: null, error: null }),
     });
     mockFrom.mockReturnValue({
-      select: vi.fn().mockReturnValue({ order: vi.fn().mockReturnValue({ limit }) }),
+      select: vi.fn().mockReturnValue({ order: vi.fn().mockReturnValue({ range }) }),
     });
 
-    expect(await fetchAppAccessEvents('all')).toEqual([{ id: 'ev1' }]);
-    expect(await fetchAppAccessEvents('app-1')).toEqual([{ id: 'ev2' }]);
+    expect(await fetchAppAccessEventsPage({ appSlug: 'all', offset: 0, pageSize: 25 })).toEqual({
+      items: [{ id: 'ev1' }],
+      totalCount: 1,
+    });
+    expect(range).toHaveBeenCalledWith(0, 24);
+
+    expect(await fetchAppAccessEventsPage({ appSlug: 'app-1', offset: 25, pageSize: 25 })).toEqual({
+      items: [{ id: 'ev2' }],
+      totalCount: 12,
+    });
+    expect(range).toHaveBeenCalledWith(25, 49);
     expect(eq).toHaveBeenCalledWith('app_slug', 'app-1');
 
-    eq.mockResolvedValueOnce({ data: null, error: { message: 'ev err' } });
-    await expect(fetchAppAccessEvents('app-1')).rejects.toThrow(
+    eq.mockResolvedValueOnce({ data: null, count: null, error: { message: 'ev err' } });
+    await expect(fetchAppAccessEventsPage({ appSlug: 'app-1' })).rejects.toThrow(
       'Failed to fetch app access activity: ev err',
     );
   });

@@ -189,4 +189,41 @@ describe('ConnectAppPage', () => {
       );
     });
   });
+
+  it('uses inspect action when prompt=consent and surfaces Continue errors', async () => {
+    vi.spyOn(authHooks, 'useAdminAuthQuery').mockReturnValue({
+      isLoading: false,
+      data: {
+        isAuthenticated: true,
+        session: { user: { id: 'auth-1', email: 'volunteer@example.test' } },
+        adminRole: null,
+        permissions: [],
+      },
+      can: () => false,
+    } as unknown as ReturnType<typeof authHooks.useAdminAuthQuery>);
+
+    const callSpy = vi
+      .spyOn(connectedAppsApi, 'callIssueAppAuthCode')
+      .mockResolvedValueOnce({
+        success: true,
+        version: 'v1',
+        app: {
+          slug: 'volunteer-portal',
+          name: 'Volunteer Portal',
+          description: 'Portal description',
+          icon_url: null,
+        },
+      })
+      .mockRejectedValueOnce(new Error('App access revoked'));
+
+    renderConnectRoute(
+      '/connect/volunteer-portal?redirect_uri=http%3A%2F%2Flocalhost%3A4318%2Fcb&prompt=consent',
+    );
+
+    expect(await screen.findByText('Sign in to Volunteer Portal')).toBeInTheDocument();
+    expect(callSpy).toHaveBeenCalledWith(expect.objectContaining({ action: 'inspect' }));
+
+    fireEvent.click(screen.getByRole('button', { name: /Continue to Volunteer Portal/i }));
+    expect(await screen.findByText('App access revoked')).toBeInTheDocument();
+  });
 });

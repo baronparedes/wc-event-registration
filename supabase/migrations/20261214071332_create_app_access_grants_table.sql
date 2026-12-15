@@ -94,6 +94,11 @@ select
 update,
 delete on public.app_access_grants to authenticated;
 
+revoke all on table public.app_access_grants
+from
+  public,
+  anon;
+
 grant all on public.app_access_grants to service_role;
 
 commit;

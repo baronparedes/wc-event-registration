@@ -63,6 +63,11 @@ create policy "service_role can manage connected_app_keys" on public.connected_a
 with
   check (true);
 
+revoke all on table public.connected_app_keys
+from
+  public,
+  anon;
+
 grant
 select
   on public.connected_app_keys to authenticated;

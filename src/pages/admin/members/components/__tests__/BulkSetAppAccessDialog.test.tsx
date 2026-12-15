@@ -108,4 +108,49 @@ describe('BulkSetAppAccessDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: /Enable for 1/i }));
     expect(await screen.findByText('Forbidden')).toBeInTheDocument();
   });
+
+  it('revokes access when action is switched to revoke', async () => {
+    vi.spyOn(api, 'fetchConnectedApps').mockResolvedValue([
+      {
+        slug: 'portal',
+        name: 'Volunteer Portal',
+        description: '',
+        icon_url: null,
+        launch_url: null,
+        redirect_urls: [],
+        allowed_roles: ['operator'],
+        webhook_url: null,
+        webhook_secret_vault_name: null,
+        is_active: true,
+        created_at: '2026-12-14T00:00:00Z',
+        updated_at: '2026-12-14T00:00:00Z',
+      },
+    ]);
+    const bulkSpy = vi.spyOn(api, 'bulkSetAppAccess').mockResolvedValue(2);
+
+    renderWithQuery(
+      <BulkSetAppAccessDialog
+        isOpen={true}
+        selectedUserIds={['u1', 'u2']}
+        onClose={vi.fn()}
+        onSuccess={vi.fn()}
+      />,
+    );
+
+    await screen.findByText('Volunteer Portal');
+    fireEvent.click(screen.getByRole('button', { name: /Enable Access/i }));
+    fireEvent.click(await screen.findByText('Revoke Access'));
+
+    const submit = await screen.findByRole('button', { name: /Revoke for 2/i });
+    fireEvent.click(submit);
+
+    await waitFor(() => {
+      expect(bulkSpy).toHaveBeenCalledWith({
+        appSlug: 'portal',
+        userIds: ['u1', 'u2'],
+        enabled: false,
+        roles: [],
+      });
+    });
+  });
 });

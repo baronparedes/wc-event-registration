@@ -12,6 +12,8 @@ declare
   v_member_count integer := 0;
   v_user_id uuid;
   v_member_id text;
+  v_full_name text;
+  v_avatar_object_key text;
   v_member_active boolean := false;
   v_grant_enabled boolean := false;
   v_grant_roles text[] := '{}'::text[];
@@ -33,8 +35,8 @@ begin
   where ca.slug = p_app_slug;
 
   -- Look up member: auth_user_id first, then fallback to case-insensitive email match
-  select u.id, u.member_id, coalesce(u.is_active, false)
-  into v_user_id, v_member_id, v_member_active
+  select u.id, u.member_id, u.full_name, u.avatar_object_key, coalesce(u.is_active, false)
+  into v_user_id, v_member_id, v_full_name, v_avatar_object_key, v_member_active
   from public.users u
   where u.auth_user_id = p_auth_user_id
   limit 1;
@@ -46,8 +48,8 @@ begin
     where lower(u.email) = lower(v_auth_email);
 
     if v_member_count = 1 then
-      select u.id, u.member_id, coalesce(u.is_active, false)
-      into v_user_id, v_member_id, v_member_active
+      select u.id, u.member_id, u.full_name, u.avatar_object_key, coalesce(u.is_active, false)
+      into v_user_id, v_member_id, v_full_name, v_avatar_object_key, v_member_active
       from public.users u
       where lower(u.email) = lower(v_auth_email)
       limit 1;
@@ -90,6 +92,7 @@ begin
     'email', v_auth_email,
     'email_verified', v_email_verified,
     'member_id', v_member_id,
+    'full_name', v_full_name,
     'member_active', v_member_active,
     'access', jsonb_build_object(
       'enabled', v_access_enabled,
@@ -98,7 +101,8 @@ begin
     ),
     'reason', v_reason,
     'cache_ttl_seconds', v_cache_ttl,
-    '_user_id', v_user_id
+    '_user_id', v_user_id,
+    '_avatar_object_key', v_avatar_object_key
   );
 end;
 $$;
@@ -424,6 +428,7 @@ create or replace function public.reconcile_app_members (p_app_slug text, p_emai
   user_id uuid,
   member_id text,
   full_name text,
+  avatar_object_key text,
   currently_enabled boolean
 ) language plpgsql security definer
 set
@@ -449,6 +454,7 @@ begin
       (array_agg(u.id order by u.created_at asc))[1] as first_user_id,
       (array_agg(u.member_id order by u.created_at asc))[1] as first_member_id,
       (array_agg(u.full_name order by u.created_at asc))[1] as first_full_name,
+      (array_agg(u.avatar_object_key order by u.created_at asc))[1] as first_avatar_object_key,
       (array_agg(coalesce(u.is_active, false) order by u.created_at asc))[1] as first_is_active
     from normalized_emails ne
     left join public.users u on lower(u.email) = ne.clean_email
@@ -465,6 +471,7 @@ begin
     case when mm.match_count = 1 then mm.first_user_id else null end as user_id,
     case when mm.match_count = 1 then mm.first_member_id else null end as member_id,
     case when mm.match_count = 1 then mm.first_full_name else null end as full_name,
+    case when mm.match_count = 1 then mm.first_avatar_object_key else null end as avatar_object_key,
     coalesce(g.enabled, false) as currently_enabled
   from member_matches mm
   left join public.app_access_grants g

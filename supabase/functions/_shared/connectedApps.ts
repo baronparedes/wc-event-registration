@@ -1,7 +1,12 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 
 import { HTTP_STATUS } from './constants.ts';
+import type { Database, Json } from './database.types.ts';
 import { errorResponse, jsonResponse } from './http.ts';
+import { AVATAR_BUCKET } from './image.ts';
+
+export type ConnectedAppDbClient = SupabaseClient<Database>;
 
 export const CONNECTED_APP_CONTRACT_VERSION = 'v1' as const;
 export const CONNECTED_APP_KEY_PREFIX = 'wh_app_' as const;
@@ -96,7 +101,7 @@ export function buildMemberAvatarPublicUrl(
     .split('/')
     .map((segment) => encodeURIComponent(segment))
     .join('/');
-  return `${base}/storage/v1/object/public/member_avatars/${encodedPath}`;
+  return `${base}/storage/v1/object/public/${AVATAR_BUCKET}/${encodedPath}`;
 }
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -248,67 +253,6 @@ export async function buildWebhookSignatureHeader(
   return `t=${timestampSeconds},v1=${mac}`;
 }
 
-export interface UntypedSupabaseQueryResult<T = unknown> {
-  data: T | null;
-  error: { message?: string; code?: string } | null;
-}
-
-export interface ConnectedAppDbClient {
-  from: (table: string) => {
-    select: (columns: string) => {
-      eq: (
-        col: string,
-        val: unknown,
-      ) => {
-        eq: (
-          col: string,
-          val: unknown,
-        ) => {
-          maybeSingle: () => Promise<UntypedSupabaseQueryResult>;
-        };
-        is: (
-          col: string,
-          val: null,
-        ) => {
-          maybeSingle: () => Promise<UntypedSupabaseQueryResult>;
-        };
-        maybeSingle: () => Promise<UntypedSupabaseQueryResult>;
-        order: (col: string, opts?: { ascending?: boolean }) => Promise<UntypedSupabaseQueryResult>;
-      };
-      order: (col: string, opts?: { ascending?: boolean }) => Promise<UntypedSupabaseQueryResult>;
-    };
-    insert: (values: Record<string, unknown>) => {
-      select: (columns: string) => {
-        single: () => Promise<UntypedSupabaseQueryResult>;
-      };
-    } & PromiseLike<UntypedSupabaseQueryResult>;
-    update: (values: Record<string, unknown>) => {
-      eq: (
-        col: string,
-        val: unknown,
-      ) => {
-        eq: (
-          col: string,
-          val: unknown,
-        ) => {
-          is: (
-            col: string,
-            val: null,
-          ) => {
-            select: (columns: string) => {
-              maybeSingle: () => Promise<UntypedSupabaseQueryResult>;
-            };
-          };
-        };
-        select: (columns: string) => {
-          maybeSingle: () => Promise<UntypedSupabaseQueryResult>;
-        };
-      } & PromiseLike<UntypedSupabaseQueryResult>;
-    };
-  };
-  rpc: (fn: string, args?: Record<string, unknown>) => Promise<UntypedSupabaseQueryResult>;
-}
-
 export type AppKeyAuthResult =
   | {
       ok: true;
@@ -381,7 +325,7 @@ export async function recordAppAccessEvent(
     result: string;
     reason?: string | null;
     requestId?: string | null;
-    metadata?: Record<string, unknown>;
+    metadata?: Record<string, Json>;
   },
 ): Promise<void> {
   try {

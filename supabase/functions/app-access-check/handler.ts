@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import {
-  type ConnectedAppDbClient,
   authenticateAppKey,
   buildDeniedAccessResponse,
   checkPerAppKeyRateLimit,
@@ -36,7 +35,7 @@ export async function handleAppAccessCheck(req: Request): Promise<Response> {
   }
 
   const { client, data: payload, corsHeaders, requestId } = hook;
-  const db = client as unknown as ConnectedAppDbClient;
+  const db = client;
 
   try {
     const authResult = await authenticateAppKey(db, req.headers.get('x-app-key'));

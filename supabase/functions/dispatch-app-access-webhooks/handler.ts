@@ -10,6 +10,7 @@ import {
   recordAppAccessEvent,
 } from '../_shared/connectedApps.ts';
 import { HTTP_STATUS, RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
+import type { Json } from '../_shared/database.types.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
 
 const WEBHOOK_BATCH_SIZE = 10;
@@ -40,7 +41,7 @@ async function deliverSingleWebhook(
   if (!parsed.success) {
     await db.rpc('move_app_access_webhook_to_dlq', {
       message_id: row.msg_id,
-      payload: row.message ?? {},
+      payload: (row.message ?? {}) as Json,
       failure_reason: 'Malformed webhook message payload',
     });
     return 'dlq';
@@ -161,7 +162,7 @@ async function deliverSingleWebhook(
   if (row.read_ct >= MAX_WEBHOOK_DELIVERY_ATTEMPTS) {
     await db.rpc('move_app_access_webhook_to_dlq', {
       message_id: row.msg_id,
-      payload: row.message ?? {},
+      payload: (row.message ?? {}) as Json,
       failure_reason: deliveryError,
     });
     return 'dlq';
@@ -192,7 +193,7 @@ export async function handleDispatchAppAccessWebhooks(req: Request): Promise<Res
   }
 
   const { client, corsHeaders, requestId } = hook;
-  const db = client as unknown as ConnectedAppDbClient;
+  const db = client;
 
   const summary = {
     delivered: 0,

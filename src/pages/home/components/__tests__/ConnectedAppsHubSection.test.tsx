@@ -45,4 +45,34 @@ describe('ConnectedAppsHubSection', () => {
     const link = screen.getByRole('link', { name: /Volunteer Portal/i });
     expect(link).toHaveAttribute('href', 'https://app.example.com/?sso=welcome-hub');
   });
+
+  it('renders plural count and omits description when empty', () => {
+    render(
+      <ConnectedAppsHubSection
+        apps={[
+          {
+            slug: 'portal-a',
+            name: 'Portal A',
+            description: 'First app',
+            icon_url: null,
+            launch_url: 'https://a.example.com',
+            roles: [],
+            expires_at: null,
+          },
+          {
+            slug: 'portal-b',
+            name: 'Portal B',
+            description: '',
+            icon_url: null,
+            launch_url: 'https://b.example.com',
+            roles: [],
+            expires_at: null,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('2 apps')).toBeInTheDocument();
+    expect(screen.getByText('Portal B')).toBeInTheDocument();
+  });
 });

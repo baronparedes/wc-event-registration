@@ -20,6 +20,11 @@ create policy "service_role can manage app_auth_codes" on public.app_auth_codes 
 with
   check (true);
 
+revoke all on table public.app_auth_codes
+from
+  public,
+  anon;
+
 grant all on public.app_auth_codes to service_role;
 
 commit;

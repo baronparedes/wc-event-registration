@@ -2,7 +2,6 @@ import { z } from 'zod';
 
 import {
   CONNECTED_APP_CONTRACT_VERSION,
-  type ConnectedAppDbClient,
   type ConnectedAppRow,
   generateOneTimeAuthCode,
   isValidRedirectUri,
@@ -48,7 +47,7 @@ export async function handleIssueAppAuthCode(req: Request): Promise<Response> {
     return noStoreErrorResponse(corsHeaders, HTTP_STATUS.unauthorized, 'Authentication required');
   }
 
-  const db = client as unknown as ConnectedAppDbClient;
+  const db = client;
 
   try {
     const { data: appData, error: appError } = await db

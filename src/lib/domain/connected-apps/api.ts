@@ -52,29 +52,38 @@ export async function fetchConnectedAppKeys(appSlug: string): Promise<ConnectedA
   return (data ?? []) as ConnectedAppKey[];
 }
 
-export async function fetchAppAccessEvents(
-  appSlug?: string,
-  limit = 50,
-): Promise<AppAccessEvent[]> {
+export async function fetchAppAccessEventsPage(params: {
+  appSlug?: string;
+  offset?: number;
+  pageSize?: number;
+}): Promise<{ items: AppAccessEvent[]; totalCount: number }> {
+  const offset = params.offset ?? 0;
+  const pageSize = params.pageSize ?? 25;
+
   let query = supabase
     .from('app_access_events')
     .select(
       '*, member:users!app_access_events_user_id_fkey(full_name, email, member_id, avatar_object_key)',
+      { count: 'exact' },
     )
     .order('created_at', { ascending: false })
-    .limit(limit);
+    .range(offset, offset + pageSize - 1);
 
-  if (appSlug && appSlug !== 'all') {
-    query = query.eq('app_slug', appSlug);
+  if (params.appSlug && params.appSlug !== 'all') {
+    query = query.eq('app_slug', params.appSlug);
   }
 
-  const { data, error } = await query;
+  const { data, error, count } = await query;
 
   if (error) {
     throw new Error(`Failed to fetch app access activity: ${error.message}`);
   }
 
-  return (data ?? []) as AppAccessEvent[];
+  const items = (data ?? []) as AppAccessEvent[];
+  return {
+    items,
+    totalCount: typeof count === 'number' ? count : offset + items.length,
+  };
 }
 
 export async function fetchMemberAppAccess(userId: string): Promise<MemberAppAccessItem[]> {

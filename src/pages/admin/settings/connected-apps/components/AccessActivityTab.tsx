@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { Activity } from 'lucide-react';
 
 import {
+  AdminInfiniteScrollFooter,
   Avatar,
   Badge,
   EmptyState,
@@ -20,7 +21,7 @@ import {
   MobileCardHeader,
 } from '@/components/ui';
 import { useAppAccessEventsQuery } from '@/hooks/domain/connected-apps';
-import { useIsMobileViewport } from '@/hooks/utils';
+import { useInfiniteScrollTrigger, useIsMobileViewport } from '@/hooks/utils';
 import type { AppAccessEvent, ConnectedApp } from '@/lib/domain/connected-apps';
 import { formatDateTime } from '@/lib/infrastructure';
 
@@ -62,7 +63,18 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
     ...apps.map((app) => ({ value: app.slug, label: app.name })),
   ];
 
-  const events = eventsQuery.data ?? [];
+  const pages = eventsQuery.data?.pages;
+  const events = useMemo(() => pages?.flatMap((page) => page.items) ?? [], [pages]);
+  const totalCount = pages?.[0]?.totalCount ?? events.length;
+  const hasNextPage = Boolean(eventsQuery.hasNextPage);
+  const isFetchingNextPage = Boolean(eventsQuery.isFetchingNextPage);
+  const fetchNextPage = eventsQuery.fetchNextPage;
+
+  const { sentinelRef } = useInfiniteScrollTrigger({
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  });
 
   return (
     <div className="space-y-4">
@@ -178,6 +190,18 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
             ))}
           </ListTableBody>
         </ListTable>
+      )}
+
+      {events.length > 0 && (
+        <AdminInfiniteScrollFooter
+          currentCount={events.length}
+          totalCount={totalCount}
+          entityName="event"
+          hasNextPage={hasNextPage}
+          isFetchingNextPage={isFetchingNextPage}
+          onFetchNextPage={() => fetchNextPage()}
+          sentinelRef={sentinelRef}
+        />
       )}
     </div>
   );

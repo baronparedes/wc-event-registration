@@ -1,7 +1,6 @@
 import { z } from 'zod';
 
 import {
-  type ConnectedAppDbClient,
   type ConnectedAppKeyRow,
   type ConnectedAppRow,
   generateConnectedAppKey,
@@ -10,6 +9,7 @@ import {
   sha256Hex,
 } from '../_shared/connectedApps.ts';
 import { HTTP_STATUS, POSTGRES_ERROR_CODES, RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
+import type { Database } from '../_shared/database.types.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
 
 const slugSchema = z
@@ -95,7 +95,7 @@ export async function handleManageConnectedApp(req: Request): Promise<Response> 
   }
 
   const { client, data: payload, userId, corsHeaders } = hook;
-  const db = client as unknown as ConnectedAppDbClient;
+  const db = client;
 
   try {
     if (payload.action === 'create') {
@@ -139,7 +139,7 @@ export async function handleManageConnectedApp(req: Request): Promise<Response> 
     }
 
     if (payload.action === 'update') {
-      const updates: Record<string, unknown> = {};
+      const updates: Database['public']['Tables']['connected_apps']['Update'] = {};
       if (payload.name !== undefined) updates.name = payload.name;
       if (payload.description !== undefined) updates.description = payload.description;
       if (payload.icon_url !== undefined) updates.icon_url = payload.icon_url;

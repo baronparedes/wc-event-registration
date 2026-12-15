@@ -32,7 +32,9 @@ describe('connected-apps hooks', () => {
   it('executes query hooks', async () => {
     vi.spyOn(api, 'fetchConnectedApps').mockResolvedValue([]);
     vi.spyOn(api, 'fetchConnectedAppKeys').mockResolvedValue([]);
-    vi.spyOn(api, 'fetchAppAccessEvents').mockResolvedValue([]);
+    vi.spyOn(api, 'fetchAppAccessEventsPage')
+      .mockResolvedValueOnce({ items: [{ id: 'ev-1' } as never], totalCount: 2 })
+      .mockResolvedValueOnce({ items: [{ id: 'ev-2' } as never], totalCount: 2 });
     vi.spyOn(api, 'fetchMemberAppAccess').mockResolvedValue([]);
     vi.spyOn(api, 'fetchMyConnectedApps').mockResolvedValue([]);
 
@@ -49,6 +51,12 @@ describe('connected-apps hooks', () => {
       expect(events.result.current.isSuccess).toBe(true);
       expect(member.result.current.isSuccess).toBe(true);
       expect(mine.result.current.isSuccess).toBe(true);
+    });
+
+    expect(events.result.current.hasNextPage).toBe(true);
+    await events.result.current.fetchNextPage();
+    await waitFor(() => {
+      expect(events.result.current.hasNextPage).toBe(false);
     });
   });
 

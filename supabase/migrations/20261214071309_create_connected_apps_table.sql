@@ -55,6 +55,11 @@ select
 update,
 delete on public.connected_apps to authenticated;
 
+revoke all on table public.connected_apps
+from
+  public,
+  anon;
+
 grant all on public.connected_apps to service_role;
 
 create or replace view public.connected_apps_public_view
@@ -69,6 +74,11 @@ select
   is_active
 from
   public.connected_apps;
+
+revoke all on table public.connected_apps_public_view
+from
+  public,
+  anon;
 
 grant
 select

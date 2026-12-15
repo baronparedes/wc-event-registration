@@ -135,4 +135,28 @@ describe('ConnectedAppKeysDialog', () => {
     expect(await screen.findByText(/Maximum of 2 active keys reached/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Generate Key/i })).toBeDisabled();
   });
+
+  it('renders revoked keys and displays error banner when key creation fails', async () => {
+    vi.spyOn(connectedAppsApi, 'fetchConnectedAppKeys').mockResolvedValue([
+      {
+        id: 'k-revoked',
+        app_slug: 'miner-companion',
+        key_prefix: 'wh_app_old1____',
+        label: 'Old Key',
+        created_by: null,
+        created_at: '2026-12-10T00:00:00Z',
+        last_used_at: null,
+        revoked_at: '2026-12-12T00:00:00Z',
+      },
+    ]);
+    vi.spyOn(connectedAppsApi, 'callManageConnectedApp').mockRejectedValue(
+      new Error('Key generation failed'),
+    );
+
+    renderWithQuery(<ConnectedAppKeysDialog open={true} app={SAMPLE_APP} onClose={vi.fn()} />);
+
+    expect(await screen.findByText('Revoked')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Generate Key/i }));
+    expect(await screen.findByText('Key generation failed')).toBeInTheDocument();
+  });
 });

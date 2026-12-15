@@ -32,6 +32,11 @@ create policy "service_role can manage app_user_links" on public.app_user_links 
 with
   check (true);
 
+revoke all on table public.app_user_links
+from
+  public,
+  anon;
+
 grant
 select
   on public.app_user_links to authenticated;
