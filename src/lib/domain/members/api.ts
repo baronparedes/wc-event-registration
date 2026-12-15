@@ -72,7 +72,7 @@ export type {
 } from './types';
 
 const MEMBER_USER_SELECT =
-  'id, member_id, avatar_object_key, is_active, full_name, first_name, last_name, nickname, email, phone, date_of_birth, role, category, metadata, notes, created_at, updated_at, has_account';
+  'id, member_id, avatar_object_key, is_active, full_name, first_name, last_name, nickname, email, phone, date_of_birth, role, category, metadata, notes, created_at, updated_at, has_account, auth_user_id';
 
 function escapeOrFilterValue(value: string): string {
   return value.replace(/[,%_]/g, (char) => `\\${char}`);

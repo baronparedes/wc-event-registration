@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Activity } from 'lucide-react';
 
 import {
+  Avatar,
   Badge,
   EmptyState,
   FormSelectField,
@@ -96,6 +97,27 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
               </MobileCardHeader>
               <MobileCardBody>
                 <MobileCardContent>
+                  {ev.member ? (
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <Avatar
+                        size="xs"
+                        name={ev.member.full_name}
+                        avatarObjectKey={ev.member.avatar_object_key}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-text truncate">
+                          {ev.member.full_name}
+                        </p>
+                        {ev.member.email && (
+                          <p className="text-xs text-muted truncate">{ev.member.email}</p>
+                        )}
+                      </div>
+                    </div>
+                  ) : ev.auth_user_id ? (
+                    <p className="font-mono text-xs text-muted mb-1">
+                      Auth ID: {ev.auth_user_id.slice(0, 8)}…
+                    </p>
+                  ) : null}
                   <p className="text-xs text-muted">{formatDateTime(ev.created_at)}</p>
                   {ev.reason && <p className="text-xs text-muted mt-1">Reason: {ev.reason}</p>}
                 </MobileCardContent>
@@ -109,6 +131,7 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
             <ListTableHeaderRow>
               <ListTableHeaderCell>Time</ListTableHeaderCell>
               <ListTableHeaderCell>App</ListTableHeaderCell>
+              <ListTableHeaderCell>Member</ListTableHeaderCell>
               <ListTableHeaderCell>Event</ListTableHeaderCell>
               <ListTableHeaderCell>Result</ListTableHeaderCell>
               <ListTableHeaderCell>Reason</ListTableHeaderCell>
@@ -121,6 +144,31 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
                   {formatDateTime(ev.created_at)}
                 </ListTableCell>
                 <ListTableCell className="font-mono text-xs">{ev.app_slug}</ListTableCell>
+                <ListTableCell>
+                  {ev.member ? (
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Avatar
+                        size="xs"
+                        name={ev.member.full_name}
+                        avatarObjectKey={ev.member.avatar_object_key}
+                      />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-text truncate">
+                          {ev.member.full_name}
+                        </p>
+                        {ev.member.email && (
+                          <p className="text-xs text-muted truncate">{ev.member.email}</p>
+                        )}
+                      </div>
+                    </div>
+                  ) : ev.auth_user_id ? (
+                    <span className="font-mono text-xs text-muted">
+                      {ev.auth_user_id.slice(0, 8)}…
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted">—</span>
+                  )}
+                </ListTableCell>
                 <ListTableCell className="text-sm">{getEventLabel(ev.event)}</ListTableCell>
                 <ListTableCell>
                   <Badge variant={getResultBadgeVariant(ev.result)}>{ev.result}</Badge>

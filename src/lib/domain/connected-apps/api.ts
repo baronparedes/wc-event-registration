@@ -58,7 +58,9 @@ export async function fetchAppAccessEvents(
 ): Promise<AppAccessEvent[]> {
   let query = supabase
     .from('app_access_events')
-    .select('*')
+    .select(
+      '*, member:users!app_access_events_user_id_fkey(full_name, email, member_id, avatar_object_key)',
+    )
     .order('created_at', { ascending: false })
     .limit(limit);
 

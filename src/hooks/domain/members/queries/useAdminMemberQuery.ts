@@ -73,6 +73,7 @@ export function useAdminMemberQuery(
         updated_at: member.updated_at,
         last_activity,
         has_account: member.has_account,
+        ...(member.auth_user_id !== undefined ? { auth_user_id: member.auth_user_id } : {}),
         notes: member.notes ?? [],
       } satisfies AdminMember;
     },

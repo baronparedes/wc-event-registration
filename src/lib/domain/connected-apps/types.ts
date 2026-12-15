@@ -48,6 +48,13 @@ export interface MyConnectedApp {
   expires_at: string | null;
 }
 
+export interface AppAccessEventMember {
+  full_name: string;
+  email: string | null;
+  member_id: string;
+  avatar_object_key: string | null;
+}
+
 export interface AppAccessEvent {
   id: string;
   app_slug: string;
@@ -59,6 +66,7 @@ export interface AppAccessEvent {
   request_id: string | null;
   metadata: Record<string, unknown>;
   created_at: string;
+  member?: AppAccessEventMember | null;
 }
 
 export interface ReconcileMemberRow {

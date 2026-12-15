@@ -235,6 +235,7 @@ export type MemberUserRow = {
   updated_at: string;
   last_activity?: string | null;
   has_account?: boolean;
+  auth_user_id?: string | null;
   notes: MemberNote[];
 };
 
