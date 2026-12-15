@@ -21,6 +21,7 @@ Zero-dependency local Node.js server (`http://localhost:4318`) that simulates an
    npm run mock:connected-app
    ```
    _(Shell environment variables still override values in `tools/connected-app-mock/.env`.)_
+   _(Shell environment variables still override values in `tools/connected-app-mock/.env`.)_
 4. Open **`http://localhost:4318`** and click **Sign in with Welcome Hub**.
 
 ## Environment Variables (all optional)
