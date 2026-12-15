@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 
 import * as authHooks from '@/hooks/domain/auth';
+import * as memberHooks from '@/hooks/domain/members';
 import * as connectedAppsApi from '@/lib/domain/connected-apps/api';
 
 import { ConnectAppPage } from '../index';
@@ -27,6 +28,10 @@ function renderConnectRoute(initialEntry: string) {
 
 describe('ConnectAppPage', () => {
   it('shows invalid link alert when redirect_uri is missing', () => {
+    vi.spyOn(memberHooks, 'useCurrentProfileQuery').mockReturnValue({
+      data: null,
+      isLoading: false,
+    } as unknown as ReturnType<typeof memberHooks.useCurrentProfileQuery>);
     vi.spyOn(authHooks, 'useAdminAuthQuery').mockReturnValue({
       isLoading: false,
       data: { isAuthenticated: true, session: null, adminRole: null, permissions: [] },
@@ -38,6 +43,10 @@ describe('ConnectAppPage', () => {
   });
 
   it('renders first-time consent screen when signed in and inspect succeeds', async () => {
+    vi.spyOn(memberHooks, 'useCurrentProfileQuery').mockReturnValue({
+      data: { full_name: 'Sample Volunteer', avatar_object_key: null },
+      isLoading: false,
+    } as unknown as ReturnType<typeof memberHooks.useCurrentProfileQuery>);
     vi.spyOn(authHooks, 'useAdminAuthQuery').mockReturnValue({
       isLoading: false,
       data: {

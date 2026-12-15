@@ -5,6 +5,7 @@ import { Controller, useForm } from 'react-hook-form';
 
 import {
   AlertBanner,
+  Avatar,
   Badge,
   Button,
   EmptyState,
@@ -218,13 +219,22 @@ export function ReconcileMembersTab({ apps }: ReconcileMembersTabProps) {
               {results.map((row) => (
                 <MobileCard key={row.email}>
                   <MobileCardHeader>
-                    <div className="min-w-0">
-                      <p className="font-medium text-sm text-text truncate">{row.email}</p>
+                    <div className="flex items-center gap-2.5 min-w-0">
                       {row.full_name && (
-                        <p className="text-xs text-muted">
-                          {row.full_name} {row.member_id ? `(${row.member_id})` : ''}
-                        </p>
+                        <Avatar
+                          size="xs"
+                          name={row.full_name}
+                          avatarObjectKey={row.avatar_object_key}
+                        />
                       )}
+                      <div className="min-w-0">
+                        <p className="font-medium text-sm text-text truncate">{row.email}</p>
+                        {row.full_name && (
+                          <p className="text-xs text-muted truncate">
+                            {row.full_name} {row.member_id ? `(${row.member_id})` : ''}
+                          </p>
+                        )}
+                      </div>
                     </div>
                     <Badge variant={getStatusBadgeVariant(row.status)}>
                       {getStatusLabel(row.status)}
@@ -261,12 +271,19 @@ export function ReconcileMembersTab({ apps }: ReconcileMembersTabProps) {
                     </ListTableCell>
                     <ListTableCell>
                       {row.full_name ? (
-                        <span className="text-sm text-text">
-                          {row.full_name}{' '}
-                          {row.member_id && (
-                            <span className="text-muted text-xs">({row.member_id})</span>
-                          )}
-                        </span>
+                        <div className="flex items-center gap-2 min-w-0">
+                          <Avatar
+                            size="xs"
+                            name={row.full_name}
+                            avatarObjectKey={row.avatar_object_key}
+                          />
+                          <span className="text-sm text-text truncate">
+                            {row.full_name}{' '}
+                            {row.member_id && (
+                              <span className="text-muted text-xs">({row.member_id})</span>
+                            )}
+                          </span>
+                        </div>
                       ) : (
                         <span className="text-xs text-muted">—</span>
                       )}

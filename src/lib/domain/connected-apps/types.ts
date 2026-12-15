@@ -75,6 +75,7 @@ export interface ReconcileMemberRow {
   user_id: string | null;
   member_id: string | null;
   full_name: string | null;
+  avatar_object_key: string | null;
   currently_enabled: boolean;
 }
 

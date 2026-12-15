@@ -4,11 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, LogOut } from 'lucide-react';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
-import { AlertBanner, Button } from '@/components/ui';
+import { AlertBanner, Avatar, Button } from '@/components/ui';
 import { ConnectedAppIcon } from '@/components/ui/ConnectedAppIcon';
 import { ROUTE_PATHS } from '@/config/constants';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useIssueAppAuthCodeMutation } from '@/hooks/domain/connected-apps';
+import { useCurrentProfileQuery } from '@/hooks/domain/members';
 import { callIssueAppAuthCode } from '@/lib/domain/connected-apps';
 import { supabase } from '@/lib/infrastructure';
 
@@ -22,6 +23,7 @@ export function ConnectAppPage() {
   const stateParam = searchParams.get('state') ?? '';
 
   const authQuery = useAdminAuthQuery();
+  const profileQuery = useCurrentProfileQuery();
   const issueMutation = useIssueAppAuthCodeMutation();
   const [actionError, setActionError] = useState<string | null>(null);
   const [isSwitchingAccount, setIsSwitchingAccount] = useState(false);
@@ -159,6 +161,8 @@ export function ConnectAppPage() {
   const app = inspectQuery.data.app;
   const alreadyLinked = Boolean(inspectQuery.data.already_linked);
   const signedInEmail = session.user.email ?? 'Signed-in account';
+  const signedInName = profileQuery.data?.full_name ?? signedInEmail;
+  const signedInAvatarKey = profileQuery.data?.avatar_object_key ?? null;
 
   return (
     <div className="mx-auto max-w-md py-12 px-4">
@@ -170,14 +174,20 @@ export function ConnectAppPage() {
         </div>
 
         <div className="rounded-xl border border-border bg-surface-subtle p-4 space-y-2 text-sm">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-muted">Signed in as</span>
-            <span className="font-medium text-text truncate">{signedInEmail}</span>
+          <div className="flex items-center gap-3">
+            <Avatar size="sm" name={signedInName} avatarObjectKey={signedInAvatarKey} />
+            <div className="min-w-0">
+              <p className="text-xs text-muted">Signed in as</p>
+              <p className="font-medium text-text truncate">{signedInName}</p>
+              {signedInName !== signedInEmail && (
+                <p className="text-xs text-muted truncate">{signedInEmail}</p>
+              )}
+            </div>
           </div>
           {!alreadyLinked && (
-            <p className="text-xs text-muted pt-1 border-t border-border">
-              {app.name} will confirm your name, email, and volunteer access status with Welcome
-              Hub. Your password and Welcome Hub session token are never shared.
+            <p className="text-xs text-muted pt-2 border-t border-border">
+              {app.name} will confirm your name, avatar, email, and volunteer access status with
+              Welcome Hub. Your password and Welcome Hub session token are never shared.
             </p>
           )}
         </div>

@@ -67,6 +67,8 @@ All responses include `Cache-Control: no-store`.
   "email": "volunteer@example.com",
   "email_verified": true,
   "member_id": "MEM-1042",
+  "full_name": "Jane Volunteer",
+  "avatar_url": "https://<project>.supabase.co/storage/v1/object/public/member_avatars/...",
   "member_active": true,
   "access": {
     "enabled": true,

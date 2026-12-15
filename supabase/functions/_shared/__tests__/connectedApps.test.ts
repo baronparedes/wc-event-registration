@@ -65,23 +65,34 @@ Deno.test('parseResolveAppAccessPayload strips _user_id and zeros cache_ttl on d
   const authUserId = crypto.randomUUID();
   const memberUuid = crypto.randomUUID();
 
-  const allowed = parseResolveAppAccessPayload({
-    app: 'miner-companion',
-    auth_user_id: authUserId,
-    email: 'miner@example.test',
-    email_verified: true,
-    member_id: 'MEM-1',
-    member_active: true,
-    access: { enabled: true, roles: ['miner'], expires_at: null },
-    reason: null,
-    cache_ttl_seconds: 300,
-    _user_id: memberUuid,
-  });
+  const allowed = parseResolveAppAccessPayload(
+    {
+      app: 'miner-companion',
+      auth_user_id: authUserId,
+      email: 'miner@example.test',
+      email_verified: true,
+      member_id: 'MEM-1',
+      full_name: 'Maya Enabled',
+      member_active: true,
+      access: { enabled: true, roles: ['miner'], expires_at: null },
+      reason: null,
+      cache_ttl_seconds: 300,
+      _user_id: memberUuid,
+      _avatar_object_key: 'avatars/maya.jpg',
+    },
+    'https://example.supabase.co',
+  );
 
   assertEquals(allowed?.userId, memberUuid);
   assertEquals(allowed?.response.version, CONNECTED_APP_CONTRACT_VERSION);
+  assertEquals(allowed?.response.full_name, 'Maya Enabled');
+  assertEquals(
+    allowed?.response.avatar_url,
+    'https://example.supabase.co/storage/v1/object/public/member_avatars/avatars/maya.jpg',
+  );
   assertEquals(allowed?.response.cache_ttl_seconds, 300);
   assertEquals('_user_id' in (allowed?.response ?? {}), false);
+  assertEquals('_avatar_object_key' in (allowed?.response ?? {}), false);
 
   const denied = parseResolveAppAccessPayload({
     app: 'miner-companion',
@@ -111,6 +122,8 @@ Deno.test('buildDeniedAccessResponse produces fail-closed v1 payload', () => {
     email: null,
     email_verified: false,
     member_id: null,
+    full_name: null,
+    avatar_url: null,
     member_active: false,
     access: { enabled: false, roles: [], expires_at: null },
     reason: 'not_granted',

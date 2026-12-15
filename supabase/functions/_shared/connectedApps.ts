@@ -26,6 +26,8 @@ export interface ConnectedAppAccessResponse {
   email: string | null;
   email_verified: boolean;
   member_id: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
   member_active: boolean;
   access: {
     enabled: boolean;
@@ -68,6 +70,7 @@ const resolveAccessRpcSchema = z.object({
   email: z.string().nullable(),
   email_verified: z.boolean(),
   member_id: z.string().nullable(),
+  full_name: z.string().nullable().optional(),
   member_active: z.boolean(),
   access: z.object({
     enabled: z.boolean(),
@@ -77,7 +80,24 @@ const resolveAccessRpcSchema = z.object({
   reason: z.enum(CONNECTED_APP_ACCESS_REASONS).nullable(),
   cache_ttl_seconds: z.number().int().min(0),
   _user_id: z.string().uuid().nullable().optional(),
+  _avatar_object_key: z.string().nullable().optional(),
 });
+
+export function buildMemberAvatarPublicUrl(
+  avatarObjectKey: string | null | undefined,
+  supabaseUrl?: string,
+): string | null {
+  const trimmedKey = avatarObjectKey?.trim() ?? '';
+  if (!trimmedKey) return null;
+  if (/^https?:\/\//i.test(trimmedKey)) return trimmedKey;
+  const base = (supabaseUrl ?? Deno.env.get('SUPABASE_URL') ?? '').trim().replace(/\/$/, '');
+  if (!base) return null;
+  const encodedPath = trimmedKey
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+  return `${base}/storage/v1/object/public/member_avatars/${encodedPath}`;
+}
 
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -162,6 +182,8 @@ export function buildDeniedAccessResponse(
     email: null,
     email_verified: false,
     member_id: null,
+    full_name: null,
+    avatar_url: null,
     member_active: false,
     access: {
       enabled: false,
@@ -175,6 +197,7 @@ export function buildDeniedAccessResponse(
 
 export function parseResolveAppAccessPayload(
   raw: unknown,
+  supabaseUrl?: string,
 ): { response: ConnectedAppAccessResponse; userId: string | null } | null {
   const parsed = resolveAccessRpcSchema.safeParse(raw);
   if (!parsed.success) {
@@ -189,6 +212,8 @@ export function parseResolveAppAccessPayload(
     email: data.email,
     email_verified: data.email_verified,
     member_id: data.member_id,
+    full_name: data.full_name ?? null,
+    avatar_url: buildMemberAvatarPublicUrl(data._avatar_object_key, supabaseUrl),
     member_active: data.member_active,
     access: {
       enabled: data.access.enabled,

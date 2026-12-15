@@ -234,6 +234,8 @@ const server = http.createServer(async (req, res) => {
         auth_user_id: payload.auth_user_id,
         email: payload.email,
         member_id: payload.member_id,
+        full_name: payload.full_name ?? null,
+        avatar_url: payload.avatar_url ?? null,
         access: payload.access,
         cache_ttl_seconds: payload.cache_ttl_seconds,
         lastPayload: payload,
@@ -306,6 +308,8 @@ const server = http.createServer(async (req, res) => {
       }
 
       session.access = payload.access;
+      session.full_name = payload.full_name ?? session.full_name;
+      session.avatar_url = payload.avatar_url ?? session.avatar_url;
       session.lastPayload = payload;
       res.writeHead(302, { Location: '/' });
       res.end();
@@ -393,10 +397,19 @@ const server = http.createServer(async (req, res) => {
   if (req.method === 'GET' && url.pathname === '/') {
     const maskedKey = APP_KEY.length > 14 ? `${APP_KEY.slice(0, 14)}…` : '***';
 
+    const avatarHtml = session?.avatar_url
+      ? `<img src="${escapeHtml(session.avatar_url)}" alt="${escapeHtml(session.full_name ?? session.email ?? 'Member')} avatar" style="width:52px;height:52px;border-radius:999px;object-fit:cover;border:1px solid #475569;flex-shrink:0;" />`
+      : `<div style="width:52px;height:52px;border-radius:999px;background:#334155;display:flex;align-items:center;justify-content:center;font-weight:700;color:#e2e8f0;flex-shrink:0;">${escapeHtml((session?.full_name ?? session?.email ?? '?').slice(0, 2).toUpperCase())}</div>`;
+
     const sessionHtml = session
       ? `<div class="card">
-          <h1>Signed in via Welcome Hub <span class="badge">Active Session</span></h1>
-          <p><strong>Email:</strong> ${escapeHtml(session.email)}</p>
+          <div style="display:flex;align-items:center;gap:0.9rem;margin-bottom:0.75rem;">
+            ${avatarHtml}
+            <div>
+              <h1 style="margin:0;">${escapeHtml(session.full_name ?? 'Signed in via Welcome Hub')} <span class="badge">Active Session</span></h1>
+              <p class="muted" style="margin:0.15rem 0 0;">${escapeHtml(session.email)}</p>
+            </div>
+          </div>
           <p><strong>Member ID:</strong> <code>${escapeHtml(session.member_id)}</code></p>
           <p><strong>Auth User ID:</strong> <code>${escapeHtml(session.auth_user_id)}</code></p>
           <p><strong>Roles:</strong> <code>${escapeHtml(JSON.stringify(session.access?.roles ?? []))}</code></p>
