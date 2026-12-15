@@ -20,7 +20,7 @@ const payloadSchema = z.object({
     .trim()
     .regex(/^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/, 'Invalid app slug'),
   redirect_uri: z.string().trim().url('Invalid redirect_uri'),
-  action: z.enum(['inspect', 'issue']).optional().default('issue'),
+  action: z.enum(['inspect', 'connect', 'issue']).optional().default('issue'),
 });
 
 const CODE_TTL_SECONDS = 60;
@@ -83,7 +83,7 @@ export async function handleIssueAppAuthCode(req: Request): Promise<Response> {
       );
     }
 
-    if (payload.action === 'inspect') {
+    if (payload.action === 'inspect' || payload.action === 'connect') {
       const { data: existingLink } = await db
         .from('app_user_links')
         .select('first_linked_at')
@@ -91,17 +91,23 @@ export async function handleIssueAppAuthCode(req: Request): Promise<Response> {
         .eq('auth_user_id', userId)
         .maybeSingle();
 
-      return noStoreJsonResponse(corsHeaders, {
-        success: true,
-        version: CONNECTED_APP_CONTRACT_VERSION,
-        app: {
-          slug: app.slug,
-          name: app.name,
-          description: app.description,
-          icon_url: app.icon_url,
-        },
-        already_linked: Boolean(existingLink),
-      });
+      const alreadyLinked = Boolean(existingLink);
+
+      // For 'inspect', or for 'connect' when the user hasn't linked yet, return metadata for consent UI.
+      if (payload.action === 'inspect' || !alreadyLinked) {
+        return noStoreJsonResponse(corsHeaders, {
+          success: true,
+          version: CONNECTED_APP_CONTRACT_VERSION,
+          app: {
+            slug: app.slug,
+            name: app.name,
+            description: app.description,
+            icon_url: app.icon_url,
+          },
+          already_linked: alreadyLinked,
+        });
+      }
+      // Otherwise (action === 'connect' && alreadyLinked): fall through to issue code immediately (silent SSO pass-through).
     }
 
     // Bind users.auth_user_id on first verified sign-in (idempotent, non-fatal if no match)
@@ -142,6 +148,13 @@ export async function handleIssueAppAuthCode(req: Request): Promise<Response> {
     return noStoreJsonResponse(corsHeaders, {
       success: true,
       version: CONNECTED_APP_CONTRACT_VERSION,
+      app: {
+        slug: app.slug,
+        name: app.name,
+        description: app.description,
+        icon_url: app.icon_url,
+      },
+      already_linked: payload.action === 'connect',
       code: rawCode,
       expires_in_seconds: CODE_TTL_SECONDS,
     });

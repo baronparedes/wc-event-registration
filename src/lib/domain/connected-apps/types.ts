@@ -134,7 +134,7 @@ export interface ManageConnectedAppResponse {
 export interface IssueAppAuthCodePayload {
   app_slug: string;
   redirect_uri: string;
-  action: 'inspect' | 'issue';
+  action: 'inspect' | 'connect' | 'issue';
 }
 
 export interface IssueAppAuthCodeResponse {

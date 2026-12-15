@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, LogOut } from 'lucide-react';
@@ -21,27 +21,44 @@ export function ConnectAppPage() {
 
   const redirectUri = searchParams.get('redirect_uri')?.trim() ?? '';
   const stateParam = searchParams.get('state') ?? '';
+  const forceConsent = searchParams.get('prompt') === 'consent';
 
   const authQuery = useAdminAuthQuery();
   const profileQuery = useCurrentProfileQuery();
   const issueMutation = useIssueAppAuthCodeMutation();
   const [actionError, setActionError] = useState<string | null>(null);
   const [isSwitchingAccount, setIsSwitchingAccount] = useState(false);
+  const hasRedirectedRef = useRef(false);
 
   const hasValidParams = Boolean(appSlug && redirectUri);
   const session = authQuery.data?.session ?? null;
 
   const inspectQuery = useQuery({
-    queryKey: ['connected-apps', 'inspect', appSlug ?? '', redirectUri],
+    queryKey: ['connected-apps', 'connect', appSlug ?? '', redirectUri, forceConsent],
     queryFn: () =>
       callIssueAppAuthCode({
         app_slug: appSlug ?? '',
         redirect_uri: redirectUri,
-        action: 'inspect',
+        action: forceConsent ? 'inspect' : 'connect',
       }),
     enabled: hasValidParams && Boolean(session),
     retry: false,
+    staleTime: 0,
+    gcTime: 0,
   });
+
+  const passthroughCode = inspectQuery.data?.code ?? null;
+
+  useEffect(() => {
+    if (!passthroughCode || !redirectUri || hasRedirectedRef.current) return;
+    hasRedirectedRef.current = true;
+    const targetUrl = new URL(redirectUri);
+    targetUrl.searchParams.set('code', passthroughCode);
+    if (stateParam) {
+      targetUrl.searchParams.set('state', stateParam);
+    }
+    window.location.assign(targetUrl.toString());
+  }, [passthroughCode, redirectUri, stateParam]);
 
   const handleContinue = async () => {
     if (!appSlug || !redirectUri) return;
@@ -122,11 +139,13 @@ export function ConnectAppPage() {
     return <Navigate to={`${ROUTE_PATHS.login}?${loginParams.toString()}`} replace />;
   }
 
-  if (inspectQuery.isLoading) {
+  if (inspectQuery.isLoading || passthroughCode) {
     return (
       <div className="mx-auto max-w-md py-12 px-4">
         <div className="rounded-2xl border border-border bg-surface p-6 shadow-sm text-center text-sm text-muted">
-          Verifying connected app…
+          {passthroughCode
+            ? `Signing you in to ${inspectQuery.data?.app?.name ?? 'connected app'}…`
+            : 'Verifying connected app…'}
         </div>
       </div>
     );

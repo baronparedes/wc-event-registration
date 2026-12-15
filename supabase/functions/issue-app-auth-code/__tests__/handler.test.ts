@@ -208,3 +208,32 @@ Deno.test(
     });
   },
 );
+
+Deno.test(
+  'issue-app-auth-code connect action silently issues code when user is already linked',
+  async () => {
+    await withFunctionEnv(async () => {
+      const fetchMock = mockFetch({ alreadyLinked: true });
+      try {
+        const res = await handleIssueAppAuthCode(
+          buildRequest({
+            app_slug: 'miner-companion',
+            redirect_uri: VALID_REDIRECT,
+            action: 'connect',
+          }),
+        );
+        assertEquals(res.status, 200);
+        const body = (await res.json()) as {
+          already_linked: boolean;
+          code?: string;
+          expires_in_seconds?: number;
+        };
+        assertEquals(body.already_linked, true);
+        assertEquals(typeof body.code, 'string');
+        assertEquals(body.expires_in_seconds, 60);
+      } finally {
+        fetchMock.restore();
+      }
+    });
+  },
+);
