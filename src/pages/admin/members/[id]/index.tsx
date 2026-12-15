@@ -413,11 +413,7 @@ export function AdminMemberDetailPage() {
             />
           )}
 
-          <MemberConnectedAppsSection
-            memberId={member.id}
-            authUserId={member.auth_user_id}
-            disabled={isDeletedMember}
-          />
+          <MemberConnectedAppsSection memberId={member.id} disabled={isDeletedMember} />
 
           {(canWrite || canRead) && (
             <SectionCard
