@@ -194,7 +194,7 @@ Welcome Hub allows up to **2 active API keys** per connected app:
 ### Production setup (one-time per connected app)
 
 1. **Register the connected app** (via `manage-connected-app` or `/admin/settings/connected-apps`):
-   - `slug`: lowercase identifier (`^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$`, e.g. `miner-companion` — already seeded by migration).
+   - `slug`: lowercase identifier (`^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$`, e.g. `miner-companion`).
    - `redirect_urls`: exact callback URLs allowed (no wildcards; exact match is enforced).
    - `allowed_roles`: app-specific roles (e.g. `["miner"]`).
    - `webhook_url`: partner server's revocation endpoint (e.g. `https://ccfminercompanion.upskillsolution.app/api/webhooks/welcome-hub`).
