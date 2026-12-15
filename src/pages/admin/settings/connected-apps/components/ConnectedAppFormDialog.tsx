@@ -32,7 +32,7 @@ function getDefaultValues(app: ConnectedApp | null): ConnectedAppFormValues {
       description: '',
       launch_url: '',
       redirect_urls: '',
-      allowed_roles: 'miner',
+      allowed_roles: '',
       webhook_url: '',
       webhook_secret_vault_name: '',
       is_active: true,
@@ -171,8 +171,8 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
               registration={register('launch_url')}
             />
             <FormInputField
-              label="Allowed Roles"
-              placeholder="miner (comma-separated)"
+              label="Role Options (optional)"
+              placeholder="e.g. operator, lead (leave blank for on/off only)"
               registration={register('allowed_roles')}
             />
           </div>
@@ -184,8 +184,8 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
               registration={register('webhook_url')}
             />
             <FormInputField
-              label="Vault Secret Name (optional)"
-              placeholder="connected_app_webhook_secret_miner_companion"
+              label="Webhook Signing Secret Name (optional)"
+              placeholder="Supabase Vault secret name"
               registration={register('webhook_secret_vault_name')}
             />
           </div>
