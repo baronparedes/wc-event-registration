@@ -3,6 +3,7 @@ import { Calendar } from 'lucide-react';
 import { EmptyState } from '@/components/ui';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
+import { useMyConnectedAppsQuery } from '@/hooks/domain/connected-apps';
 import { usePublicEventListingQuery } from '@/hooks/domain/events';
 import { usePublicFormsQuery } from '@/hooks/domain/forms';
 import { useCurrentProfileQuery } from '@/hooks/domain/members';
@@ -13,6 +14,7 @@ import {
   WelcomeHelloBanner,
 } from '@/pages/home/components';
 import { CommunityWelcome } from '@/pages/home/components/CommunityWelcome';
+import { ConnectedAppsHubSection } from '@/pages/home/components/ConnectedAppsHubSection';
 import type { HubItem } from '@/pages/home/components/HubSection';
 
 const PERMANENT_EXCUSE_ITEM: HubItem = {
@@ -37,6 +39,8 @@ export function HomePage() {
   const { data: adminAuth, isLoading: isAdminAuthLoading } = useAdminAuthQuery();
   const { data: currentProfile } = useCurrentProfileQuery();
   const isKioskSession = adminAuth?.adminRole === 'kiosk';
+  const hasSignedInSession = !isAdminAuthLoading && !isKioskSession && Boolean(adminAuth?.session);
+  const { data: myConnectedApps } = useMyConnectedAppsQuery(hasSignedInSession);
   const isVerifiedMember =
     !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
   const {
@@ -81,6 +85,9 @@ export function HomePage() {
       <section className="space-y-10">
         <WelcomeHelloBanner />
         <CommunityWelcome />
+        {hasSignedInSession && myConnectedApps && myConnectedApps.length > 0 && (
+          <ConnectedAppsHubSection apps={myConnectedApps} />
+        )}
         {isLoading && (
           <div className="space-y-6" aria-hidden="true">
             <div className="space-y-3">
