@@ -88,14 +88,13 @@ export function ConnectedAppKeysDialog({ open, app, onClose }: ConnectedAppKeysD
   };
 
   return (
-    <Dialog isOpen={open} onClose={handleClose} size="lg">
-      <Dialog.Header>
+    <Dialog isOpen={open} onClose={handleClose} size="2xl">
+      <Dialog.Header showCloseButton>
         <Dialog.Title>API Keys — {app?.name}</Dialog.Title>
         <Dialog.Description>
           Up to 2 active keys are allowed per app for zero-downtime key rotation. Plaintext keys are
           shown only once upon creation.
         </Dialog.Description>
-        <Dialog.CloseButton />
       </Dialog.Header>
 
       <Dialog.Body className="space-y-4">

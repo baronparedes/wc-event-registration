@@ -106,13 +106,12 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
   };
 
   return (
-    <Dialog isOpen={open} onClose={onClose} size="lg">
-      <Dialog.Header>
+    <Dialog isOpen={open} onClose={onClose} size="2xl">
+      <Dialog.Header showCloseButton>
         <Dialog.Title>{isEditing ? `Edit ${app?.name}` : 'Register Connected App'}</Dialog.Title>
         <Dialog.Description>
           Configure redirect allowlist, app roles, and optional revocation webhook settings.
         </Dialog.Description>
-        <Dialog.CloseButton />
       </Dialog.Header>
 
       <form onSubmit={handleSubmit(onSubmit)}>
@@ -125,7 +124,7 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
             />
           )}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
             <FormInputField
               label="App Name"
               placeholder="Miner Companion"
@@ -165,20 +164,20 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
             registration={register('redirect_urls')}
           />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
             <FormInputField
               label="Launch URL"
               placeholder="https://ccfminercompanion.upskillsolution.app"
               registration={register('launch_url')}
             />
             <FormInputField
-              label="Allowed Roles (comma-separated)"
-              placeholder="miner"
+              label="Allowed Roles"
+              placeholder="miner (comma-separated)"
               registration={register('allowed_roles')}
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
             <FormInputField
               label="Revocation Webhook URL (optional)"
               placeholder="https://app.example.com/api/webhooks/welcome-hub"
