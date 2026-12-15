@@ -115,7 +115,7 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
       </Dialog.Header>
 
       <form onSubmit={handleSubmit(onSubmit)}>
-        <Dialog.Body className="space-y-4">
+        <Dialog.Body className="space-y-6">
           {mutation.isError && (
             <AlertBanner
               variant="error"
@@ -124,81 +124,109 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
             />
           )}
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
+          <div className="space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold text-text">App Details</h3>
+              <p className="text-xs text-muted">
+                Basic information shown to volunteers on the sign-in screen and their profile.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
+              <FormInputField
+                label="App Name"
+                required
+                placeholder="Volunteer Portal"
+                error={errors.name?.message}
+                registration={register('name', { required: 'App name is required' })}
+              />
+              <FormInputField
+                label="Slug"
+                required
+                placeholder="volunteer-portal"
+                disabled={isEditing}
+                error={errors.slug?.message}
+                registration={register('slug', {
+                  required: 'Slug is required',
+                  pattern: {
+                    value: /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/,
+                    message: '3–64 lowercase letters, numbers, or hyphens',
+                  },
+                })}
+              />
+            </div>
+
             <FormInputField
-              label="App Name"
-              required
-              placeholder="Volunteer Portal"
-              error={errors.name?.message}
-              registration={register('name', { required: 'App name is required' })}
+              label="Launch URL"
+              placeholder="https://app.example.com"
+              registration={register('launch_url')}
             />
-            <FormInputField
-              label="Slug"
-              required
-              placeholder="volunteer-portal"
-              disabled={isEditing}
-              error={errors.slug?.message}
-              registration={register('slug', {
-                required: 'Slug is required',
-                pattern: {
-                  value: /^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/,
-                  message: '3–64 lowercase letters, numbers, or hyphens',
-                },
-              })}
+
+            <FormTextareaField
+              label="Description"
+              rows={2}
+              textareaClassName="resize-none"
+              placeholder="Brief description shown to members on /connect and /profile"
+              registration={register('description')}
             />
           </div>
 
-          <FormTextareaField
-            label="Description"
-            rows={2}
-            textareaClassName="resize-none"
-            placeholder="Brief description shown to members on /connect and /profile"
-            registration={register('description')}
-          />
+          <div className="space-y-4 border-t border-border pt-5">
+            <div>
+              <h3 className="text-sm font-semibold text-text">Authentication &amp; Access</h3>
+              <p className="text-xs text-muted">
+                Callback allowlist and per-member role choices managed from Welcome Hub.
+              </p>
+            </div>
 
-          <FormTextareaField
-            label="Allowed Redirect URLs (one exact URL per line)"
-            rows={3}
-            textareaClassName="resize-none font-mono text-xs"
-            placeholder={
-              'https://app.example.com/auth/welcome-hub/callback\nhttp://localhost:4318/auth/welcome-hub/callback'
-            }
-            registration={register('redirect_urls')}
-          />
-
-          <FormInputField
-            label="Launch URL"
-            placeholder="https://app.example.com"
-            registration={register('launch_url')}
-          />
-
-          <FormInputField
-            label="Role Options"
-            placeholder="e.g. operator, lead (leave blank for on/off only)"
-            registration={register('allowed_roles')}
-          />
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
-            <FormInputField
-              label="Revocation Webhook URL"
-              placeholder="https://app.example.com/api/webhooks/welcome-hub"
-              registration={register('webhook_url')}
+            <FormTextareaField
+              label="Allowed Redirect URLs (one exact URL per line)"
+              rows={3}
+              textareaClassName="resize-none font-mono text-xs"
+              placeholder={
+                'https://app.example.com/auth/welcome-hub/callback\nhttp://localhost:4318/auth/welcome-hub/callback'
+              }
+              registration={register('redirect_urls')}
             />
+
             <FormInputField
-              label="Webhook Signing Secret Name"
-              placeholder="Supabase Vault secret name"
-              registration={register('webhook_secret_vault_name')}
+              label="Role Options"
+              placeholder="e.g. operator, lead (leave blank for on/off only)"
+              registration={register('allowed_roles')}
             />
+
+            <label className="flex items-center gap-2.5 text-sm text-text cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                className="h-4 w-4 rounded border-border accent-primary"
+                {...register('is_active')}
+              />
+              <span>App is active (disabling revokes access for all linked users)</span>
+            </label>
           </div>
 
-          <label className="flex items-center gap-2.5 text-sm text-text cursor-pointer pt-1">
-            <input
-              type="checkbox"
-              className="h-4 w-4 rounded border-border accent-primary"
-              {...register('is_active')}
-            />
-            <span>App is active (disabling revokes access for all linked users)</span>
-          </label>
+          <div className="space-y-4 border-t border-border pt-5">
+            <div>
+              <h3 className="text-sm font-semibold text-text">Revocation Webhook</h3>
+              <p className="text-xs text-muted">
+                Notify the app server immediately when a member&apos;s access is turned off or
+                expires.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
+              <FormInputField
+                label="Revocation Webhook URL"
+                placeholder="https://app.example.com/api/webhooks/welcome-hub"
+                registration={register('webhook_url')}
+              />
+              <FormInputField
+                label="Webhook Signing Secret Name"
+                placeholder="Supabase Vault secret name"
+                registration={register('webhook_secret_vault_name')}
+              />
+            </div>
+          </div>
         </Dialog.Body>
 
         <Dialog.Footer>
