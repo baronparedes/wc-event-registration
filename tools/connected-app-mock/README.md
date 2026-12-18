@@ -1,6 +1,22 @@
 # Connected App Local Mock
 
-Zero-dependency local Node.js server (`http://localhost:4318`) that simulates an external portfolio app integrating with Welcome Hub's broker login flow, live access check, and signed revocation webhooks.
+Zero-dependency local Node.js reference app (`http://localhost:4318`) showing how a partner app integrates with Welcome Hub's broker login flow, live access check, signed revocation webhooks, and hosted `<welcome-hub-signin>` button SDK.
+
+## Codebase Map (Start Here)
+
+If you are integrating Welcome Hub into your own app, **only the first 3 files below matter** — the rest is just local dev scaffolding and HTML templates:
+
+| File                                          | What it demonstrates                                                                                                                         |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `integration/welcomeHubClient.mjs`            | **Copy-paste core:** `/connect/<slug>` redirect + CSRF `state`, `app-auth-exchange`, `app-access-check`, and fail-closed `isAccessGranted()` |
+| `integration/webhook.mjs`                     | **Copy-paste core:** `access.revoked` HMAC-SHA256 signature verification & 5-minute replay check                                             |
+| `server.mjs`                                  | **Route wiring:** How `/login`, `/auth/welcome-hub/callback`, `/check`, `/api/webhooks/welcome-hub`, and `?sso=welcome-hub` connect together |
+| `views/layout.mjs` & `views/home.mjs`         | **Sign-in button embed:** Loading `/sdk/v1/signin-button.js` and rendering `<welcome-hub-signin href="/login">`                              |
+| `views/guide.mjs`                             | Interactive `/guide` Getting Started walkthrough with copy-paste code snippets                                                               |
+| `views/showcase.mjs`                          | Optional `/showcase` page displaying all `<welcome-hub-signin>` variants & plain HTML fallback                                               |
+| `config.mjs`, `lib/http.mjs`, `lib/store.mjs` | Local `.env` loader, cookie/HTTP helpers, and in-memory dev session store                                                                    |
+
+Full API contract & checklist: [`docs/guides/connected-apps-integration.md`](../../docs/guides/connected-apps-integration.md).
 
 ## Quick Start
 
@@ -21,8 +37,7 @@ Zero-dependency local Node.js server (`http://localhost:4318`) that simulates an
    npm run mock:connected-app
    ```
    _(Shell environment variables still override values in `tools/connected-app-mock/.env`.)_
-   _(Shell environment variables still override values in `tools/connected-app-mock/.env`.)_
-4. Open **`http://localhost:4318`** and click **Sign in with Welcome Hub**.
+4. Open **`http://localhost:4318`** and click **Sign in with Welcome Hub** (visit **`/guide`** for the interactive Getting Started walkthrough, or **`/showcase`** for all button variants).
 
 ## Environment Variables (all optional)
 

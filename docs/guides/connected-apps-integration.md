@@ -431,3 +431,11 @@ script-src 'self' https://<welcome-hub-host>;
 ```
 
 The component uses inline Shadow DOM styles and an inline SVG brand mark, so no external image or stylesheet hosts are required.
+
+### Using your own button (without the SDK)
+
+The SDK is optional. If your app prefers its own button component or cannot load an external script, render any standard link/button pointing to your server-side login start route:
+
+```html
+<a href="/auth/welcome-hub/start">Sign in with Welcome Hub</a>
+```
