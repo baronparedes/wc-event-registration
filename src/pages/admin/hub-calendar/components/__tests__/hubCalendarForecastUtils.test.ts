@@ -193,9 +193,9 @@ describe('getMemberConfidenceTier and getConfidenceTierLabel', () => {
     // New member defaults to 0.8 -> solid
     expect(getMemberConfidenceTier(mNew, '2026-10-04', '9AM', undefined, statsMap)).toBe('solid');
 
-    expect(getConfidenceTierLabel('solid')).toBe('Solid');
-    expect(getConfidenceTierLabel('moderate')).toBe('Moderate');
-    expect(getConfidenceTierLabel('at_risk')).toBe('At Risk');
+    expect(getConfidenceTierLabel('solid')).toBe('Regular');
+    expect(getConfidenceTierLabel('moderate')).toBe('Occasional');
+    expect(getConfidenceTierLabel('at_risk')).toBe('Infrequent');
     expect(getConfidenceTierLabel('inactive')).toBe('Inactive');
   });
 });
@@ -215,7 +215,7 @@ describe('getMemberConfidenceTooltip', () => {
       turnupRate: 0.3,
     };
     expect(getMemberConfidenceTooltip(false, stats)).toBe(
-      'At Risk (30% turnup): Attended 3 of 10 scheduled commitments in recent weeks (<40% threshold).',
+      'Infrequent (30% turnup): Attended 3 of 10 scheduled commitments in recent weeks (<40% threshold).',
     );
   });
 
@@ -227,7 +227,7 @@ describe('getMemberConfidenceTooltip', () => {
       turnupRate: 0.5,
     };
     expect(getMemberConfidenceTooltip(false, stats)).toBe(
-      'Moderate (50% turnup): Attended 4 of 8 scheduled commitments in recent weeks (40%–69% range).',
+      'Occasional (50% turnup): Attended 4 of 8 scheduled commitments in recent weeks (40%–69% range).',
     );
   });
 
@@ -239,13 +239,13 @@ describe('getMemberConfidenceTooltip', () => {
       turnupRate: 0.9,
     };
     expect(getMemberConfidenceTooltip(false, stats)).toBe(
-      'Solid (90% turnup): Attended 9 of 10 scheduled commitments in recent weeks (≥70% threshold).',
+      'Regular (90% turnup): Attended 9 of 10 scheduled commitments in recent weeks (≥70% threshold).',
     );
   });
 
   it('provides default fallback explanation when no attendance stats are recorded', () => {
     expect(getMemberConfidenceTooltip(false, undefined)).toBe(
-      'Solid (80% turnup): High reliability volunteer (80% default baseline rate).',
+      'Regular (80% turnup): Regular attendance baseline (80% default baseline rate).',
     );
   });
 
@@ -272,7 +272,7 @@ describe('getMemberConfidenceTooltip', () => {
   it('respects custom confidence thresholds for tooltips', () => {
     const customThresholds = { solid: 0.85, moderate: 0.5, defaultTurnupRate: 0.6 };
     expect(getMemberConfidenceTooltip(false, undefined, customThresholds)).toBe(
-      'Moderate (60% turnup): Fair attendance fidelity (50%–84% range).',
+      'Occasional (60% turnup): Occasional attendance pattern (50%–84% range).',
     );
   });
 });

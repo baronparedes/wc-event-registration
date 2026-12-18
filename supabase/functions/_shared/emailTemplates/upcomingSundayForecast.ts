@@ -2,7 +2,7 @@ import { escapeHtml, formatKeyHighlightsHtml } from '../emailTemplate.ts';
 import type { EmailTemplateOutput } from './approvalReview.ts';
 import { renderBaseEmailLayout } from './base.ts';
 
-export type UpcomingSundayConfidenceTier = 'Solid' | 'Moderate' | 'At Risk' | 'Excused';
+export type UpcomingSundayConfidenceTier = 'Regular' | 'Occasional' | 'Infrequent' | 'Excused';
 
 export interface UpcomingSundayVolunteerEntry {
   fullName: string;
@@ -111,6 +111,25 @@ function groupDeficitsBySlot(
   });
 }
 
+const TIER_DOT_COLORS: Record<Exclude<UpcomingSundayConfidenceTier, 'Excused'>, string> = {
+  Regular: '#10b981',
+  Occasional: '#f59e0b',
+  Infrequent: '#f43f5e',
+};
+
+function renderTierDotHtml(
+  tier: Exclude<UpcomingSundayConfidenceTier, 'Excused'>,
+  sizePx = 8,
+): string {
+  const color = TIER_DOT_COLORS[tier];
+  const label = escapeHtml(tier);
+  return `<span title="${label}" aria-label="${label}" style="display:inline-block;width:${sizePx}px;height:${sizePx}px;border-radius:9999px;background-color:${color};vertical-align:middle;"></span>`;
+}
+
+function renderTierColorLegendHtml(marginStyle = 'margin:10px 0 0 0;'): string {
+  return `<p style="${marginStyle}padding:0;font-size:12px;color:#64748b;">Legend: ${renderTierDotHtml('Regular')} <span style="vertical-align:middle;">Regular</span> &nbsp;&middot;&nbsp; ${renderTierDotHtml('Occasional')} <span style="vertical-align:middle;">Occasional</span> &nbsp;&middot;&nbsp; ${renderTierDotHtml('Infrequent')} <span style="vertical-align:middle;">Infrequent</span></p>`;
+}
+
 export function formatUpcomingSlotBreakdownHtml(slots: UpcomingSundaySlotSummary[]): string {
   if (slots.length === 0) {
     return '<p style="margin:0;padding:0;font-size:14px;color:#64748b;">No scheduled service slots found.</p>';
@@ -124,7 +143,7 @@ export function formatUpcomingSlotBreakdownHtml(slots: UpcomingSundaySlotSummary
         <td style="padding:10px 8px 10px 0;${borderStyle}font-size:14px;font-weight:700;color:#0f172a;white-space:nowrap;">${escapeHtml(slot.slotLabel)}</td>
         <td style="padding:10px 8px;${borderStyle}font-size:13px;color:#18181b;text-align:center;white-space:nowrap;">${slot.scheduled} <span style="color:#64748b;font-size:12px;">(${slot.excused} exc)</span></td>
         <td style="padding:10px 8px;${borderStyle}font-size:13px;font-weight:700;color:#0f172a;text-align:center;white-space:nowrap;">~${Math.round(slot.expectedTurnup)} <span style="color:#0d9488;">(${slot.expectedTurnupPct}%)</span></td>
-        <td style="padding:10px 0 10px 8px;${borderStyle}font-size:12px;color:#52525b;text-align:right;white-space:nowrap;">S:${slot.solidCount} / M:${slot.moderateCount} / R:${slot.atRiskCount}</td>
+        <td style="padding:10px 0 10px 8px;${borderStyle}font-size:12px;color:#52525b;text-align:right;white-space:nowrap;">${renderTierDotHtml('Regular')} <span style="vertical-align:middle;">${slot.solidCount}</span> &nbsp;&middot;&nbsp; ${renderTierDotHtml('Occasional')} <span style="vertical-align:middle;">${slot.moderateCount}</span> &nbsp;&middot;&nbsp; ${renderTierDotHtml('Infrequent')} <span style="vertical-align:middle;">${slot.atRiskCount}</span></td>
       </tr>
     `;
     })
@@ -137,12 +156,12 @@ export function formatUpcomingSlotBreakdownHtml(slots: UpcomingSundaySlotSummary
           <th style="padding:0 8px 8px 0;border-bottom:1px solid #cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;text-align:left;font-weight:700;">Slot</th>
           <th style="padding:0 8px 8px 8px;border-bottom:1px solid #cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;text-align:center;font-weight:700;">Scheduled</th>
           <th style="padding:0 8px 8px 8px;border-bottom:1px solid #cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;text-align:center;font-weight:700;">Expected</th>
-          <th style="padding:0 0 8px 8px;border-bottom:1px solid #cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;text-align:right;font-weight:700;">Tiers</th>
+          <th style="padding:0 0 8px 8px;border-bottom:1px solid #cbd5e1;font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#64748b;text-align:right;font-weight:700;">Breakdown</th>
         </tr>
       </thead>
       <tbody>${rows}</tbody>
     </table>
-    <p style="margin:10px 0 0 0;padding:0;font-size:12px;color:#64748b;">Tiers: S = Solid, M = Moderate, R = At Risk</p>
+    ${renderTierColorLegendHtml()}
   `;
 }
 
@@ -203,17 +222,11 @@ export function formatUpcomingDeficitSummaryHtml(
   return `<div style="padding:12px;background-color:#fffbeb;border:1px solid #fde68a;border-left:4px solid #d97706;border-radius:6px;">${slotCards}</div>`;
 }
 
-function getTierBadgeStyle(tier: UpcomingSundayConfidenceTier): string {
-  switch (tier) {
-    case 'Solid':
-      return 'background-color:#d1fae5;color:#065f46;';
-    case 'Moderate':
-      return 'background-color:#fef3c7;color:#92400e;';
-    case 'At Risk':
-      return 'background-color:#ffe4e6;color:#9f1239;';
-    case 'Excused':
-      return 'background-color:#e4e4e7;color:#52525b;';
+function renderVolunteerTierIndicatorHtml(tier: UpcomingSundayConfidenceTier): string {
+  if (tier === 'Excused') {
+    return '<span style="display:inline-block;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;background-color:#e4e4e7;color:#52525b;">Excused</span>';
   }
+  return renderTierDotHtml(tier, 10);
 }
 
 export function formatUpcomingVolunteerRosterHtml(slots: UpcomingSundaySlotSummary[]): string {
@@ -222,7 +235,7 @@ export function formatUpcomingVolunteerRosterHtml(slots: UpcomingSundaySlotSumma
     return '<p style="margin:0;padding:0;font-size:14px;color:#64748b;">No scheduled volunteers for this Sunday.</p>';
   }
 
-  return slotsWithVolunteers
+  const slotHtml = slotsWithVolunteers
     .map((slot, slotIndex) => {
       const volunteers = slot.volunteers ?? [];
       const byRole = new Map<string, UpcomingSundayVolunteerEntry[]>();
@@ -239,14 +252,14 @@ export function formatUpcomingVolunteerRosterHtml(slots: UpcomingSundaySlotSumma
               const nameStyle = m.isExcused
                 ? 'color:#71717a;text-decoration:line-through;'
                 : 'color:#18181b;';
-              const badgeStyle = getTierBadgeStyle(m.confidenceTier);
+              const indicatorHtml = renderVolunteerTierIndicatorHtml(m.confidenceTier);
               const rowBorder =
                 memberIndex < members.length - 1 ? 'border-bottom:1px solid #f1f5f9;' : '';
               return `
                 <tr>
                   <td style="padding:5px 8px 5px 0;${rowBorder}font-size:13px;${nameStyle}">${escapeHtml(m.fullName)}</td>
                   <td style="padding:5px 0;${rowBorder}text-align:right;white-space:nowrap;">
-                    <span style="display:inline-block;padding:2px 8px;border-radius:9999px;font-size:11px;font-weight:600;${badgeStyle}">${escapeHtml(m.confidenceTier)}</span>
+                    ${indicatorHtml}
                   </td>
                 </tr>
               `;
@@ -281,6 +294,8 @@ export function formatUpcomingVolunteerRosterHtml(slots: UpcomingSundaySlotSumma
       `;
     })
     .join('');
+
+  return `${renderTierColorLegendHtml('margin:0 0 12px 0;')}${slotHtml}`;
 }
 
 export function buildUpcomingSundayForecastEmail(
@@ -394,7 +409,7 @@ export function buildUpcomingSundayForecastEmail(
 
   const slotLines = slots.map(
     (s) =>
-      `- ${s.slotLabel}: ${s.scheduled} scheduled (${s.excused} excused) | Expected ~${Math.round(s.expectedTurnup)} (${s.expectedTurnupPct}%) | Solid ${s.solidCount}, Moderate ${s.moderateCount}, At Risk ${s.atRiskCount}`,
+      `- ${s.slotLabel}: ${s.scheduled} scheduled (${s.excused} excused) | Expected ~${Math.round(s.expectedTurnup)} (${s.expectedTurnupPct}%) | Regular ${s.solidCount}, Occasional ${s.moderateCount}, Infrequent ${s.atRiskCount}`,
   );
   const deficitGroups = groupDeficitsBySlot(roleDeficits, slots);
   const deficitLines: string[] = [];

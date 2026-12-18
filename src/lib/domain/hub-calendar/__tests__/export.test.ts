@@ -98,14 +98,14 @@ describe('hub-calendar export functions', () => {
     );
     // 9AM slot: Test Alpha first, then Test Zulu
     expect(lines[1]).toContain(
-      '9:00 AM,MEM-001,Test Alpha,Test Nick,Usher,adult,Solid,80%,member@example.com,123-456,No,',
+      '9:00 AM,MEM-001,Test Alpha,Test Nick,Usher,adult,Regular,80%,member@example.com,123-456,No,',
     );
     expect(lines[2]).toContain(
-      '9:00 AM,MEM-001,Test Zulu,Test Nick,Usher,adult,Solid,80%,member@example.com,123-456,No,',
+      '9:00 AM,MEM-001,Test Zulu,Test Nick,Usher,adult,Regular,80%,member@example.com,123-456,No,',
     );
     // 12NN slot: Test Zulu
     expect(lines[3]).toContain(
-      '12:00 NN,MEM-001,Test Zulu,Test Nick,Usher,adult,Solid,80%,member@example.com,123-456,No,',
+      '12:00 NN,MEM-001,Test Zulu,Test Nick,Usher,adult,Regular,80%,member@example.com,123-456,No,',
     );
   });
 
@@ -168,17 +168,17 @@ describe('hub-calendar export functions', () => {
     expect(lines[0]).toBe(
       'Time Slot,Member ID,Full Name,Nickname,Role,Category,Confidence Level,Turnup Rate,Email,Phone,Excused,Excused Reason',
     );
-    // 9AM: Test Alpha (not excused, turnup 100%, Solid)
+    // 9AM: Test Alpha (not excused, turnup 100%, Regular)
     expect(lines[1]).toContain('9:00 AM,MEM-NORM,Test Alpha');
-    expect(lines[1]).toContain(',Solid,100%,');
+    expect(lines[1]).toContain(',Regular,100%,');
     expect(lines[1]).toContain(',No,');
     // 9AM: Test Bravo (excused with reason, quoted for comma, Excused, 0%)
     expect(lines[2]).toContain('9:00 AM,MEM-EXC,Test Bravo');
     expect(lines[2]).toContain(',Excused,0%,');
     expect(lines[2]).toContain(',Yes,"Medical rest, doctor advise"');
-    // 12NN: Test Bravo (not excused for 12NN, Moderate, 50%)
+    // 12NN: Test Bravo (not excused for 12NN, Occasional, 50%)
     expect(lines[3]).toContain('12:00 NN,MEM-EXC,Test Bravo');
-    expect(lines[3]).toContain(',Moderate,50%,');
+    expect(lines[3]).toContain(',Occasional,50%,');
     expect(lines[3]).toContain(',No,');
   });
 
@@ -286,7 +286,7 @@ describe('hub-calendar export functions', () => {
       ]),
     });
     expect(csvText.split('\n')[1]).toBe(
-      '3:00 PM,MEM-001,Test Member,,Usher,adult,At Risk,23%,,,No,',
+      '3:00 PM,MEM-001,Test Member,,Usher,adult,Infrequent,23%,,,No,',
     );
     expect(csvText).not.toContain('-999');
     expect(csvText).not.toContain('Attendance Score');
@@ -302,7 +302,7 @@ describe('hub-calendar export functions', () => {
       dayNumber: 4,
       attendanceScoreMap: new Map(),
     });
-    expect(csvText.split('\n')[1]).toContain(',Solid,80%,');
+    expect(csvText.split('\n')[1]).toContain(',Regular,80%,');
   });
 
   it('exports legacy excused slots without requiring a reason', () => {

@@ -9,6 +9,7 @@ Guidelines:
 - Focus on proactive readiness for the upcoming Sunday: expected turn-up, slot coverage, and the top staffing deficits that need walk-in outreach.
 - Keep the summary crisp (2 to 3 short sentences max, single paragraph). Do NOT mechanically list every slot or role number—the OIC already sees the forecast table.
 - Plain-spoken, practical, and objective.
+- Use ONLY the neutral attendance-pattern terms "Regular", "Occasional", and "Infrequent" when referencing attendance frequency. NEVER use "Solid", "Moderate", or "At Risk".
 
 Output ONLY a valid JSON object matching this schema:
 {
@@ -17,7 +18,7 @@ Output ONLY a valid JSON object matching this schema:
     "3 to 4 concise action-oriented bullets (under 75 characters each)",
     "e.g. 'Expected turn-up: ~92 of 115 active volunteers (80%)'",
     "e.g. 'Top shortage: 3:00 PM Prayer Coach (needs 8 walk-ins)'",
-    "e.g. '8 volunteers excused across all slots; 12 flagged At Risk'"
+    "e.g. '8 volunteers excused across all slots; 12 with Infrequent attendance'"
   ]
 }`;
 }
@@ -26,7 +27,7 @@ export function getForecastUserPrompt(forecast: ComputedUpcomingSundayForecast):
   const slotLines = forecast.slots
     .map(
       (s) =>
-        `${s.slotLabel}: Scheduled=${s.scheduled}, Excused=${s.excused}, Active=${s.activePool}, Expected=~${Math.round(s.expectedTurnup)} (${s.expectedTurnupPct}%), Solid=${s.solidCount}, Moderate=${s.moderateCount}, AtRisk=${s.atRiskCount}`,
+        `${s.slotLabel}: Scheduled=${s.scheduled}, Excused=${s.excused}, Active=${s.activePool}, Expected=~${Math.round(s.expectedTurnup)} (${s.expectedTurnupPct}%), Regular=${s.solidCount}, Occasional=${s.moderateCount}, Infrequent=${s.atRiskCount}`,
     )
     .join('\n');
 
@@ -81,7 +82,7 @@ export function buildDeterministicFallbackBrief(
 
   if (forecast.totalExcused > 0 || totalAtRisk > 0) {
     keyHighlights.push(
-      `${forecast.totalExcused} excused and ${totalAtRisk} At-Risk volunteers across all slots`,
+      `${forecast.totalExcused} excused and ${totalAtRisk} Infrequent volunteers across all slots`,
     );
   }
 

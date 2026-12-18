@@ -114,7 +114,7 @@ describe('MemberQuickViewDialog', () => {
     expect(screen.getByText('Not provided')).toBeInTheDocument();
   });
 
-  it('renders Solid confidence tier, emerald status ring, and detailed note', () => {
+  it('renders Regular confidence tier, emerald status ring, and detailed note', () => {
     const stats: MemberAttendanceStats = {
       turnupRate: 0.9,
       attended: 9,
@@ -136,7 +136,7 @@ describe('MemberQuickViewDialog', () => {
 
     const confidenceCard = screen.getByTestId('member-confidence-card');
     expect(confidenceCard).toBeInTheDocument();
-    expect(screen.getByText('Solid')).toBeInTheDocument();
+    expect(screen.getByText('Regular')).toBeInTheDocument();
     expect(screen.getByText('90% Turnup')).toBeInTheDocument();
     expect(
       screen.getByText(/Attended 9 of 10 scheduled commitments in recent weeks/i),
@@ -146,7 +146,7 @@ describe('MemberQuickViewDialog', () => {
     expect(avatar).toHaveClass('ring-emerald-500');
   });
 
-  it('renders Moderate confidence tier, accent amber status ring, and note', () => {
+  it('renders Occasional confidence tier, accent amber status ring, and note', () => {
     const stats: MemberAttendanceStats = {
       turnupRate: 0.5,
       attended: 5,
@@ -166,7 +166,7 @@ describe('MemberQuickViewDialog', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Moderate')).toBeInTheDocument();
+    expect(screen.getByText('Occasional')).toBeInTheDocument();
     expect(screen.getByText('50% Turnup')).toBeInTheDocument();
     expect(
       screen.getByText(/Attended 5 of 10 scheduled commitments in recent weeks/i),
@@ -176,7 +176,7 @@ describe('MemberQuickViewDialog', () => {
     expect(avatar).toHaveClass('ring-accent');
   });
 
-  it('renders At Risk confidence tier, destructive red status ring, and note', () => {
+  it('renders Infrequent confidence tier, destructive red status ring, and note', () => {
     const stats: MemberAttendanceStats = {
       turnupRate: 0.2,
       attended: 2,
@@ -196,7 +196,7 @@ describe('MemberQuickViewDialog', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('At Risk')).toBeInTheDocument();
+    expect(screen.getByText('Infrequent')).toBeInTheDocument();
     expect(screen.getByText('20% Turnup')).toBeInTheDocument();
     expect(
       screen.getByText(/Attended 2 of 10 scheduled commitments in recent weeks/i),
@@ -258,10 +258,10 @@ describe('MemberQuickViewDialog', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Solid')).toBeInTheDocument();
+    expect(screen.getByText('Regular')).toBeInTheDocument();
     expect(screen.getByText('80% Turnup (Baseline)')).toBeInTheDocument();
     expect(
-      screen.getByText(/High reliability volunteer \(80% default baseline rate\)/i),
+      screen.getByText(/Regular attendance baseline \(80% default baseline rate\)/i),
     ).toBeInTheDocument();
   });
 });

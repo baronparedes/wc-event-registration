@@ -44,10 +44,10 @@ export function SlotConfidenceForecastBanner({
               ? 'bg-emerald-500/15 text-emerald-800 ring-1 ring-emerald-500/40 font-semibold'
               : 'hover:bg-surface hover:text-text cursor-pointer'
           } ${!onSelectTier ? 'cursor-default' : ''}`}
-          title="Filter by Solid (turnup rate ≥ 70%)"
+          title="Filter by Regular (turnup rate ≥ 70%)"
         >
           <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
-          <span className="text-text font-semibold">{forecast.highCount}</span> Solid
+          <span className="text-text font-semibold">{forecast.highCount}</span> Regular
         </button>
 
         {forecast.moderateCount > 0 && (
@@ -60,10 +60,10 @@ export function SlotConfidenceForecastBanner({
                 ? 'bg-amber-500/15 text-amber-800 ring-1 ring-amber-500/40 font-semibold'
                 : 'hover:bg-surface hover:text-text cursor-pointer'
             } ${!onSelectTier ? 'cursor-default' : ''}`}
-            title="Filter by Moderate (turnup rate 40%–69%)"
+            title="Filter by Occasional (turnup rate 40%–69%)"
           >
             <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
-            <span className="text-text font-semibold">{forecast.moderateCount}</span> Moderate
+            <span className="text-text font-semibold">{forecast.moderateCount}</span> Occasional
           </button>
         )}
 
@@ -77,10 +77,10 @@ export function SlotConfidenceForecastBanner({
                 ? 'bg-rose-500/15 text-rose-800 ring-1 ring-rose-500/40 font-semibold'
                 : 'hover:bg-surface hover:text-text cursor-pointer'
             } ${!onSelectTier ? 'cursor-default' : ''}`}
-            title="Filter by At Risk (low positive turnup rate)"
+            title="Filter by Infrequent (lower positive turnup rate)"
           >
             <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
-            <span className="text-text font-semibold">{forecast.atRiskCount}</span> At Risk
+            <span className="text-text font-semibold">{forecast.atRiskCount}</span> Infrequent
           </button>
         )}
 

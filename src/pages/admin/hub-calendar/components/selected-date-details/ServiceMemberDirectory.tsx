@@ -189,9 +189,9 @@ export function ServiceMemberDirectory({
           onChange={(val) => onConfidenceChange(val === 'all' ? null : (val as ConfidenceTier))}
           options={[
             { value: 'all', label: 'All Tiers' },
-            { value: 'solid', label: 'Solid' },
-            { value: 'moderate', label: 'Moderate' },
-            { value: 'at_risk', label: 'At Risk' },
+            { value: 'solid', label: 'Regular' },
+            { value: 'moderate', label: 'Occasional' },
+            { value: 'at_risk', label: 'Infrequent' },
             { value: 'inactive', label: 'Inactive' },
             { value: 'excused', label: 'Excused' },
           ]}
@@ -227,15 +227,15 @@ export function ServiceMemberDirectory({
                 </TabsTrigger>
                 <TabsTrigger value="solid" className="text-xs py-1 px-3">
                   <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                  Solid
+                  Regular
                 </TabsTrigger>
                 <TabsTrigger value="moderate" className="text-xs py-1 px-3">
                   <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-amber-500" />
-                  Moderate
+                  Occasional
                 </TabsTrigger>
                 <TabsTrigger value="at_risk" className="text-xs py-1 px-3">
                   <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose-500" />
-                  At Risk
+                  Infrequent
                 </TabsTrigger>
                 <TabsTrigger value="inactive" className="text-xs py-1 px-3">
                   <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-muted" />

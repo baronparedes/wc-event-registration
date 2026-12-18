@@ -172,11 +172,11 @@ export function buildSundaySchedulesCsvExport(params: {
         turnupRateStr = `${Math.round(turnupRate * 100)}%`;
         const tier = getConfidenceTierFromRate(turnupRate);
         if (tier === 'solid') {
-          confidenceLevel = 'Solid';
+          confidenceLevel = 'Regular';
         } else if (tier === 'moderate') {
-          confidenceLevel = 'Moderate';
+          confidenceLevel = 'Occasional';
         } else {
-          confidenceLevel = 'At Risk';
+          confidenceLevel = 'Infrequent';
         }
       }
 

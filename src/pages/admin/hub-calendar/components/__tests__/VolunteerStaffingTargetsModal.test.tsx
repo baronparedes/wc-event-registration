@@ -155,15 +155,15 @@ describe('VolunteerStaffingTargetsModal', () => {
     // Switch to Turnup Thresholds tab
     fireEvent.click(screen.getByRole('tab', { name: 'Turnup Thresholds' }));
 
-    expect(screen.getByLabelText(/Solid Tier Minimum Turnup/i)).toHaveValue('70');
-    expect(screen.getByLabelText(/Moderate Tier Minimum Turnup/i)).toHaveValue('40');
+    expect(screen.getByLabelText(/Regular Tier Minimum Turnup/i)).toHaveValue('70');
+    expect(screen.getByLabelText(/Occasional Tier Minimum Turnup/i)).toHaveValue('40');
     expect(screen.getByLabelText(/New \/ Unranked Member Baseline Turnup/i)).toHaveValue('80');
 
-    // Change Solid to 75, Moderate to 45, Baseline to 85
-    fireEvent.change(screen.getByLabelText(/Solid Tier Minimum Turnup/i), {
+    // Change Regular to 75, Occasional to 45, Baseline to 85
+    fireEvent.change(screen.getByLabelText(/Regular Tier Minimum Turnup/i), {
       target: { value: '75' },
     });
-    fireEvent.change(screen.getByLabelText(/Moderate Tier Minimum Turnup/i), {
+    fireEvent.change(screen.getByLabelText(/Occasional Tier Minimum Turnup/i), {
       target: { value: '45' },
     });
     fireEvent.change(screen.getByLabelText(/New \/ Unranked Member Baseline Turnup/i), {
@@ -194,11 +194,11 @@ describe('VolunteerStaffingTargetsModal', () => {
     );
 
     fireEvent.click(screen.getByRole('tab', { name: 'Turnup Thresholds' }));
-    expect(screen.getByLabelText(/Solid Tier Minimum Turnup/i)).toHaveValue('80');
+    expect(screen.getByLabelText(/Regular Tier Minimum Turnup/i)).toHaveValue('80');
 
     fireEvent.click(screen.getByRole('button', { name: /Reset Thresholds/i }));
-    expect(screen.getByLabelText(/Solid Tier Minimum Turnup/i)).toHaveValue('70');
-    expect(screen.getByLabelText(/Moderate Tier Minimum Turnup/i)).toHaveValue('40');
+    expect(screen.getByLabelText(/Regular Tier Minimum Turnup/i)).toHaveValue('70');
+    expect(screen.getByLabelText(/Occasional Tier Minimum Turnup/i)).toHaveValue('40');
     expect(screen.getByLabelText(/New \/ Unranked Member Baseline Turnup/i)).toHaveValue('80');
   });
 });

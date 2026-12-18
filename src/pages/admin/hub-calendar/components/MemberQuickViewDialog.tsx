@@ -35,19 +35,19 @@ const TIER_CONFIG: Record<
   }
 > = {
   solid: {
-    label: 'Solid',
+    label: 'Regular',
     badgeClass: 'bg-emerald-500/15 text-emerald-800 border-emerald-500/30',
     dotClass: 'bg-emerald-500',
     cardClass: 'border-emerald-500/30 bg-emerald-500/5',
   },
   moderate: {
-    label: 'Moderate',
+    label: 'Occasional',
     badgeClass: 'bg-amber-500/15 text-amber-800 border-amber-500/30',
     dotClass: 'bg-amber-500',
     cardClass: 'border-amber-500/30 bg-amber-500/5',
   },
   at_risk: {
-    label: 'At Risk',
+    label: 'Infrequent',
     badgeClass: 'bg-rose-500/15 text-rose-800 border-rose-500/30',
     dotClass: 'bg-rose-500',
     cardClass: 'border-rose-500/30 bg-rose-500/5',

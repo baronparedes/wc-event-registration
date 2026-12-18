@@ -29,7 +29,7 @@ export const forecastConfidenceThresholdsSchema = z
     default_turnup_rate: z.number().min(0).max(1),
   })
   .refine((value) => value.solid >= value.moderate, {
-    message: 'Solid threshold must be greater than or equal to moderate threshold',
+    message: 'Regular threshold must be greater than or equal to Occasional threshold',
     path: ['solid'],
   });
 

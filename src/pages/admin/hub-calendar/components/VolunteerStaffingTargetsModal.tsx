@@ -259,13 +259,13 @@ function VolunteerStaffingTargetsModalContent({
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
                   <div className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 p-2 text-center">
                     <span className="block font-semibold text-emerald-700 dark:text-emerald-300">
-                      Solid
+                      Regular
                     </span>
                     <span className="text-[11px] text-muted">≥ {solidPct}%</span>
                   </div>
                   <div className="rounded-lg border border-amber-500/20 bg-amber-500/10 p-2 text-center">
                     <span className="block font-semibold text-amber-700 dark:text-amber-300">
-                      Moderate
+                      Occasional
                     </span>
                     <span className="text-[11px] text-muted">
                       {modPct}%–{solidPct - 1}%
@@ -273,7 +273,7 @@ function VolunteerStaffingTargetsModalContent({
                   </div>
                   <div className="rounded-lg border border-rose-500/20 bg-rose-500/10 p-2 text-center">
                     <span className="block font-semibold text-rose-700 dark:text-rose-300">
-                      At Risk
+                      Infrequent
                     </span>
                     <span className="text-[11px] text-muted">&lt; {modPct}%</span>
                   </div>
@@ -288,26 +288,26 @@ function VolunteerStaffingTargetsModalContent({
               <div className="space-y-3">
                 <FormInputField
                   id="threshold-input-solid"
-                  label="Solid Tier Minimum Turnup (%)"
+                  label="Regular Tier Minimum Turnup (%)"
                   value={String(solidPct)}
                   {...register('thresholds.solid')}
                   onChange={(e) => {
                     setValue('thresholds.solid', Number(e.target.value) || 0);
                   }}
                   placeholder="70"
-                  helperText="Volunteers at or above this turnup rate are modeled as high confidence."
+                  helperText="Volunteers at or above this turnup rate are grouped as Regular."
                 />
 
                 <FormInputField
                   id="threshold-input-moderate"
-                  label="Moderate Tier Minimum Turnup (%)"
+                  label="Occasional Tier Minimum Turnup (%)"
                   value={String(modPct)}
                   {...register('thresholds.moderate')}
                   onChange={(e) => {
                     setValue('thresholds.moderate', Number(e.target.value) || 0);
                   }}
                   placeholder="40"
-                  helperText="Volunteers between this rate and the Solid threshold are modeled as moderate confidence."
+                  helperText="Volunteers between this rate and the Regular threshold are grouped as Occasional."
                 />
 
                 <FormInputField

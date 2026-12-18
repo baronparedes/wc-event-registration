@@ -259,9 +259,9 @@ describe('SelectedDateDetails', () => {
 
     // Status/Confidence filters (first line)
     expect(screen.getByRole('tab', { name: /Excused/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Solid/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /Moderate/i })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /At Risk/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Regular/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Occasional/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Infrequent/i })).toBeInTheDocument();
 
     // Role filters (second line)
     expect(screen.getByRole('tab', { name: 'Usher' })).toBeInTheDocument();
@@ -371,8 +371,8 @@ describe('SelectedDateDetails', () => {
     expect(screen.getByText(mockMember1.full_name)).toBeInTheDocument();
     expect(screen.getByText(mockMember2.full_name)).toBeInTheDocument();
 
-    // Click Solid filter pill on line 1
-    const solidBtn = screen.getByRole('tab', { name: /Solid/i });
+    // Click Regular filter pill on line 1
+    const solidBtn = screen.getByRole('tab', { name: /Regular/i });
     fireEvent.click(solidBtn);
 
     // Only Solid member (m1, Usher) visible
@@ -406,7 +406,7 @@ describe('SelectedDateDetails', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByText(/No solid volunteers found for role "Greeter"/i)).toBeInTheDocument();
+    expect(screen.getByText(/No regular volunteers found for role "Greeter"/i)).toBeInTheDocument();
     expect(screen.queryByText(mockMember1.full_name)).not.toBeInTheDocument();
     expect(screen.queryByText(mockMember2.full_name)).not.toBeInTheDocument();
   });
@@ -619,8 +619,8 @@ describe('SelectedDateDetails', () => {
     expect(screen.queryByText('Test Risk Sample User')).not.toBeInTheDocument();
     expect(screen.getByText('Test Inact Sample User')).toBeInTheDocument();
 
-    // Click At Risk tab
-    const atRiskTab = screen.getByRole('tab', { name: /At Risk/i });
+    // Click Infrequent tab
+    const atRiskTab = screen.getByRole('tab', { name: /Infrequent/i });
     fireEvent.click(atRiskTab);
 
     // Only At Risk member visible

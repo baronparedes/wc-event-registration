@@ -193,11 +193,11 @@ export function getMemberConfidenceTier(
 export function getConfidenceTierLabel(tier: ConfidenceTier): string {
   switch (tier) {
     case 'solid':
-      return 'Solid';
+      return 'Regular';
     case 'moderate':
-      return 'Moderate';
+      return 'Occasional';
     case 'at_risk':
-      return 'At Risk';
+      return 'Infrequent';
     case 'inactive':
       return 'Inactive';
     case 'excused':
@@ -266,21 +266,21 @@ export function getMemberConfidenceTooltip(
 
   if (tier === 'at_risk') {
     if (stats && stats.committed > 0) {
-      return `At Risk (${percentage}% turnup): Attended ${stats.attended} of ${stats.committed} scheduled commitments in recent weeks (<${modPct}% threshold).`;
+      return `Infrequent (${percentage}% turnup): Attended ${stats.attended} of ${stats.committed} scheduled commitments in recent weeks (<${modPct}% threshold).`;
     }
-    return `At Risk (${percentage}% turnup): Low historical attendance turnup rate (<${modPct}% threshold).`;
+    return `Infrequent (${percentage}% turnup): Lower historical attendance turnup rate (<${modPct}% threshold).`;
   }
 
   if (tier === 'moderate') {
     if (stats && stats.committed > 0) {
-      return `Moderate (${percentage}% turnup): Attended ${stats.attended} of ${stats.committed} scheduled commitments in recent weeks (${modPct}%–${solidPct - 1}% range).`;
+      return `Occasional (${percentage}% turnup): Attended ${stats.attended} of ${stats.committed} scheduled commitments in recent weeks (${modPct}%–${solidPct - 1}% range).`;
     }
-    return `Moderate (${percentage}% turnup): Fair attendance fidelity (${modPct}%–${solidPct - 1}% range).`;
+    return `Occasional (${percentage}% turnup): Occasional attendance pattern (${modPct}%–${solidPct - 1}% range).`;
   }
 
-  // Solid
+  // Regular
   if (stats && stats.committed > 0) {
-    return `Solid (${percentage}% turnup): Attended ${stats.attended} of ${stats.committed} scheduled commitments in recent weeks (≥${solidPct}% threshold).`;
+    return `Regular (${percentage}% turnup): Attended ${stats.attended} of ${stats.committed} scheduled commitments in recent weeks (≥${solidPct}% threshold).`;
   }
-  return `Solid (${percentage}% turnup): High reliability volunteer (${percentage}% default baseline rate).`;
+  return `Regular (${percentage}% turnup): Regular attendance baseline (${percentage}% default baseline rate).`;
 }
