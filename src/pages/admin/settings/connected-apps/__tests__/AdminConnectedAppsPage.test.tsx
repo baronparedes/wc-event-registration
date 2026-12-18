@@ -341,4 +341,25 @@ describe('AdminConnectedAppsPage', () => {
     fireEvent.click(screen.getByRole('tab', { name: /Reconcile & Bulk Grant/i }));
     expect(await screen.findByText('No connected apps registered')).toBeInTheDocument();
   });
+
+  it('opens Manage Access dialog for active apps and hides it for disabled apps', async () => {
+    vi.spyOn(api, 'fetchConnectedApps').mockResolvedValue([
+      SAMPLE_APPS[0],
+      {
+        ...SAMPLE_APPS[0],
+        slug: 'disabled-app',
+        name: 'Disabled App',
+        is_active: false,
+      },
+    ]);
+
+    renderPage();
+
+    expect(await screen.findByText('Volunteer Portal')).toBeInTheDocument();
+    const manageButtons = screen.getAllByRole('button', { name: /Manage Access/i });
+    expect(manageButtons).toHaveLength(1);
+
+    fireEvent.click(manageButtons[0]);
+    expect(await screen.findByText('Set Connected App Access')).toBeInTheDocument();
+  });
 });

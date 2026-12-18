@@ -7,7 +7,10 @@ import { describe, expect, it, vi } from 'vitest';
 import * as api from '@/lib/domain/connected-apps/api';
 
 import {
+  useActiveMemberRoleCountsQuery,
+  useActiveMembersByRolesQuery,
   useAppAccessEventsQuery,
+  useAppAccessMemberSearchQuery,
   useBulkSetAppAccessMutation,
   useConnectedAppKeysQuery,
   useConnectedAppsQuery,
@@ -37,6 +40,11 @@ describe('connected-apps hooks', () => {
       .mockResolvedValueOnce({ items: [{ id: 'ev-2' } as never], totalCount: 2 });
     vi.spyOn(api, 'fetchMemberAppAccess').mockResolvedValue([]);
     vi.spyOn(api, 'fetchMyConnectedApps').mockResolvedValue([]);
+    vi.spyOn(api, 'searchActiveMembersForAppAccess').mockResolvedValue([]);
+    vi.spyOn(api, 'fetchActiveMemberRoleCounts').mockResolvedValue([
+      { role: 'Prayer Coach', count: 3 },
+    ]);
+    const byRolesSpy = vi.spyOn(api, 'fetchActiveMembersByRoles').mockResolvedValue([]);
 
     const wrapper = createWrapper();
     const apps = renderHook(() => useConnectedAppsQuery(), { wrapper });
@@ -44,6 +52,12 @@ describe('connected-apps hooks', () => {
     const events = renderHook(() => useAppAccessEventsQuery('app-1'), { wrapper });
     const member = renderHook(() => useMemberAppAccessQuery('user-1'), { wrapper });
     const mine = renderHook(() => useMyConnectedAppsQuery(), { wrapper });
+    const memberSearch = renderHook(() => useAppAccessMemberSearchQuery('  sample  '), { wrapper });
+    const roleCounts = renderHook(() => useActiveMemberRoleCountsQuery(), { wrapper });
+    const membersByRoles = renderHook(() => useActiveMembersByRolesQuery(['Prayer Coach']), {
+      wrapper,
+    });
+    const emptyRoles = renderHook(() => useActiveMembersByRolesQuery([]), { wrapper });
 
     await waitFor(() => {
       expect(apps.result.current.isSuccess).toBe(true);
@@ -51,7 +65,14 @@ describe('connected-apps hooks', () => {
       expect(events.result.current.isSuccess).toBe(true);
       expect(member.result.current.isSuccess).toBe(true);
       expect(mine.result.current.isSuccess).toBe(true);
+      expect(memberSearch.result.current.isSuccess).toBe(true);
+      expect(roleCounts.result.current.isSuccess).toBe(true);
+      expect(membersByRoles.result.current.isSuccess).toBe(true);
     });
+
+    expect(api.searchActiveMembersForAppAccess).toHaveBeenCalledWith('sample');
+    expect(byRolesSpy).toHaveBeenCalledTimes(1);
+    expect(emptyRoles.result.current.fetchStatus).toBe('idle');
 
     expect(events.result.current.hasNextPage).toBe(true);
     await events.result.current.fetchNextPage();

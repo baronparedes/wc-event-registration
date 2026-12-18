@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { ExternalLink, KeyRound, Pencil, Plus } from 'lucide-react';
+import { ExternalLink, KeyRound, Pencil, Plus, Users } from 'lucide-react';
 
 import { AdminBaseNavigation, AdminPageShell } from '@/components/layout';
 import {
@@ -18,6 +18,8 @@ import {
   MobileCardActions,
   MobileCardBody,
   MobileCardContent,
+  MobileCardContentItem,
+  MobileCardDivider,
   MobileCardHeader,
   Tabs,
   TabsContent,
@@ -28,6 +30,7 @@ import { ConnectedAppIcon } from '@/components/ui/ConnectedAppIcon';
 import { useConnectedAppsQuery } from '@/hooks/domain/connected-apps';
 import { useIsMobileViewport } from '@/hooks/utils';
 import type { ConnectedApp } from '@/lib/domain/connected-apps';
+import { BulkSetAppAccessDialog } from '@/pages/admin/members/components/BulkSetAppAccessDialog';
 
 import { AccessActivityTab } from './components/AccessActivityTab';
 import { ConnectedAppFormDialog } from './components/ConnectedAppFormDialog';
@@ -43,6 +46,7 @@ export function AdminConnectedAppsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingApp, setEditingApp] = useState<ConnectedApp | null>(null);
   const [keysApp, setKeysApp] = useState<ConnectedApp | null>(null);
+  const [manageAccessApp, setManageAccessApp] = useState<ConnectedApp | null>(null);
 
   const apps = appsQuery.data ?? [];
 
@@ -98,52 +102,92 @@ export function AdminConnectedAppsPage() {
               <div className="space-y-3">
                 {apps.map((app) => (
                   <MobileCard key={app.slug}>
-                    <MobileCardHeader>
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="sm" />
-                        <div className="min-w-0">
-                          <h3 className="font-semibold text-text truncate">{app.name}</h3>
-                          <p className="font-mono text-xs text-muted">{app.slug}</p>
-                        </div>
-                      </div>
-                      <Badge variant={app.is_active ? 'default' : 'outline'}>
-                        {app.is_active ? 'Active' : 'Disabled'}
-                      </Badge>
-                    </MobileCardHeader>
                     <MobileCardBody>
+                      <MobileCardHeader>
+                        <div className="flex items-center gap-3 min-w-0">
+                          <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="sm" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <h3 className="font-semibold text-text truncate">{app.name}</h3>
+                              {app.launch_url && (
+                                <a
+                                  href={app.launch_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="text-muted hover:text-primary shrink-0"
+                                  aria-label={`Open ${app.name}`}
+                                >
+                                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                </a>
+                              )}
+                            </div>
+                            <p className="font-mono text-xs text-muted truncate">{app.slug}</p>
+                          </div>
+                        </div>
+                        <Badge variant={app.is_active ? 'default' : 'outline'} className="shrink-0">
+                          {app.is_active ? 'Active' : 'Disabled'}
+                        </Badge>
+                      </MobileCardHeader>
+
+                      {app.description && <p className="text-sm text-muted">{app.description}</p>}
+
+                      <MobileCardDivider />
+
                       <MobileCardContent>
-                        {app.description && (
-                          <p className="text-sm text-muted mb-2">{app.description}</p>
-                        )}
-                        <p className="text-xs text-muted">
-                          Roles:{' '}
-                          {app.allowed_roles.length > 0 ? app.allowed_roles.join(', ') : 'None'}
-                        </p>
-                        <p className="text-xs text-muted mt-0.5">
-                          Redirects: {app.redirect_urls.length} registered
-                        </p>
+                        <MobileCardContentItem
+                          label="Roles"
+                          value={
+                            app.allowed_roles.length > 0 ? app.allowed_roles.join(', ') : undefined
+                          }
+                          fallbackText="None"
+                        />
+                        <MobileCardContentItem
+                          label="Redirects"
+                          value={`${app.redirect_urls.length} registered`}
+                        />
+                        <MobileCardContentItem
+                          label="Webhook"
+                          value={app.webhook_url ? 'Configured' : 'None'}
+                        />
                       </MobileCardContent>
-                      <MobileCardActions>
+                    </MobileCardBody>
+
+                    <MobileCardActions className="flex-col gap-2 px-4 pb-4">
+                      {app.is_active && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="default"
+                          className="w-full"
+                          onClick={() => setManageAccessApp(app)}
+                        >
+                          <Users className="h-4 w-4 mr-1.5 shrink-0" aria-hidden="true" />
+                          Manage Access
+                        </Button>
+                      )}
+                      <div className="grid grid-cols-2 gap-2 w-full">
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
+                          className="w-full whitespace-nowrap"
                           onClick={() => setKeysApp(app)}
                         >
-                          <KeyRound className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                          <KeyRound className="h-4 w-4 mr-1.5 shrink-0" aria-hidden="true" />
                           API Keys
                         </Button>
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
+                          className="w-full whitespace-nowrap"
                           onClick={() => handleOpenEdit(app)}
                         >
-                          <Pencil className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                          <Pencil className="h-4 w-4 mr-1.5 shrink-0" aria-hidden="true" />
                           Edit
                         </Button>
-                      </MobileCardActions>
-                    </MobileCardBody>
+                      </div>
+                    </MobileCardActions>
                   </MobileCard>
                 ))}
               </div>
@@ -212,6 +256,17 @@ export function AdminConnectedAppsPage() {
                       </ListTableCell>
                       <ListTableCell className="text-right">
                         <div className="inline-flex items-center gap-2">
+                          {app.is_active && (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setManageAccessApp(app)}
+                            >
+                              <Users className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                              Manage Access
+                            </Button>
+                          )}
                           <Button
                             type="button"
                             size="sm"
@@ -261,6 +316,12 @@ export function AdminConnectedAppsPage() {
           open={Boolean(keysApp)}
           app={keysApp}
           onClose={() => setKeysApp(null)}
+        />
+        <BulkSetAppAccessDialog
+          key={manageAccessApp?.slug ?? 'closed'}
+          isOpen={Boolean(manageAccessApp)}
+          initialAppSlug={manageAccessApp?.slug}
+          onClose={() => setManageAccessApp(null)}
         />
       </AdminPageShell.Content>
     </AdminPageShell>

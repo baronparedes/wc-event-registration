@@ -3,12 +3,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   buildConnectedAppLaunchUrl,
   bulkSetAppAccess,
+  fetchActiveMemberRoleCounts,
+  fetchActiveMembersByRoles,
   fetchAppAccessEventsPage,
   fetchConnectedAppKeys,
   fetchConnectedApps,
   fetchMemberAppAccess,
   fetchMyConnectedApps,
   reconcileAppMembers,
+  searchActiveMembersForAppAccess,
   upsertMemberAppAccess,
 } from '../api';
 
@@ -157,6 +160,75 @@ describe('connected-apps api', () => {
     mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'mine fail' } });
     await expect(fetchMyConnectedApps()).rejects.toThrow(
       'Failed to fetch your connected apps: mine fail',
+    );
+  });
+
+  it('searchActiveMembersForAppAccess supports unfiltered, filtered, and error cases', async () => {
+    const or = vi.fn().mockResolvedValueOnce({ data: [{ id: 'u2' }], error: null });
+    const limit = vi.fn().mockReturnValue({
+      or,
+      then: (resolve: (val: unknown) => void) => resolve({ data: [{ id: 'u1' }], error: null }),
+    });
+    const order = vi.fn().mockReturnValue({ limit });
+    const eq = vi.fn().mockReturnValue({ order });
+    mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq }) });
+
+    expect(await searchActiveMembersForAppAccess('   ', 10)).toEqual([{ id: 'u1' }]);
+    expect(eq).toHaveBeenCalledWith('is_active', true);
+    expect(limit).toHaveBeenCalledWith(10);
+
+    expect(await searchActiveMembersForAppAccess('sample_100%', 15)).toEqual([{ id: 'u2' }]);
+    expect(or).toHaveBeenCalledWith(
+      'full_name.ilike.%sample\\_100\\%%,nickname.ilike.%sample\\_100\\%%,email.ilike.%sample\\_100\\%%,member_id.ilike.%sample\\_100\\%%',
+    );
+
+    or.mockResolvedValueOnce({ data: null, error: { message: 'search fail' } });
+    await expect(searchActiveMembersForAppAccess('sample')).rejects.toThrow(
+      'Failed to search active members: search fail',
+    );
+  });
+
+  it('fetchActiveMemberRoleCounts aggregates active roles and throws on error', async () => {
+    const neq = vi.fn().mockResolvedValueOnce({
+      data: [
+        { role: 'Prayer Coach' },
+        { role: ' OIC ' },
+        { role: 'Prayer Coach' },
+        { role: '' },
+        { role: null },
+      ],
+      error: null,
+    });
+    const not = vi.fn().mockReturnValue({ neq });
+    const eq = vi.fn().mockReturnValue({ not });
+    mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq }) });
+
+    expect(await fetchActiveMemberRoleCounts()).toEqual([
+      { role: 'OIC', count: 1 },
+      { role: 'Prayer Coach', count: 2 },
+    ]);
+
+    neq.mockResolvedValueOnce({ data: null, error: { message: 'roles fail' } });
+    await expect(fetchActiveMemberRoleCounts()).rejects.toThrow(
+      'Failed to fetch member roles: roles fail',
+    );
+  });
+
+  it('fetchActiveMembersByRoles short-circuits on empty roles, queries roles, and throws on error', async () => {
+    expect(await fetchActiveMembersByRoles([])).toEqual([]);
+    expect(mockFrom).not.toHaveBeenCalled();
+
+    const order = vi.fn().mockResolvedValueOnce({ data: [{ id: 'u1' }], error: null });
+    const inFn = vi.fn().mockReturnValue({ order });
+    const eq = vi.fn().mockReturnValue({ in: inFn });
+    mockFrom.mockReturnValue({ select: vi.fn().mockReturnValue({ eq }) });
+
+    expect(await fetchActiveMembersByRoles(['Prayer Coach'])).toEqual([{ id: 'u1' }]);
+    expect(inFn).toHaveBeenCalledWith('role', ['Prayer Coach']);
+
+    order.mockResolvedValueOnce({ data: null, error: { message: 'by role fail' } });
+    await expect(fetchActiveMembersByRoles(['Prayer Coach'])).rejects.toThrow(
+      'Failed to fetch members by role: by role fail',
     );
   });
 });
