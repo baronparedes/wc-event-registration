@@ -129,6 +129,7 @@ export function useExcuseRequestPageState() {
   // Excuse Form (Step 3) - start with nothing selected
   const excuseForm = useForm<ExcuseFormValues>({
     resolver: zodResolver(excuseFormSchema),
+    shouldFocusError: false,
     defaultValues: {
       request_date: '',
       services: [],

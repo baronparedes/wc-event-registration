@@ -134,6 +134,7 @@ export function useLongLeaveRequestPageState() {
   // Excuse Form (Step 3) - start with nothing selected
   const longLeaveForm = useForm<LongLeaveFormValues>({
     resolver: zodResolver(dynamicLongLeaveSchema),
+    shouldFocusError: false,
     defaultValues: {
       start_date: '',
       end_date: '',

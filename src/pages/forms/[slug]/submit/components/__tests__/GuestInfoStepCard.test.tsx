@@ -39,17 +39,30 @@ describe('GuestInfoStepCard', () => {
     });
   });
 
-  it('shows validation errors when submitting empty fields', async () => {
+  it('shows validation errors and FormErrorSummary when submitting empty fields, and focuses first error', async () => {
     const handleSubmit = vi.fn();
 
     render(<GuestInfoStepCard onSubmit={handleSubmit} />);
 
+    expect(
+      screen.queryByText(/required fields? needs? attention before continuing/i),
+    ).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /Continue to Questions/i }));
 
-    expect(await screen.findByText('First name is required')).toBeInTheDocument();
-    expect(screen.getByText('Last name is required')).toBeInTheDocument();
-    expect(screen.getByText('Valid email is required')).toBeInTheDocument();
+    expect(await screen.findAllByText(/First name is required/i)).toHaveLength(2);
+    expect(screen.getAllByText(/Last name is required/i)).toHaveLength(2);
+    expect(screen.getAllByText(/Valid email is required/i)).toHaveLength(2);
+    expect(
+      screen.getByText('3 required fields need attention before continuing.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/First Name:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Last Name:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Email Address:/i)).toBeInTheDocument();
     expect(handleSubmit).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: /Jump to first error/i }));
+    expect(document.activeElement).toBe(document.getElementById('first-name'));
   });
 
   it('renders switch to member button when allowSwitchToMember is true and triggers callback', () => {

@@ -1,7 +1,16 @@
-import { CheckCircle2 } from 'lucide-react';
-import { Controller, type UseFormReturn } from 'react-hook-form';
+import { useRef } from 'react';
 
-import { AlertBanner, Button, SundayCalendarPicker, WizardStep } from '@/components/ui';
+import { CheckCircle2 } from 'lucide-react';
+import { Controller, type FieldErrors, type UseFormReturn } from 'react-hook-form';
+
+import {
+  AlertBanner,
+  Button,
+  FormErrorSummary,
+  SundayCalendarPicker,
+  WizardStep,
+} from '@/components/ui';
+import { useFormErrorFocus } from '@/hooks/utils';
 import type { ExcuseForecastTimeSlot, ExcuseSundayForecastResponse } from '@/lib/domain/services';
 
 import { type ExcuseFormValues } from '../hooks/useExcuseRequestPageState';
@@ -28,6 +37,39 @@ export type ExcuseDetailsStepCardProps = {
   committedSlotsForSelectedDate?: ExcuseForecastTimeSlot[];
 };
 
+const EXCUSE_FIELD_META = [
+  {
+    name: 'request_date',
+    label: 'Sunday Service Date',
+    focusKey: 'field-request-date',
+  },
+  {
+    name: 'services',
+    label: 'Service Slots',
+    focusKey: 'field-services',
+  },
+  {
+    name: 'reason',
+    label: 'Reason for Absence',
+    focusKey: 'field-reason',
+  },
+] as const;
+
+function getExcuseErrorItems(errors: FieldErrors<ExcuseFormValues>) {
+  return EXCUSE_FIELD_META.flatMap((field) => {
+    const fieldError = errors[field.name];
+    if (!fieldError?.message) return [];
+    return [
+      {
+        name: field.name,
+        label: field.label,
+        focusKey: field.focusKey,
+        message: String(fieldError.message),
+      },
+    ];
+  });
+}
+
 export function ExcuseDetailsStepCard({
   excuseForm,
   selectedRequestDate,
@@ -47,6 +89,25 @@ export function ExcuseDetailsStepCard({
   isSundayDateDisabled,
   committedSlotsForSelectedDate,
 }: ExcuseDetailsStepCardProps) {
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const { focusFirstError } = useFormErrorFocus();
+  const { errors, submitCount } = excuseForm.formState;
+
+  const errorItems = getExcuseErrorItems(errors);
+  const showErrorSummary = submitCount > 0 && errorItems.length > 0;
+
+  const handleInvalidSubmit = (fieldErrors: FieldErrors<ExcuseFormValues>) => {
+    const invalidTargets = getExcuseErrorItems(fieldErrors).map((item) => item.focusKey);
+    focusFirstError(invalidTargets, formRef.current);
+  };
+
+  const handleJumpToFirstError = () => {
+    focusFirstError(
+      errorItems.map((item) => item.focusKey),
+      formRef.current,
+    );
+  };
+
   const noCommitmentsOnFile = !isCommitmentsLoading && hasAnyCommitments === false;
   const isWaitingForForecast = Boolean(selectedRequestDate) && isForecastLoading;
   const isSubmitDisabled = isSubmitting || isWaitingForForecast;
@@ -171,7 +232,7 @@ export function ExcuseDetailsStepCard({
           </div>
 
           {/* Service Slots Multi-Select Checkboxes */}
-          <div className="space-y-1.5">
+          <div id="field-services" data-field-key="services" className="space-y-1.5 rounded-xl">
             <div className="flex items-center justify-between">
               <label className="block text-sm font-medium text-text">
                 Service Slots <span className="text-danger"> *</span>
@@ -256,6 +317,21 @@ export function ExcuseDetailsStepCard({
           </div>
         </div>
 
+        {showErrorSummary && (
+          <FormErrorSummary
+            errorCount={errorItems.length}
+            onJumpToFirstError={handleJumpToFirstError}
+          >
+            <ul className="mt-1 list-disc list-inside space-y-0.5 text-xs text-text">
+              {errorItems.map((item) => (
+                <li key={item.name}>
+                  <span className="font-medium">{item.label}:</span> {item.message}
+                </li>
+              ))}
+            </ul>
+          </FormErrorSummary>
+        )}
+
         <div className="flex flex-col gap-3 pt-3 sm:flex-row">
           <Button
             className="w-full"
@@ -287,7 +363,13 @@ export function ExcuseDetailsStepCard({
       title="Step 3: Excuse Details"
       subtitle="Select the Sunday date and specific service slot(s) you need to be excused from."
     >
-      <form onSubmit={excuseForm.handleSubmit(onSubmit)} className="space-y-6">
+      <form
+        ref={formRef}
+        onSubmit={(event) => {
+          void excuseForm.handleSubmit(onSubmit, handleInvalidSubmit)(event);
+        }}
+        className="space-y-6"
+      >
         {submitErrorMessage && <AlertBanner variant="error" description={submitErrorMessage} />}
         {renderFormContent()}
       </form>

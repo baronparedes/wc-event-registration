@@ -1,10 +1,14 @@
+import { useRef } from 'react';
+
 import { CheckCircle2, Info } from 'lucide-react';
 import { type SubmitHandler, type UseFormReturn } from 'react-hook-form';
 
 import { DynamicFieldRenderer } from '@/components/fields';
+import { FormErrorSummary } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { WizardStep } from '@/components/ui/WizardStep';
+import { useFormErrorFocus } from '@/hooks/utils';
 import type { DynamicFieldResponseValues, PublicEventField } from '@/lib/domain/event-fields';
 import { isFieldVisible } from '@/lib/domain/field-visibility';
 import type { MemberLookupProfile } from '@/lib/domain/members';
@@ -70,10 +74,43 @@ export function DynamicFieldsStepCard(props: DynamicFieldsStepCardProps) {
     onInactivityTimeout,
   } = props;
 
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const { focusFirstError } = useFormErrorFocus();
   const formValues = dynamicForm.watch();
   const visibleFields = activeFields.filter((field) =>
     isFieldVisible(field, activeFields, formValues),
   );
+  const { submitCount } = dynamicForm.formState;
+
+  const errorItems = visibleFields.flatMap((field) => {
+    const message = fieldErrorMessage(field.field_key);
+    if (!message) return [];
+    return [
+      {
+        fieldKey: field.field_key,
+        label: field.label,
+        message,
+      },
+    ];
+  });
+  const showErrorSummary = submitCount > 0 && errorItems.length > 0;
+
+  const handleValidSubmit: SubmitHandler<DynamicFieldResponseValues> = async (values, event) => {
+    await onSubmit(values, event);
+    const invalidFieldKeys = visibleFields
+      .filter((field) => Boolean(dynamicForm.getFieldState(field.field_key).error))
+      .map((field) => field.field_key);
+    if (invalidFieldKeys.length > 0) {
+      focusFirstError(invalidFieldKeys, formRef.current);
+    }
+  };
+
+  const handleJumpToFirstError = () => {
+    focusFirstError(
+      errorItems.map((item) => item.fieldKey),
+      formRef.current,
+    );
+  };
 
   const shouldShowDefaultLockedMessage = !matchedMember || shouldFadeLockedState;
   const shouldShowBlockedLockedMessage = matchedMember && isLocked && !shouldFadeLockedState;
@@ -186,7 +223,14 @@ export function DynamicFieldsStepCard(props: DynamicFieldsStepCardProps) {
       )}
 
       {matchedMember && !isLocked && !isLoadingFields && !isRegistrationConfirmed && (
-        <form className="mt-4 space-y-4" onSubmit={dynamicForm.handleSubmit(onSubmit)} noValidate>
+        <form
+          ref={formRef}
+          className="mt-4 space-y-4"
+          onSubmit={(event) => {
+            void dynamicForm.handleSubmit(handleValidSubmit)(event);
+          }}
+          noValidate
+        >
           {visibleFields.length === 0 && (
             <div
               aria-live="polite"
@@ -211,7 +255,11 @@ export function DynamicFieldsStepCard(props: DynamicFieldsStepCardProps) {
               const errorMessage = fieldErrorMessage(field.field_key);
 
               return (
-                <div key={field.id} className="space-y-1">
+                <div
+                  key={field.id}
+                  data-field-key={field.field_key}
+                  className="space-y-1 rounded-lg"
+                >
                   <label
                     className="registration-field-label text-sm font-medium text-text"
                     htmlFor={`field-${field.field_key}`}
@@ -237,6 +285,21 @@ export function DynamicFieldsStepCard(props: DynamicFieldsStepCardProps) {
                 </div>
               );
             })}
+
+          {showErrorSummary && (
+            <FormErrorSummary
+              errorCount={errorItems.length}
+              onJumpToFirstError={handleJumpToFirstError}
+            >
+              <ul className="mt-1 max-h-48 overflow-y-auto pr-1 list-disc list-inside space-y-0.5 text-xs text-text">
+                {errorItems.map((item) => (
+                  <li key={item.fieldKey}>
+                    <span className="font-medium">{item.label}:</span> {item.message}
+                  </li>
+                ))}
+              </ul>
+            </FormErrorSummary>
+          )}
 
           <div className="flex w-full flex-col gap-2">
             <Button

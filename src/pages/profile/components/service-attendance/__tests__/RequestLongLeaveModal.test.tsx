@@ -310,7 +310,7 @@ describe('RequestLongLeaveModal', () => {
     });
   });
 
-  it('displays validation error when reason is empty', async () => {
+  it('displays validation error and FormErrorSummary when reason is empty, and clears once filled', async () => {
     renderWithClient(
       <RequestLongLeaveModal
         isOpen={true}
@@ -321,12 +321,86 @@ describe('RequestLongLeaveModal', () => {
       />,
     );
 
+    expect(
+      screen.queryByText(/required fields? needs? attention before continuing/i),
+    ).not.toBeInTheDocument();
+
     const submitBtn = screen.getByRole('button', { name: /Submit Leave Request/i });
     fireEvent.submit(submitBtn.closest('form')!);
 
     await waitFor(() => {
-      expect(screen.getByText('Please provide a reason for the leave')).toBeInTheDocument();
+      expect(screen.getAllByText(/Please provide a reason for the leave/i)).toHaveLength(2);
+      expect(
+        screen.getByText('1 required field needs attention before continuing.'),
+      ).toBeInTheDocument();
+      expect(screen.getByText(/Reason for Extended Leave:/i)).toBeInTheDocument();
       expect(mockMutateAsync).not.toHaveBeenCalled();
     });
+
+    fireEvent.click(screen.getByRole('button', { name: /Jump to first error/i }));
+    expect(document.activeElement).toBe(document.getElementById('leave-reason'));
+
+    fireEvent.change(screen.getByLabelText(/Reason for Extended Leave/i), {
+      target: { value: 'Extended family trip' },
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/required fields? needs? attention before continuing/i),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it('clears FormErrorSummary when modal closes and reopens after an invalid submit', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    const { rerender } = render(
+      <QueryClientProvider client={queryClient}>
+        <RequestLongLeaveModal
+          isOpen={true}
+          onClose={mockOnClose}
+          userId="user-1"
+          memberName="Jane Doe"
+          isAdminView={false}
+        />
+      </QueryClientProvider>,
+    );
+
+    const submitBtn = screen.getByRole('button', { name: /Submit Leave Request/i });
+    fireEvent.submit(submitBtn.closest('form')!);
+
+    expect(
+      await screen.findByText('1 required field needs attention before continuing.'),
+    ).toBeInTheDocument();
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <RequestLongLeaveModal
+          isOpen={false}
+          onClose={mockOnClose}
+          userId="user-1"
+          memberName="Jane Doe"
+          isAdminView={false}
+        />
+      </QueryClientProvider>,
+    );
+
+    rerender(
+      <QueryClientProvider client={queryClient}>
+        <RequestLongLeaveModal
+          isOpen={true}
+          onClose={mockOnClose}
+          userId="user-1"
+          memberName="Jane Doe"
+          isAdminView={false}
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(
+      screen.queryByText(/required fields? needs? attention before continuing/i),
+    ).not.toBeInTheDocument();
   });
 });

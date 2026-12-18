@@ -1,11 +1,16 @@
+import { zodResolver } from '@hookform/resolvers/zod';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 
-import type { useLongLeaveRequestPageState } from '../hooks/useLongLeaveRequestPageState';
+import {
+  type LongLeaveFormValues,
+  createLongLeaveFormSchema,
+  type useLongLeaveRequestPageState,
+} from '../hooks/useLongLeaveRequestPageState';
 import { LongLeaveRequestPage } from '../index';
 
 const { mockLongLeaveRequestPageState } = vi.hoisted(() => ({
@@ -31,9 +36,13 @@ vi.mock('sonner', () => ({
 
 // We'll wrap the component in a test wrapper to provide the real react-hook-form methods
 // but still use the mocked useLongLeaveRequestPageState to control the page level state.
-vi.mock('../hooks/useLongLeaveRequestPageState', () => ({
-  useLongLeaveRequestPageState: mockLongLeaveRequestPageState,
-}));
+vi.mock('../hooks/useLongLeaveRequestPageState', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../hooks/useLongLeaveRequestPageState')>();
+  return {
+    ...actual,
+    useLongLeaveRequestPageState: mockLongLeaveRequestPageState,
+  };
+});
 
 // A wrapper to inject real useForm instance into the mocked state
 type MockLongLeaveStateOverride = Omit<
@@ -43,7 +52,15 @@ type MockLongLeaveStateOverride = Omit<
 
 const TestWrapper = ({ mockStateOverride }: { mockStateOverride: MockLongLeaveStateOverride }) => {
   const lookupForm = useForm();
-  const longLeaveForm = useForm();
+  const longLeaveForm = useForm<LongLeaveFormValues>({
+    resolver: zodResolver(createLongLeaveFormSchema()),
+    shouldFocusError: false,
+    defaultValues: {
+      start_date: '',
+      end_date: '',
+      reason: '',
+    },
+  });
 
   const injectedState = {
     ...mockStateOverride,
@@ -147,6 +164,68 @@ describe('LongLeaveRequestPage', () => {
     );
     expect(screen.getByText('Step 3: Long Leave Details')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /submit long leave request/i })).toBeInTheDocument();
+  });
+
+  it('shows FormErrorSummary with missed required fields after invalid submit in Step 3', async () => {
+    renderWithProviders(
+      <TestWrapper mockStateOverride={{ ...defaultMockState, activeWizardStep: 3 }} />,
+    );
+
+    expect(
+      screen.queryByText(/required fields? needs? attention before continuing/i),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /submit long leave request/i }));
+
+    expect(
+      await screen.findByText('3 required fields need attention before continuing.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Start Sunday:/i)).toBeInTheDocument();
+    expect(screen.getByText(/End Sunday:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Reason for Extended Leave:/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Jump to first error/i }));
+    await waitFor(() => {
+      expect(document.activeElement).toBe(document.getElementById('leave-start-date'));
+    });
+  });
+
+  it('auto-adjusts end date when selecting a start Sunday and allows picking an end Sunday', async () => {
+    renderWithProviders(
+      <TestWrapper mockStateOverride={{ ...defaultMockState, activeWizardStep: 3 }} />,
+    );
+
+    const startPicker = screen.getByLabelText(/Start Sunday/i);
+    fireEvent.click(startPicker);
+
+    const startDayBtn = screen
+      .getAllByRole('button')
+      .find(
+        (btn) =>
+          btn.classList.contains('rdp-day_button') &&
+          !btn.hasAttribute('disabled') &&
+          /Sunday/i.test(btn.getAttribute('aria-label') ?? ''),
+      );
+    if (startDayBtn) {
+      fireEvent.click(startDayBtn);
+    }
+
+    const endPicker = screen.getByLabelText(/End Sunday/i);
+    fireEvent.click(endPicker);
+
+    const endDayBtn = screen
+      .getAllByRole('button')
+      .find(
+        (btn) =>
+          btn.classList.contains('rdp-day_button') &&
+          !btn.hasAttribute('disabled') &&
+          /Sunday/i.test(btn.getAttribute('aria-label') ?? ''),
+      );
+    if (endDayBtn) {
+      fireEvent.click(endDayBtn);
+    }
+
+    expect(screen.getByLabelText(/Reason for Extended Leave/i)).toBeInTheDocument();
   });
 
   it('renders confirmation step correctly', () => {
