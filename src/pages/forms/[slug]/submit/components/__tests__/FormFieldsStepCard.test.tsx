@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -125,5 +125,51 @@ describe('FormFieldsStepCard', () => {
 
     fireEvent.click(backButton);
     expect(onBack).toHaveBeenCalled();
+  });
+
+  it('shows FormErrorSummary after submit validation fails and jumps to first invalid field', async () => {
+    function SubmitValidationHarness() {
+      const dynamicForm = useForm<DynamicFieldResponseValues>({
+        defaultValues: { feedback: '' },
+      });
+
+      const handleSubmit = (values: DynamicFieldResponseValues) => {
+        if (!values.feedback) {
+          dynamicForm.setError('feedback', {
+            message: 'Your Feedback is required',
+            type: 'manual',
+          });
+        }
+      };
+
+      return (
+        <FormFieldsStepCard
+          fields={sampleFields}
+          dynamicForm={dynamicForm}
+          onSubmit={handleSubmit}
+        />
+      );
+    }
+
+    render(<SubmitValidationHarness />);
+
+    expect(
+      screen.queryByText(/required fields? needs? attention before continuing/i),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Form' }));
+
+    expect(
+      await screen.findByText('1 required field needs attention before continuing.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Your Feedback:/i)).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.getElementById('field-feedback'));
+
+    const jumpButton = screen.getByRole('button', { name: /Jump to first error/i });
+    jumpButton.focus();
+    fireEvent.click(jumpButton);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(document.getElementById('field-feedback'));
+    });
   });
 });

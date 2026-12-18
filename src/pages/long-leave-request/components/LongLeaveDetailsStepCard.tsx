@@ -1,6 +1,15 @@
-import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
+import { useRef } from 'react';
 
-import { AlertBanner, Button, SundayCalendarPicker, WizardStep } from '@/components/ui';
+import { Controller, type FieldErrors, type UseFormReturn, useWatch } from 'react-hook-form';
+
+import {
+  AlertBanner,
+  Button,
+  FormErrorSummary,
+  SundayCalendarPicker,
+  WizardStep,
+} from '@/components/ui';
+import { useFormErrorFocus } from '@/hooks/utils';
 
 import { type LongLeaveFormValues } from '../hooks/useLongLeaveRequestPageState';
 
@@ -25,6 +34,39 @@ function addDaysToDateString(dateStr: string, days: number): string {
   return `${year}-${month}-${day}`;
 }
 
+const LONG_LEAVE_FIELD_META = [
+  {
+    name: 'start_date',
+    label: 'Start Sunday',
+    focusKey: 'leave-start-date',
+  },
+  {
+    name: 'end_date',
+    label: 'End Sunday',
+    focusKey: 'leave-end-date',
+  },
+  {
+    name: 'reason',
+    label: 'Reason for Extended Leave',
+    focusKey: 'field-reason',
+  },
+] as const;
+
+function getLongLeaveErrorItems(errors: FieldErrors<LongLeaveFormValues>) {
+  return LONG_LEAVE_FIELD_META.flatMap((field) => {
+    const fieldError = errors[field.name];
+    if (!fieldError?.message) return [];
+    return [
+      {
+        name: field.name,
+        label: field.label,
+        focusKey: field.focusKey,
+        message: String(fieldError.message),
+      },
+    ];
+  });
+}
+
 export function LongLeaveDetailsStepCard({
   longLeaveForm,
   onSubmit,
@@ -34,6 +76,25 @@ export function LongLeaveDetailsStepCard({
   minLeaveDays = 28,
   minLeaveWeeks = 4,
 }: LongLeaveDetailsStepCardProps) {
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const { focusFirstError } = useFormErrorFocus();
+  const { errors, submitCount } = longLeaveForm.formState;
+
+  const errorItems = getLongLeaveErrorItems(errors);
+  const showErrorSummary = submitCount > 0 && errorItems.length > 0;
+
+  const handleInvalidSubmit = (fieldErrors: FieldErrors<LongLeaveFormValues>) => {
+    const invalidTargets = getLongLeaveErrorItems(fieldErrors).map((item) => item.focusKey);
+    focusFirstError(invalidTargets, formRef.current);
+  };
+
+  const handleJumpToFirstError = () => {
+    focusFirstError(
+      errorItems.map((item) => item.focusKey),
+      formRef.current,
+    );
+  };
+
   const startDateValue = useWatch({ control: longLeaveForm.control, name: 'start_date' });
   const endDateValue = useWatch({ control: longLeaveForm.control, name: 'end_date' });
 
@@ -52,7 +113,13 @@ export function LongLeaveDetailsStepCard({
       title="Step 3: Long Leave Details"
       subtitle="Select the start and end Sunday date for your multi-week extended leave."
     >
-      <form onSubmit={longLeaveForm.handleSubmit(onSubmit)} className="space-y-6">
+      <form
+        ref={formRef}
+        onSubmit={(event) => {
+          void longLeaveForm.handleSubmit(onSubmit, handleInvalidSubmit)(event);
+        }}
+        className="space-y-6"
+      >
         {submitErrorMessage && <AlertBanner variant="error" description={submitErrorMessage} />}
 
         <div className="space-y-5">
@@ -155,6 +222,21 @@ export function LongLeaveDetailsStepCard({
             )}
           </div>
         </div>
+
+        {showErrorSummary && (
+          <FormErrorSummary
+            errorCount={errorItems.length}
+            onJumpToFirstError={handleJumpToFirstError}
+          >
+            <ul className="mt-1 list-disc list-inside space-y-0.5 text-xs text-text">
+              {errorItems.map((item) => (
+                <li key={item.name}>
+                  <span className="font-medium">{item.label}:</span> {item.message}
+                </li>
+              ))}
+            </ul>
+          </FormErrorSummary>
+        )}
 
         <div className="flex flex-col gap-3 pt-3 sm:flex-row">
           <Button

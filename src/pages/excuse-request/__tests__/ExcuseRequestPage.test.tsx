@@ -314,10 +314,10 @@ describe('ExcuseRequestPage Wizard', () => {
     // Click submit without selecting date or services
     fireEvent.click(screen.getByRole('button', { name: 'Submit Excuse Request' }));
 
-    // Inline form validation errors must be displayed
-    expect(await screen.findByText(/Please select a Sunday service date/i)).toBeInTheDocument();
-    expect(screen.getByText(/Please select at least one service slot/i)).toBeInTheDocument();
-    expect(screen.getByText(/Please provide a reason for your absence/i)).toBeInTheDocument();
+    // Inline form validation errors and summary items must be displayed
+    expect(await screen.findAllByText(/Please select a Sunday service date/i)).toHaveLength(2);
+    expect(screen.getAllByText(/Please select at least one service slot/i)).toHaveLength(2);
+    expect(screen.getAllByText(/Please provide a reason for your absence/i)).toHaveLength(2);
     // No toast error
     expect(mockToastError).not.toHaveBeenCalled();
     expect(mockMutateSubmit).not.toHaveBeenCalled();
@@ -953,5 +953,55 @@ describe('ExcuseRequestPage Wizard', () => {
     // Confirmation card must NOT leak the kiosk account's member_id
     expect(await screen.findByText('Excuse Request Submitted!')).toBeInTheDocument();
     expect(screen.queryByText(/MEM-KIOSK/)).not.toBeInTheDocument();
+  });
+
+  it('shows FormErrorSummary with missed required fields after invalid submit, supports Jump to first error, and clears once resolved', async () => {
+    renderPage();
+
+    // Advance to Step 3
+    fireEvent.click(screen.getByRole('button', { name: /Scan via RFID reader/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Scan or enter your Member ID/i), {
+      target: { value: 'MEM-2002' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, I confirm' }));
+    expect(await screen.findByText('Step 3: Excuse Details')).toBeInTheDocument();
+
+    // Summary should NOT appear before submitting
+    expect(
+      screen.queryByText(/required fields? needs? attention before continuing/i),
+    ).not.toBeInTheDocument();
+
+    // Submit empty form
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Excuse Request' }));
+
+    expect(
+      await screen.findByText('3 required fields need attention before continuing.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Sunday Service Date:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Service Slots:/i)).toBeInTheDocument();
+    expect(screen.getByText(/Reason for Absence:/i)).toBeInTheDocument();
+    // Auto-focuses the first invalid field immediately on invalid submit
+    expect(document.activeElement).toBe(document.getElementById('field-request-date'));
+
+    // Move focus away, then confirm Jump to first error re-focuses it
+    const jumpButton = screen.getByRole('button', { name: /Jump to first error/i });
+    jumpButton.focus();
+    fireEvent.click(jumpButton);
+    expect(document.activeElement).toBe(document.getElementById('field-request-date'));
+
+    // Resolve all required fields and verify summary clears
+    fireEvent.click(screen.getByLabelText(/Sunday Service Date/i));
+    fireEvent.click(await screen.findByRole('button', { name: /Pick Upcoming Sunday/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /9:00 AM/i }));
+    fireEvent.change(screen.getByLabelText(/Reason for Absence/i), {
+      target: { value: 'Family gathering' },
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText(/required fields? needs? attention before continuing/i),
+      ).not.toBeInTheDocument();
+    });
   });
 });

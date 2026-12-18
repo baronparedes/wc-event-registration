@@ -2,13 +2,20 @@ import { useEffect, useMemo, useRef } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CalendarRange, Send } from 'lucide-react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, type FieldErrors, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { Button, Dialog, FormSelectField, SundayCalendarPicker } from '@/components/ui';
+import {
+  Button,
+  Dialog,
+  FormErrorSummary,
+  FormSelectField,
+  SundayCalendarPicker,
+} from '@/components/ui';
 import { useSlodUsersQuery } from '@/hooks/domain/approvals';
 import { useSubmitExcuseMutation } from '@/hooks/domain/services';
+import { useFormErrorFocus } from '@/hooks/utils';
 import { MATRIX_TIME_SLOTS } from '@/lib/domain/services';
 
 function getErrorMessage(err: unknown, fallback: string): string {
@@ -68,6 +75,44 @@ const longLeaveFormSchema = z
 
 type LongLeaveFormValues = z.infer<typeof longLeaveFormSchema>;
 
+const MODAL_LONG_LEAVE_FIELD_META = [
+  {
+    name: 'start_date',
+    label: 'Start Sunday',
+    focusKey: 'leave-start-date',
+  },
+  {
+    name: 'end_date',
+    label: 'End Sunday',
+    focusKey: 'leave-end-date',
+  },
+  {
+    name: 'reason',
+    label: 'Reason for Extended Leave',
+    focusKey: 'leave-reason',
+  },
+  {
+    name: 'assigned_to_email',
+    label: 'Delegate Review to SLOD',
+    focusKey: 'admin-slod-delegate',
+  },
+] as const;
+
+function getModalLongLeaveErrorItems(errors: FieldErrors<LongLeaveFormValues>) {
+  return MODAL_LONG_LEAVE_FIELD_META.flatMap((field) => {
+    const fieldError = errors[field.name];
+    if (!fieldError?.message) return [];
+    return [
+      {
+        name: field.name,
+        label: field.label,
+        focusKey: field.focusKey,
+        message: String(fieldError.message),
+      },
+    ];
+  });
+}
+
 function getNextSundayDate(): string {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -106,6 +151,8 @@ export function RequestLongLeaveModal({
   memberName,
   isAdminView = false,
 }: RequestLongLeaveModalProps) {
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const { focusFirstError } = useFormErrorFocus();
   const submitMutation = useSubmitExcuseMutation();
   const { data: slodUsers = [], isLoading: isLoadingSlod } = useSlodUsersQuery({
     enabled: isAdminView && isOpen,
@@ -120,9 +167,10 @@ export function RequestLongLeaveModal({
     setValue,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, submitCount },
   } = useForm<LongLeaveFormValues>({
     resolver: zodResolver(longLeaveFormSchema),
+    shouldFocusError: false,
     defaultValues: {
       start_date: initialStartDate,
       end_date: initialEndDate,
@@ -158,6 +206,21 @@ export function RequestLongLeaveModal({
     }
     prevOpenRef.current = isOpen;
   }, [isOpen, reset]);
+
+  const errorItems = getModalLongLeaveErrorItems(errors);
+  const showErrorSummary = submitCount > 0 && errorItems.length > 0;
+
+  const handleInvalidSubmit = (fieldErrors: FieldErrors<LongLeaveFormValues>) => {
+    const invalidTargets = getModalLongLeaveErrorItems(fieldErrors).map((item) => item.focusKey);
+    focusFirstError(invalidTargets, formRef.current);
+  };
+
+  const handleJumpToFirstError = () => {
+    focusFirstError(
+      errorItems.map((item) => item.focusKey),
+      formRef.current,
+    );
+  };
 
   const onSubmit = async (values: LongLeaveFormValues) => {
     const assignedToEmail = isAdminView ? values.assigned_to_email?.trim() || null : null;
@@ -199,7 +262,12 @@ export function RequestLongLeaveModal({
         </Dialog.Description>
       </Dialog.Header>
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form
+        ref={formRef}
+        onSubmit={(event) => {
+          void handleSubmit(onSubmit, handleInvalidSubmit)(event);
+        }}
+      >
         <Dialog.Body className="space-y-4 py-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -303,6 +371,20 @@ export function RequestLongLeaveModal({
                 )}
               />
             </div>
+          )}
+          {showErrorSummary && (
+            <FormErrorSummary
+              errorCount={errorItems.length}
+              onJumpToFirstError={handleJumpToFirstError}
+            >
+              <ul className="mt-1 list-disc list-inside space-y-0.5 text-xs text-text">
+                {errorItems.map((item) => (
+                  <li key={item.name}>
+                    <span className="font-medium">{item.label}:</span> {item.message}
+                  </li>
+                ))}
+              </ul>
+            </FormErrorSummary>
           )}
         </Dialog.Body>
 

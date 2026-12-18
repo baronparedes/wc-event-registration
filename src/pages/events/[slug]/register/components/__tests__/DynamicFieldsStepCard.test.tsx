@@ -670,4 +670,61 @@ describe('DynamicFieldsStepCard', () => {
       expect(onSubmit).toHaveBeenCalled();
     });
   });
+
+  it('shows FormErrorSummary after invalid submit and jumps to the first invalid field', async () => {
+    function ValidationHarness() {
+      const dynamicForm = useForm<DynamicFieldResponseValues>({
+        defaultValues: { team_name: '' },
+      });
+
+      const handleSubmit = (values: DynamicFieldResponseValues) => {
+        if (!values.team_name) {
+          dynamicForm.setError('team_name', {
+            message: 'Team Name is required',
+            type: 'manual',
+          });
+        }
+      };
+
+      return (
+        <DynamicFieldsStepCard
+          matchedMember={matchedMember}
+          isLoadingFields={false}
+          isFieldsError={false}
+          fieldConfigIssues={[]}
+          activeFields={[baseFields[0]]}
+          dynamicForm={dynamicForm}
+          onSubmit={handleSubmit}
+          fieldErrorMessage={(key) => {
+            const msg = dynamicForm.formState.errors[key]?.message;
+            return typeof msg === 'string' ? msg : undefined;
+          }}
+          isSubmitPending={false}
+          submitErrorMessage={null}
+          submitSuccessMessage={null}
+        />
+      );
+    }
+
+    render(<ValidationHarness />);
+
+    expect(
+      screen.queryByText(/required fields? needs? attention before continuing/i),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Registration' }));
+
+    expect(
+      await screen.findByText('1 required field needs attention before continuing.'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Team Name:/i)).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.getElementById('field-team_name'));
+
+    const jumpButton = screen.getByRole('button', { name: /Jump to first error/i });
+    jumpButton.focus();
+    fireEvent.click(jumpButton);
+    await waitFor(() => {
+      expect(document.activeElement).toBe(document.getElementById('field-team_name'));
+    });
+  });
 });

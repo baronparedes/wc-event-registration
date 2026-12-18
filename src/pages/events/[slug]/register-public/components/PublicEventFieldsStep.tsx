@@ -1,11 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { Info } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import { DynamicFieldRenderer } from '@/components/fields';
-import { Button, Spinner, WizardStep } from '@/components/ui';
+import { Button, FormErrorSummary, Spinner, WizardStep } from '@/components/ui';
+import { useFormErrorFocus } from '@/hooks/utils';
 import {
   type DynamicFieldResponseValues,
   type PublicEventField,
@@ -146,6 +147,9 @@ export function PublicEventFieldsStep({
     [fields, defaultValues],
   );
 
+  const formRef = useRef<HTMLFormElement | null>(null);
+  const { focusFirstError } = useFormErrorFocus();
+
   const dynamicForm = useForm<DynamicFieldResponseValues>({
     mode: 'onBlur',
     defaultValues: normalizedDefaultValues,
@@ -154,28 +158,58 @@ export function PublicEventFieldsStep({
 
   const formValues = useWatch({ control: dynamicForm.control });
   const visibleFields = fields.filter((f) => isFieldVisible(f, fields, formValues));
+  const { errors, submitCount } = dynamicForm.formState;
+
+  const errorItems = visibleFields.flatMap((field) => {
+    const message = errors[field.field_key]?.message;
+    if (!message) return [];
+    return [
+      {
+        fieldKey: field.field_key,
+        label: field.label,
+        message: String(message),
+      },
+    ];
+  });
+  const showErrorSummary = submitCount > 0 && errorItems.length > 0;
 
   function handleFormSubmit(data: DynamicFieldResponseValues) {
+    dynamicForm.clearErrors();
     const visibleFieldsAtSubmit = fields.filter((f) => isFieldVisible(f, fields, data));
     const visibleSchema = buildDynamicFieldResponseSchema(visibleFieldsAtSubmit);
 
     const parsed = visibleSchema.safeParse(data);
     if (!parsed.success) {
+      const invalidKeySet = new Set<string>();
       parsed.error.issues.forEach((issue: z.ZodIssue) => {
         const key = issue.path[0];
         if (typeof key === 'string') {
+          invalidKeySet.add(key);
           dynamicForm.setError(key, {
             message: issue.message,
             type: 'manual',
           });
         }
       });
+      const orderedInvalidKeys = visibleFieldsAtSubmit
+        .filter((field) => invalidKeySet.has(field.field_key))
+        .map((field) => field.field_key);
+      if (orderedInvalidKeys.length > 0) {
+        focusFirstError(orderedInvalidKeys, formRef.current);
+      }
       return;
     }
 
     const cleaned = filterVisibleFieldValues(fields, parsed.data);
     onSubmit(cleaned);
   }
+
+  const handleJumpToFirstError = () => {
+    focusFirstError(
+      errorItems.map((item) => item.fieldKey),
+      formRef.current,
+    );
+  };
 
   return (
     <WizardStep
@@ -186,7 +220,14 @@ export function PublicEventFieldsStep({
         `Returning to member registration in ${s}s if no one continues.`
       }
     >
-      <form onSubmit={dynamicForm.handleSubmit(handleFormSubmit)} className="space-y-4">
+      <form
+        ref={formRef}
+        onSubmit={(event) => {
+          void dynamicForm.handleSubmit(handleFormSubmit)(event);
+        }}
+        className="space-y-4"
+        noValidate
+      >
         {errorMessage && (
           <div className="rounded-lg border border-danger bg-danger/10 p-4 text-sm text-danger">
             {errorMessage}
@@ -214,8 +255,11 @@ export function PublicEventFieldsStep({
 
         <div className="space-y-6">
           {visibleFields.map((field) => (
-            <div key={field.id}>
-              <label className="mb-2 block text-sm font-medium text-text">
+            <div key={field.id} data-field-key={field.field_key} className="rounded-lg">
+              <label
+                htmlFor={`field-${field.field_key}`}
+                className="mb-2 block text-sm font-medium text-text"
+              >
                 {field.label}
                 {field.is_required && <span className="text-danger">*</span>}
               </label>
@@ -229,6 +273,21 @@ export function PublicEventFieldsStep({
             </div>
           ))}
         </div>
+
+        {showErrorSummary && (
+          <FormErrorSummary
+            errorCount={errorItems.length}
+            onJumpToFirstError={handleJumpToFirstError}
+          >
+            <ul className="mt-1 max-h-48 overflow-y-auto pr-1 list-disc list-inside space-y-0.5 text-xs text-text">
+              {errorItems.map((item) => (
+                <li key={item.fieldKey}>
+                  <span className="font-medium">{item.label}:</span> {item.message}
+                </li>
+              ))}
+            </ul>
+          </FormErrorSummary>
+        )}
 
         <div className="flex w-full flex-col gap-2">
           <Button className="w-full" type="submit" disabled={isSubmitting} size="lg">
