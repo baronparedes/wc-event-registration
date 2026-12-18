@@ -122,14 +122,18 @@ Deno.test('appSettings schemas validate valid payloads and reject invalid ones',
     }).success,
     true,
   );
-  assertEquals(
-    forecastConfidenceThresholdsSchema.safeParse({
-      solid: 0.3,
-      moderate: 0.6,
-      default_turnup_rate: 0.8,
-    }).success,
-    false,
-  );
+  const invalidThresholds = forecastConfidenceThresholdsSchema.safeParse({
+    solid: 0.3,
+    moderate: 0.6,
+    default_turnup_rate: 0.8,
+  });
+  assertEquals(invalidThresholds.success, false);
+  if (!invalidThresholds.success) {
+    assertEquals(
+      invalidThresholds.error.issues[0]?.message,
+      'Regular threshold must be greater than or equal to Occasional threshold',
+    );
+  }
 
   assertEquals(
     serviceStaffingTargetsSchema.safeParse({

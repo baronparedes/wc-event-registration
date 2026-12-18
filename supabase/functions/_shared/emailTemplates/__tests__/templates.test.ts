@@ -203,7 +203,19 @@ Deno.test(
           moderateCount: 8,
           atRiskCount: 4,
           volunteers: [
-            { fullName: 'Ana Cruz', role: 'OIC', confidenceTier: 'Solid', isExcused: false },
+            { fullName: 'Ana Cruz', role: 'OIC', confidenceTier: 'Regular', isExcused: false },
+            {
+              fullName: 'Liza Reyes',
+              role: 'Prayer Coach',
+              confidenceTier: 'Occasional',
+              isExcused: false,
+            },
+            {
+              fullName: 'Paolo Mendoza',
+              role: 'Prayer Coach',
+              confidenceTier: 'Infrequent',
+              isExcused: false,
+            },
             {
               fullName: 'Juan Dela Cruz',
               role: 'Usher',
@@ -237,8 +249,20 @@ Deno.test(
     assertEquals(result.html.includes('Recruit 3 walk-in Ushers for 9:00 AM.'), true);
     assertEquals(/<ul\b[^>]*>\s*<ul\b/i.test(result.html), false);
     assertEquals(result.html.includes('Ana Cruz'), true);
+    assertEquals(result.html.includes('Liza Reyes'), true);
+    assertEquals(result.html.includes('Paolo Mendoza'), true);
     assertEquals(result.html.includes('Juan Dela Cruz'), true);
     assertEquals(result.html.includes('Excused'), true);
+    assertEquals(result.html.includes('Legend:'), true);
+    assertEquals(result.html.includes('title="Regular"'), true);
+    assertEquals(result.html.includes('title="Occasional"'), true);
+    assertEquals(result.html.includes('title="Infrequent"'), true);
+    assertEquals(result.html.includes('background-color:#10b981'), true);
+    assertEquals(result.html.includes('background-color:#f59e0b'), true);
+    assertEquals(result.html.includes('background-color:#f43f5e'), true);
+    assertEquals(result.html.includes('Solid'), false);
+    assertEquals(result.html.includes('Moderate'), false);
+    assertEquals(result.html.includes('At Risk'), false);
     assertEquals(
       result.html.includes('https://welcomehub.app/admin/hub-calendar?date=2026-12-20'),
       true,
@@ -247,7 +271,10 @@ Deno.test(
       result.text.includes('9:00 AM:\n  - Usher: needs 3 more (expected ~14 / target 17)'),
       true,
     );
-    assertEquals(result.text.includes('[OIC] Ana Cruz (Solid)'), true);
+    assertEquals(result.text.includes('Regular 30, Occasional 8, Infrequent 4'), true);
+    assertEquals(result.text.includes('[OIC] Ana Cruz (Regular)'), true);
+    assertEquals(result.text.includes('[Prayer Coach] Liza Reyes (Occasional)'), true);
+    assertEquals(result.text.includes('[Prayer Coach] Paolo Mendoza (Infrequent)'), true);
     assertEquals(result.text.includes('[Usher] Juan Dela Cruz (Excused)'), true);
   },
 );

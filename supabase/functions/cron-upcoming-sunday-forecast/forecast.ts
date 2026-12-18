@@ -362,13 +362,13 @@ export async function computeUpcomingSundayForecast(
       let confidenceTier: UpcomingSundayConfidenceTier;
       if (rate >= solidThreshold) {
         solidCount += 1;
-        confidenceTier = 'Solid';
+        confidenceTier = 'Regular';
       } else if (rate >= moderateThreshold) {
         moderateCount += 1;
-        confidenceTier = 'Moderate';
+        confidenceTier = 'Occasional';
       } else {
         atRiskCount += 1;
-        confidenceTier = 'At Risk';
+        confidenceTier = 'Infrequent';
       }
 
       volunteers.push({

@@ -20,7 +20,7 @@ const staffingForecastFormSchema = z
     defaultTurnupPct: z.number().min(0).max(100),
   })
   .refine((data) => data.solidPct >= data.moderatePct, {
-    message: 'Solid threshold must be greater than or equal to Moderate threshold',
+    message: 'Regular threshold must be greater than or equal to Occasional threshold',
     path: ['solidPct'],
   });
 
@@ -151,11 +151,11 @@ export function StaffingAndForecastTab({ settings }: StaffingAndForecastTabProps
 
       <SectionCard
         title="Forecast Confidence Thresholds"
-        subtitle="Turnup probability cutoffs for Solid, Moderate, and At Risk tiers, plus baseline turnup rate for new volunteers."
+        subtitle="Turnup probability cutoffs for Regular, Occasional, and Infrequent tiers, plus baseline turnup rate for new volunteers."
       >
         <div className="grid gap-4 sm:grid-cols-3">
           <FormInputField
-            label="Solid Tier Minimum (%)"
+            label="Regular Tier Minimum (%)"
             type="number"
             min={10}
             max={100}
@@ -163,7 +163,7 @@ export function StaffingAndForecastTab({ settings }: StaffingAndForecastTabProps
             error={errors.solidPct?.message}
           />
           <FormInputField
-            label="Moderate Tier Minimum (%)"
+            label="Occasional Tier Minimum (%)"
             type="number"
             min={0}
             max={100}

@@ -12,7 +12,7 @@ To help service coordinators plan realistically for upcoming Sundays, the system
 
 1. **Attendance Rating Scores & Avatar Borders**: Visual ring indicators based on historical attendance fidelity.
 2. **Turnup Rate & Slot Confidence Forecasts**: Mathematical turnup expectation per Sunday time slot (`9AM`, `12NN`, `3PM`).
-3. **Volunteer Reliability Segmentation**: Categorization of scheduled volunteers into **Solid**, **Moderate**, **At Risk**, or **Excused**.
+3. **Volunteer Attendance Segmentation**: Categorization of scheduled volunteers into **Regular**, **Occasional**, **Infrequent**, or **Excused**.
 4. **Curated CSV Export**: Schedule exports containing volunteer contact and confidence tier data without exposing raw internal scores.
 
 ```
@@ -21,7 +21,7 @@ To help service coordinators plan realistically for upcoming Sundays, the system
 │                  (/admin/hub-calendar)                                 │
 │  - Sunday Schedule Matrix (9AM | 12NN | 3PM)                           │
 │  - Slot Confidence Forecast Banner (Expected turnup & breakdown)       │
-│  - Interactive Filter Badges: All | Solid | Moderate | At Risk | Excused│
+│  - Interactive Filter Badges: All | Regular | Occasional | Infrequent | Excused│
 │  - Volunteer Schedule List with Attendance Avatar Borders              │
 │  - CSV Export (service-schedules-YYYY-MM-DD.csv)                       │
 └───────────────────────────────────┬────────────────────────────────────┘
@@ -66,12 +66,12 @@ $$\text{Attendance Score} = (1.0 \times \text{Attended Commitments}) + (0.5 \tim
 
 The avatar rings in the volunteer schedule view map directly to the volunteer's **Turnup Rate Confidence Tier**:
 
-| Turnup Rate Range                        | Confidence Tier    | Ring Class                       | Visual Indication                                |
-| :--------------------------------------- | :----------------- | :------------------------------- | :----------------------------------------------- |
-| **$\text{Turnup Rate} \ge 70\%$**        | **Solid**          | `ring-emerald-500`               | High reliability volunteer ($\ge 70\%$ turnup)   |
-| **$40\% \le \text{Turnup Rate} < 70\%$** | **Moderate**       | `ring-amber-500`                 | Fairly regular attendance ($40\% - 69\%$ turnup) |
-| **$\text{Turnup Rate} < 40\%$**          | **At Risk**        | `ring-rose-500` / `ring-red-600` | Low attendance frequency ($< 40\%$ turnup)       |
-| _Excused / No history_                   | **Default / None** | `ring-none`                      | Neutral baseline                                 |
+| Turnup Rate Range                        | Confidence Tier    | Ring Class                       | Visual Indication                              |
+| :--------------------------------------- | :----------------- | :------------------------------- | :--------------------------------------------- |
+| **$\text{Turnup Rate} \ge 70\%$**        | **Regular**        | `ring-emerald-500`               | Regular attendance pattern ($\ge 70\%$ turnup) |
+| **$40\% \le \text{Turnup Rate} < 70\%$** | **Occasional**     | `ring-amber-500`                 | Occasional attendance ($40\% - 69\%$ turnup)   |
+| **$\text{Turnup Rate} < 40\%$**          | **Infrequent**     | `ring-rose-500` / `ring-red-600` | Lower attendance frequency ($< 40\%$ turnup)   |
+| _Excused / No history_                   | **Default / None** | `ring-none`                      | Neutral baseline                               |
 
 ---
 
@@ -100,12 +100,12 @@ $$\text{Expected Turnup \%} = \begin{cases} \mathrm{round}\left(\frac{E}{N_{\tex
 
 Every volunteer scheduled in the slot is classified into one of four mutually exclusive confidence tiers:
 
-| Tier         | Criteria                                            | Meaning & Action                                                                      |
-| :----------- | :-------------------------------------------------- | :------------------------------------------------------------------------------------ |
-| **Solid**    | Non-excused AND $\text{TurnupRate} \ge 70\%$        | Highly reliable volunteer; very likely to turn up.                                    |
-| **Moderate** | Non-excused AND $40\% \le \text{TurnupRate} < 70\%$ | Fairly reliable; may occasionally miss.                                               |
-| **At Risk**  | Non-excused AND $\text{TurnupRate} < 40\%$          | Low historical attendance; high chance of absence. Coordinator should prepare backup. |
-| **Excused**  | Formally excused for that date & time slot          | Not expected to serve; excluded from turnup expectation calculations.                 |
+| Tier           | Criteria                                            | Meaning & Action                                                                      |
+| :------------- | :-------------------------------------------------- | :------------------------------------------------------------------------------------ |
+| **Regular**    | Non-excused AND $\text{TurnupRate} \ge 70\%$        | Regular attendance pattern; very likely to turn up.                                   |
+| **Occasional** | Non-excused AND $40\% \le \text{TurnupRate} < 70\%$ | Occasional attendance pattern; may occasionally miss.                                 |
+| **Infrequent** | Non-excused AND $\text{TurnupRate} < 40\%$          | Infrequent historical attendance; coordinator may want to check in or prepare backup. |
+| **Excused**    | Formally excused for that date & time slot          | Not expected to serve; excluded from turnup expectation calculations.                 |
 
 ---
 
@@ -148,12 +148,12 @@ In the Hub Calendar's `SelectedDateDetails` view and `SlotConfidenceForecastBann
 2. **Slot Forecast Banner**:
    - Renders a prominent card for the selected time slot showing:
      - Projected turnup: `~X of Y expected (Z%)`
-     - Interactive filter pills: `All (Y)`, `Solid (S)`, `Moderate (M)`, `At Risk (R)`, `Excused (E)`
+     - Interactive filter pills: `All (Y)`, `Regular (R)`, `Occasional (O)`, `Infrequent (I)`, `Excused (E)`
 3. **Interactive Tier Filtering**:
    - Clicking any confidence tier pill filters the volunteer schedule list to inspect specific volunteer cohorts.
    - Re-clicking the active pill or clicking `All` resets the filter.
 4. **Selected Date Volunteer Cards**:
-   - In the selected date details drawer/panel, each volunteer card displays their avatar with the attendance rating ring, role, category, and an inline confidence badge (`Solid`, `Moderate`, `At Risk`, or `Excused`).
+   - In the selected date details drawer/panel, each volunteer card displays their avatar with the attendance rating ring, role, category, and an inline confidence badge (`Regular`, `Occasional`, `Infrequent`, or `Excused`).
 
 ---
 
@@ -172,20 +172,20 @@ Coordinators can export Sunday service rosters via the **Export Schedules CSV** 
 Time Slot,Member ID,Full Name,Nickname,Role,Category,Confidence Level,Turnup Rate,Email,Phone,Excused,Excused Reason
 ```
 
-| Column             | Description                    | Example Value                                |
-| :----------------- | :----------------------------- | :------------------------------------------- |
-| `Time Slot`        | Formatted service time         | `9:00 AM`                                    |
-| `Member ID`        | Unique member identifier       | `MEM-1042`                                   |
-| `Full Name`        | Full legal / registered name   | `John Doe`                                   |
-| `Nickname`         | Preferred moniker              | `JD`                                         |
-| `Role`             | Assigned volunteer role        | `Usher`                                      |
-| `Category`         | Volunteer demographic category | `adult`                                      |
-| `Confidence Level` | Reliability segmentation tier  | `Solid` / `Moderate` / `At Risk` / `Excused` |
-| `Turnup Rate`      | Percentage turnup rate         | `85%` (or `0%` if excused)                   |
-| `Email`            | Volunteer contact email        | `john.doe@example.com`                       |
-| `Phone`            | Contact phone number           | `0917-123-4567`                              |
-| `Excused`          | Excused indicator              | `Yes` / `No`                                 |
-| `Excused Reason`   | Excuse rationale if submitted  | `"Out of town business trip"`                |
+| Column             | Description                    | Example Value                                       |
+| :----------------- | :----------------------------- | :-------------------------------------------------- |
+| `Time Slot`        | Formatted service time         | `9:00 AM`                                           |
+| `Member ID`        | Unique member identifier       | `MEM-1042`                                          |
+| `Full Name`        | Full legal / registered name   | `John Doe`                                          |
+| `Nickname`         | Preferred moniker              | `JD`                                                |
+| `Role`             | Assigned volunteer role        | `Usher`                                             |
+| `Category`         | Volunteer demographic category | `adult`                                             |
+| `Confidence Level` | Attendance segmentation tier   | `Regular` / `Occasional` / `Infrequent` / `Excused` |
+| `Turnup Rate`      | Percentage turnup rate         | `85%` (or `0%` if excused)                          |
+| `Email`            | Volunteer contact email        | `john.doe@example.com`                              |
+| `Phone`            | Contact phone number           | `0917-123-4567`                                     |
+| `Excused`          | Excused indicator              | `Yes` / `No`                                        |
+| `Excused Reason`   | Excuse rationale if submitted  | `"Out of town business trip"`                       |
 
 ### Data Privacy & Internal Score Exclusion Policy
 
@@ -211,7 +211,7 @@ The candidate discovery pipeline ([`findStandInCandidates`](file:///Users/baronp
 
 1. **Role Matching**: Matches the target volunteer role (e.g., `Usher`, `Prayer Coach`).
 2. **Availability**: Excludes volunteers with existing service commitments or approved leaves on the target Sunday slot.
-3. **Fidelity-First Quota Fulfillment**: Prioritizes `Solid` tier candidates ($\ge 70\%$ historical turnup rate). If the available solid pool is smaller than the required quota, it automatically supplements with `Moderate` tier candidates ($\ge 40\%$ turnup) to provide sufficient candidates.
+3. **Fidelity-First Quota Fulfillment**: Prioritizes `Regular` tier candidates ($\ge 70\%$ historical turnup rate). If the available regular pool is smaller than the required quota, it automatically supplements with `Occasional` tier candidates ($\ge 40\%$ turnup) to provide sufficient candidates.
 
 ### Privacy-Preserving AI Evaluation
 

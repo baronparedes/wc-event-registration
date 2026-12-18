@@ -39,11 +39,11 @@ describe('SlotConfidenceForecastBanner', () => {
     expect(screen.getByText(/~48 \/ 85/i)).toBeInTheDocument();
     expect(screen.getByText(/56% confidence/i)).toBeInTheDocument();
     expect(screen.getByText('30')).toBeInTheDocument();
-    expect(screen.getByText('Solid')).toBeInTheDocument();
+    expect(screen.getByText('Regular')).toBeInTheDocument();
     expect(screen.getByText('27')).toBeInTheDocument();
-    expect(screen.getByText('Moderate')).toBeInTheDocument();
+    expect(screen.getByText('Occasional')).toBeInTheDocument();
     expect(screen.getByText('22')).toBeInTheDocument();
-    expect(screen.getByText('At Risk')).toBeInTheDocument();
+    expect(screen.getByText('Infrequent')).toBeInTheDocument();
     expect(screen.getByText('Inactive')).toBeInTheDocument();
     expect(screen.getByText('4')).toBeInTheDocument();
     expect(screen.getByText('Excused')).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe('SlotConfidenceForecastBanner', () => {
       />,
     );
 
-    const solidBtn = screen.getByRole('button', { name: /Solid/i });
+    const solidBtn = screen.getByRole('button', { name: /Regular/i });
     fireEvent.click(solidBtn);
     expect(handleSelectTier).toHaveBeenCalledWith('solid');
 

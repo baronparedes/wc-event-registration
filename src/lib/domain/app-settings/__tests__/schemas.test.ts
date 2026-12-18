@@ -46,6 +46,11 @@ describe('app-settings schemas', () => {
       default_turnup_rate: 0.8,
     });
     expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe(
+        'Regular threshold must be greater than or equal to Occasional threshold',
+      );
+    }
   });
 
   it('rejects duplicate time slot keys or zero active slots', () => {

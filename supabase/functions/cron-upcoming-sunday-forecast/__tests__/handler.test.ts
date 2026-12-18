@@ -1,7 +1,12 @@
 import { assertEquals } from '@std/assert';
 
 import { normalizeStaffingRole, parseSlotTokens, resolveUpcomingSundayDate } from '../forecast.ts';
-import { buildDeterministicFallbackBrief, parseForecastBriefResponse } from '../prompt.ts';
+import {
+  buildDeterministicFallbackBrief,
+  getForecastSystemPrompt,
+  getForecastUserPrompt,
+  parseForecastBriefResponse,
+} from '../prompt.ts';
 import type { ComputedUpcomingSundayForecast } from '../types.ts';
 
 const ORIGIN = 'https://app.example.com';
@@ -231,6 +236,23 @@ Deno.test(
     const fallback = buildDeterministicFallbackBrief(sampleForecast);
     assertEquals(fallback.usedAi, false);
     assertEquals(fallback.summary.includes('3:00 PM Prayer Coach (needs 8 more)'), true);
+    assertEquals(
+      fallback.keyHighlights.some((h) => h.includes('Infrequent')),
+      true,
+    );
+    assertEquals(
+      fallback.keyHighlights.some((h) => h.includes('At-Risk') || h.includes('At Risk')),
+      false,
+    );
+
+    const systemPrompt = getForecastSystemPrompt();
+    assertEquals(systemPrompt.includes('"Regular", "Occasional", and "Infrequent"'), true);
+    assertEquals(systemPrompt.includes('NEVER use "Solid", "Moderate", or "At Risk"'), true);
+
+    const userPrompt = getForecastUserPrompt(sampleForecast);
+    assertEquals(userPrompt.includes('Regular=25, Occasional=7, Infrequent=4'), true);
+    assertEquals(userPrompt.includes('Solid='), false);
+    assertEquals(userPrompt.includes('AtRisk='), false);
   },
 );
 
@@ -312,7 +334,7 @@ Deno.test('handleCronUpcomingSundayForecast computes forecast and dispatches to 
       assertEquals(body.forecast.totalActivePool, 3);
       assertEquals(body.forecast.slots[0].volunteers.length, 3);
       assertEquals(body.forecast.slots[0].volunteers[0].fullName, 'Maria Santos');
-      assertEquals(body.forecast.slots[0].volunteers[0].confidenceTier, 'Solid');
+      assertEquals(body.forecast.slots[0].volunteers[0].confidenceTier, 'Regular');
       assertEquals(body.forecast.slots[0].volunteers[1].fullName, 'Juan Dela Cruz');
       assertEquals(body.forecast.slots[0].volunteers[1].confidenceTier, 'Excused');
       // Role deficits are ordered chronologically (9AM -> 12NN -> 3PM) and by configured volunteer role order
