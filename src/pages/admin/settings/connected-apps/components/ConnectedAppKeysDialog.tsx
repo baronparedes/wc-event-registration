@@ -47,12 +47,13 @@ export function ConnectedAppKeysDialog({ open, app, onClose }: ConnectedAppKeysD
     if (!app) return;
     setNewPlaintextKey(null);
     setCopied(false);
+    const label = values.label.trim() || 'Primary';
 
     try {
       const result = await mutation.mutateAsync({
         action: 'create_key',
         app_slug: app.slug,
-        label: values.label.trim() || 'Primary',
+        label,
       });
       if (result.plaintext_key) {
         setNewPlaintextKey(result.plaintext_key);

@@ -17,6 +17,15 @@ import {
 } from '@/lib/domain/app-settings';
 import { BROADCAST_ROLE_CATEGORIES } from '@/pages/admin/settings/notifications/constants';
 
+function formatForecastSentMessage(
+  sundayDate: string,
+  emailDeliveries: number,
+  pushDeliveries: number,
+): string {
+  const emailLabel = emailDeliveries === 1 ? 'email' : 'emails';
+  return `Forecast sent for ${sundayDate} (${emailDeliveries} ${emailLabel}, ${pushDeliveries} push)`;
+}
+
 interface AutomatedJobsTabProps {
   settings: AppSettingsMap;
 }
@@ -93,7 +102,11 @@ export function AutomatedJobsTab({ settings }: AutomatedJobsTabProps) {
       const result = await sendForecastMutation.mutateAsync({});
       setIsConfirmSendOpen(false);
       toast.success(
-        `Forecast sent for ${result.forecast.sundayDate} (${result.emailDeliveries} email${result.emailDeliveries === 1 ? '' : 's'}, ${result.pushDeliveries} push)`,
+        formatForecastSentMessage(
+          result.forecast.sundayDate,
+          result.emailDeliveries,
+          result.pushDeliveries,
+        ),
       );
     } catch (err) {
       toast.error(

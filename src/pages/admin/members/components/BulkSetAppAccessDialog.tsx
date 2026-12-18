@@ -44,16 +44,17 @@ export function BulkSetAppAccessDialog({
   const handleApply = async () => {
     if (!effectiveAppSlug || selectedUserIds.length === 0) return;
     const isEnabling = actionMode === 'enable';
+    const roles = isEnabling && effectiveRole ? [effectiveRole] : [];
+    const actionLabel = isEnabling ? 'Enabled' : 'Revoked';
+    const appDisplayName = selectedApp?.name ?? effectiveAppSlug;
     try {
       const count = await bulkMutation.mutateAsync({
         appSlug: effectiveAppSlug,
         userIds: selectedUserIds,
         enabled: isEnabling,
-        roles: isEnabling && effectiveRole ? [effectiveRole] : [],
+        roles,
       });
-      toast.success(
-        `${isEnabling ? 'Enabled' : 'Revoked'} ${selectedApp?.name ?? effectiveAppSlug} access for ${count} member(s).`,
-      );
+      toast.success(`${actionLabel} ${appDisplayName} access for ${count} member(s).`);
       onSuccess();
       onClose();
     } catch {

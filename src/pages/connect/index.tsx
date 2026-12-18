@@ -91,14 +91,16 @@ export function ConnectAppPage() {
 
   const handleSwitchAccount = async () => {
     setIsSwitchingAccount(true);
+    const redirectTarget = `${location.pathname}${location.search}`;
+    const loginParams = new URLSearchParams({ redirect: redirectTarget });
     try {
       await supabase.auth.signOut();
-      const redirectTarget = `${location.pathname}${location.search}`;
-      const loginParams = new URLSearchParams({ redirect: redirectTarget });
       navigate(`${ROUTE_PATHS.login}?${loginParams.toString()}`, { replace: true });
-    } finally {
+    } catch (err) {
       setIsSwitchingAccount(false);
+      throw err;
     }
+    setIsSwitchingAccount(false);
   };
 
   if (!hasValidParams) {
