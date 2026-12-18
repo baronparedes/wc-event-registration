@@ -9,11 +9,12 @@ Connected apps **never** receive Welcome Hub's Supabase URL, anon key, service-r
 ## 1. What Welcome Hub gives each connected app
 
 1. **Connect URL:** `https://<welcome-hub-host>/connect/<app-slug>`
-2. **Two server-to-server endpoints** (v1 contract):
+2. **Hosted Sign-in Button SDK:** `https://<welcome-hub-host>/sdk/v1/signin-button.js` (`<welcome-hub-signin>` Web Component)
+3. **Two server-to-server endpoints** (v1 contract):
    - `POST <api-base>/functions/v1/app-auth-exchange`
    - `POST <api-base>/functions/v1/app-access-check`
-3. **A server-side API key (`x-app-key`)** prefixed with `wh_app_`. Store it only in server environment variables — never expose it to the browser.
-4. _(Optional)_ **A webhook signing secret** for verifying `access.revoked` callbacks.
+4. **A server-side API key (`x-app-key`)** prefixed with `wh_app_`. Store it only in server environment variables — never expose it to the browser.
+5. _(Optional)_ **A webhook signing secret** for verifying `access.revoked` callbacks.
 
 ---
 
@@ -380,3 +381,61 @@ npm run precommit
 - [ ] Turning off `connected_apps.is_active` revokes all users with `app_disabled`
 - [ ] Non-admin / volunteer cannot modify `app_access_grants` or `connected_apps`
 - [ ] Privacy notice updated in `src/config/constants/legal.ts` (PR 2)
+
+---
+
+## 7. Shared "Sign in with Welcome Hub" Button SDK
+
+Welcome Hub hosts a zero-dependency Shadow DOM Web Component at `https://<welcome-hub-host>/sdk/v1/signin-button.js` so partner apps can render an officially branded **"Sign in with Welcome Hub"** button that automatically stays in sync with Welcome Hub branding.
+
+### Quick embed (HTML / React / Next.js / Vue / server-rendered pages)
+
+```html
+<script src="https://<welcome-hub-host>/sdk/v1/signin-button.js" async></script>
+
+<welcome-hub-signin href="/auth/welcome-hub/start" theme="brand" size="md"></welcome-hub-signin>
+```
+
+> **Security note:** Point `href` to your partner app's server-side login start route (which generates the CSRF `state` cookie and redirects to `/connect/<app-slug>`). Never bypass your CSRF `state` check.
+
+### Supported attributes
+
+| Attribute    | Values                                 | Default                    | Description                                                         |
+| ------------ | -------------------------------------- | -------------------------- | ------------------------------------------------------------------- |
+| `href`       | Relative path or `http(s)://` URL      | _(none)_                   | Navigation target when clicked. Non-HTTP(S) schemes are ignored.    |
+| `target`     | `_self`, `_blank`, etc.                | _(none)_                   | Optional link target (`_blank` automatically adds `noopener`).      |
+| `theme`      | `brand` \| `light` \| `dark` \| `auto` | `brand`                    | Solid Welcome Hub teal, light surface, Cool Slate dark, or system.  |
+| `size`       | `sm` \| `md` \| `lg`                   | `md`                       | Button height and typography scale (`36px` / `44px` / `52px`).      |
+| `label`      | Any string                             | `Sign in with Welcome Hub` | Custom button copy.                                                 |
+| `full-width` | Boolean attribute                      | `false`                    | Stretches the button to 100% of its parent container width.         |
+| `loading`    | Boolean attribute                      | `false`                    | Shows an accessible spinner (`aria-busy="true"`) and blocks clicks. |
+| `disabled`   | Boolean attribute                      | `false`                    | Disables interaction (`aria-disabled="true"`).                      |
+
+### Handling clicks in JavaScript / SPAs
+
+If you omit `href` (or want to intercept clicks in a SPA), listen for the bubbling `welcome-hub-signin` `CustomEvent`:
+
+```js
+document.querySelector('welcome-hub-signin').addEventListener('welcome-hub-signin', (event) => {
+  // Optional: event.preventDefault() cancels href navigation
+  window.location.assign('/auth/welcome-hub/start');
+});
+```
+
+### Content Security Policy (CSP)
+
+If your partner app enforces a strict CSP, allow the Welcome Hub origin in `script-src`:
+
+```text
+script-src 'self' https://<welcome-hub-host>;
+```
+
+The component uses inline Shadow DOM styles and an inline SVG brand mark, so no external image or stylesheet hosts are required.
+
+### Using your own button (without the SDK)
+
+The SDK is optional. If your app prefers its own button component or cannot load an external script, render any standard link/button pointing to your server-side login start route:
+
+```html
+<a href="/auth/welcome-hub/start">Sign in with Welcome Hub</a>
+```
