@@ -40,6 +40,15 @@ function formatSelectedDate(year: number, monthIndex: number, day: number): stri
   });
 }
 
+function formatForecastSentMessage(
+  sundayDate: string,
+  emailDeliveries: number,
+  pushDeliveries: number,
+): string {
+  const emailLabel = emailDeliveries === 1 ? 'email' : 'emails';
+  return `Forecast sent for ${sundayDate} (${emailDeliveries} ${emailLabel}, ${pushDeliveries} push)`;
+}
+
 const TIME_SLOT_TABS: { slot: TimeSlot | 'ALL'; label: string }[] = [
   { slot: '9AM', label: '9:00 AM' },
   { slot: '12NN', label: '12:00 NN' },
@@ -146,7 +155,11 @@ export function SelectedDateDetails({
       const result = await sendForecastMutation.mutateAsync({ sunday_date: isoDateKey });
       setIsSendForecastOpen(false);
       toast.success(
-        `Forecast sent for ${result.forecast.sundayDate} (${result.emailDeliveries} email${result.emailDeliveries === 1 ? '' : 's'}, ${result.pushDeliveries} push)`,
+        formatForecastSentMessage(
+          result.forecast.sundayDate,
+          result.emailDeliveries,
+          result.pushDeliveries,
+        ),
       );
     } catch (err) {
       toast.error(

@@ -291,27 +291,28 @@ export function useExcuseRequestPageState() {
 
   const onSubmitExcuse = async (data: ExcuseFormValues) => {
     setSubmitErrorMessage(null);
+    const trimmedReason = data.reason.trim();
+    const payload: SubmitServiceExcuseInput = {
+      request_date: data.request_date,
+      services: data.services,
+      reason: trimmedReason,
+    };
+
+    if (isSignedIn && currentProfile) {
+      payload.user_id = currentProfile.id;
+      payload.member_id = currentProfile.member_id;
+    } else if (matchedMember?.member_token) {
+      payload.member_token = matchedMember.member_token;
+    } else if (matchedMember?.user_id) {
+      payload.user_id = matchedMember.user_id;
+    }
+
     try {
-      const payload: SubmitServiceExcuseInput = {
-        request_date: data.request_date,
-        services: data.services,
-        reason: data.reason.trim(),
-      };
-
-      if (isSignedIn && currentProfile) {
-        payload.user_id = currentProfile.id;
-        payload.member_id = currentProfile.member_id;
-      } else if (matchedMember?.member_token) {
-        payload.member_token = matchedMember.member_token;
-      } else if (matchedMember?.user_id) {
-        payload.user_id = matchedMember.user_id;
-      }
-
       await submitMutation.mutateAsync(payload);
       setSubmissionResult({
         request_date: data.request_date,
         services: data.services,
-        reason: data.reason.trim(),
+        reason: trimmedReason,
       });
       setIsSubmissionConfirmed(true);
       toast.success('Excuse request submitted successfully');

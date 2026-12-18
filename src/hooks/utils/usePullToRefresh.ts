@@ -235,18 +235,18 @@ export function usePullToRefresh({
           await onRefreshRef.current();
         } catch {
           // Swallow errors here; individual React Query hooks handle their own error states.
-        } finally {
-          const elapsed = Date.now() - startedAt;
-          const remaining = minRefreshDurationMs - elapsed;
-          if (remaining > 0) {
-            await waitMs(remaining);
-          }
+        }
 
-          isRefreshingRef.current = false;
-          if (isMountedRef.current) {
-            setIsRefreshing(false);
-            setPullDistance(0);
-          }
+        const elapsed = Date.now() - startedAt;
+        const remaining = minRefreshDurationMs - elapsed;
+        if (remaining > 0) {
+          await waitMs(remaining);
+        }
+
+        isRefreshingRef.current = false;
+        if (isMountedRef.current) {
+          setIsRefreshing(false);
+          setPullDistance(0);
         }
       })();
     };
