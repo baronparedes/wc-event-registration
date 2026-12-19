@@ -168,3 +168,18 @@ export interface BulkSetAppAccessParams {
   roles?: string[] | null;
   expiresAt?: string | null;
 }
+
+export interface AppAccessTargetMember {
+  id: string;
+  full_name: string;
+  nickname: string | null;
+  email: string | null;
+  member_id: string;
+  role: string | null;
+  avatar_object_key: string | null;
+}
+
+export interface ActiveRoleCount {
+  role: string;
+  count: number;
+}

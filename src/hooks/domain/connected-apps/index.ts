@@ -1,5 +1,8 @@
 export { connectedAppsKeys } from './queryKeys';
+export { useActiveMemberRoleCountsQuery } from './useActiveMemberRoleCountsQuery';
+export { useActiveMembersByRolesQuery } from './useActiveMembersByRolesQuery';
 export { useAppAccessEventsQuery } from './useAppAccessEventsQuery';
+export { useAppAccessMemberSearchQuery } from './useAppAccessMemberSearchQuery';
 export { useBulkSetAppAccessMutation } from './useBulkSetAppAccessMutation';
 export { useConnectedAppKeysQuery } from './useConnectedAppKeysQuery';
 export { useConnectedAppsQuery } from './useConnectedAppsQuery';

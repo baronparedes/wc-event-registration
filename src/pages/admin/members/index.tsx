@@ -150,40 +150,7 @@ export function AdminMembersPage() {
   const hasNoMembers = !hasError && members.length === 0;
   const hasMembers = !hasError && members.length > 0;
 
-  const [selectedMemberIds, setSelectedMemberIds] = useState<Set<string>>(() => new Set());
   const [bulkAppAccessOpen, setBulkAppAccessOpen] = useState(false);
-
-  const visibleMemberIds = members.map((m) => m.id);
-  const allVisibleSelected =
-    visibleMemberIds.length > 0 && visibleMemberIds.every((id) => selectedMemberIds.has(id));
-
-  function toggleMemberSelection(memberId: string) {
-    setSelectedMemberIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(memberId)) {
-        next.delete(memberId);
-      } else {
-        next.add(memberId);
-      }
-      return next;
-    });
-  }
-
-  function toggleSelectAllVisible() {
-    setSelectedMemberIds((prev) => {
-      const next = new Set(prev);
-      if (allVisibleSelected) {
-        for (const id of visibleMemberIds) next.delete(id);
-      } else {
-        for (const id of visibleMemberIds) next.add(id);
-      }
-      return next;
-    });
-  }
-
-  function clearMemberSelection() {
-    setSelectedMemberIds(new Set());
-  }
 
   const { sentinelRef } = useInfiniteScrollTrigger({
     hasNextPage,
@@ -229,6 +196,17 @@ export function AdminMembersPage() {
         description={getHeaderDescription(canWrite)}
         actions={
           <>
+            {canManageAppAccess && (
+              <Button
+                className="w-full sm:w-auto sm:inline-flex"
+                type="button"
+                variant="primaryOutline"
+                onClick={() => setBulkAppAccessOpen(true)}
+              >
+                <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" />
+                Set App Access
+              </Button>
+            )}
             {canWrite && (
               <>
                 <Button
@@ -326,186 +304,124 @@ export function AdminMembersPage() {
         )}
         {hasNoMembers && <EmptyMembersState hasSearch={normalizedSearchTerm.length > 0} />}
         {hasMembers && (
-          <>
-            {canManageAppAccess && selectedMemberIds.size > 0 && (
-              <div className="mb-3 flex flex-col gap-2 rounded-xl border border-border bg-surface-subtle px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm font-medium text-text">
-                  {selectedMemberIds.size} member(s) selected
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="default"
-                    onClick={() => setBulkAppAccessOpen(true)}
-                  >
-                    <KeyRound className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
-                    Set App Access
-                  </Button>
-                  <Button type="button" size="sm" variant="outline" onClick={clearMemberSelection}>
-                    Clear
-                  </Button>
-                </div>
+          <div className={isMobileViewport ? '' : 'rounded-2xl border border-border bg-surface'}>
+            {isMobileViewport ? (
+              <div className="space-y-3 pb-3">
+                {members.map((member) => (
+                  <MobileMemberCard key={member.id} member={member} canWrite={canWrite} />
+                ))}
               </div>
-            )}
-
-            <div className={isMobileViewport ? '' : 'rounded-2xl border border-border bg-surface'}>
-              {isMobileViewport ? (
-                <div className="space-y-3 pb-3">
+            ) : (
+              <ListTable>
+                <ListTableHead>
+                  <ListTableHeaderRow>
+                    <ListTableHeaderCell></ListTableHeaderCell>
+                    <ListTableHeaderCell>Full Name</ListTableHeaderCell>
+                    <ListTableHeaderCell className="px-6">Member ID</ListTableHeaderCell>
+                    <ListTableHeaderCell>Status</ListTableHeaderCell>
+                    <ListTableHeaderCell>Last Activity</ListTableHeaderCell>
+                    <ListTableHeaderCell>Email</ListTableHeaderCell>
+                    <ListTableHeaderCell>Phone</ListTableHeaderCell>
+                    <ListTableHeaderCell>Role</ListTableHeaderCell>
+                    <ListTableHeaderCell>Category</ListTableHeaderCell>
+                    <ListTableHeaderCell>Joined</ListTableHeaderCell>
+                    <ListTableHeaderCell>Actions</ListTableHeaderCell>
+                  </ListTableHeaderRow>
+                </ListTableHead>
+                <ListTableBody>
                   {members.map((member) => (
-                    <div key={member.id} className="space-y-1.5">
-                      {canManageAppAccess && (
-                        <label className="inline-flex items-center gap-2 text-xs text-muted px-1 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            className="h-4 w-4 rounded border-border accent-primary"
-                            checked={selectedMemberIds.has(member.id)}
-                            onChange={() => toggleMemberSelection(member.id)}
-                          />
-                          <span>Select for bulk app access</span>
-                        </label>
-                      )}
-                      <MobileMemberCard member={member} canWrite={canWrite} />
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <ListTable>
-                  <ListTableHead>
-                    <ListTableHeaderRow>
-                      {canManageAppAccess && (
-                        <ListTableHeaderCell className="w-10">
-                          <input
-                            type="checkbox"
-                            aria-label="Select all visible members"
-                            className="h-4 w-4 rounded border-border accent-primary"
-                            checked={allVisibleSelected}
-                            onChange={toggleSelectAllVisible}
-                          />
-                        </ListTableHeaderCell>
-                      )}
-                      <ListTableHeaderCell></ListTableHeaderCell>
-                      <ListTableHeaderCell>Full Name</ListTableHeaderCell>
-                      <ListTableHeaderCell className="px-6">Member ID</ListTableHeaderCell>
-                      <ListTableHeaderCell>Status</ListTableHeaderCell>
-                      <ListTableHeaderCell>Last Activity</ListTableHeaderCell>
-                      <ListTableHeaderCell>Email</ListTableHeaderCell>
-                      <ListTableHeaderCell>Phone</ListTableHeaderCell>
-                      <ListTableHeaderCell>Role</ListTableHeaderCell>
-                      <ListTableHeaderCell>Category</ListTableHeaderCell>
-                      <ListTableHeaderCell>Joined</ListTableHeaderCell>
-                      <ListTableHeaderCell>Actions</ListTableHeaderCell>
-                    </ListTableHeaderRow>
-                  </ListTableHead>
-                  <ListTableBody>
-                    {members.map((member) => (
-                      <ListTableRow
-                        key={member.id}
-                        className={getMemberRowClassName(member.is_active)}
-                        onClick={() => navigate(toRoute('adminMemberDetail', { id: member.id }))}
-                      >
-                        {canManageAppAccess && (
-                          <ListTableCell onClick={(e) => e.stopPropagation()}>
-                            <input
-                              type="checkbox"
-                              aria-label={`Select ${member.full_name}`}
-                              className="h-4 w-4 rounded border-border accent-primary"
-                              checked={selectedMemberIds.has(member.id)}
-                              onChange={() => toggleMemberSelection(member.id)}
-                            />
-                          </ListTableCell>
-                        )}
-                        <ListTableCell>
-                          <Avatar
-                            size="sm"
-                            name={`${member.nickname || ''} ${member.last_name || ''}`.trim()}
-                            avatarObjectKey={member.avatar_object_key}
-                          />
-                        </ListTableCell>
-                        <ListTableCell>
-                          <p className="font-medium text-text">{member.full_name}</p>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-1.5 empty:hidden">
-                            {member.nickname && (
-                              <p className="text-xs text-muted">({member.nickname})</p>
-                            )}
-                            <MemberCcfVmtBadge metadata={member.extra_metadata} />
-                          </div>
-                        </ListTableCell>
-                        <ListTableCell className="px-6">
-                          <p className="font-mono text-sm text-text">{member.member_id}</p>
-                        </ListTableCell>
-                        <ListTableCell>
-                          <MemberStatusBadge isActive={member.is_active} />
-                        </ListTableCell>
-                        <ListTableCell>
-                          <p className="text-sm text-text">
-                            {member.last_activity ? formatDateOnly(member.last_activity) : 'N/A'}
-                          </p>
-                        </ListTableCell>
-                        <ListTableCell>
-                          <div className="flex items-center gap-1.5">
-                            <p className="text-sm text-text">{member.email || '—'}</p>
-                            {member.has_account && member.email && (
-                              <BadgeCheck
-                                className="h-4 w-4 text-[#178e9f]"
-                                aria-label="Verified account"
-                              />
-                            )}
-                          </div>
-                        </ListTableCell>
-                        <ListTableCell onClick={(e) => e.stopPropagation()}>
-                          {member.phone ? (
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm font-medium text-text">{member.phone}</span>
-                              <ContactButtons
-                                phone={member.phone}
-                                size="sm"
-                                variant="icon"
-                                showCopyFallback={false}
-                              />
-                            </div>
-                          ) : (
-                            <p className="text-sm text-text">—</p>
+                    <ListTableRow
+                      key={member.id}
+                      className={getMemberRowClassName(member.is_active)}
+                      onClick={() => navigate(toRoute('adminMemberDetail', { id: member.id }))}
+                    >
+                      <ListTableCell>
+                        <Avatar
+                          size="sm"
+                          name={`${member.nickname || ''} ${member.last_name || ''}`.trim()}
+                          avatarObjectKey={member.avatar_object_key}
+                        />
+                      </ListTableCell>
+                      <ListTableCell>
+                        <p className="font-medium text-text">{member.full_name}</p>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-1.5 empty:hidden">
+                          {member.nickname && (
+                            <p className="text-xs text-muted">({member.nickname})</p>
                           )}
-                        </ListTableCell>
-                        <ListTableCell>
-                          <p className="text-sm text-text">{member.role || '—'}</p>
-                        </ListTableCell>
-                        <ListTableCell>
-                          <p className="text-sm text-text">{member.category || '—'}</p>
-                        </ListTableCell>
-                        <ListTableCell>
-                          <p className="text-sm text-text">{formatDateOnly(member.created_at)}</p>
-                        </ListTableCell>
-                        <ListTableCell onClick={(e) => e.stopPropagation()}>
-                          <MemberActions member={member} canWrite={canWrite} />
-                        </ListTableCell>
-                      </ListTableRow>
-                    ))}
-                  </ListTableBody>
-                </ListTable>
-              )}
-
-              <AdminInfiniteScrollFooter
-                currentCount={members.length}
-                totalCount={totalCount}
-                entityName="member"
-                hasNextPage={hasNextPage}
-                isFetchingNextPage={isFetchingNextPage}
-                onFetchNextPage={() => fetchNextPage()}
-                sentinelRef={sentinelRef}
-              />
-            </div>
-
-            {canManageAppAccess && (
-              <BulkSetAppAccessDialog
-                isOpen={bulkAppAccessOpen}
-                selectedUserIds={Array.from(selectedMemberIds)}
-                onClose={() => setBulkAppAccessOpen(false)}
-                onSuccess={clearMemberSelection}
-              />
+                          <MemberCcfVmtBadge metadata={member.extra_metadata} />
+                        </div>
+                      </ListTableCell>
+                      <ListTableCell className="px-6">
+                        <p className="font-mono text-sm text-text">{member.member_id}</p>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <MemberStatusBadge isActive={member.is_active} />
+                      </ListTableCell>
+                      <ListTableCell>
+                        <p className="text-sm text-text">
+                          {member.last_activity ? formatDateOnly(member.last_activity) : 'N/A'}
+                        </p>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <div className="flex items-center gap-1.5">
+                          <p className="text-sm text-text">{member.email || '—'}</p>
+                          {member.has_account && member.email && (
+                            <BadgeCheck
+                              className="h-4 w-4 text-[#178e9f]"
+                              aria-label="Verified account"
+                            />
+                          )}
+                        </div>
+                      </ListTableCell>
+                      <ListTableCell onClick={(e) => e.stopPropagation()}>
+                        {member.phone ? (
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-text">{member.phone}</span>
+                            <ContactButtons
+                              phone={member.phone}
+                              size="sm"
+                              variant="icon"
+                              showCopyFallback={false}
+                            />
+                          </div>
+                        ) : (
+                          <p className="text-sm text-text">—</p>
+                        )}
+                      </ListTableCell>
+                      <ListTableCell>
+                        <p className="text-sm text-text">{member.role || '—'}</p>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <p className="text-sm text-text">{member.category || '—'}</p>
+                      </ListTableCell>
+                      <ListTableCell>
+                        <p className="text-sm text-text">{formatDateOnly(member.created_at)}</p>
+                      </ListTableCell>
+                      <ListTableCell onClick={(e) => e.stopPropagation()}>
+                        <MemberActions member={member} canWrite={canWrite} />
+                      </ListTableCell>
+                    </ListTableRow>
+                  ))}
+                </ListTableBody>
+              </ListTable>
             )}
-          </>
+
+            <AdminInfiniteScrollFooter
+              currentCount={members.length}
+              totalCount={totalCount}
+              entityName="member"
+              hasNextPage={hasNextPage}
+              isFetchingNextPage={isFetchingNextPage}
+              onFetchNextPage={() => fetchNextPage()}
+              sentinelRef={sentinelRef}
+            />
+          </div>
+        )}
+        {canManageAppAccess && (
+          <BulkSetAppAccessDialog
+            isOpen={bulkAppAccessOpen}
+            onClose={() => setBulkAppAccessOpen(false)}
+          />
         )}
       </AdminPageShell.Content>
     </AdminPageShell>
