@@ -23,6 +23,7 @@ type MemberLookupStepCardProps = {
   memberIdInputRef: RefObject<HTMLInputElement | null>;
   shouldHighlightInput?: boolean;
   onDismissLookupError?: () => void;
+  allowIdLookup?: boolean;
   allowNameLookup: boolean;
   allowMemberRegistration?: boolean;
   allowPublicRegistration?: boolean;
@@ -42,6 +43,7 @@ export function MemberLookupStepCard(props: MemberLookupStepCardProps) {
     memberIdInputRef,
     shouldHighlightInput = false,
     onDismissLookupError,
+    allowIdLookup = true,
     allowNameLookup,
     allowMemberRegistration = true,
     allowPublicRegistration = false,
@@ -50,9 +52,20 @@ export function MemberLookupStepCard(props: MemberLookupStepCardProps) {
   } = props;
 
   const { ref: memberIdRef, ...memberIdRest } = lookupForm.register('memberId');
-  const [lookupMethod, setLookupMethod] = useState<'id' | 'name' | null>(
-    !allowNameLookup ? 'id' : null,
-  );
+  const [selectedLookupMethod, setSelectedLookupMethod] = useState<'id' | 'name' | null>(null);
+  const hasMultipleMethods = allowIdLookup && allowNameLookup;
+  const lookupMethod: 'id' | 'name' | null =
+    allowIdLookup && !allowNameLookup
+      ? 'id'
+      : !allowIdLookup && allowNameLookup
+        ? 'name'
+        : selectedLookupMethod;
+
+  const stepSubtitle = hasMultipleMethods
+    ? 'How do you want to search your profile?'
+    : lookupMethod === 'name'
+      ? 'Search for your profile by your registered name.'
+      : 'Scan your RFID or enter your Member ID.';
 
   const handleNameLookupSubmit = async (name: string) => {
     await onLookupSubmit({ memberId: undefined, name });
@@ -68,16 +81,13 @@ export function MemberLookupStepCard(props: MemberLookupStepCardProps) {
 
   return (
     <>
-      <WizardStep
-        title="Step 1: Find Your Profile"
-        subtitle="How do you want to search your profile?"
-      >
+      <WizardStep title="Step 1: Find Your Profile" subtitle={stepSubtitle}>
         {/* Step 1: Choose lookup method */}
         {lookupMethod === null && (
           <MemberLookupMethodSelector
             allowNameLookup={allowNameLookup}
             isLookupPending={isLookupPending}
-            onSelectMethod={setLookupMethod}
+            onSelectMethod={setSelectedLookupMethod}
             allowPublicRegistration={allowPublicRegistration}
             slug={slug}
             onGuestClick={onGuestClick}
@@ -96,10 +106,10 @@ export function MemberLookupStepCard(props: MemberLookupStepCardProps) {
                 >
                   Scan RFID or Member ID
                 </label>
-                {allowNameLookup && (
+                {hasMultipleMethods && (
                   <button
                     type="button"
-                    onClick={() => setLookupMethod(null)}
+                    onClick={() => setSelectedLookupMethod(null)}
                     className="text-md text-muted underline transition hover:text-text"
                   >
                     Try a different way
@@ -167,17 +177,19 @@ export function MemberLookupStepCard(props: MemberLookupStepCardProps) {
         )}
 
         {/* Step 2b: Name lookup */}
-        {lookupMethod === 'name' && (
+        {lookupMethod === 'name' && allowMemberRegistration && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-medium text-text">Search by Name</h3>
-              <button
-                type="button"
-                onClick={() => setLookupMethod(null)}
-                className="text-md text-muted underline transition hover:text-text"
-              >
-                Try a different way
-              </button>
+              {hasMultipleMethods && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedLookupMethod(null)}
+                  className="text-md text-muted underline transition hover:text-text"
+                >
+                  Try a different way
+                </button>
+              )}
             </div>
 
             <NameLookupModal
@@ -188,6 +200,25 @@ export function MemberLookupStepCard(props: MemberLookupStepCardProps) {
             />
           </div>
         )}
+
+        {!hasMultipleMethods &&
+          allowMemberRegistration &&
+          allowPublicRegistration &&
+          (slug || onGuestClick) && (
+            <div className="pt-3">
+              <Button
+                type="button"
+                variant="primaryOutline"
+                size="lg"
+                className="w-full"
+                onClick={
+                  onGuestClick ? onGuestClick : () => navigate(`/events/${slug}/register-public`)
+                }
+              >
+                {guestButtonLabel ?? 'Continue as Guest'}
+              </Button>
+            </div>
+          )}
 
         <MemberLookupErrorAlert
           message={lookupErrorMessage}

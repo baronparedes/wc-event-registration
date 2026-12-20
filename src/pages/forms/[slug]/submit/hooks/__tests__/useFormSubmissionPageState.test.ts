@@ -733,4 +733,210 @@ describe('useFormSubmissionPageState', () => {
     expect(result.current.shouldSkipCaptcha).toBe(true);
     expect(mockMemberLookupSubmit).toHaveBeenCalledWith({ memberId: 'MEM-ADMIN' });
   });
+
+  describe('continuous RFID scanning and kiosk mode', () => {
+    const simulateRfidScan = (code: string) => {
+      for (const ch of code) {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: ch, bubbles: true }));
+      }
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    };
+
+    it('captures RFID scan on Step 1 via global scan buffer and advances to Step 2', async () => {
+      mockMemberLookupSubmit.mockResolvedValueOnce({ success: true });
+
+      const { result } = renderHook(() => useFormSubmissionPageState());
+
+      await act(async () => {
+        simulateRfidScan('RFID-1001');
+        await Promise.resolve();
+      });
+
+      expect(mockMemberLookupSubmit).toHaveBeenCalledWith({ memberId: 'RFID-1001' });
+      expect(result.current.activeWizardStep).toBe(2);
+    });
+
+    it('captures RFID scan on the Confirmation screen and starts next member lookup immediately', async () => {
+      mockUseMemberLookupState.mockReturnValue({
+        matchedMember: { id: 'm1', member_id: 'WC-001', full_name: 'Test Member One' },
+        verifiedMemberCredential: 'token-1',
+        memberIdHighlight: false,
+        isRegistrationBlocked: false,
+        isUpdateMode: false,
+        lockedStepMessage: null,
+        prefillResponses: null,
+        lookupForm: {
+          handleSubmit: (cb: (data: unknown) => void) => () => cb({ memberId: 'WC-001' }),
+          register: () => ({}),
+          formState: { errors: {} },
+        },
+        isLookupPending: false,
+        handleLookupSubmit: mockMemberLookupSubmit,
+        clearMember: vi.fn(),
+        reset: mockResetLookup,
+      });
+      mockMutateAsync.mockResolvedValueOnce({
+        success: true,
+        submission_id: 'sub-100',
+        status: 'submitted',
+        message: 'Submitted!',
+      });
+      mockMemberLookupSubmit.mockResolvedValueOnce({ success: true });
+
+      const { result } = renderHook(() => useFormSubmissionPageState());
+
+      await act(async () => {
+        await result.current.handleSubmitForm({ comments: 'Great form' });
+      });
+      expect(result.current.isSubmissionConfirmed).toBe(true);
+
+      await act(async () => {
+        simulateRfidScan('RFID-2002');
+        await Promise.resolve();
+      });
+
+      expect(mockMemberLookupSubmit).toHaveBeenCalledWith({ memberId: 'RFID-2002' });
+      expect(result.current.isSubmissionConfirmed).toBe(false);
+      expect(result.current.submissionResult).toBeNull();
+      expect(result.current.activeWizardStep).toBe(2);
+    });
+
+    it('switches back to member flow when an RFID is scanned on Confirmation after a guest submission', async () => {
+      mockMutateAsync.mockResolvedValueOnce({
+        success: true,
+        submission_id: 'sub-guest-1',
+        status: 'submitted',
+        message: 'Submitted!',
+      });
+      mockMemberLookupSubmit.mockResolvedValueOnce({ success: true });
+
+      const { result } = renderHook(() => useFormSubmissionPageState());
+
+      act(() => {
+        result.current.switchToGuestMode();
+        result.current.handleGuestInfoSubmit({
+          first_name: guestFirstName,
+          last_name: guestLastName,
+          email: guestEmail,
+          phone: '',
+        });
+      });
+      expect(result.current.respondentType).toBe('guest');
+
+      await act(async () => {
+        await result.current.handleSubmitForm({ comments: 'Guest response' });
+      });
+      expect(result.current.isSubmissionConfirmed).toBe(true);
+
+      await act(async () => {
+        simulateRfidScan('RFID-3003');
+        await Promise.resolve();
+      });
+
+      expect(result.current.respondentType).toBe('member');
+      expect(result.current.guestInfo).toBeNull();
+      expect(mockMemberLookupSubmit).toHaveBeenCalledWith({ memberId: 'RFID-3003' });
+      expect(result.current.activeWizardStep).toBe(2);
+    });
+
+    it('does not capture RFID scans on public-only forms', async () => {
+      mockUseFormBySlugQuery.mockReturnValue({
+        data: { ...sampleForm, audience: 'public' },
+        isLoading: false,
+        isError: false,
+      });
+
+      renderHook(() => useFormSubmissionPageState());
+
+      await act(async () => {
+        simulateRfidScan('RFID-4004');
+        await Promise.resolve();
+      });
+
+      expect(mockMemberLookupSubmit).not.toHaveBeenCalled();
+    });
+
+    it('handles failed RFID scan on Confirmation by returning to Step 1 and showing lookup error', async () => {
+      mockUseMemberLookupState.mockReturnValue({
+        matchedMember: { id: 'm1', member_id: 'WC-001', full_name: 'Test Member One' },
+        verifiedMemberCredential: 'token-1',
+        memberIdHighlight: false,
+        isRegistrationBlocked: false,
+        isUpdateMode: false,
+        lockedStepMessage: null,
+        prefillResponses: null,
+        lookupForm: {
+          handleSubmit: (cb: (data: unknown) => void) => () => cb({ memberId: 'WC-001' }),
+          register: () => ({}),
+          formState: { errors: {} },
+        },
+        isLookupPending: false,
+        handleLookupSubmit: mockMemberLookupSubmit,
+        clearMember: vi.fn(),
+        reset: mockResetLookup,
+      });
+      mockMutateAsync.mockResolvedValueOnce({
+        success: true,
+        submission_id: 'sub-101',
+        status: 'submitted',
+        message: 'Submitted!',
+      });
+      mockMemberLookupSubmit.mockResolvedValueOnce({
+        success: false,
+        reason: 'not_found',
+        error: 'Member not found',
+      });
+
+      const { result } = renderHook(() => useFormSubmissionPageState());
+
+      await act(async () => {
+        await result.current.handleSubmitForm({ comments: 'Hello' });
+      });
+      expect(result.current.isSubmissionConfirmed).toBe(true);
+
+      await act(async () => {
+        simulateRfidScan('RFID-UNKNOWN');
+        await Promise.resolve();
+      });
+
+      expect(result.current.isSubmissionConfirmed).toBe(false);
+      expect(result.current.activeWizardStep).toBe(1);
+      expect(result.current.lookupErrorMessage).toBe('Member not found');
+    });
+
+    it('derives allowIdLookup/allowNameLookup from metadata.member_lookup_mode and disables RFID scans in name-only mode', async () => {
+      mockUseFormBySlugQuery.mockReturnValue({
+        data: { ...sampleForm, metadata: { member_lookup_mode: 'name' } },
+        isLoading: false,
+        isError: false,
+      });
+
+      const { result } = renderHook(() => useFormSubmissionPageState());
+
+      expect(result.current.memberLookupMode).toBe('name');
+      expect(result.current.allowIdLookup).toBe(false);
+      expect(result.current.allowNameLookup).toBe(true);
+
+      await act(async () => {
+        simulateRfidScan('RFID-BLOCKED');
+        await Promise.resolve();
+      });
+
+      expect(mockMemberLookupSubmit).not.toHaveBeenCalled();
+    });
+
+    it('enables RFID-only mode when metadata.member_lookup_mode is rfid', () => {
+      mockUseFormBySlugQuery.mockReturnValue({
+        data: { ...sampleForm, metadata: { member_lookup_mode: 'rfid' } },
+        isLoading: false,
+        isError: false,
+      });
+
+      const { result } = renderHook(() => useFormSubmissionPageState());
+
+      expect(result.current.memberLookupMode).toBe('rfid');
+      expect(result.current.allowIdLookup).toBe(true);
+      expect(result.current.allowNameLookup).toBe(false);
+    });
+  });
 });

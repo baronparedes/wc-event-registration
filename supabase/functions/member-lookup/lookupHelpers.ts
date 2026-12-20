@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@/shared/handler.ts';
 import type { MemberLookupProfile, UserLookupRow } from './types.ts';
 
 const USER_LOOKUP_COLUMNS =
-  'id, member_id, avatar_object_key, role, category, full_name, nickname, first_name, last_name';
+  'id, member_id, email, avatar_object_key, role, category, full_name, nickname, first_name, last_name';
 
 export function normalizeName(value: string | null | undefined): string {
   return (value ?? '').toLowerCase().replace(/\s+/g, ' ').trim();

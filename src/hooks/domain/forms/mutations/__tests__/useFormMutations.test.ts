@@ -80,6 +80,7 @@ describe('useFormMutations', () => {
       expect(update).toHaveBeenCalledWith(expect.objectContaining({ title: 'Updated Form' }));
       expect(eq).toHaveBeenCalledWith('id', 'form-123');
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ADMIN_FORMS_QUERY_KEY });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['form-by-slug'] });
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({
         queryKey: adminFormQueryKey('form-123'),
       });

@@ -57,6 +57,7 @@ export type FormAnswerRow = BaseAnswerColumns & {
 export type UserLookupRow = {
   id: string;
   member_id: string;
+  email?: string | null;
   avatar_object_key: string | null;
   role: string;
   category: string;
@@ -77,6 +78,7 @@ export type EventLookupRow = {
 export type FormLookupRow = {
   id: string;
   duplicate_policy: string;
+  metadata?: unknown;
 };
 
 export type ExistingRegistrationLookupResult = {

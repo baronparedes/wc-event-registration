@@ -15,6 +15,8 @@ import {
   getFormBySlug,
   isEventNameLookupAllowed,
   isEventPublicOnly,
+  isFormIdLookupAllowed,
+  isFormNameLookupAllowed,
 } from './existingStateHelpers.ts';
 import {
   findUserByMemberId,
@@ -29,6 +31,15 @@ import {
   type UserLookupRow,
   memberLookupRequestSchema,
 } from './types.ts';
+
+function extractBearerToken(req: Request): string | null {
+  const authHeader = req.headers.get('authorization');
+  if (!authHeader || !authHeader.toLowerCase().startsWith('bearer ')) {
+    return null;
+  }
+  const token = authHeader.slice(7).trim();
+  return token.length > 0 ? token : null;
+}
 
 export async function handleMemberLookup(req: Request): Promise<Response> {
   // Step 1: Validation and Gates
@@ -103,12 +114,36 @@ export async function handleMemberLookup(req: Request): Promise<Response> {
       );
     }
 
-    if (isNameLookup && formSlug && !formData) {
+    if (isNameLookup && formSlug && (!formData || !isFormNameLookupAllowed(formData))) {
       return sharedSuccessResponse(
         corsHeaders,
         { profile: null, existing_registration: null, existing_submission: null },
         200,
       );
+    }
+
+    const isFormIdLookupRestricted = Boolean(
+      isIdLookup && formSlug && formData && !isFormIdLookupAllowed(formData),
+    );
+    let restrictedCallerEmail: string | null = null;
+    if (isFormIdLookupRestricted) {
+      const bearerToken = extractBearerToken(req);
+      if (!bearerToken) {
+        return sharedSuccessResponse(
+          corsHeaders,
+          { profile: null, existing_registration: null, existing_submission: null },
+          200,
+        );
+      }
+      const authUserResult = await supabase.auth.getUser(bearerToken);
+      restrictedCallerEmail = authUserResult.data?.user?.email?.trim().toLowerCase() ?? null;
+      if (!restrictedCallerEmail) {
+        return sharedSuccessResponse(
+          corsHeaders,
+          { profile: null, existing_registration: null, existing_submission: null },
+          200,
+        );
+      }
     }
 
     // Step 2: Member Lookup
@@ -117,6 +152,18 @@ export async function handleMemberLookup(req: Request): Promise<Response> {
 
     if (isIdLookup) {
       filteredData = await findUserByMemberId(supabase, searchValue);
+
+      // On name-only forms, allow ID lookup only when a signed-in member is auto-verifying their own profile
+      if (isFormIdLookupRestricted && filteredData) {
+        const memberEmail = filteredData.email?.trim().toLowerCase() ?? null;
+        if (!memberEmail || restrictedCallerEmail !== memberEmail) {
+          return sharedSuccessResponse(
+            corsHeaders,
+            { profile: null, existing_registration: null, existing_submission: null },
+            200,
+          );
+        }
+      }
     } else {
       const lookupResult = await findUserByNameOrNickname(supabase, normalizeName(searchValue));
       if (lookupResult.error) {

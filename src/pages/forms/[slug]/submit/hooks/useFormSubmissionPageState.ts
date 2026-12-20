@@ -5,7 +5,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { FORM_MESSAGES, ROUTE_PATHS } from '@/config/constants';
+import { FORM_MESSAGES, ROUTE_PATHS, TIMING } from '@/config/constants';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
   useFormBySlugQuery,
@@ -13,14 +13,14 @@ import {
   useSubmitFormMutation,
 } from '@/hooks/domain/forms';
 import { useCurrentProfileQuery, useMemberLookupState } from '@/hooks/domain/members';
-import { useErrorWithFadeout } from '@/hooks/utils';
+import { useErrorWithFadeout, useRfidAutoFocus, useScanBuffer } from '@/hooks/utils';
 import {
   type DynamicFieldResponseValues,
   buildDynamicFieldResponseSchema,
   createDynamicFieldDefaultValues,
 } from '@/lib/domain/dynamic-fields';
 import { filterVisibleFieldValues, isFieldVisible } from '@/lib/domain/field-visibility';
-import type { FormField } from '@/lib/domain/forms';
+import { type FormField, resolveFormMemberLookupMode } from '@/lib/domain/forms';
 import { logger } from '@/lib/infrastructure';
 
 import { type GuestInfoValues } from '../components';
@@ -37,6 +37,11 @@ export function useFormSubmissionPageState() {
   const form = formQuery.data;
   const isPublished = form?.status === 'published';
   const audience = form?.audience ?? 'members';
+  const memberLookupMode = resolveFormMemberLookupMode(
+    form?.metadata as Record<string, unknown> | null | undefined,
+  );
+  const allowIdLookup = memberLookupMode !== 'name';
+  const allowNameLookup = memberLookupMode !== 'rfid';
 
   // Respondent mode: user override or default to audience setting
   const [userSelectedRespondentType, setUserSelectedRespondentType] =
@@ -55,6 +60,7 @@ export function useFormSubmissionPageState() {
   const memberLookup = useMemberLookupState(memberLookupConfig);
   const {
     handleLookupSubmit: runMemberLookupSubmit,
+    clearMember,
     reset: resetMemberLookup,
     matchedMember,
     verifiedMemberCredential,
@@ -63,9 +69,17 @@ export function useFormSubmissionPageState() {
 
   const {
     error: lookupErrorMessage,
+    isFadingOut: lookupErrorFadeOut,
     showError: showLookupError,
     clearError: clearLookupError,
-  } = useErrorWithFadeout();
+  } = useErrorWithFadeout({
+    fadeOutDelay: TIMING.registrationLookupFadeOutDelayMs,
+    clearDelay: TIMING.registrationLookupClearDelayMs,
+    autoFadeOut: true,
+    onClear: () => {
+      clearMember();
+    },
+  });
 
   const memberIdInputRef = useRef<HTMLInputElement | null>(null);
   const isMountedRef = useRef(true);
@@ -120,29 +134,85 @@ export function useFormSubmissionPageState() {
     status: 'submitted' | 'updated' | 'pending_approval';
   } | null>(null);
 
+  // Continuous RFID capture & auto-focus (matches Event Registration kiosk behavior)
+  const isPublicOnly = audience === 'public';
+  const isRfidCaptureActive =
+    isPublished &&
+    allowIdLookup &&
+    respondentType === 'member' &&
+    !isSubmissionConfirmed &&
+    activeWizardStep === 1 &&
+    matchedMember === null &&
+    !memberLookup.isLookupPending &&
+    !isVerifyingSignedInMember;
+  const isConfirmedStepScanCaptureActive =
+    isPublished && !isPublicOnly && allowIdLookup && isSubmissionConfirmed;
+  const isScanCaptureActive = isRfidCaptureActive || isConfirmedStepScanCaptureActive;
+  const focusMemberIdInput = useRfidAutoFocus(memberIdInputRef, isRfidCaptureActive);
+
+  const handleLookupFailure = useCallback(
+    (error: string, reason?: 'not_found' | 'already_registered' | 'lookup_unavailable') => {
+      const isAlreadyRegistered = reason === 'already_registered';
+      setActiveWizardStep(isAlreadyRegistered ? 2 : 1);
+      focusMemberIdInput();
+      showLookupError(error, { autoFadeOut: !isAlreadyRegistered });
+    },
+    [focusMemberIdInput, showLookupError],
+  );
+
   // Handle member lookup submit
   const handleLookupSubmit = useCallback(
     async (values: Parameters<typeof runMemberLookupSubmit>[0]) => {
       setSubmitErrorMessage(null);
       setSubmitSuccessMessage(null);
       setIsSubmissionConfirmed(false);
+      setSubmissionResult(null);
       clearLookupError();
 
       const result = await runMemberLookupSubmit(values);
 
       if (!result.success) {
-        if (result.reason === 'already_registered') {
-          setActiveWizardStep(2);
-        } else {
-          showLookupError(result.error || FORM_MESSAGES.memberLookupFailed);
-        }
+        handleLookupFailure(result.error || FORM_MESSAGES.memberLookupFailed, result.reason);
         return;
       }
 
       setActiveWizardStep(2);
     },
-    [clearLookupError, runMemberLookupSubmit, showLookupError],
+    [clearLookupError, handleLookupFailure, runMemberLookupSubmit],
   );
+
+  // Global RFID scan handler (Step 1 & Confirmation screen)
+  const handleScan = useCallback(
+    async (scannedMemberId: string) => {
+      if (!isPublished || isPublicOnly || !allowIdLookup) return;
+
+      setGuestInfo(null);
+      setUserSelectedRespondentType(null);
+      setSubmitErrorMessage(null);
+      setSubmitSuccessMessage(null);
+      setIsSubmissionConfirmed(false);
+      setSubmissionResult(null);
+      clearLookupError();
+
+      const result = await runMemberLookupSubmit({ memberId: scannedMemberId });
+
+      if (!result.success) {
+        handleLookupFailure(result.error || FORM_MESSAGES.memberLookupFailed, result.reason);
+        return;
+      }
+
+      setActiveWizardStep(2);
+    },
+    [
+      allowIdLookup,
+      clearLookupError,
+      handleLookupFailure,
+      isPublicOnly,
+      isPublished,
+      runMemberLookupSubmit,
+    ],
+  );
+  useScanBuffer(handleScan, isScanCaptureActive, memberIdInputRef);
 
   // Auto-verify signed-in member
   useEffect(() => {
@@ -221,8 +291,10 @@ export function useFormSubmissionPageState() {
   // Back navigation
   const handleBackToStepOne = useCallback(() => {
     resetMemberLookup();
+    clearLookupError();
     setActiveWizardStep(1);
-  }, [resetMemberLookup]);
+    focusMemberIdInput();
+  }, [clearLookupError, focusMemberIdInput, resetMemberLookup]);
 
   const handleBackToStepTwo = useCallback(() => {
     setActiveWizardStep(2);
@@ -368,7 +440,8 @@ export function useFormSubmissionPageState() {
     setSubmitSuccessMessage(null);
     dynamicForm.reset(createDynamicFieldDefaultValues(fields));
     setActiveWizardStep(1);
-  }, [clearLookupError, dynamicForm, fields, resetMemberLookup]);
+    focusMemberIdInput();
+  }, [clearLookupError, dynamicForm, fields, focusMemberIdInput, resetMemberLookup]);
 
   const fieldErrorMessage = useCallback(
     (fieldKey: string): string | undefined => {
@@ -385,6 +458,9 @@ export function useFormSubmissionPageState() {
     form,
     isPublished,
     audience,
+    memberLookupMode,
+    allowIdLookup,
+    allowNameLookup,
     respondentType,
     activeWizardStep,
     fields,
@@ -396,6 +472,7 @@ export function useFormSubmissionPageState() {
     memberLookup,
     memberIdInputRef,
     lookupErrorMessage,
+    lookupErrorFadeOut,
     handleLookupSubmit,
     clearLookupError,
     isSignedIn,

@@ -59,6 +59,8 @@ describe('FormSubmissionPage', () => {
     },
     isPublished: true,
     audience: 'members_and_public' as const,
+    allowIdLookup: true,
+    allowNameLookup: true,
     respondentType: 'member' as const,
     activeWizardStep: 1,
     fields: [
@@ -339,5 +341,77 @@ describe('FormSubmissionPage', () => {
     expect(mockTurnstileWidget).toHaveBeenLastCalledWith({ enabled: false });
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
     expect(mockBackToTwo).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows kiosk auto-reset timers when not signed in and hides them when signed in', async () => {
+    mockUseFormSubmissionPageState.mockReturnValue({
+      ...baseState,
+      isSignedIn: false,
+      isSubmissionConfirmed: true,
+      submissionResult: {
+        submission_id: 'sub-kiosk-1',
+        status: 'submitted',
+      },
+      resetForm: vi.fn(),
+      goHome: vi.fn(),
+    });
+
+    const { rerender } = render(<FormSubmissionPage />);
+    expect(await screen.findByText(/Resetting in \d+s\./i)).toBeInTheDocument();
+
+    mockUseFormSubmissionPageState.mockReturnValue({
+      ...baseState,
+      isSignedIn: true,
+      isSubmissionConfirmed: true,
+      submissionResult: {
+        submission_id: 'sub-signedin-1',
+        status: 'submitted',
+      },
+      resetForm: vi.fn(),
+      goHome: vi.fn(),
+    });
+
+    rerender(<FormSubmissionPage />);
+    expect(screen.queryByText(/Resetting in \d+s\./i)).not.toBeInTheDocument();
+  });
+
+  it('shows kiosk inactivity timer on Questions step when not signed in and hides it when signed in', () => {
+    mockUseFormSubmissionPageState.mockReturnValue({
+      ...baseState,
+      isSignedIn: false,
+      activeWizardStep: 3,
+    });
+
+    const { rerender } = render(<FormSubmissionPage />);
+    expect(screen.getByText(/Resetting form in \d+s if inactive\./i)).toBeInTheDocument();
+
+    mockUseFormSubmissionPageState.mockReturnValue({
+      ...baseState,
+      isSignedIn: true,
+      activeWizardStep: 3,
+    });
+
+    rerender(<FormSubmissionPage />);
+    expect(screen.queryByText(/Resetting form in \d+s if inactive\./i)).not.toBeInTheDocument();
+  });
+
+  it('passes allowIdLookup and allowNameLookup to MemberLookupStepCard', () => {
+    mockUseFormSubmissionPageState.mockReturnValue({
+      ...baseState,
+      allowIdLookup: true,
+      allowNameLookup: false,
+    });
+
+    const { rerender } = render(<FormSubmissionPage />);
+    expect(screen.getByLabelText('Scan RFID or Member ID')).toBeInTheDocument();
+
+    mockUseFormSubmissionPageState.mockReturnValue({
+      ...baseState,
+      allowIdLookup: false,
+      allowNameLookup: true,
+    });
+
+    rerender(<FormSubmissionPage />);
+    expect(screen.getByText('Search by Name')).toBeInTheDocument();
   });
 });
