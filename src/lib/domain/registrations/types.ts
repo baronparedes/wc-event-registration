@@ -82,3 +82,14 @@ export type RegistrationShareAnswerField = {
 export type RegistrationSharePayloadRow = RegistrationShareRow & {
   answer_values: Record<string, string>;
 };
+
+export type RegistrationRealtimeEventType = 'INSERT' | 'UPDATE' | 'DELETE';
+
+export type RegistrationRealtimeEvent = {
+  eventType: RegistrationRealtimeEventType;
+  id: string | null;
+  event_id: string | null;
+  user_id: string | null;
+  status: string | null;
+  updated_at: string | null;
+};

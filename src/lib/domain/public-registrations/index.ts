@@ -15,6 +15,8 @@ export type {
   PublicRegistrationNotFoundResult,
   CancelPublicRegistrationRequest,
   CancelPublicRegistrationResult,
+  PublicRegistrationRealtimeEventType,
+  PublicRegistrationRealtimeEvent,
 } from './types';
 
 export {

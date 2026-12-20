@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 
 import { AdminPageShell } from '@/components/layout';
@@ -11,8 +12,13 @@ import {
   SearchInputField,
 } from '@/components/ui';
 import { ROUTE_PATHS, toRoute } from '@/config/constants';
-import { useAdminFormQuery, useFormSubmissionsQuery } from '@/hooks/domain/forms';
-import { useDebounceSearch } from '@/hooks/utils';
+import {
+  formSubmissionsQueryKey,
+  useAdminFormQuery,
+  useFormSubmissionsQuery,
+  useFormSubmissionsRealtime,
+} from '@/hooks/domain/forms';
+import { useDebounceSearch, useDebouncedCallback } from '@/hooks/utils';
 import type { FormSubmission } from '@/lib/domain/forms';
 import { FormNavigationLinks } from '@/pages/admin/forms/components';
 
@@ -23,6 +29,7 @@ type SubmissionStatusFilter = 'all' | 'pending_approval' | 'approved' | 'rejecte
 
 export function AdminFormSubmissionsPage() {
   const { id } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
 
   const { data: form, isLoading: formLoading, error: formError } = useAdminFormQuery(id);
   const targetFormId = form?.id || id;
@@ -31,6 +38,15 @@ export function AdminFormSubmissionsPage() {
     isLoading: submissionsLoading,
     error: submissionsError,
   } = useFormSubmissionsQuery(targetFormId);
+
+  const handleSubmissionChange = useDebouncedCallback(() => {
+    if (!targetFormId) return;
+    void queryClient.invalidateQueries({ queryKey: formSubmissionsQueryKey(targetFormId) });
+  }, 1000);
+
+  useFormSubmissionsRealtime(form?.id, {
+    onSubmissionChange: handleSubmissionChange,
+  });
 
   const [selectedSubmission, setSelectedSubmission] = useState<FormSubmission | null>(null);
   const { searchTerm, setSearchTerm, debouncedSearchTerm, clearSearch } = useDebounceSearch();

@@ -18,6 +18,7 @@ export {
   type UseDebounceSearchResult,
 } from './useDebounceSearch';
 export { useDebounce } from './useDebounce';
+export { useDebouncedCallback } from './useDebouncedCallback';
 export {
   useInfiniteScrollTrigger,
   type UseInfiniteScrollTriggerOptions,

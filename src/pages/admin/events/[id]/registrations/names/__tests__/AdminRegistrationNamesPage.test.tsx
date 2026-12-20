@@ -14,7 +14,20 @@ const mocks = vi.hoisted(() => ({
   mockUseSearchParams: vi.fn(),
   mockNavigate: vi.fn(),
   mockUseRegistrationNamesQuery: vi.fn(),
+  mockUseRegistrationsRealtime: vi.fn(),
+  mockInvalidateQueries: vi.fn(),
 }));
+
+vi.mock('@tanstack/react-query', async () => {
+  const actual =
+    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
+  return {
+    ...actual,
+    useQueryClient: () => ({
+      invalidateQueries: mocks.mockInvalidateQueries,
+    }),
+  };
+});
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual('react-router-dom');
@@ -34,6 +47,7 @@ vi.mock('@/hooks/domain/registrations', async () => {
   return {
     ...actual,
     useRegistrationNamesQuery: (...args: unknown[]) => mocks.mockUseRegistrationNamesQuery(...args),
+    useRegistrationsRealtime: (...args: unknown[]) => mocks.mockUseRegistrationsRealtime(...args),
   };
 });
 
@@ -336,6 +350,42 @@ describe('AdminRegistrationNamesPage', () => {
           screen.getAllByRole('cell').some((cell) => /2026/.test(cell.textContent || '')),
         ).toBe(true);
       });
+    });
+
+    it('invalidates registration names query after debounce when realtime change fires', () => {
+      vi.useFakeTimers();
+
+      try {
+        setupDefaults('full_name');
+        mocks.mockUseRegistrationNamesQuery.mockReturnValue(
+          makeQueryResult({ data: makePayload() }),
+        );
+
+        render(<AdminRegistrationNamesPage />);
+
+        expect(mocks.mockUseRegistrationsRealtime).toHaveBeenCalledWith(
+          'event-1',
+          expect.objectContaining({
+            enabled: true,
+            onRegistrationChange: expect.any(Function),
+          }),
+        );
+
+        const options = mocks.mockUseRegistrationsRealtime.mock.calls[0][1] as {
+          onRegistrationChange: () => void;
+        };
+
+        options.onRegistrationChange();
+        expect(mocks.mockInvalidateQueries).not.toHaveBeenCalled();
+
+        vi.advanceTimersByTime(1000);
+
+        expect(mocks.mockInvalidateQueries).toHaveBeenCalledWith({
+          queryKey: ['registration-names', 'event-1'],
+        });
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 });

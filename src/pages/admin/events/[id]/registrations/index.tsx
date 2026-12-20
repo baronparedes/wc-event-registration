@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { Upload } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
@@ -8,8 +9,12 @@ import { AdminInfiniteScrollFooter, AlertBanner, Button, SearchInputField } from
 import { PAGINATION_DEFAULTS, ROUTE_PATHS, toRoute } from '@/config/constants';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useAdminEventQuery } from '@/hooks/domain/events';
-import { useAdminRegistrationsQuery } from '@/hooks/domain/registrations';
-import { useDebounceSearch, useInfiniteScrollTrigger } from '@/hooks/utils';
+import {
+  ADMIN_REGISTRATIONS_QUERY_KEY,
+  useAdminRegistrationsQuery,
+  useRegistrationsRealtime,
+} from '@/hooks/domain/registrations';
+import { useDebounceSearch, useDebouncedCallback, useInfiniteScrollTrigger } from '@/hooks/utils';
 import { EventNavigationLinks } from '@/pages/admin/events/components';
 
 import { CopyNamesButton, ExportButton, RegistrationsList, ViewNamesButton } from './components';
@@ -18,6 +23,7 @@ export function AdminRegistrationsPage() {
   const { id: eventId } = useParams<{ id: string }>();
   const { can } = useAdminAuthQuery();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const { searchTerm, setSearchTerm, normalizedSearchTerm, clearSearch } = useDebounceSearch();
 
@@ -25,6 +31,15 @@ export function AdminRegistrationsPage() {
   const registrationsQuery = useAdminRegistrationsQuery(eventId ?? '', {
     pageSize: PAGINATION_DEFAULTS.adminRegistrationsPageSize,
     searchTerm: normalizedSearchTerm,
+  });
+
+  const handleRegistrationChange = useDebouncedCallback(() => {
+    if (!eventId) return;
+    void queryClient.invalidateQueries({ queryKey: ADMIN_REGISTRATIONS_QUERY_KEY(eventId) });
+  }, 1000);
+
+  useRegistrationsRealtime(eventId, {
+    onRegistrationChange: handleRegistrationChange,
   });
 
   const pages = registrationsQuery.data?.pages;

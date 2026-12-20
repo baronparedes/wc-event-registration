@@ -129,3 +129,14 @@ export type MemberFormSubmissionItem = {
   answers: MemberFormSubmissionAnswerItem[];
   approval_requests: MemberFormSubmissionApprovalItem[];
 };
+
+export type FormSubmissionRealtimeEventType = 'INSERT' | 'UPDATE' | 'DELETE';
+
+export type FormSubmissionRealtimeEvent = {
+  eventType: FormSubmissionRealtimeEventType;
+  id: string | null;
+  form_id: string | null;
+  user_id: string | null;
+  status: string | null;
+  updated_at: string | null;
+};

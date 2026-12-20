@@ -11,15 +11,30 @@ const {
   mockUseAdminAuthQuery,
   mockUseAdminEventQuery,
   mockUseAdminPublicRegistrationsQuery,
+  mockUsePublicRegistrationsRealtime,
   mockUseDownloadPublicRegistrationsTemplateMutation,
+  mockInvalidateQueries,
 } = vi.hoisted(() => ({
   mockUseParams: vi.fn(),
   mockNavigate: vi.fn(),
   mockUseAdminAuthQuery: vi.fn(),
   mockUseAdminEventQuery: vi.fn(),
   mockUseAdminPublicRegistrationsQuery: vi.fn(),
+  mockUsePublicRegistrationsRealtime: vi.fn(),
   mockUseDownloadPublicRegistrationsTemplateMutation: vi.fn(),
+  mockInvalidateQueries: vi.fn(),
 }));
+
+vi.mock('@tanstack/react-query', async () => {
+  const actual =
+    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
+  return {
+    ...actual,
+    useQueryClient: () => ({
+      invalidateQueries: mockInvalidateQueries,
+    }),
+  };
+});
 
 vi.mock('@/hooks/domain/auth', async () => {
   const actual = await vi.importActual<typeof import('@/hooks/domain/auth')>('@/hooks/domain/auth');
@@ -62,6 +77,8 @@ vi.mock('@/hooks/domain/public-registrations', async () => {
     ...actual,
     useAdminPublicRegistrationsQuery: (...args: unknown[]) =>
       mockUseAdminPublicRegistrationsQuery(...args),
+    usePublicRegistrationsRealtime: (...args: unknown[]) =>
+      mockUsePublicRegistrationsRealtime(...args),
     useDownloadPublicRegistrationsTemplateMutation: (...args: unknown[]) =>
       mockUseDownloadPublicRegistrationsTemplateMutation(...args),
   };
@@ -356,5 +373,38 @@ describe('AdminPublicRegistrationsPage', () => {
     renderWithRouter();
 
     expect(screen.getByText('Public registrations: guest@example.com:read')).toBeInTheDocument();
+  });
+
+  it('invalidates public registrations query after debounce when realtime change fires', () => {
+    vi.useFakeTimers();
+
+    try {
+      renderWithRouter();
+
+      expect(mockUsePublicRegistrationsRealtime).toHaveBeenCalledWith(
+        testEventId,
+        expect.objectContaining({ onRegistrationChange: expect.any(Function) }),
+      );
+
+      const options = mockUsePublicRegistrationsRealtime.mock.calls[0][1] as {
+        onRegistrationChange: () => void;
+      };
+
+      act(() => {
+        options.onRegistrationChange();
+      });
+
+      expect(mockInvalidateQueries).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({
+        queryKey: ['admin-public-registrations', testEventId],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

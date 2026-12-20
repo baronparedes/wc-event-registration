@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 
+import { useQueryClient } from '@tanstack/react-query';
 import { UserMinus } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -25,7 +26,8 @@ import {
   useExportUnregisteredMembersCSVMutation,
 } from '@/hooks/domain/attendance';
 import { useAdminEventQuery } from '@/hooks/domain/events';
-import { useDebounceSearch, useInfiniteScrollTrigger } from '@/hooks/utils';
+import { useRegistrationsRealtime } from '@/hooks/domain/registrations';
+import { useDebounceSearch, useDebouncedCallback, useInfiniteScrollTrigger } from '@/hooks/utils';
 import { EventNavigationLinks } from '@/pages/admin/events/components';
 
 function downloadCsv(text: string, filename: string) {
@@ -44,6 +46,7 @@ function downloadCsv(text: string, filename: string) {
 
 export function AdminUnregisteredMembersPage() {
   const { id: eventId } = useParams<{ id: string }>();
+  const queryClient = useQueryClient();
 
   const { searchTerm, setSearchTerm, normalizedSearchTerm, clearSearch } = useDebounceSearch();
 
@@ -54,6 +57,17 @@ export function AdminUnregisteredMembersPage() {
     searchTerm: normalizedSearchTerm,
   });
   const exportMutation = useExportUnregisteredMembersCSVMutation(eventId ?? '');
+
+  const handleRegistrationChange = useDebouncedCallback(() => {
+    if (!eventId) return;
+    void queryClient.invalidateQueries({
+      queryKey: ['admin-attendance-unregistered-members', eventId],
+    });
+  }, 1000);
+
+  useRegistrationsRealtime(eventId, {
+    onRegistrationChange: handleRegistrationChange,
+  });
 
   const pages = unregisteredMembersQuery.data?.pages;
   const members = useMemo(() => pages?.flatMap((page) => page.items) ?? [], [pages]);
