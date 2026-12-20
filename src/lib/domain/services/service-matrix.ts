@@ -139,6 +139,25 @@ export function getMonthSundays(year: number, monthIndex: number): MonthSunday[]
   return sundays;
 }
 
+/**
+ * Resolves the default Sunday tab key for a viewed month on mobile.
+ * - For non-current months: defaults to the 1st Sunday.
+ * - For the current month (Mon–Sun week): selects the upcoming Sunday on or after today,
+ *   falling back to the last Sunday of the month when today is past the last Sunday.
+ */
+export function getDefaultSundayKeyForMonth(
+  sundays: MonthSunday[],
+  todayStr: string,
+  isCurrentMonth: boolean,
+): ServiceSundayKey {
+  if (!isCurrentMonth || sundays.length === 0) {
+    return SERVICE_SUNDAY_KEYS[0];
+  }
+
+  const upcomingSunday = sundays.find((sunday) => sunday.dateStr >= todayStr);
+  return upcomingSunday?.key ?? sundays[sundays.length - 1].key;
+}
+
 function getOrdinalSuffix(n: number): string {
   if (n === 1) return 'st';
   if (n === 2) return 'nd';

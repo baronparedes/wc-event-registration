@@ -11,7 +11,9 @@ import {
 import {
   MATRIX_TIME_SLOTS,
   SERVICE_SUNDAY_KEYS,
+  type ServiceSundayKey,
   computeMatrixGrid,
+  getDefaultSundayKeyForMonth,
   getMonthSundays,
   getNonSundayAttendances,
   toISODate,
@@ -49,8 +51,16 @@ export function ServiceAttendanceHistoryTab({
   const { data: filedExcuses = [] } = useMemberServiceExcusesQuery(memberId);
 
   const today = useMemo(() => new Date(), []);
+  const todayStr = toISODate(today);
   const [viewDate, setViewDate] = useState(
     () => new Date(today.getFullYear(), today.getMonth(), 1),
+  );
+  const [selectedSundayKey, setSelectedSundayKey] = useState<ServiceSundayKey>(() =>
+    getDefaultSundayKeyForMonth(
+      getMonthSundays(today.getFullYear(), today.getMonth()),
+      todayStr,
+      true,
+    ),
   );
 
   const viewYear = viewDate.getFullYear();
@@ -119,8 +129,6 @@ export function ServiceAttendanceHistoryTab({
     [viewYear, viewMonthIndex],
   );
 
-  const todayStr = toISODate(today);
-
   const matrixGrid = useMemo(
     () =>
       computeMatrixGrid(
@@ -164,26 +172,39 @@ export function ServiceAttendanceHistoryTab({
     return count;
   }, [matrixGrid]);
 
+  const updateViewMonth = (nextYear: number, nextMonthIndex: number) => {
+    setViewDate(new Date(nextYear, nextMonthIndex, 1));
+    const isNextCurrentMonth =
+      nextYear === today.getFullYear() && nextMonthIndex === today.getMonth();
+    setSelectedSundayKey(
+      getDefaultSundayKeyForMonth(
+        getMonthSundays(nextYear, nextMonthIndex),
+        todayStr,
+        isNextCurrentMonth,
+      ),
+    );
+  };
+
   const handlePreviousMonth = () => {
     if (viewMonthIndex > 0) {
-      setViewDate(new Date(viewYear, viewMonthIndex - 1, 1));
+      updateViewMonth(viewYear, viewMonthIndex - 1);
     }
   };
 
   const handleNextMonth = () => {
     if (viewMonthIndex < 11) {
-      setViewDate(new Date(viewYear, viewMonthIndex + 1, 1));
+      updateViewMonth(viewYear, viewMonthIndex + 1);
     }
   };
 
   const handleToday = () => {
-    setViewDate(new Date(today.getFullYear(), today.getMonth(), 1));
+    updateViewMonth(today.getFullYear(), today.getMonth());
   };
 
   const handleSelectYear = (selectedYearStr: string) => {
     const selectedYear = Number.parseInt(selectedYearStr, 10);
     if (!Number.isNaN(selectedYear)) {
-      setViewDate(new Date(selectedYear, viewMonthIndex, 1));
+      updateViewMonth(selectedYear, viewMonthIndex);
     }
   };
 
@@ -227,7 +248,12 @@ export function ServiceAttendanceHistoryTab({
               missedCount={missedCount}
               isFetching={isFetching}
             />
-            <ServiceAttendanceMobileCards sundays={sundays} matrixGrid={matrixGrid} />
+            <ServiceAttendanceMobileCards
+              sundays={sundays}
+              matrixGrid={matrixGrid}
+              selectedSundayKey={selectedSundayKey}
+              onSelectSundayKey={setSelectedSundayKey}
+            />
             <ServiceAttendanceDesktopMatrix sundays={sundays} matrixGrid={matrixGrid} />
             {!isLoadingAttendance && <NonSundayAttendanceList records={nonSundayAttendances} />}
             <ServiceAttendanceLegend />

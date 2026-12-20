@@ -16,14 +16,30 @@ import { ServiceMatrixCell } from './ServiceMatrixCell';
 interface ServiceAttendanceMobileCardsProps {
   sundays: MonthSunday[];
   matrixGrid: Record<ServiceSundayKey, Record<MatrixTimeSlot, MatrixCellData>>;
+  selectedSundayKey?: ServiceSundayKey;
+  onSelectSundayKey?: (key: ServiceSundayKey) => void;
 }
 
 export function ServiceAttendanceMobileCards({
   sundays,
   matrixGrid,
+  selectedSundayKey,
+  onSelectSundayKey,
 }: ServiceAttendanceMobileCardsProps) {
+  const handleValueChange = (value: string) => {
+    const matchedKey = SERVICE_SUNDAY_KEYS.find((key) => key === value);
+    if (matchedKey) {
+      onSelectSundayKey?.(matchedKey);
+    }
+  };
+
   return (
-    <Tabs defaultValue={SERVICE_SUNDAY_KEYS[0]} className="xl:hidden">
+    <Tabs
+      value={selectedSundayKey}
+      defaultValue={SERVICE_SUNDAY_KEYS[0]}
+      onValueChange={handleValueChange}
+      className="xl:hidden"
+    >
       <TabsList aria-label="Sunday of the month" containerClassName="pb-4">
         {SERVICE_SUNDAY_KEYS.map((key) => {
           return (

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   computeMatrixGrid,
+  getDefaultSundayKeyForMonth,
   getLastCommitmentUpdatedAt,
   getMonthSundays,
   getNonSundayAttendances,
@@ -32,6 +33,49 @@ describe('service-matrix domain logic', () => {
       expect(sundays[4].key).toBe('fifth_sunday');
       expect(sundays[4].label).toBe('5th Sunday');
       expect(sundays[4].dateStr).toBe('2026-08-30');
+    });
+  });
+
+  describe('getDefaultSundayKeyForMonth', () => {
+    const septemberSundays = getMonthSundays(2026, 8); // Sep 6, 13, 20, 27
+    const augustSundays = getMonthSundays(2026, 7); // Aug 2, 9, 16, 23, 30
+
+    it('defaults to 1st Sunday for non-current months', () => {
+      expect(getDefaultSundayKeyForMonth(septemberSundays, '2026-09-15', false)).toBe(
+        'first_sunday',
+      );
+    });
+
+    it('selects the upcoming Sunday on weekdays (Mon–Sat) in the current month', () => {
+      expect(getDefaultSundayKeyForMonth(septemberSundays, '2026-09-01', true)).toBe(
+        'first_sunday',
+      );
+      expect(getDefaultSundayKeyForMonth(septemberSundays, '2026-09-15', true)).toBe(
+        'third_sunday',
+      );
+      expect(getDefaultSundayKeyForMonth(septemberSundays, '2026-09-21', true)).toBe(
+        'fourth_sunday',
+      );
+    });
+
+    it('selects the matching Sunday when today is a Sunday', () => {
+      expect(getDefaultSundayKeyForMonth(septemberSundays, '2026-09-13', true)).toBe(
+        'second_sunday',
+      );
+      expect(getDefaultSundayKeyForMonth(septemberSundays, '2026-09-20', true)).toBe(
+        'third_sunday',
+      );
+    });
+
+    it('falls back to the last Sunday of the month when today is past the last Sunday', () => {
+      expect(getDefaultSundayKeyForMonth(septemberSundays, '2026-09-28', true)).toBe(
+        'fourth_sunday',
+      );
+      expect(getDefaultSundayKeyForMonth(augustSundays, '2026-08-31', true)).toBe('fifth_sunday');
+    });
+
+    it('defaults to 1st Sunday when sundays array is empty', () => {
+      expect(getDefaultSundayKeyForMonth([], '2026-09-15', true)).toBe('first_sunday');
     });
   });
 

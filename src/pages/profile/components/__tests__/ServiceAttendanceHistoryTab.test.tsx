@@ -288,7 +288,7 @@ describe('ServiceAttendanceHistoryTab', () => {
     expect(screen.getAllByText('Unassigned').length).toBeGreaterThan(0);
   });
 
-  it('shows mobile Sunday tabs and changes the selected Sunday panel', () => {
+  it('shows mobile Sunday tabs defaulting to current week and changes the selected Sunday panel', () => {
     renderWithClient(<ServiceAttendanceHistoryTab memberId="user-1" />);
 
     const sundayTabList = screen.getByRole('tablist', { name: 'Sunday of the month' });
@@ -296,11 +296,15 @@ describe('ServiceAttendanceHistoryTab', () => {
 
     const firstSundayTab = screen.getByRole('tab', { name: '1st Sunday' });
     const secondSundayTab = screen.getByRole('tab', { name: '2nd Sunday' });
+    const thirdSundayTab = screen.getByRole('tab', { name: '3rd Sunday' });
 
-    expect(firstSundayTab).toHaveAttribute('aria-selected', 'true');
+    // Fake system time is Tue 2026-09-15 -> upcoming Sunday (Mon-Sun week) is 3rd Sunday (2026-09-20)
+    expect(thirdSundayTab).toHaveAttribute('aria-selected', 'true');
+    expect(firstSundayTab).toHaveAttribute('aria-selected', 'false');
     expect(secondSundayTab).toHaveAttribute('aria-selected', 'false');
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('2026-09-20');
     expect(firstSundayTab).toHaveTextContent('1st');
-    expect(screen.getByRole('tab', { name: '2nd Sunday' })).toHaveTextContent('2nd');
+    expect(secondSundayTab).toHaveTextContent('2nd');
 
     fireEvent.click(secondSundayTab);
 
@@ -319,6 +323,43 @@ describe('ServiceAttendanceHistoryTab', () => {
     expect(fifthSundayPanel).toHaveTextContent('9AM');
     expect(fifthSundayPanel).toHaveTextContent('12NN');
     expect(fifthSundayPanel).toHaveTextContent('3PM');
+  });
+
+  it('resets mobile Sunday tab to 1st Sunday on other months and snaps back to current week on Today or returning to current month', () => {
+    renderWithClient(<ServiceAttendanceHistoryTab memberId="user-1" />);
+
+    expect(screen.getByRole('tab', { name: '3rd Sunday' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // Navigate to next month (October 2026) -> resets to 1st Sunday
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('tab', { name: '1st Sunday' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // Click Today -> snaps back to current week (3rd Sunday)
+    fireEvent.click(screen.getByRole('button', { name: 'Today' }));
+    expect(screen.getByRole('tab', { name: '3rd Sunday' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // Navigate to previous month (August 2026) -> resets to 1st Sunday
+    fireEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+    expect(screen.getByRole('tab', { name: '1st Sunday' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+
+    // Navigate back to September 2026 via Next month -> snaps back to current week (3rd Sunday)
+    fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    expect(screen.getByRole('tab', { name: '3rd Sunday' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
   });
 
   it('displays committed vs unscheduled alignment badges and missed commitments', () => {
