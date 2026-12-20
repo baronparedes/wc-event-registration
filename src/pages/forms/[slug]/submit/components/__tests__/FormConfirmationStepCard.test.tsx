@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { FormConfirmationStepCard } from '../FormConfirmationStepCard';
@@ -53,5 +53,37 @@ describe('FormConfirmationStepCard', () => {
     );
 
     expect(screen.getByText(/Resetting in 5s/i)).toBeInTheDocument();
+  });
+
+  it('renders countdown timer message and fires onCountdownTimeout when countdownMs expires', () => {
+    vi.useFakeTimers();
+    try {
+      const onCountdownTimeout = vi.fn();
+
+      render(
+        <FormConfirmationStepCard
+          submissionId="sub-999"
+          status="submitted"
+          onReset={vi.fn()}
+          onGoHome={vi.fn()}
+          countdownMs={7000}
+          onCountdownTimeout={onCountdownTimeout}
+        />,
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(0);
+      });
+
+      expect(screen.getByText(/Resetting in 7s/i)).toBeInTheDocument();
+
+      act(() => {
+        vi.advanceTimersByTime(7000);
+      });
+
+      expect(onCountdownTimeout).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

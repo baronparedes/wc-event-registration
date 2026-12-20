@@ -98,6 +98,23 @@ export function isEventNameLookupAllowed(eventData: EventLookupRow): boolean {
   return eventMetadata.allow_name_lookup === true;
 }
 
+export function resolveFormMemberLookupMode(formData: FormLookupRow): 'both' | 'rfid' | 'name' {
+  const formMetadata = (formData.metadata ?? {}) as Record<string, unknown>;
+  const mode = formMetadata.member_lookup_mode;
+  if (mode === 'rfid' || mode === 'name' || mode === 'both') {
+    return mode;
+  }
+  return 'both';
+}
+
+export function isFormNameLookupAllowed(formData: FormLookupRow): boolean {
+  return resolveFormMemberLookupMode(formData) !== 'rfid';
+}
+
+export function isFormIdLookupAllowed(formData: FormLookupRow): boolean {
+  return resolveFormMemberLookupMode(formData) !== 'name';
+}
+
 export async function getEventBySlug(
   supabase: SupabaseClient,
   slug: string,
@@ -121,7 +138,7 @@ export async function getFormBySlug(
 ): Promise<{ data: FormLookupRow | null; error: string | null }> {
   const { data, error } = await supabase
     .from('forms')
-    .select('id, duplicate_policy')
+    .select('id, duplicate_policy, metadata')
     .eq('slug', slug)
     .eq('status', 'published')
     .maybeSingle();

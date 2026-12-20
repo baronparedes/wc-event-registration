@@ -31,6 +31,7 @@ type LookupValues = { memberId?: string; name?: string };
 
 function renderCard(
   options: {
+    allowIdLookup?: boolean;
     allowNameLookup?: boolean;
     allowMemberRegistration?: boolean;
     allowPublicRegistration?: boolean;
@@ -40,6 +41,8 @@ function renderCard(
     shouldHighlightInput?: boolean;
     onLookupSubmit?: SubmitHandler<LookupValues>;
     onDismissLookupError?: () => void;
+    onGuestClick?: () => void;
+    guestButtonLabel?: string;
   } = {},
 ) {
   const onLookupSubmit = options.onLookupSubmit ?? vi.fn(async () => undefined);
@@ -59,9 +62,12 @@ function renderCard(
         memberIdInputRef={createRef<HTMLInputElement>()}
         shouldHighlightInput={options.shouldHighlightInput ?? false}
         onDismissLookupError={onDismissLookupError}
+        allowIdLookup={options.allowIdLookup}
         allowNameLookup={options.allowNameLookup ?? true}
         allowMemberRegistration={options.allowMemberRegistration ?? true}
         allowPublicRegistration={options.allowPublicRegistration ?? false}
+        onGuestClick={options.onGuestClick}
+        guestButtonLabel={options.guestButtonLabel}
       />
     );
   }
@@ -173,5 +179,42 @@ describe('MemberLookupStepCard', () => {
     expect(screen.getByText('Profile not found')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss member lookup warning' }));
     expect(onDismissLookupError).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens directly to Name lookup without method switch when allowIdLookup is false', () => {
+    const onGuestClick = vi.fn();
+
+    renderCard({
+      allowIdLookup: false,
+      allowNameLookup: true,
+      allowPublicRegistration: true,
+      onGuestClick,
+      guestButtonLabel: 'Fill out as Guest',
+    });
+
+    expect(screen.getByText('Search by Name')).toBeInTheDocument();
+    expect(screen.queryByText('Scan via RFID reader')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try a different way' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fill out as Guest' }));
+    expect(onGuestClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows guest CTA below RFID input when RFID-only and public registration is allowed', () => {
+    const onGuestClick = vi.fn();
+
+    renderCard({
+      allowIdLookup: true,
+      allowNameLookup: false,
+      allowPublicRegistration: true,
+      onGuestClick,
+      guestButtonLabel: 'Fill out as Guest',
+    });
+
+    expect(screen.getByLabelText('Scan RFID or Member ID')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try a different way' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fill out as Guest' }));
+    expect(onGuestClick).toHaveBeenCalledTimes(1);
   });
 });

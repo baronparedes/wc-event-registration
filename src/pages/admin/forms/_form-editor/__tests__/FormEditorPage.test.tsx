@@ -534,4 +534,40 @@ describe('FormEditorPage', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/admin/forms/new-form-999/fields');
     });
   });
+
+  describe('Member Lookup Method setting', () => {
+    it('defaults to both, saves selected member_lookup_mode, and hides when audience is public', async () => {
+      mockSaveFormMutateAsync.mockResolvedValue({ id: 'form-lookup-1' });
+      renderPage();
+
+      const lookupTrigger = screen.getByLabelText('Member Lookup Method');
+      expect(lookupTrigger).toHaveTextContent('Both (RFID / Member ID & Name)');
+
+      fireEvent.click(lookupTrigger);
+      fireEvent.click(screen.getByRole('option', { name: 'RFID / Member ID Only' }));
+      expect(lookupTrigger).toHaveTextContent('RFID / Member ID Only');
+
+      fireEvent.change(screen.getByPlaceholderText('e.g. Area Reservation Form'), {
+        target: { value: 'Kiosk Only Form' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Next: Manage Fields' }));
+
+      await waitFor(() => {
+        expect(mockSaveFormMutateAsync).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: expect.objectContaining({
+              metadata: expect.objectContaining({
+                member_lookup_mode: 'rfid',
+              }),
+            }),
+          }),
+        );
+      });
+
+      const audienceTrigger = screen.getByLabelText('Audience');
+      fireEvent.click(audienceTrigger);
+      fireEvent.click(screen.getByRole('option', { name: 'Public Only' }));
+      expect(screen.queryByLabelText('Member Lookup Method')).not.toBeInTheDocument();
+    });
+  });
 });

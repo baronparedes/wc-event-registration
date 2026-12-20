@@ -12,6 +12,7 @@ let requestNumber = 0;
 const MEMBER = {
   id: USER_ID,
   member_id: 'M-123',
+  email: 'member@example.com',
   avatar_object_key: 'avatars/member.png',
   role: 'Usher',
   category: 'member',
@@ -43,13 +44,14 @@ async function withFunctionEnv(run: () => Promise<void>) {
   }
 }
 
-function buildRequest(body: unknown) {
+function buildRequest(body: unknown, extraHeaders: Record<string, string> = {}) {
   return new Request('https://example.functions/member-lookup', {
     method: 'POST',
     headers: {
       origin: TEST_ORIGIN,
       'content-type': 'application/json',
       'x-forwarded-for': `203.0.113.${++requestNumber}`,
+      ...extraHeaders,
     },
     body: JSON.stringify(body),
   });
@@ -63,6 +65,7 @@ type FetchOptions = {
   registration?: unknown;
   answers?: unknown[];
   submission?: unknown;
+  authUser?: { id: string; email?: string } | null;
   failPath?: string;
 };
 
@@ -106,6 +109,20 @@ function mockFetch(options: FetchOptions = {}) {
     }
     if (url.pathname === '/rest/v1/form_submissions') {
       return Promise.resolve(Response.json(options.submission ?? null));
+    }
+    if (url.pathname === '/auth/v1/user') {
+      return Promise.resolve(
+        options.authUser
+          ? Response.json(options.authUser)
+          : Response.json({ message: 'Unauthorized' }, { status: 401 }),
+      );
+    }
+    if (url.pathname.startsWith('/auth/v1/admin/users/')) {
+      return Promise.resolve(
+        options.authUser
+          ? Response.json(options.authUser)
+          : Response.json({ message: 'Not found' }, { status: 404 }),
+      );
     }
     return Promise.resolve(new Response('Unexpected request', { status: 500 }));
   };
@@ -380,3 +397,95 @@ Deno.test('member-lookup rejects lookup when event is public-only', async () => 
     }
   });
 });
+
+Deno.test(
+  'member-lookup enforces form member_lookup_mode for rfid-only and name-only forms',
+  async () => {
+    await withFunctionEnv(async () => {
+      // 1. RFID-only form blocks name lookup
+      const rfidOnlyMock = mockFetch({
+        form: {
+          id: 'form-rfid',
+          duplicate_policy: 'block',
+          metadata: { member_lookup_mode: 'rfid' },
+        },
+        nameMatches: [MEMBER],
+      });
+      try {
+        const response = await handleMemberLookup(
+          buildRequest({ name: 'John Smith', formSlug: 'rfid-form' }),
+        );
+        assertEquals(response.status, 200);
+        const json = await response.json();
+        assertEquals(json.profile, null);
+      } finally {
+        rfidOnlyMock.restore();
+      }
+
+      // 2. Name-only form blocks anonymous ID lookup
+      const nameOnlyAnonMock = mockFetch({
+        form: {
+          id: 'form-name',
+          duplicate_policy: 'block',
+          metadata: { member_lookup_mode: 'name' },
+        },
+      });
+      try {
+        const response = await handleMemberLookup(
+          buildRequest({ memberId: 'M-123', formSlug: 'name-form' }),
+        );
+        assertEquals(response.status, 200);
+        const json = await response.json();
+        assertEquals(json.profile, null);
+      } finally {
+        nameOnlyAnonMock.restore();
+      }
+
+      // 3. Name-only form allows authenticated signed-in member self-verification by ID
+      const nameOnlySelfMock = mockFetch({
+        form: {
+          id: 'form-name',
+          duplicate_policy: 'block',
+          metadata: { member_lookup_mode: 'name' },
+        },
+        authUser: { id: 'auth-user-1', email: 'member@example.com' },
+      });
+      try {
+        const response = await handleMemberLookup(
+          buildRequest(
+            { memberId: 'M-123', formSlug: 'name-form' },
+            { authorization: 'Bearer valid-member-jwt' },
+          ),
+        );
+        assertEquals(response.status, 200);
+        const json = await response.json();
+        assertEquals(json.profile.role, 'Usher');
+      } finally {
+        nameOnlySelfMock.restore();
+      }
+
+      // 4. Name-only form blocks authenticated lookup when caller email does not match target member
+      const nameOnlyMismatchMock = mockFetch({
+        form: {
+          id: 'form-name',
+          duplicate_policy: 'block',
+          metadata: { member_lookup_mode: 'name' },
+        },
+        authUser: { id: 'auth-kiosk-1', email: 'kiosk@example.com' },
+      });
+      try {
+        const response = await handleMemberLookup(
+          buildRequest(
+            { memberId: 'M-123', formSlug: 'name-form' },
+            { authorization: 'Bearer valid-kiosk-jwt' },
+          ),
+        );
+        assertEquals(response.status, 200);
+        const json = await response.json();
+        assertEquals(json.profile, null);
+      } finally {
+        nameOnlyMismatchMock.restore();
+      }
+    });
+  },
+);

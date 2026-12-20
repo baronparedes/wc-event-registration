@@ -12,7 +12,7 @@ import {
   StepIndicator,
   TurnstileWidget,
 } from '@/components/ui';
-import { ROUTE_PATHS } from '@/config/constants';
+import { ROUTE_PATHS, TIMING } from '@/config/constants';
 import { useWizardStepScroll } from '@/hooks/utils';
 import { MemberLookupStepCard, ProfileStepCard } from '@/pages/events/[slug]/register/components';
 
@@ -35,6 +35,8 @@ export function FormSubmissionPage() {
     form,
     isPublished,
     audience,
+    allowIdLookup,
+    allowNameLookup,
     respondentType,
     activeWizardStep,
     fields,
@@ -130,6 +132,8 @@ export function FormSubmissionPage() {
           message={submitSuccessMessage}
           onReset={resetForm}
           onGoHome={goHome}
+          countdownMs={isSignedIn ? undefined : TIMING.registrationWizardConfirmedResetMs}
+          onCountdownTimeout={isSignedIn ? undefined : resetForm}
         />
       </section>
     );
@@ -184,7 +188,8 @@ export function FormSubmissionPage() {
                     memberIdInputRef={memberIdInputRef}
                     shouldHighlightInput={memberLookup.memberIdHighlight}
                     onDismissLookupError={clearLookupError}
-                    allowNameLookup={true}
+                    allowIdLookup={allowIdLookup}
+                    allowNameLookup={allowNameLookup}
                     allowMemberRegistration={audience !== 'public'}
                     allowPublicRegistration={audience === 'members_and_public'}
                     onGuestClick={switchToGuestMode}
@@ -201,6 +206,8 @@ export function FormSubmissionPage() {
                   isUpdateMode={memberLookup.isUpdateMode}
                   isRegistrationBlocked={memberLookup.isRegistrationBlocked}
                   shouldFadeDetails={false}
+                  countdownMs={isSignedIn ? undefined : TIMING.registrationWizardConfirmTimeoutMs}
+                  onTimeout={isSignedIn ? undefined : resetForm}
                   onContinueToStepThree={
                     memberLookup.isRegistrationBlocked ? undefined : continueToQuestions
                   }
@@ -234,6 +241,8 @@ export function FormSubmissionPage() {
                     ? 'Update Submission'
                     : 'Submit Form',
                   onBack: isSignedIn ? undefined : handleBackToStepTwo,
+                  inactivityTimeoutMs: isSignedIn ? undefined : TIMING.kioskInactivityResetMs,
+                  onInactivityTimeout: isSignedIn ? undefined : resetForm,
                 })}
               </div>
             )}
@@ -266,6 +275,8 @@ export function FormSubmissionPage() {
                   submitErrorMessage,
                   submitButtonLabel: 'Submit Form',
                   onBack: handleBackToStepOne,
+                  inactivityTimeoutMs: isSignedIn ? undefined : TIMING.kioskInactivityResetMs,
+                  onInactivityTimeout: isSignedIn ? undefined : resetForm,
                 })}
               </div>
             )}
@@ -287,6 +298,8 @@ function renderFormQuestionsStep({
   submitErrorMessage,
   submitButtonLabel,
   onBack,
+  inactivityTimeoutMs,
+  onInactivityTimeout,
 }: {
   fieldsLoading: boolean;
   fieldsError: boolean;
@@ -297,6 +310,8 @@ function renderFormQuestionsStep({
   submitErrorMessage: string | null;
   submitButtonLabel: string;
   onBack?: () => void;
+  inactivityTimeoutMs?: number;
+  onInactivityTimeout?: () => void;
 }) {
   if (fieldsLoading) {
     return (
@@ -333,6 +348,8 @@ function renderFormQuestionsStep({
       submitErrorMessage={submitErrorMessage}
       submitButtonLabel={submitButtonLabel}
       onBack={onBack}
+      inactivityTimeoutMs={inactivityTimeoutMs}
+      onInactivityTimeout={onInactivityTimeout}
     />
   );
 }

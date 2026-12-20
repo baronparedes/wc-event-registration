@@ -2,6 +2,16 @@ import { z } from 'zod';
 
 export const formStatusSchema = z.enum(['draft', 'published', 'archived']);
 export const formAudienceSchema = z.enum(['members', 'public', 'members_and_public']);
+export const formMemberLookupModeSchema = z.enum(['both', 'rfid', 'name']);
+export type FormMemberLookupMode = z.infer<typeof formMemberLookupModeSchema>;
+
+export function resolveFormMemberLookupMode(
+  metadata: Record<string, unknown> | null | undefined,
+): FormMemberLookupMode {
+  const parsed = formMemberLookupModeSchema.safeParse(metadata?.member_lookup_mode);
+  return parsed.success ? parsed.data : 'both';
+}
+
 export const formDuplicatePolicySchema = z.enum([
   'block',
   'allow_update',

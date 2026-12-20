@@ -32,6 +32,8 @@ export function useSaveFormMutation() {
     },
     onSuccess: (form) => {
       queryClient.invalidateQueries({ queryKey: ADMIN_FORMS_QUERY_KEY });
+      // Invalidate public form-by-slug queries so submission pages see updated metadata (e.g. member_lookup_mode)
+      queryClient.invalidateQueries({ queryKey: ['form-by-slug'] });
       if (form?.id) {
         queryClient.invalidateQueries({ queryKey: adminFormQueryKey(form.id) });
       }

@@ -9,6 +9,8 @@ type FormConfirmationStepCardProps = {
   message?: string | null;
   onReset: () => void;
   onGoHome: () => void;
+  countdownMs?: number;
+  onCountdownTimeout?: () => void;
   inactivityTimeoutMs?: number;
   onInactivityTimeout?: () => void;
 };
@@ -19,6 +21,8 @@ export function FormConfirmationStepCard({
   message,
   onReset,
   onGoHome,
+  countdownMs,
+  onCountdownTimeout,
   inactivityTimeoutMs,
   onInactivityTimeout,
 }: FormConfirmationStepCardProps) {
@@ -39,6 +43,9 @@ export function FormConfirmationStepCard({
   return (
     <WizardStep
       title={isPendingApproval ? 'Submission Pending Approval' : 'Submission Complete'}
+      countdownMs={countdownMs}
+      onCountdownTimeout={onCountdownTimeout}
+      countdownTimerMessage={(s) => `Resetting in ${s}s.`}
       inactivityTimeoutMs={inactivityTimeoutMs}
       onInactivityTimeout={onInactivityTimeout}
       inactivityTimerMessage={(s) => `Resetting in ${s}s.`}

@@ -21,7 +21,11 @@ import { ROUTE_PATHS, toRoute } from '@/config/constants';
 import { useAdminFormQuery, useFormFieldsQuery, useSaveFormMutation } from '@/hooks/domain/forms';
 import { useSlugGeneration } from '@/hooks/utils';
 import type { EntityBlueprintMetadata } from '@/lib/domain/ai-generator';
-import { type AdminFormInput, adminFormInputSchema } from '@/lib/domain/forms';
+import {
+  type AdminFormInput,
+  adminFormInputSchema,
+  resolveFormMemberLookupMode,
+} from '@/lib/domain/forms';
 
 import { FormNavigationLinks, PublishFormActionButton } from '../components';
 import { PublishFormRequirementsChecker } from './components';
@@ -58,6 +62,9 @@ export function FormEditorPage() {
           audience: existingForm.audience,
           metadata: {
             ...((existingForm.metadata as Record<string, unknown> | null) ?? {}),
+            member_lookup_mode: resolveFormMemberLookupMode(
+              existingForm.metadata as Record<string, unknown> | null,
+            ),
           },
         }
       : undefined,
@@ -68,7 +75,10 @@ export function FormEditorPage() {
       status: 'draft',
       duplicate_policy: 'block',
       audience: 'members',
-      metadata: { send_email_after_completion: false },
+      metadata: {
+        send_email_after_completion: false,
+        member_lookup_mode: 'both',
+      },
     },
   });
 
@@ -225,6 +235,8 @@ export function FormEditorPage() {
   const watchedStatus = useWatch({ control, name: 'status' });
   const watchedTitle = useWatch({ control, name: 'title' });
   const watchedSlug = useWatch({ control, name: 'slug' });
+  const watchedAudience = useWatch({ control, name: 'audience' });
+  const watchedMemberLookupMode = useWatch({ control, name: 'metadata.member_lookup_mode' });
 
   return (
     <AdminPageShell>
@@ -271,16 +283,35 @@ export function FormEditorPage() {
             <h3 className="text-lg font-semibold text-text">Form Settings & Policies</h3>
 
             <FormSelectField
+              id="form-audience"
               label="Audience"
-              value={useWatch({ control, name: 'audience' })}
+              value={watchedAudience}
               registration={register('audience')}
               error={errors.audience?.message}
+              placeholder=""
               options={[
                 { label: 'Members Only', value: 'members' },
                 { label: 'Public Only', value: 'public' },
                 { label: 'Members and Public', value: 'members_and_public' },
               ]}
             />
+
+            {watchedAudience !== 'public' && (
+              <FormSelectField
+                id="form-member-lookup-mode"
+                label="Member Lookup Method"
+                value={
+                  typeof watchedMemberLookupMode === 'string' ? watchedMemberLookupMode : 'both'
+                }
+                registration={register('metadata.member_lookup_mode')}
+                placeholder=""
+                options={[
+                  { label: 'Both (RFID / Member ID & Name)', value: 'both' },
+                  { label: 'RFID / Member ID Only', value: 'rfid' },
+                  { label: 'Name Only', value: 'name' },
+                ]}
+              />
+            )}
 
             <FormSelectField
               label="Duplicate Submission Policy"
