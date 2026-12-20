@@ -110,3 +110,14 @@ export type CancelPublicRegistrationResult =
       error: 'registration_not_found' | 'already_cancelled' | 'internal_error';
       error_code?: string;
     };
+
+export type PublicRegistrationRealtimeEventType = 'INSERT' | 'UPDATE' | 'DELETE';
+
+export type PublicRegistrationRealtimeEvent = {
+  eventType: PublicRegistrationRealtimeEventType;
+  id: string | null;
+  event_id: string | null;
+  email: string | null;
+  status: string | null;
+  updated_at: string | null;
+};

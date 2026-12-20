@@ -8,6 +8,8 @@ export type {
   RegistrationShareRow,
   RegistrationShareAnswerField,
   RegistrationSharePayloadRow,
+  RegistrationRealtimeEventType,
+  RegistrationRealtimeEvent,
 } from './types';
 export { REGISTRATION_SHARE_FIELDS, REGISTRATION_SHARE_FIELD_LABELS } from './types';
 export {

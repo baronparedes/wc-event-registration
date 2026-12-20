@@ -1,7 +1,13 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Navigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { ROUTE_PATHS, toRoute } from '@/config/constants';
-import { useRegistrationNamesQuery } from '@/hooks/domain/registrations';
+import {
+  REGISTRATION_NAMES_QUERY_KEY,
+  useRegistrationNamesQuery,
+  useRegistrationsRealtime,
+} from '@/hooks/domain/registrations';
+import { useDebouncedCallback } from '@/hooks/utils';
 import {
   REGISTRATION_SHARE_FIELDS,
   REGISTRATION_SHARE_FIELD_LABELS,
@@ -12,6 +18,7 @@ import {
 export function AdminRegistrationNamesPage() {
   const { id: eventId } = useParams<{ id: string }>();
   const [searchParams] = useSearchParams();
+  const queryClient = useQueryClient();
 
   const rawFields = searchParams.get('fields') ?? '';
   const rawAnswerFields = searchParams.get('answerFields') ?? '';
@@ -28,6 +35,16 @@ export function AdminRegistrationNamesPage() {
   const hasValidSetup = !!eventId && selectedFields.length > 0;
 
   const namesQuery = useRegistrationNamesQuery(eventId ?? '', { enabled: hasValidSetup });
+
+  const handleRegistrationChange = useDebouncedCallback(() => {
+    if (!eventId) return;
+    void queryClient.invalidateQueries({ queryKey: REGISTRATION_NAMES_QUERY_KEY(eventId) });
+  }, 1000);
+
+  useRegistrationsRealtime(eventId, {
+    onRegistrationChange: handleRegistrationChange,
+    enabled: hasValidSetup,
+  });
 
   if (!hasValidSetup) {
     return (

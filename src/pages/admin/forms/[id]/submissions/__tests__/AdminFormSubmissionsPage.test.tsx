@@ -6,11 +6,30 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AdminForm, FormSubmission } from '@/lib/domain/forms';
 import { AdminFormSubmissionsPage } from '@/pages/admin/forms/[id]/submissions';
 
-const { mockUseParams, mockUseAdminFormQuery, mockUseFormSubmissionsQuery } = vi.hoisted(() => ({
+const {
+  mockUseParams,
+  mockUseAdminFormQuery,
+  mockUseFormSubmissionsQuery,
+  mockUseFormSubmissionsRealtime,
+  mockInvalidateQueries,
+} = vi.hoisted(() => ({
   mockUseParams: vi.fn(),
   mockUseAdminFormQuery: vi.fn(),
   mockUseFormSubmissionsQuery: vi.fn(),
+  mockUseFormSubmissionsRealtime: vi.fn(),
+  mockInvalidateQueries: vi.fn(),
 }));
+
+vi.mock('@tanstack/react-query', async () => {
+  const actual =
+    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
+  return {
+    ...actual,
+    useQueryClient: () => ({
+      invalidateQueries: mockInvalidateQueries,
+    }),
+  };
+});
 
 vi.mock('react-router-dom', async () => {
   const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
@@ -27,6 +46,7 @@ vi.mock('@/hooks/domain/forms', async () => {
     ...actual,
     useAdminFormQuery: (...args: unknown[]) => mockUseAdminFormQuery(...args),
     useFormSubmissionsQuery: (...args: unknown[]) => mockUseFormSubmissionsQuery(...args),
+    useFormSubmissionsRealtime: (...args: unknown[]) => mockUseFormSubmissionsRealtime(...args),
   };
 });
 
@@ -324,5 +344,42 @@ describe('AdminFormSubmissionsPage', () => {
     );
 
     expect(screen.getByText(/Error loading submissions: Failed to load form/i)).toBeInTheDocument();
+  });
+
+  it('invalidates form submissions query after debounce when realtime change fires', () => {
+    vi.useFakeTimers();
+
+    try {
+      render(
+        <MemoryRouter>
+          <AdminFormSubmissionsPage />
+        </MemoryRouter>,
+      );
+
+      expect(mockUseFormSubmissionsRealtime).toHaveBeenCalledWith(
+        'form-123',
+        expect.objectContaining({ onSubmissionChange: expect.any(Function) }),
+      );
+
+      const options = mockUseFormSubmissionsRealtime.mock.calls[0][1] as {
+        onSubmissionChange: () => void;
+      };
+
+      act(() => {
+        options.onSubmissionChange();
+      });
+
+      expect(mockInvalidateQueries).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({
+        queryKey: ['form-submissions', 'form-123'],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

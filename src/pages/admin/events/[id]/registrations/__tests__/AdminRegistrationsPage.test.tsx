@@ -11,13 +11,28 @@ const {
   mockUseAdminAuthQuery,
   mockUseAdminEventQuery,
   mockUseAdminRegistrationsQuery,
+  mockUseRegistrationsRealtime,
+  mockInvalidateQueries,
 } = vi.hoisted(() => ({
   mockUseParams: vi.fn(),
   mockNavigate: vi.fn(),
   mockUseAdminAuthQuery: vi.fn(),
   mockUseAdminEventQuery: vi.fn(),
   mockUseAdminRegistrationsQuery: vi.fn(),
+  mockUseRegistrationsRealtime: vi.fn(),
+  mockInvalidateQueries: vi.fn(),
 }));
+
+vi.mock('@tanstack/react-query', async () => {
+  const actual =
+    await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query');
+  return {
+    ...actual,
+    useQueryClient: () => ({
+      invalidateQueries: mockInvalidateQueries,
+    }),
+  };
+});
 
 vi.mock('@/hooks/domain/auth', async () => {
   const actual = await vi.importActual<typeof import('@/hooks/domain/auth')>('@/hooks/domain/auth');
@@ -59,6 +74,7 @@ vi.mock('@/hooks/domain/registrations', async () => {
   return {
     ...actual,
     useAdminRegistrationsQuery: (...args: unknown[]) => mockUseAdminRegistrationsQuery(...args),
+    useRegistrationsRealtime: (...args: unknown[]) => mockUseRegistrationsRealtime(...args),
   };
 });
 
@@ -474,5 +490,38 @@ describe('AdminRegistrationsPage', () => {
 
     expect(screen.getByRole('button', { name: 'Copy Names' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Export as CSV' })).not.toBeInTheDocument();
+  });
+
+  it('invalidates member registrations query after debounce when realtime change fires', () => {
+    vi.useFakeTimers();
+
+    try {
+      renderWithRouter();
+
+      expect(mockUseRegistrationsRealtime).toHaveBeenCalledWith(
+        testEventId,
+        expect.objectContaining({ onRegistrationChange: expect.any(Function) }),
+      );
+
+      const options = mockUseRegistrationsRealtime.mock.calls[0][1] as {
+        onRegistrationChange: () => void;
+      };
+
+      act(() => {
+        options.onRegistrationChange();
+      });
+
+      expect(mockInvalidateQueries).not.toHaveBeenCalled();
+
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+
+      expect(mockInvalidateQueries).toHaveBeenCalledWith({
+        queryKey: ['admin-registrations', testEventId],
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

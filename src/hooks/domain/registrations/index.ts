@@ -23,3 +23,9 @@ export { useReactivateRegistrationMutation } from './mutations/useReactivateRegi
 export { useExportRegistrationsCSVMutation } from './mutations/useExportRegistrationsCSVMutation';
 export { useDownloadRegistrationsTemplateMutation } from './mutations/useDownloadRegistrationsTemplateMutation';
 export { useBulkUpsertRegistrationsMutation } from './mutations/useBulkUpsertRegistrationsMutation';
+
+// Realtime
+export {
+  useRegistrationsRealtime,
+  type UseRegistrationsRealtimeOptions,
+} from './state/useRegistrationsRealtime';
