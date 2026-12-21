@@ -18,7 +18,7 @@ import type {
   AuthGuardResult,
 } from './types.ts';
 
-const DEFAULT_ADMIN_GUARD_ROLES: AdminAccountRole[] = ['admin', 'super_admin'];
+const DEFAULT_ADMIN_PERMISSION: AdminPermissionKey = 'canWriteAdminData';
 
 function maskValue(value: string | null, visible = 6): string {
   if (!value) return 'null';
@@ -141,14 +141,15 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
     return createUnauthorizedResult(corsHeaders);
   }
 
-  if (requiredPermission !== undefined) {
-    if (allowedRoles && !allowedRoles.includes(adminRecord.role)) {
-      return createUnauthorizedResult(corsHeaders);
-    }
+  if (allowedRoles && !allowedRoles.includes(adminRecord.role)) {
+    return createUnauthorizedResult(corsHeaders);
+  }
 
-    const requiredPermissions: readonly AdminPermissionKey[] = Array.isArray(requiredPermission)
-      ? requiredPermission
-      : [requiredPermission];
+  if (requiredPermission !== undefined || !allowedRoles) {
+    const effectivePermission = requiredPermission ?? DEFAULT_ADMIN_PERMISSION;
+    const requiredPermissions: readonly AdminPermissionKey[] = Array.isArray(effectivePermission)
+      ? effectivePermission
+      : [effectivePermission];
 
     const { data: permissionRows, error: permissionError } = await authClient
       .from('admin_role_permissions')
@@ -161,11 +162,6 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
     }
 
     return { ok: true, userId, email: userEmail, role: adminRecord.role };
-  }
-
-  const effectiveAllowedRoles = allowedRoles ?? DEFAULT_ADMIN_GUARD_ROLES;
-  if (!effectiveAllowedRoles.includes(adminRecord.role)) {
-    return createUnauthorizedResult(corsHeaders);
   }
 
   return { ok: true, userId, email: userEmail, role: adminRecord.role };

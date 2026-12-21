@@ -571,6 +571,44 @@ export type Database = {
           permission?: string;
           role?: string;
         };
+        Relationships: [
+          {
+            foreignKeyName: 'admin_role_permissions_role_fkey';
+            columns: ['role'];
+            isOneToOne: false;
+            referencedRelation: 'admin_roles';
+            referencedColumns: ['key'];
+          },
+        ];
+      };
+      admin_roles: {
+        Row: {
+          created_at: string;
+          description: string;
+          is_assignable: boolean;
+          is_system: boolean;
+          key: string;
+          label: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          description?: string;
+          is_assignable?: boolean;
+          is_system?: boolean;
+          key: string;
+          label: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string;
+          is_assignable?: boolean;
+          is_system?: boolean;
+          key?: string;
+          label?: string;
+          updated_at?: string;
+        };
         Relationships: [];
       };
       admins: {
@@ -2318,6 +2356,20 @@ export type Database = {
         Returns: {
           permissions: string[];
           role: string;
+        }[];
+      };
+      list_rbac_roles: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          assigned_user_count: number;
+          created_at: string;
+          description: string;
+          is_assignable: boolean;
+          is_system: boolean;
+          key: string;
+          label: string;
+          permissions: string[];
+          updated_at: string;
         }[];
       };
       get_nearest_upcoming_sunday: { Args: { base_date: string }; Returns: string };

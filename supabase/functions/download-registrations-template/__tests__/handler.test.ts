@@ -47,6 +47,9 @@ function mockFetch(options: { fieldsError?: boolean; registrationsError?: boolea
     if (requestUrl.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-row', role: 'admin' }));
     }
+    if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
+    }
     if (requestUrl.pathname === '/rest/v1/events') {
       return Promise.resolve(Response.json({ title: 'Member Event' }));
     }
@@ -203,6 +206,8 @@ Deno.test(
             return Promise.resolve(Response.json({ id: ADMIN_USER_ID }));
           if (url.pathname === '/rest/v1/admins')
             return Promise.resolve(Response.json({ id: 'admin-1', role: 'admin' }));
+          if (url.pathname === '/rest/v1/admin_role_permissions')
+            return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
           if (url.pathname === '/rest/v1/events')
             return Promise.resolve(Response.json({ title: 'Event' }));
           if (url.pathname === '/rest/v1/event_fields') return Promise.resolve(Response.json([]));
@@ -224,6 +229,8 @@ Deno.test(
             return Promise.resolve(Response.json({ id: ADMIN_USER_ID }));
           if (url.pathname === '/rest/v1/admins')
             return Promise.resolve(Response.json({ id: 'admin-1', role: 'admin' }));
+          if (url.pathname === '/rest/v1/admin_role_permissions')
+            return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
           if (url.pathname === '/rest/v1/events')
             return Promise.resolve(Response.json({ title: 'Event' }));
           if (url.pathname === '/rest/v1/event_fields') return Promise.resolve(Response.json([]));
@@ -246,6 +253,8 @@ Deno.test(
             return Promise.resolve(Response.json({ id: ADMIN_USER_ID }));
           if (url.pathname === '/rest/v1/admins')
             return Promise.resolve(Response.json({ id: 'admin-1', role: 'admin' }));
+          if (url.pathname === '/rest/v1/admin_role_permissions')
+            return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
           if (url.pathname === '/rest/v1/events')
             return Promise.resolve(Response.json({ title: null }));
           if (url.pathname === '/rest/v1/event_fields')
@@ -300,6 +309,8 @@ Deno.test(
             return Promise.resolve(Response.json({ id: ADMIN_USER_ID }));
           if (url.pathname === '/rest/v1/admins')
             return Promise.resolve(Response.json({ id: 'admin-1', role: 'admin' }));
+          if (url.pathname === '/rest/v1/admin_role_permissions')
+            return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
           if (url.pathname === '/rest/v1/events')
             return Promise.resolve(Response.json({ title: null }));
           if (url.pathname === '/rest/v1/event_fields') {

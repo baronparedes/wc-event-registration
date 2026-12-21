@@ -6,8 +6,10 @@ import { AdminUserRolesPage } from '../index';
 
 const {
   mockUseAdminRolesQuery,
+  mockUseRbacRolesQuery,
   mockUseAuthUsersQuery,
   mockManageAdminRole,
+  mockManageRbacRole,
   mockAssignMutateAsync,
   mockUpdateMutateAsync,
   mockRevokeMutateAsync,
@@ -15,8 +17,10 @@ const {
   mockToastError,
 } = vi.hoisted(() => ({
   mockUseAdminRolesQuery: vi.fn(),
+  mockUseRbacRolesQuery: vi.fn(),
   mockUseAuthUsersQuery: vi.fn(),
   mockManageAdminRole: vi.fn(),
+  mockManageRbacRole: vi.fn(),
   mockAssignMutateAsync: vi.fn(),
   mockUpdateMutateAsync: vi.fn(),
   mockRevokeMutateAsync: vi.fn(),
@@ -41,9 +45,14 @@ vi.mock('@/hooks/domain/auth', async () => {
     ...actual,
     useAdminAuthQuery: () => ({ data: { adminRole: 'super_admin' }, can: () => true }),
     useAdminRolesQuery: () => mockUseAdminRolesQuery(),
+    useRbacRolesQuery: () => mockUseRbacRolesQuery(),
     useAuthUsersQuery: (search: string, enabled: boolean) => mockUseAuthUsersQuery(search, enabled),
     useManageAdminRoleMutation: () => ({
       mutateAsync: mockManageAdminRole,
+      isPending: false,
+    }),
+    useManageRbacRoleMutation: () => ({
+      mutateAsync: mockManageRbacRole,
       isPending: false,
     }),
   };
@@ -117,6 +126,90 @@ describe('AdminUserRolesPage', () => {
       isLoading: false,
       error: null,
     });
+    mockUseRbacRolesQuery.mockReturnValue({
+      data: [
+        {
+          key: 'super_admin',
+          label: 'Super Admin',
+          description: 'Protected super admin role',
+          is_system: true,
+          is_assignable: false,
+          permissions: ['canManageAdminRoles', 'canWriteAdminData'],
+          assigned_user_count: 1,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+        {
+          key: 'admin',
+          label: 'Admin',
+          description: 'Full admin access',
+          is_system: true,
+          is_assignable: true,
+          permissions: ['canWriteAdminData', 'canReadAdminData'],
+          assigned_user_count: 1,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+        {
+          key: 'slod',
+          label: 'SLOD',
+          description: 'Service Leader of the Day',
+          is_system: true,
+          is_assignable: true,
+          permissions: ['canReadAdminData'],
+          assigned_user_count: 1,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+        {
+          key: 'vmt',
+          label: 'VMT',
+          description: 'Volunteer Management Team',
+          is_system: true,
+          is_assignable: true,
+          permissions: ['canReviewRecruitment'],
+          assigned_user_count: 1,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+        {
+          key: 'imt',
+          label: 'IMT',
+          description: 'Information Management Team',
+          is_system: true,
+          is_assignable: true,
+          permissions: ['canReadAdminMemberData'],
+          assigned_user_count: 1,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+        {
+          key: 'kiosk',
+          label: 'Kiosk',
+          description: 'Check-in operator',
+          is_system: true,
+          is_assignable: true,
+          permissions: ['canAccessAttendanceCheckIn'],
+          assigned_user_count: 1,
+          created_at: '2026-01-01T00:00:00Z',
+          updated_at: '2026-01-01T00:00:00Z',
+        },
+        {
+          key: 'event_lead',
+          label: 'Event Lead',
+          description: 'Custom event role',
+          is_system: false,
+          is_assignable: true,
+          permissions: ['canReadAdminData', 'canAccessAttendanceCheckIn'],
+          assigned_user_count: 0,
+          created_at: '2026-12-20T00:00:00Z',
+          updated_at: '2026-12-20T00:00:00Z',
+        },
+      ],
+      isLoading: false,
+      error: null,
+    });
+    mockManageRbacRole.mockResolvedValue({ success: true });
     mockUseAuthUsersQuery.mockReturnValue({
       data: [
         {
@@ -374,6 +467,55 @@ describe('AdminUserRolesPage', () => {
 
     await waitFor(() => {
       expect(mockToastError).toHaveBeenCalledWith('Revoke error');
+    });
+  });
+
+  it('switches to Roles & Permissions tab and creates a custom role', async () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Roles & Permissions' }));
+
+    expect(screen.getByText('Event Lead')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Create Role' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create Role' }));
+
+    fireEvent.change(screen.getByLabelText(/Role Name/i), {
+      target: { value: 'Worship Coordinator' },
+    });
+    expect(screen.getByLabelText(/Role Key/i)).toHaveValue('worship_coordinator');
+
+    fireEvent.click(screen.getByLabelText(/View Admin Workspace/i));
+
+    const createButtons = screen.getAllByRole('button', { name: 'Create Role' });
+    fireEvent.click(createButtons[createButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(mockManageRbacRole).toHaveBeenCalledWith({
+        action: 'create',
+        key: 'worship_coordinator',
+        label: 'Worship Coordinator',
+        description: '',
+        permissions: ['canReadAdminData'],
+      });
+    });
+  });
+
+  it('deletes an unassigned custom role from Roles & Permissions tab', async () => {
+    renderPage();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Roles & Permissions' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Delete role Event Lead' }));
+
+    expect(screen.getByText('Delete Custom Role')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Role' }));
+
+    await waitFor(() => {
+      expect(mockManageRbacRole).toHaveBeenCalledWith({
+        action: 'delete',
+        key: 'event_lead',
+      });
     });
   });
 });

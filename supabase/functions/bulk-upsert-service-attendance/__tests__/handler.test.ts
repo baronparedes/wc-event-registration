@@ -97,6 +97,9 @@ Deno.test('bulk-upsert-service-attendance calls RPC and reports its summary', as
       if (requestUrl.pathname === '/rest/v1/admins') {
         return jsonResponse({ id: 'admin-record', role: 'admin' });
       }
+      if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+      }
       if (requestUrl.pathname === '/rest/v1/rpc/apply_bulk_service_attendance_upsert') {
         rpcCalls.push({ path: requestUrl.pathname, body: String(init?.body) });
         return jsonResponse([{ inserted_count: 2, updated_count: 1, total_count: 3 }]);

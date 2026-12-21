@@ -37,7 +37,7 @@ export async function handleDeployRecruitmentApplicant(req: Request): Promise<Re
     functionName: 'deploy-recruitment-applicant',
     method: 'POST',
     requireAdmin: true,
-    allowedRoles: ['admin', 'super_admin', 'slod'],
+    requiredPermission: 'canDeployRecruitment',
     rateLimit: {
       scope: 'deploy-recruitment-applicant',
       windowMs: RATE_LIMIT_PRESETS.createMember.windowMs,

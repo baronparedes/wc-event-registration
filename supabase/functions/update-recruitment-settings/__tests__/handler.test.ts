@@ -83,6 +83,11 @@ function mockFetch(options?: { failUpdate?: boolean; role?: string }) {
     if (url.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: USER_ID, role: options?.role ?? 'admin' }));
     }
+    if (url.pathname === '/rest/v1/admin_role_permissions') {
+      const role = options?.role ?? 'admin';
+      const canWrite = role === 'admin' || role === 'super_admin';
+      return Promise.resolve(Response.json(canWrite ? [{ permission: 'canWriteAdminData' }] : []));
+    }
     if (url.pathname === '/rest/v1/app_settings') {
       if (method === 'GET') {
         return Promise.resolve(Response.json({ value: settings }));

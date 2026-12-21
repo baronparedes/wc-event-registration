@@ -49,6 +49,9 @@ function mockFetch(options: { event?: unknown; eventError?: boolean; upsertError
     if (requestUrl.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-row', role: 'admin' }));
     }
+    if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
+    }
     if (requestUrl.pathname === '/rest/v1/events') {
       if (options.eventError) {
         return Promise.resolve(Response.json({ message: 'event lookup failed' }, { status: 500 }));

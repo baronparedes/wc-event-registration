@@ -21,6 +21,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import {
   type AssignableAdminRole,
   type AuthUserItem,
+  type RbacRoleItem,
   useAuthUsersQuery,
   useManageAdminRoleMutation,
 } from '@/hooks/domain/auth';
@@ -32,9 +33,10 @@ type AssignRoleDialogProps = {
   isOpen: boolean;
   onClose: () => void;
   assignedAuthUserIds: Set<string>;
+  assignableRoles?: RbacRoleItem[];
 };
 
-const ROLE_OPTIONS: Array<{ value: AssignableAdminRole; label: string }> = [
+const FALLBACK_ROLE_OPTIONS: Array<{ value: AssignableAdminRole; label: string }> = [
   { value: 'admin', label: 'Admin' },
   { value: 'slod', label: 'SLOD' },
   { value: 'vmt', label: 'VMT' },
@@ -42,7 +44,16 @@ const ROLE_OPTIONS: Array<{ value: AssignableAdminRole; label: string }> = [
   { value: 'kiosk', label: 'Kiosk' },
 ];
 
-export function AssignRoleDialog({ isOpen, onClose, assignedAuthUserIds }: AssignRoleDialogProps) {
+export function AssignRoleDialog({
+  isOpen,
+  onClose,
+  assignedAuthUserIds,
+  assignableRoles,
+}: AssignRoleDialogProps) {
+  const roleOptions =
+    assignableRoles && assignableRoles.length > 0
+      ? assignableRoles.map((r) => ({ value: r.key, label: r.label }))
+      : FALLBACK_ROLE_OPTIONS;
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState<string>('all');
   const [selectedUser, setSelectedUser] = useState<AuthUserItem | null>(null);
@@ -198,7 +209,7 @@ export function AssignRoleDialog({ isOpen, onClose, assignedAuthUserIds }: Assig
   };
 
   return (
-    <Dialog isOpen={isOpen} onClose={handleClose} size="3xl">
+    <Dialog isOpen={isOpen} onClose={handleClose} size="4xl">
       <Dialog.Header showCloseButton>
         <Dialog.Title>Assign Role</Dialog.Title>
         <Dialog.Description>Search users by email and assign them a role.</Dialog.Description>
@@ -251,9 +262,10 @@ export function AssignRoleDialog({ isOpen, onClose, assignedAuthUserIds }: Assig
 
             <FormSelectField
               label="Select Role to Assign"
+              placeholder=""
               value={selectedRole}
               onChange={(val) => setSelectedRole(val as AssignableAdminRole)}
-              options={ROLE_OPTIONS}
+              options={roleOptions}
             />
           </div>
         )}

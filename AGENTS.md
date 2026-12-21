@@ -69,14 +69,14 @@ This file contains the core principles, architecture rules, and domain logic con
   - Non-admin users signing in via Google OAuth maintain an active Supabase session.
   - Email/password login remains strictly for Admin authentication.
 - **Authorization, RBAC & Routing**:
-  - **Backend-Driven RBAC**: Role-to-permission grants live in PostgreSQL (`public.admin_role_permissions`), evaluated on the backend via `public.has_admin_permission(p_permission)` (which also powers `is_super_admin()`, `is_admin()`, `is_admin_viewer()`, and `is_admin_member_viewer()`) and in Edge Functions via `requiredPermission` on `useEdgeHook` / `requireAdminAccess`.
+  - **Backend-Driven RBAC**: Role definitions live in `public.admin_roles` (seeded with built-in system roles `super_admin`, `admin`, `slod`, `vmt`, `imt`, `kiosk` plus custom roles) and role-to-permission grants live in `public.admin_role_permissions` (FK to `admin_roles`), evaluated on the backend via `public.has_admin_permission(p_permission)` (which also powers `is_super_admin()`, `is_admin()`, `is_admin_viewer()`, `is_admin_member_viewer()`, `is_check_in_operator()`, and `is_recruitment_reviewer()`) and in Edge Functions via `requiredPermission` on `useEdgeHook` / `requireAdminAccess` (defaulting to `canWriteAdminData` when neither `requiredPermission` nor `allowedRoles` is provided).
   - **Frontend Permission Resolution**: `fetchAdminAuthState` calls the `get_my_admin_auth_context` RPC to retrieve `{ role, permissions }` from the database. `useAdminAuthQuery()` exposes a memoized `can(permission)` helper backed by `canAdminPerform`. Route definitions in `src/config/constants/routes.ts` and `RequireAdminAuth` gate access via `requiredPermission` and `can(requiredPermission)`.
   - Access to admin-restricted routes (`RequireAdminAuth`) automatically redirects non-admin sessions to `/404` to mask admin routes.
   - The `/profile` route displays a read-only view of member details and event history for non-admin users. This is authorized via session email matching (`lower(email) = lower(auth.jwt() ->> 'email')`) on `public.users` RLS and the `get_member_event_history` RPC.
   - See [`docs/guides/rbac-architecture.md`](docs/guides/rbac-architecture.md).
 - **Super-Admin Role Management**:
-  - The user role management page is at `/admin/settings/roles` and is strictly restricted to `super_admin` users (`canManageAdminRoles`).
-  - It uses security-definer RPCs `get_admin_roles` and `list_auth_users` to facilitate role management for Supabase auth users across assignable roles (`admin`, `slod`, `imt`, `kiosk`).
+  - The role & assignment management page is at `/admin/settings/roles` and is strictly restricted to `super_admin` users (`canManageAdminRoles`).
+  - Organized into two tabs: **User Assignments** (`get_admin_roles`, `list_auth_users`, `manage-admin-role`) and **Roles & Permissions** (`list_rbac_roles`, `manage-rbac-role`) for creating/deleting custom roles and editing permissions, labels, and descriptions on custom and non-`super_admin` system roles. `super_admin` is protected from modification and `canManageAdminRoles` is exclusive to `super_admin`.
 
 ## 5. Domain Logic: Event Registration & Hub
 

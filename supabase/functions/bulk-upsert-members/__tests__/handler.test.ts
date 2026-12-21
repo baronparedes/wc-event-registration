@@ -106,6 +106,9 @@ Deno.test('bulk-upsert-members sends resolved role and category to the upsert RP
       if (requestUrl.pathname === '/rest/v1/admins') {
         return jsonResponse({ id: 'admin-record', role: 'admin' });
       }
+      if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+      }
 
       if (requestUrl.pathname === '/rest/v1/users') {
         return jsonResponse([]);

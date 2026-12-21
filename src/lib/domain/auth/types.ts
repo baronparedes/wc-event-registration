@@ -1,8 +1,12 @@
 import type { Session } from '@supabase/supabase-js';
 
-export type AdminRole = 'admin' | 'super_admin' | 'slod' | 'vmt' | 'imt' | 'kiosk';
+export const SYSTEM_ADMIN_ROLES = ['super_admin', 'admin', 'slod', 'vmt', 'imt', 'kiosk'] as const;
 
-export type AssignableAdminRole = Exclude<AdminRole, 'super_admin'>;
+export type SystemAdminRole = (typeof SYSTEM_ADMIN_ROLES)[number];
+
+export type AdminRole = string;
+
+export type AssignableAdminRole = string;
 
 export const ALL_ADMIN_PERMISSION_KEYS = [
   'canWriteAdminData',
@@ -16,9 +20,32 @@ export const ALL_ADMIN_PERMISSION_KEYS = [
   'canReadDashboard',
   'canManageServices',
   'canManageAppAccess',
+  'canReviewRecruitment',
+  'canDeployRecruitment',
+  'canSubmitRecruitmentApplication',
 ] as const;
 
 export type AdminPermissionKey = (typeof ALL_ADMIN_PERMISSION_KEYS)[number];
+
+export type AssignableAdminPermissionKey = Exclude<AdminPermissionKey, 'canManageAdminRoles'>;
+
+export const ASSIGNABLE_ADMIN_PERMISSION_KEYS: readonly AssignableAdminPermissionKey[] =
+  ALL_ADMIN_PERMISSION_KEYS.filter(
+    (permission): permission is AssignableAdminPermissionKey =>
+      permission !== 'canManageAdminRoles',
+  );
+
+export type RbacRoleItem = {
+  key: AdminRole;
+  label: string;
+  description: string;
+  is_system: boolean;
+  is_assignable: boolean;
+  permissions: AdminPermissionKey[];
+  assigned_user_count: number;
+  created_at: string;
+  updated_at: string;
+};
 
 export type AdminAuthContextRow = {
   role: AdminRole;
