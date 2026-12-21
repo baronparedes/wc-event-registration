@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { MemberScheduleEntry, TimeSlot } from '@/hooks/domain/members';
-import type { AdminMember, MemberAttendanceStats } from '@/lib/domain/members';
+import type {
+  AdminMember,
+  MemberAttendanceStats,
+  MemberScheduleEntry,
+  TimeSlot,
+} from '@/lib/domain/members';
 
 import {
   findStandInCandidates,

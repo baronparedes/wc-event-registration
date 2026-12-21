@@ -1,8 +1,9 @@
-import type { MemberScheduleEntry, TimeSlot } from '@/hooks/domain/members';
 import {
   type AdminMember,
   MEMBER_EXTRA_METADATA_KEYS,
   type MemberAttendanceStats,
+  type MemberScheduleEntry,
+  type TimeSlot,
 } from '@/lib/domain/members';
 
 import { getMemberExcusedDetails, toIsoDateKey } from './calendar';

@@ -3,6 +3,9 @@ export type {
   ExistingRegistrationState,
   ExistingSubmissionState,
   MemberLookupResult,
+  MemberScheduleEntry,
+  SundayKey,
+  TimeSlot,
   AdminMember,
   MemberEventHistoryItem,
   MemberEventHistoryAttendanceAnswer,
@@ -23,6 +26,7 @@ export type {
   GoogleSheetReverseSyncPreviewResult,
   GoogleSheetReverseSyncResult,
 } from './types';
+export { SUNDAY_KEYS } from './types';
 export {
   updateMemberSchema,
   createMemberSchema,

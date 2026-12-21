@@ -1,5 +1,10 @@
-import type { MemberScheduleEntry, SundayKey, TimeSlot } from '@/hooks/domain/members';
-import type { AdminMember, MemberAttendanceStats } from '@/lib/domain/members';
+import type {
+  AdminMember,
+  MemberAttendanceStats,
+  MemberScheduleEntry,
+  SundayKey,
+  TimeSlot,
+} from '@/lib/domain/members';
 
 import { SUNDAY_KEYS, isMemberExcused, normalizeStaffingRole } from './calendar';
 import { DEFAULT_MEMBER_TURNUP_RATE } from './constants';

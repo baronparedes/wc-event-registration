@@ -1,4 +1,4 @@
-import type { TimeSlot } from '@/hooks/domain/members';
+import type { TimeSlot } from '@/lib/domain/members';
 import { createEdgeFunctionCaller } from '@/lib/infrastructure';
 
 import type { StandInCandidateInput } from './standIn';

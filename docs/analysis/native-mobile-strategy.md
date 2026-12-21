@@ -1,15 +1,15 @@
 # Native Mobile Strategy (Android & iOS)
 
-> **Status:** Strategy Blueprint (no active implementation)
+> **Status:** Strategy Blueprint (native implementation not started; Phase 0.1–0.2 complete)
 > **Chosen Approach:** React Native + Expo, with shared TypeScript logic packages extracted from the existing web app
-> **Scope:** Members, volunteers, admin/staff tools, and kiosk mode on tablets
+> **Scope direction (2026-12-21):** Staged parity for public and non-admin user journeys; admin console remains web-first; kiosk is a separate decision
 > **Related Docs:** [`tech-debt-analysis.md`](./tech-debt-analysis.md), [`push-notification-scalability-roadmap.md`](./push-notification-scalability-roadmap.md), [`supabase-exit-migration-plan.md`](./supabase-exit-migration-plan.md), [`DESIGN.md`](../../DESIGN.md), [`rbac-architecture.md`](../guides/rbac-architecture.md)
 
 ---
 
 ## 1. Executive Summary
 
-Welcome Hub is a React 19 + Vite single-page app on Vercel, backed by Supabase (Postgres + RLS, Auth, Realtime, Storage, and 65+ Deno Edge Functions). It already ships as an installable PWA (`public/manifest.webmanifest`, `vite-plugin-pwa`, `public/push-worker.js`) with Web Push via VAPID.
+Welcome Hub is a React 19 + Vite single-page app on Vercel, backed by Supabase (Postgres + RLS, Auth, Realtime, Storage, and 72 Deno Edge Function directories). It already ships as an installable PWA (`public/manifest.webmanifest`, `vite-plugin-pwa`, `public/push-worker.js`) with Web Push via VAPID.
 
 We want native Android and iOS apps for four reasons:
 
@@ -22,13 +22,13 @@ We want native Android and iOS apps for four reasons:
 
 Build **one Expo (React Native) app** in a **monorepo** alongside the existing web app. Pull the platform-neutral code (domain types, Zod schemas, API functions, query keys, pure calculators, and most React Query hooks) out of `src/lib` and `src/hooks` into **shared workspace packages** that both apps use. The backend (Supabase, RLS, Edge Functions) stays the single source of truth, extended only where native clients need something different (device push tokens, deep links, client versioning, attestation in place of captcha).
 
-The web app stays the primary admin console. The native app ships in phases: **Member MVP, then Staff/Admin Mobile, then Kiosk Tablet**. All of this is preceded by a **web-side readiness phase** that pays down coupling to browser APIs without changing what users see.
+The web app stays the public web surface and primary admin console. The native app targets **staged parity for public and non-admin journeys**: public event/form access, signed-in member and applicant journeys, and role-gated SLOD/stakeholder reviews. Full parity is the destination, not a first-store-release gate. Kiosk/tablet operation remains a separate decision. Begin with a focused public-and-member registration release, then expand by journey after validating each slice. All of this is preceded by a **web-side readiness phase** that pays down coupling to browser APIs without changing what users see.
 
 ### Why this codebase is a good fit
 
 The architecture rules in `AGENTS.md` have already done much of the work:
 
-- **Clean data boundary:** All Supabase access lives in `src/lib/domain/<feature>/api.ts` (~21.6k LOC across `src/lib`). Hooks call those functions and do not import `supabase` directly, except for `auth` and `storage`.
+- **Clean data boundary:** All Supabase access lives in `src/lib/domain/<feature>/api.ts` (about 22.2k LOC across `src/lib`). Hooks call those functions and do not import `supabase` directly, except for `auth` and `storage`.
 - **Transport-agnostic Edge calls:** Every Edge Function call goes through `createEdgeFunctionCaller` and its siblings in [`supabase.ts`](../../src/lib/infrastructure/supabase.ts), which use plain `fetch()`. This runs unchanged in React Native.
 - **Backend-driven RBAC:** Permissions come from `get_my_admin_auth_context`, so a native client gets exactly the same `can(permission)` behavior with no duplicated role logic.
 - **Zod + React Hook Form + React Query** all run in React Native unchanged.
@@ -39,18 +39,20 @@ The architecture rules in `AGENTS.md` have already done much of the work:
 
 ### Goals
 
-| #   | Goal                    | Success Measure                                                                                        |
-| :-- | :---------------------- | :----------------------------------------------------------------------------------------------------- |
-| G1  | Store presence          | App approved and live on Google Play and the App Store under the organization's developer accounts     |
-| G2  | Reliable push           | ≥ 95% delivery success to active devices; correct app icon badge counts on iOS and Android             |
-| G3  | Device capabilities     | Camera QR/barcode check-in, RFID/NFC scanning, biometric unlock, and offline-tolerant kiosk attendance |
-| G4  | Native UX & performance | Cold start < 2.5s on mid-range Android; 60fps scrolling on long attendee/member lists                  |
-| G5  | Shared logic, no fork   | ≥ 70% of domain/data code (types, schemas, API functions, query hooks) shared between web and native   |
-| G6  | Full audience coverage  | Members, volunteers, staff/admin (prioritized subset), and kiosk tablets                               |
+| #   | Goal                     | Success Measure                                                                                                      |
+| :-- | :----------------------- | :------------------------------------------------------------------------------------------------------------------- |
+| G1  | Store presence           | App approved and live on Google Play and the App Store under the organization's developer accounts                   |
+| G2  | Reliable push            | ≥ 95% delivery success to active devices; correct app icon badge counts on iOS and Android                           |
+| G3  | Device capabilities      | Camera QR/barcode check-in, RFID/NFC scanning, biometric unlock, and offline-tolerant kiosk attendance               |
+| G4  | Native UX & performance  | Cold start < 2.5s on mid-range Android; 60fps scrolling on long attendee/member lists                                |
+| G5  | Shared logic, no fork    | ≥ 70% of domain/data code (types, schemas, API functions, query hooks) shared between web and native                 |
+| G6  | Non-admin journey parity | Public visitors, members/volunteers, applicants, and role-authorized SLOD/stakeholder reviewers; delivered in stages |
 
 ### Non-Goals (for this strategy)
 
 - Replacing the web app. The web stays the canonical admin console and the public registration/OG-share surface.
+- Requiring full non-admin feature parity before the first store release.
+- Bringing admin authoring or kiosk/tablet operations into the initial parity commitment. Kiosk remains a separate scope decision.
 - Rewriting the backend or leaving Supabase. This strategy stays compatible with [`supabase-exit-migration-plan.md`](./supabase-exit-migration-plan.md).
 - Sharing UI components between web and native at the start (see §5.4 for why).
 - Porting every heavy admin authoring workflow (bulk CSV imports, attendance migrations, email template editing, AI blueprint generation) to native in the first releases.
@@ -76,19 +78,19 @@ The architecture rules in `AGENTS.md` have already done much of the work:
 
 ## 4. Current-State Readiness Assessment
 
-Measured on `main` at commit `c9006e6`. Counts exclude `__tests__`.
+Original baseline was measured on `main` at commit `c9006e6`. The following source-size counts were refreshed from the working tree on 2026-12-21, including the Phase 0.1–0.2 changes; counts exclude files under `__tests__`.
 
 ### 4.1 Codebase size
 
 | Area                         | Size                                          |
 | :--------------------------- | :-------------------------------------------- |
-| `src/**/*.tsx`               | 501 files                                     |
-| `src/**/*.ts`                | 507 files                                     |
-| `src/lib` (domain + infra)   | ~21.6k LOC across 22 domain modules           |
-| `src/hooks` (domain + utils) | ~10.7k LOC                                    |
+| `src/**/*.tsx`               | 515 files                                     |
+| `src/**/*.ts`                | 534 files                                     |
+| `src/lib` (domain + infra)   | 22,198 LOC                                    |
+| `src/hooks` (domain + utils) | 11,585 LOC                                    |
 | `src/components/ui`          | 63 shared primitives (web-only, Tailwind DOM) |
-| Routes (`routes.ts`)         | 67 route paths                                |
-| Edge Functions               | 65+ handlers sharing `useEdgeHook`            |
+| Routes (`routes.ts`)         | 70 route paths                                |
+| Edge Functions               | 72 function directories                       |
 
 ### 4.2 Coupling to browser APIs (what blocks sharing)
 
@@ -112,21 +114,17 @@ Measured on `main` at commit `c9006e6`. Counts exclude `__tests__`.
 
 **Takeaway:** `src/lib/domain` is almost entirely portable. The browser coupling sits in `src/lib/infrastructure` (share-image, clipboard, files, `imageUtils`, `messagingUtils`, `attendanceDataSnapshot`) and in about 14 hooks. Both can be isolated behind adapters.
 
-### 4.3 Layering violations to fix first
+### 4.3 Layering violations (Phase 0.1–0.2 complete)
 
-Seven `src/lib` files import from `src/hooks` or `src/pages`. That reverses the dependency direction and would stop `src/lib` from being extracted as a package:
+Seven production files previously imported from `src/hooks` or `src/pages`, reversing the dependency direction and blocking extraction of `src/lib` as a package. Those imports have been removed:
 
-| File                                                                        | Imports from                                       |
-| :-------------------------------------------------------------------------- | :------------------------------------------------- |
-| [`recruitment/csv.ts`](../../src/lib/domain/recruitment/csv.ts)             | `@/pages/recruitment/apply/utils` (`calculateAge`) |
-| [`hub-calendar/api.ts`](../../src/lib/domain/hub-calendar/api.ts)           | `@/hooks/domain/members` (`TimeSlot`)              |
-| [`hub-calendar/calendar.ts`](../../src/lib/domain/hub-calendar/calendar.ts) | `@/hooks/domain/members` (schedule types)          |
-| [`hub-calendar/types.ts`](../../src/lib/domain/hub-calendar/types.ts)       | `@/hooks/domain/members` (schedule types)          |
-| [`hub-calendar/standIn.ts`](../../src/lib/domain/hub-calendar/standIn.ts)   | `@/hooks/domain/members` (schedule types)          |
-| [`hub-calendar/export.ts`](../../src/lib/domain/hub-calendar/export.ts)     | `@/hooks/domain/members` (schedule types)          |
-| [`chat/user-tokenizer.ts`](../../src/lib/domain/chat/user-tokenizer.ts)     | `@/hooks/domain/chat/...` (`ResolvedToken`)        |
+| Previously affected area | Resolution                                         |
+| :----------------------- | :------------------------------------------------- |
+| Recruitment CSV          | `calculateAge` now lives in the recruitment domain |
+| Hub calendar             | Schedule types now live in the members domain      |
+| Chat tokenizer           | `ResolvedToken` now lives in the chat domain       |
 
-**Fix:** move these types into `src/lib/domain/members/types.ts` and `src/lib/domain/chat/types.ts`, and move `calculateAge` into `src/lib/domain/recruitment/`. Then add an ESLint `import-x/no-restricted-paths` rule so `src/lib/**` can never import from `src/hooks|pages|components`.
+The ESLint configuration now blocks `@/hooks/**`, `@/pages/**`, and `@/components/**` imports from `src/lib/**` using `no-restricted-imports`. This guard also applies to tests in that tree.
 
 ### 4.4 Authentication surface
 
@@ -174,6 +172,8 @@ wc-event-registration/
 
 > [!NOTE]
 > Vercel must point at `apps/web` (Root Directory setting). `vercel.json`, `api/og`, and the CSP move with it or stay at the root, depending on the Vercel project configuration. Validate this in a preview deployment before merging the move.
+
+For initial native feasibility work, add the mobile app and any necessary shared packages without moving the existing web app. Move the web app only after a validated native MVP demonstrates a concrete need for that change.
 
 ### 5.2 Dependency graph
 
@@ -283,35 +283,34 @@ The 63 primitives in `src/components/ui` are DOM + Tailwind. They can't run in R
 
 ## 6. Feature Scope & Parity Matrix
 
-Legend: **M** = Member MVP (Phase 3), **S** = Staff Mobile (Phase 4), **K** = Kiosk Tablet (Phase 5), **W** = stays web-only (linked out with "Open on web" where useful).
+Legend: **M** = initial Public + Member release, **N** = later non-admin parity expansion, **K** = kiosk (separate scope decision), **W** = web-first/admin or otherwise outside current parity commitment.
 
-| Domain / Feature                                                  | Audience     | Phase | Native-specific notes                                                                                                            |
-| :---------------------------------------------------------------- | :----------- | :---: | :------------------------------------------------------------------------------------------------------------------------------- |
-| Hub (open events, published forms, past events)                   | Member       |   M   | `HubSection`, `PastEventList` reimplemented; icons via `lucide-react-native`                                                     |
-| Event registration (auto-lookup, Step 1–3, dynamic fields)        | Member       |   M   | Keep the auto-lookup + explicit confirmation rules from AGENTS.md §5                                                             |
-| Public forms & submissions (audience + duplicate policies)        | Member       |   M   | Shared dynamic-field schemas; native field renderers                                                                             |
-| Profile (details, event history, service attendance, commitments) | Member       |   M   | `resolveMetadataForDate` shared from `core`                                                                                      |
-| Long leave / excuse requests                                      | Member       |   M   | Sunday-only date picker; ≥ 4-week rule validated by shared Zod                                                                   |
-| Notifications center (realtime, unread badge, mark read)          | All          |   M   | Native push + in-app list; icon badge sync                                                                                       |
-| Recruitment progress portal (`/recruitment`)                      | Applicant    |   M   | Google sign-in with Step 1 email                                                                                                 |
-| Share as image (`ImageCanvas`)                                    | All          |  M/S  | Native `ImageCanvas` on view-shot                                                                                                |
-| Account deletion & data export request                            | All          |   M   | **Store-mandated** (§9)                                                                                                          |
-| Unified approvals (`/admin/approvals`, My Approvals)              | Admin / SLOD |   S   | Push deep link → approval detail; approve/decline with biometrics                                                                |
-| Event-day check-in (QR, search, realtime)                         | Staff        |   S   | `expo-camera` scanning, haptics, realtime channel                                                                                |
-| Hub Calendar & staffing forecast (read)                           | Admin        |   S   | Rating rings, tiers, recommendations; outreach via `Linking`                                                                     |
-| Walk-in volunteer recommendations + outreach                      | Admin        |   S   | Viber/SMS/Email deep links; multi-select bulk outreach                                                                           |
-| Admin broadcasting (`/admin/notifications`)                       | Admin        |   S   | Keep the mandatory `BroadcastConfirmDialog` gate                                                                                 |
-| Recruitment pipeline review (steps, scheduling, notes)            | Reviewer     |   S   | Read and act; heavy editing may stay web                                                                                         |
-| Members directory (read, search, avatar)                          | Admin        |   S   | Infinite scroll via `useInfiniteQuery` + FlashList `onEndReached`                                                                |
-| Kiosk walk-in recruitment application (`/recruitment/apply`)      | Kiosk        |   K   | Locked-down tablet, inactivity reset                                                                                             |
-| Service attendance via RFID (`service_attendance`)                | Kiosk        |   K   | Hardware scanner capture; offline queue + `sync-kiosk-attendance`                                                                |
-| Kiosk event registration / check-in                               | Kiosk        |   K   | Kiosk inactivity timeout behavior preserved                                                                                      |
-| `/hello` carousel display                                         | Kiosk        |   K   | Landscape tablet, keep-awake (`expo-keep-awake`)                                                                                 |
-| Event/form builders, field config, visibility rules               | Admin        |   W   | Complex authoring; desktop-first                                                                                                 |
-| Bulk CSV imports, attendance migration, member import             | Admin        |   W   | File-heavy, desktop-first                                                                                                        |
-| Email templates, app settings, role management                    | Super admin  |   W   | Low frequency, high risk                                                                                                         |
-| AI chat & blueprint generation                                    | Admin        | W → S | Needs streaming `fetch` support verified first                                                                                   |
-| CSV exports (attendance, registrations, schedules)                | Admin        |   S   | Write file + share sheet; keep naming conventions (`event-{eventId}-{type}-{timestamp}.csv`, `service-schedules-YYYY-MM-DD.csv`) |
+| Domain / Feature                                               | Audience               | Phase | Native-specific notes                                                            |
+| :------------------------------------------------------------- | :--------------------- | :---: | :------------------------------------------------------------------------------- |
+| Hub (public event discovery, published forms, past events)     | Public / Member        |   M   | Preserve guest browsing and existing visibility rules                            |
+| Public event registration                                      | Public                 |   M   | Preserve availability checks, dynamic fields, duplicate policy, and confirmation |
+| Member event registration (ID-first lookup, Step 1–3)          | Member                 |   M   | Keep auto-lookup and explicit member-detail confirmation                         |
+| Public and member forms/submissions                            | Public / Member        |   M   | Respect audience and duplicate policies                                          |
+| Member profile and event history                               | Member                 |   M   | Start with profile and registration history                                      |
+| Service attendance and commitments                             | Member                 |   N   | Share `resolveMetadataForDate` from `core`                                       |
+| File long-leave/excuse requests and track own approval status  | Member                 |   N   | Sunday-only dates; ≥ 4-week rule validated by shared Zod                         |
+| Review assigned approvals                                      | SLOD                   |   N   | Role-gated queue/detail/approve/decline; preserve permissions and audit behavior |
+| Recruitment progress portal (`/recruitment`)                   | Applicant              |   N   | Sign in with the email used on the application                                   |
+| Notifications center and native push                           | Public / Member / SLOD |   N   | In-app list, unread badge, and relevant deep links                               |
+| Share as image (`ImageCanvas`)                                 | Public / Member / SLOD |   N   | Native rendering via view-shot                                                   |
+| Account deletion and data export request                       | Signed-in users        |   M   | Store compliance; confirm retention policy before implementation                 |
+| Event-day check-in (QR, search, realtime)                      | Staff                  |   W   | Staff/admin operations are outside the current parity commitment                 |
+| Hub Calendar, staffing forecast, and volunteer recommendations | Admin                  |   W   | Keep in web admin console                                                        |
+| Admin broadcasting                                             | Admin                  |   W   | Keep mandatory confirmation workflow in web console                              |
+| Recruitment pipeline review                                    | Reviewer               |   W   | Admin/reviewer pipeline management stays web-first                               |
+| Members directory                                              | Admin                  |   W   | Keep in web admin console                                                        |
+| Kiosk recruitment, service attendance, and event check-in      | Kiosk                  |   K   | Separate managed-tablet decision; not implied by non-admin parity                |
+| `/hello` carousel display                                      | Kiosk                  |   K   | Landscape tablet, keep-awake (`expo-keep-awake`)                                 |
+| Event/form builders and field configuration                    | Admin                  |   W   | Complex authoring; desktop-first                                                 |
+| Bulk CSV imports and attendance migration                      | Admin                  |   W   | File-heavy, desktop-first                                                        |
+| Email templates, app settings, and role management             | Super admin            |   W   | Low frequency, high risk                                                         |
+| AI chat and blueprint generation                               | Admin                  |   W   | Keep web-first; not a parity prerequisite                                        |
+| Admin CSV exports                                              | Admin                  |   W   | Admin reporting stays in web console                                             |
 
 ---
 
@@ -445,76 +444,71 @@ The current RFID flow treats the reader as a **USB HID keyboard wedge** ([`useSc
 
 ## 10. Phased Roadmap
 
-Durations are **rough estimates for a single full-time developer assisted by AI agents**. Re-estimate after Phase 0.
+Durations are **rough estimates for a single full-time developer assisted by AI agents**. Re-estimate after the feasibility spikes and route inventory. Full non-admin parity is delivered in stages; the first store release is not gated on every parity item.
 
 ```mermaid
 flowchart LR
-    P0["Phase 0: Web Readiness (2-3 wks)"] --> P1["Phase 1: Monorepo + Shared Packages (2-4 wks)"]
-    P1 --> P2["Phase 2: Mobile Foundation (3-4 wks)"]
-    P2 --> P3["Phase 3: Member MVP + Store Launch (4-6 wks)"]
-    P3 --> P4["Phase 4: Staff and Admin Mobile (4-6 wks)"]
-    P3 --> P5["Phase 5: Kiosk Tablet Variant (3-4 wks)"]
-    P4 --> P6["Phase 6: Hardening and Parity Expansion (ongoing)"]
+    P0["Phase 0: Scope and Readiness (in progress)"] --> P1["Phase 1: Device Feasibility Spikes"]
+    P1 --> P2["Phase 2: Mobile Foundation"]
+    P2 --> P3["Phase 3: Public + Member Release"]
+    P3 --> P4["Phase 4: Non-Admin Parity Expansion"]
+    P4 --> P6["Phase 6: Hardening (ongoing)"]
+    P3 -. "separate scope decision" .-> P5["Phase 5: Optional Kiosk"]
     P5 --> P6
 ```
 
-### Phase 0: Web Readiness (no user-visible change)
+### Phase 0: Scope and Readiness (no user-visible change)
 
-| #    | Task                                                                                                  | Exit Criteria                                                                    |
-| :--- | :---------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- |
-| 0.1  | Fix the 7 `src/lib` → `hooks/pages` layering violations (§4.3)                                        | `rg "from '@/(hooks\|pages\|components)" src/lib` is empty                       |
-| 0.2  | Add ESLint `import-x/no-restricted-paths` boundary rules for `src/lib`                                | Lint fails on new violations                                                     |
-| 0.3  | Introduce the `PlatformServices` interface + web implementation + `PlatformProvider`                  | Storage, share, file, link, and clipboard calls in hooks/lib go through adapters |
-| 0.4  | Refactor `createClient` into a factory taking `{ url, key, storage }`                                 | Web passes `localStorage`; behavior unchanged                                    |
-| 0.5  | Move env access behind a typed `env` contract (no `import.meta.env` outside `src/config/env.ts`)      | Already mostly true; enforce with lint                                           |
-| 0.6  | Move domain option lists/labels used by UI into `src/lib/domain/*/constants.ts`                       | Single source for terminology                                                    |
-| 0.7  | Add `X-Client-Platform` / `X-Client-Version` headers to edge callers                                  | Visible in Edge logs                                                             |
-| 0.8  | Push schema migration (§7.1) + `manage-push-subscription` multi-provider payload (web path unchanged) | Existing web push tests pass; new provider tests added                           |
-| 0.9  | Serve `.well-known` files + `vercel.json` rewrite exclusion                                           | AASA/assetlinks reachable with correct content type                              |
-| 0.10 | Extract design tokens from `tailwind.config.js` / CSS variables into a single token module            | Web theme generated from tokens; no visual diff                                  |
+| #   | Task                                                                                  | Exit Criteria                                                        |
+| :-- | :------------------------------------------------------------------------------------ | :------------------------------------------------------------------- |
+| 0.1 | Fix the `src/lib` → hooks/pages layering violations — **Complete**                    | No production `src/lib` imports from hooks, pages, or components     |
+| 0.2 | Add ESLint boundary rules for `src/lib` — **Complete** (`no-restricted-imports`)      | Lint fails on new violations                                         |
+| 0.3 | Inventory web routes/flows for public and non-admin personas                          | Each flow mapped to native parity phase, backend contract, and owner |
+| 0.4 | Confirm MVP registration journey and store/privacy prerequisites                      | Product scope and go/no-go criteria approved                         |
+| 0.5 | Keep remaining adapter, push, deep-link, and token work conditional on spike findings | No broad abstractions or backend migrations before evidence          |
 
-### Phase 1: Monorepo & Shared Packages
+### Phase 1: Device Feasibility Spikes
 
-- Convert to npm workspaces and move the web app to `apps/web`. Update Vercel Root Directory, `scripts/pre-commit-fast.mjs`, `scripts/ci-gate.mjs`, Husky hooks, Vitest configs, and tsconfig path aliases (`@/` stays inside each app; packages use `@welcomehub/*`).
-- Extract `core`, then `api`, then `query`, in that order, each as its own PR with no behavior change.
-- Shared packages keep 95%+ test coverage, matching the [frontend coverage strategy](./frontend-test-coverage-95-strategy.md).
-- **Exit:** web build, precommit, and `ci:gate` green; preview deployment identical to production.
+- Prototype Expo development builds without moving the web app or extracting every domain package.
+- Test guest event discovery and public registration, then signed-in member lookup and registration, on real iOS and Android devices.
+- Verify Supabase session persistence, required member sign-in providers, link handling, and reuse of the existing Edge Function contracts.
+- Include public forms in the spike if they are an MVP-critical journey; defer AI streaming, kiosk hardware, and offline queues unless discovery proves they are required.
+- **Exit:** the selected public/member journeys work end-to-end on both platforms, risks are documented, and estimates are revised before committing to the production app architecture.
 
 ### Phase 2: Mobile Foundation
 
-- Scaffold `apps/mobile` (Expo, Expo Router, NativeWind, TypeScript strict, ESLint/Prettier from `packages/config`).
-- Native platform adapters; Supabase client with large secure storage; theme provider (`light` / `dark` / `system`).
-- Auth: Google, Apple, Yahoo (PKCE), admin email/password; member identity linking for Apple relay emails.
-- Push registration + deep link routing from notification `url`; badge sync.
-- Spikes: streaming `fetch` for AI chat, `react-native-view-shot` image sharing, hardware-scanner capture on a real tablet.
-- EAS Build profiles (`development`, `preview`, `production`), EAS Submit to **TestFlight** and **Play Internal Testing**, Sentry wired up.
-- **Exit:** internal testers can sign in, receive a push, and tap it into a deep-linked screen on both platforms.
+- Add the Expo app alongside the existing root web app; do not move the web app to `apps/web` as a prerequisite.
+- Extract only the types, schemas, API functions, and pure logic proven reusable by the MVP. Keep web behavior unchanged and validate Vercel/CI before any later structural move.
+- Implement native storage/session handling, public and signed-in route access, auth, accessibility/theme foundations, and deep links required by the agreed flows.
+- Set up development/preview builds, internal testing, crash reporting, and release signing.
+- Add native push and provider schema only when the notification parity work is scheduled.
+- **Exit:** repeatable internal builds and a verified public/member journey on both platforms.
 
-### Phase 3: Member MVP & Store Launch
+### Phase 3: Public + Member Release
 
-- Native primitive kit (Button, Badge, Avatar, Tabs, ButtonGroup, bottom-sheet Dialog, form fields, MobileCard, AlertBanner, FormErrorSummary).
-- Features marked **M** in §6, including account deletion.
-- Store listings, screenshots, privacy labels, Data Safety, review accounts.
-- Staged rollout (Play: 10% → 50% → 100%; App Store: phased release).
-- **Exit:** live in both stores; crash-free sessions ≥ 99.5%; push delivery ≥ 95%.
+- Deliver public event discovery, registration, and the agreed public form flows, plus member ID-first registration and profile/event-history basics.
+- Preserve registration windows, availability checks, dynamic fields, duplicate rules, explicit member confirmation, and confirmation numbers.
+- Complete store privacy disclosures, account deletion/data-export handling as required, screenshots, review accounts, and staged store rollout.
+- **Exit:** release candidate passes end-to-end tests on iOS and Android and store review; monitor adoption, crash-free sessions, and registration completion.
 
-### Phase 4: Staff & Admin Mobile
+### Phase 4: Non-Admin Parity Expansion
 
-- Features marked **S** in §6. Permission-gated tabs driven by the shared `can(permission)` helper.
-- Camera QR check-in with haptics; approvals with push deep links; hub calendar forecast and recommendations outreach; broadcasting with confirmation gate; CSV export via share sheet.
-- **Exit:** staff can run a Sunday service and event-day check-in entirely from phones.
+- Add the remaining non-admin journeys from §6 in user-value order: service history/commitments, own excuse requests and status tracking, applicant progress, SLOD assigned approvals, and notifications/native push.
+- Maintain backend authorization for each role; being a non-admin does not imply access to every non-admin route.
+- Add share/image, deep-link notification entry points, offline behavior, or other device-specific work only where the corresponding journey requires it.
+- **Exit:** parity checklist is complete for the agreed public/member/applicant/SLOD scope, with each flow covered by role-aware tests.
 
-### Phase 5: Kiosk Tablet Variant
+### Phase 5: Optional Kiosk Tablet Variant
 
-- `welcomehub-kiosk` build variant; MDM enrollment runbook for Android (Lock Task) and iPad (Single App Mode).
-- Hardware RFID capture, offline attendance queue with idempotent sync, inactivity reset, keep-awake, landscape layouts, `/hello` carousel.
-- **Exit:** one Sunday pilot on 2+ tablets with zero lost scans during a simulated network outage.
+- Treat kiosk as a separate approval and deployment decision, not a dependency of public/non-admin parity.
+- If approved, select device fleet/MDM, test actual reader hardware and RFID frequency, then build lockdown and offline sync.
+- **Exit:** pilot criteria and device count are approved before implementation; test outage recovery with no lost or duplicate scans.
 
-### Phase 6: Hardening & Parity Expansion (ongoing)
+### Phase 6: Hardening (ongoing)
 
-- Bring selected **W** features to native based on usage analytics.
-- Move to direct FCM/APNs if Expo Push limits or costs require it.
-- Performance budgets (cold start, JS bundle size), accessibility audits (VoiceOver/TalkBack, dynamic type), and localization if needed.
+- Review usage and parity gaps; prioritize based on real user needs.
+- Reassess direct FCM/APNs if Expo Push limits or costs require it.
+- Maintain performance budgets, VoiceOver/TalkBack and dynamic type accessibility, and localization if needed.
 
 ---
 
@@ -582,23 +576,33 @@ flowchart LR
 
 ## 14. Open Decisions
 
-These need answers before or during Phase 0:
+### Decided direction
+
+- **Parity target:** staged delivery toward parity for public and non-admin journeys; full parity is not required for the first store release.
+- **Public access:** native app includes guest event discovery and public registration; do not remove or change the existing website's public flows.
+- **Approval journeys:** include both members filing/tracking their own requests and SLOD/stakeholder users reviewing assigned requests, with role-based access.
+- **Admin and kiosk:** admin console remains web-first. Kiosk/tablet operation is a separate scope decision.
+
+### Remaining decisions
+
+Resolve these as the relevant phase approaches; do not block feasibility work on kiosk-only choices:
 
 1. **Bundle identifiers and app names:** e.g. `org.<domain>.welcomehub` and `org.<domain>.welcomehub.kiosk`. Are "Welcome Hub" / "WC Hub" the final store names?
 2. **Developer account ownership:** which legal entity enrolls (needed for D-U-N-S and store listings)?
-3. **RFID tag frequency:** 125 kHz vs. 13.56 MHz decides whether phone NFC scanning is possible.
-4. **Kiosk device fleet:** Android tablets, iPads, or both? Which MDM?
-5. **Offline scope:** kiosk attendance only, or also member features (e.g. viewing schedule/profile offline)?
-6. **Admin scope on mobile:** confirm the **S** vs. **W** split in §6.
-7. **Account deletion policy:** hard delete vs. anonymize, given attendance history and audit requirements.
-8. **Push provider:** confirm starting with Expo Push Service vs. direct FCM/APNs from day one.
-9. **Analytics:** which product analytics tool replaces Vercel Analytics on native (or none)?
+3. **Authentication providers and account linking:** confirm sign-in methods for members/applicants and behavior for Apple relay emails before Phase 2.
+4. **Account deletion policy:** hard delete vs. anonymize, given attendance history and audit requirements; resolve before store submission.
+5. **Age rating and audience:** confirm the intended minimum audience and applicable store/privacy requirements.
+6. **First release contents:** finalize with the public/non-admin route inventory and feasibility evidence.
+7. **Push provider and analytics:** choose when Phase 4 notification work is estimated.
+8. **Kiosk device fleet, RFID frequency, offline behavior, and MDM:** decide only if the optional kiosk phase is approved.
 
 ---
 
 ## 15. Immediate Next Steps
 
-1. Review this strategy and settle the decisions in §14.
-2. Open a Phase 0 epic with tasks 0.1–0.10 as individual PRs, starting with the layering violations (0.1–0.2) and the platform adapter (0.3–0.4). These pay off for the web app even if native work is delayed.
-3. Start Apple Developer and Google Play organization enrollment early. D-U-N-S verification can take weeks.
-4. Add a reference to this document in `AGENTS.md` §3 alongside the tech-debt roadmap once the strategy is approved.
+1. Build the route/flow inventory for guest, member, applicant, and SLOD journeys; mark which are needed for the first public/member release versus later parity.
+2. Select one vertical-slice proof: public event discovery → event details → public registration → confirmation, then the member ID-first variant.
+3. Run that slice on real iOS and Android devices against existing backend contracts. Capture blockers and update effort estimates before choosing the final workspace/package design.
+4. Confirm store-account ownership and authentication needs early; resolve account deletion and privacy disclosures before store submission.
+5. Keep `apps/mobile` additive beside the root web app during validation. Defer the web move, broad shared-package extraction, native-push migration, and kiosk work until each is justified by the validated phase.
+6. Add a reference to this document in `AGENTS.md` §3 once the strategy is approved.

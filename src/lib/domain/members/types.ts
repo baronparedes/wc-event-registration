@@ -26,6 +26,17 @@ export type MemberLookupResult = {
   existing_submission: ExistingSubmissionState | null;
 };
 
+export const SUNDAY_KEYS = [
+  'first_sunday',
+  'second_sunday',
+  'third_sunday',
+  'fourth_sunday',
+  'fifth_sunday',
+] as const;
+
+export type TimeSlot = '9AM' | '12NN' | '3PM';
+export type SundayKey = (typeof SUNDAY_KEYS)[number];
+
 export type MemberEventHistoryAttendanceAnswer = {
   attendance_field_id: string;
   field_type: string;
@@ -98,12 +109,14 @@ export type AdminMember = {
   notes: MemberNote[];
 };
 
+export type MemberScheduleEntry = {
+  member: AdminMember;
+  sundayKey: SundayKey;
+  timeSlots: TimeSlot[];
+};
+
 export type GoogleMemberSyncStage =
-  | 'fetching_sheet'
-  | 'parsing_rows'
-  | 'loading_members'
-  | 'resolving_rows'
-  | 'upserting_batches';
+  'fetching_sheet' | 'parsing_rows' | 'loading_members' | 'resolving_rows' | 'upserting_batches';
 
 export type GoogleMemberSyncProgress = {
   stage: GoogleMemberSyncStage;
@@ -168,9 +181,7 @@ export type GoogleMemberSyncPreviewStreamEvent =
   | { type: 'error'; message: string };
 
 export type GoogleSheetReverseSyncRowStatus =
-  | 'will_update'
-  | 'already_marked'
-  | 'not_found_in_sheet';
+  'will_update' | 'already_marked' | 'not_found_in_sheet';
 
 export type GoogleSheetReverseSyncRow = {
   status: GoogleSheetReverseSyncRowStatus;
@@ -280,12 +291,7 @@ export type MemberUpdatePayload = {
 export type MemberStatusFilter = 'active' | 'deleted' | 'all';
 
 export type MemberAttributeFilter =
-  | 'all'
-  | 'verified_email'
-  | 'no_mobile'
-  | 'no_email'
-  | 'with_mobile'
-  | 'with_email';
+  'all' | 'verified_email' | 'no_mobile' | 'no_email' | 'with_mobile' | 'with_email';
 
 export type MemberAttendanceStats = {
   attendanceScore: number;

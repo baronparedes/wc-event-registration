@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { calculateAge } from '@/lib/domain/recruitment';
+
 import {
-  calculateAge,
   formatMonthYearDuration,
   fromMonthInput,
   monthsSinceMonthYear,

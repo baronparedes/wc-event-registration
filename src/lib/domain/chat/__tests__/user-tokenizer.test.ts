@@ -1,7 +1,7 @@
 import { faker } from '@faker-js/faker';
 import { describe, expect, it } from 'vitest';
 
-import type { ResolvedToken } from '@/hooks/domain/chat/queries/useResolveUserTokensQuery';
+import type { ResolvedToken } from '@/lib/domain/chat';
 
 import {
   buildReverseUserTokenMap,

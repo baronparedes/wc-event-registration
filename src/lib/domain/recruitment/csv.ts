@@ -1,6 +1,6 @@
 import { formatDateOnly, formatDateTime } from '@/lib/infrastructure';
-import { calculateAge } from '@/pages/recruitment/apply/utils';
 
+import { calculateAge } from './date-utils';
 import type { RecruitmentApplication } from './types';
 
 export const RECRUITMENT_CSV_HEADERS = [

@@ -2,9 +2,12 @@ import { Controller, type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { FormInputField, FormSelectField } from '@/components/ui';
 import { usePublicAppSettingsQuery } from '@/hooks/domain/app-settings';
-import { RECRUITMENT_ROLES, type RecruitmentStep1Input } from '@/lib/domain/recruitment';
+import {
+  RECRUITMENT_ROLES,
+  type RecruitmentStep1Input,
+  calculateAge,
+} from '@/lib/domain/recruitment';
 
-import { calculateAge } from '../utils';
 import { ApplicantAvatarPicker } from './ApplicantAvatarPicker';
 
 type PersonalAndWorkSectionProps = {

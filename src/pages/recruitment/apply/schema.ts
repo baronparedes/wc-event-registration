@@ -1,7 +1,7 @@
 import type { RecruitmentEligibilityRules, RecruitmentStep1Input } from '@/lib/domain/recruitment';
-import { recruitmentStep1Schema } from '@/lib/domain/recruitment';
+import { calculateAge, recruitmentStep1Schema } from '@/lib/domain/recruitment';
 
-import { calculateAge, monthsSinceMonthYear } from './utils';
+import { monthsSinceMonthYear } from './utils';
 
 export function createApplicantFormSchema(eligibilityRules: RecruitmentEligibilityRules) {
   return recruitmentStep1Schema.superRefine((application, context) => {

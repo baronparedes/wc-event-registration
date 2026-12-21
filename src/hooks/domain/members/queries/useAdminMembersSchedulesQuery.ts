@@ -1,24 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { QUERY_STALE_TIME_MS } from '@/config/constants';
-import { type AdminMember, fetchActiveMembers } from '@/lib/domain/members';
+import {
+  type AdminMember,
+  type MemberScheduleEntry,
+  SUNDAY_KEYS,
+  type TimeSlot,
+  fetchActiveMembers,
+} from '@/lib/domain/members';
 
-const SUNDAY_KEYS = [
-  'first_sunday',
-  'second_sunday',
-  'third_sunday',
-  'fourth_sunday',
-  'fifth_sunday',
-] as const;
-
-export type TimeSlot = '9AM' | '12NN' | '3PM';
-export type SundayKey = (typeof SUNDAY_KEYS)[number];
-
-export type MemberScheduleEntry = {
-  member: AdminMember;
-  sundayKey: SundayKey;
-  timeSlots: TimeSlot[];
-};
+export type { MemberScheduleEntry, SundayKey, TimeSlot } from '@/lib/domain/members';
 
 function readMetadataString(value: unknown): string {
   return typeof value === 'string' ? value : '';
