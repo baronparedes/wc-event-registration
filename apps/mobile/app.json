@@ -1,0 +1,11 @@
+{
+  "expo": {
+    "name": "Welcome Hub Mobile",
+    "slug": "welcomehub-mobile",
+    "scheme": "welcomehub-dev",
+    "plugins": ["expo-router"],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

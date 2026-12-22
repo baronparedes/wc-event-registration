@@ -15,6 +15,8 @@ lerna-debug.log*
 .cache
 
 node_modules
+.expo
+expo-env.d.ts
 dev-dist
 dist
 dist-ssr

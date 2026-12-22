@@ -188,6 +188,7 @@ flowchart LR
 ```text
 .
 ├── .agent/                  # Specialized agent skills, guidelines, and rules
+├── apps/mobile/             # Independent Expo app and npm lockfile
 ├── docs/                    # Architecture documentation, features, and operational guides
 │   ├── features/            # Feature-by-feature specifications and user journeys
 │   └── guides/              # Deep-dive engineering guides (Calendar, Notifications, Approvals)
@@ -264,7 +265,32 @@ npm install --global npm@10.9.2
 
 # Clean install dependencies from package-lock.json
 npm ci
+
+# Install mobile dependencies independently of the web app
+npm ci --prefix apps/mobile
 ```
+
+The root `package-lock.json` belongs to the web app; `apps/mobile/package-lock.json`
+belongs to the Expo app. Do not copy web modules into the native app or update the
+other lockfile when adding app-specific dependencies. The mobile app is currently a
+scaffold and does not connect to Supabase or implement product flows.
+
+Run the apps in separate terminals:
+
+```bash
+npm run dev            # web (Vite)
+npm run mobile:start   # mobile (Expo)
+```
+
+Use `npm run mobile:ios` or `npm run mobile:android` to open an available simulator
+or emulator, and `npm run mobile:check` to typecheck the mobile app. Running on a
+physical device requires an appropriate Expo-compatible client and network setup.
+The development app scheme and identifiers are not production release settings.
+
+For parallel work, create separate branches and Git worktrees. Each worktree has
+its own installed dependencies and needs the install commands above. Keep the web
+at the root and mobile under `apps/mobile`; coordinate shared Supabase migrations
+and Edge Function contracts so changes remain compatible with both clients.
 
 ### 2. Environment Configuration
 
