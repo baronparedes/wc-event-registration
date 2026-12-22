@@ -56,7 +56,7 @@ export function AdminApprovalsPage() {
     enabled: canDelegate,
   });
   const currentAdminRole = authData?.adminRole?.trim().toLowerCase() ?? null;
-  const isSuperAdmin = currentAdminRole === 'super_admin';
+  const isSuperAdmin = can('canManageAdminRoles');
   const { data: approverUsers = [] } = useApproverUsersQuery(canDelegate && !isSuperAdmin);
   const { data: currentProfile } = useCurrentProfileQuery();
   const currentMemberRole = currentProfile?.role?.trim().toLowerCase() ?? null;

@@ -6,9 +6,8 @@ import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useCurrentProfileQuery } from '@/hooks/domain/members';
 
 export function CommunityWelcome() {
-  const { data: adminAuth, isLoading: isAdminAuthLoading } = useAdminAuthQuery();
+  const { isLoading: isAdminAuthLoading, isKioskSession } = useAdminAuthQuery();
   const { data: currentProfile } = useCurrentProfileQuery();
-  const isKioskSession = adminAuth?.adminRole === 'kiosk';
   const isVerifiedMember =
     !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
 

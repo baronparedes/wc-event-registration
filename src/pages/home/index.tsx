@@ -37,9 +37,8 @@ const PERMANENT_LONG_LEAVE_ITEM: HubItem = {
 };
 
 export function HomePage() {
-  const { data: adminAuth, isLoading: isAdminAuthLoading } = useAdminAuthQuery();
+  const { data: adminAuth, isLoading: isAdminAuthLoading, isKioskSession } = useAdminAuthQuery();
   const { data: currentProfile } = useCurrentProfileQuery();
-  const isKioskSession = adminAuth?.adminRole === 'kiosk';
   const hasSignedInSession = !isAdminAuthLoading && !isKioskSession && Boolean(adminAuth?.session);
   const { data: myConnectedApps } = useMyConnectedAppsQuery(hasSignedInSession);
   const isVerifiedMember =

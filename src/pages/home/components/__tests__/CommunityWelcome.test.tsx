@@ -79,6 +79,7 @@ describe('CommunityWelcome', () => {
         permissions: ['canAccessAttendanceCheckIn'],
       },
       isLoading: false,
+      isKioskSession: true,
     });
     mockUseCurrentProfileQuery.mockReturnValue({
       data: {

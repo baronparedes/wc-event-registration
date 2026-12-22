@@ -2,23 +2,15 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ROUTE_PATHS } from '@/config/constants';
+import { APP_ROUTE_DEFINITIONS } from '@/config/constants/routes';
 
 import { RecruitmentApplyPage } from '../index';
 
-const {
-  mockUseAdminAuthQuery,
-  mockUsePublicRecruitmentConfigQuery,
-  mockUseSubmitRecruitmentApplicationMutation,
-} = vi.hoisted(() => ({
-  mockUseAdminAuthQuery: vi.fn(),
-  mockUsePublicRecruitmentConfigQuery: vi.fn(),
-  mockUseSubmitRecruitmentApplicationMutation: vi.fn(),
-}));
-
-vi.mock('@/hooks/domain/auth', () => ({
-  useAdminAuthQuery: (...args: unknown[]) => mockUseAdminAuthQuery(...args),
-}));
+const { mockUsePublicRecruitmentConfigQuery, mockUseSubmitRecruitmentApplicationMutation } =
+  vi.hoisted(() => ({
+    mockUsePublicRecruitmentConfigQuery: vi.fn(),
+    mockUseSubmitRecruitmentApplicationMutation: vi.fn(),
+  }));
 
 vi.mock('@/hooks/domain/recruitment', () => ({
   usePublicRecruitmentConfigQuery: (...args: unknown[]) =>
@@ -31,8 +23,6 @@ function renderPage() {
     <MemoryRouter initialEntries={['/recruitment/apply']}>
       <Routes>
         <Route path="/recruitment/apply" element={<RecruitmentApplyPage />} />
-        <Route path="/login" element={<div data-testid="login-page" />} />
-        <Route path={ROUTE_PATHS.notFound} element={<div data-testid="not-found-page" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -66,32 +56,15 @@ const openRecruitmentConfig = {
 describe('RecruitmentApplyPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockUseAdminAuthQuery.mockReturnValue({
-      data: {
-        isAuthenticated: true,
-        session: { user: { id: 'auth-user-1' } },
-        adminRole: 'admin',
-      },
-      isLoading: false,
-    });
     mockUseSubmitRecruitmentApplicationMutation.mockReturnValue({
       mutate: vi.fn(),
       isPending: false,
     });
   });
 
-  it('shows loading placeholders while admin authentication is resolving', () => {
-    mockUseAdminAuthQuery.mockReturnValue({ data: undefined, isLoading: true });
-    mockUsePublicRecruitmentConfigQuery.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      isError: false,
-    });
-
-    const { container } = renderPage();
-
-    expect(container.querySelectorAll('.skeleton-shimmer')).toHaveLength(2);
-    expect(mockUsePublicRecruitmentConfigQuery).toHaveBeenCalledWith(false);
+  it('protects the recruitmentApply route with canSubmitRecruitmentApplication', () => {
+    const routeDef = APP_ROUTE_DEFINITIONS.find((route) => route.key === 'recruitmentApply');
+    expect(routeDef?.requiredPermission).toBe('canSubmitRecruitmentApplication');
   });
 
   it('shows the closed state when recruitment is not open', () => {
@@ -171,33 +144,5 @@ describe('RecruitmentApplyPage', () => {
     expect(
       await screen.findByText('Please review the eligibility checks above before continuing.'),
     ).toBeInTheDocument();
-  });
-
-  it('redirects signed-out visitors to sign in and disables the public config query', () => {
-    mockUseAdminAuthQuery.mockReturnValue({
-      data: { isAuthenticated: false, session: null, adminRole: null },
-      isLoading: false,
-    });
-
-    renderPage();
-
-    expect(screen.getByTestId('login-page')).toBeInTheDocument();
-    expect(mockUsePublicRecruitmentConfigQuery).toHaveBeenCalledWith(false);
-  });
-
-  it('redirects signed-in users outside the intake roles to 404', () => {
-    mockUseAdminAuthQuery.mockReturnValue({
-      data: {
-        isAuthenticated: false,
-        session: { user: { id: 'slod-user-1' } },
-        adminRole: 'slod',
-      },
-      isLoading: false,
-    });
-
-    renderPage();
-
-    expect(screen.getByTestId('not-found-page')).toBeInTheDocument();
-    expect(mockUsePublicRecruitmentConfigQuery).toHaveBeenCalledWith(false);
   });
 });

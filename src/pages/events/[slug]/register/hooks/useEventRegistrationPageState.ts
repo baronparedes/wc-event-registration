@@ -50,7 +50,7 @@ export function useEventRegistrationPageState() {
   const adminAuthQuery = useAdminAuthQuery();
   const profileQuery = useCurrentProfileQuery();
   const isAdminAuthLoading = adminAuthQuery.isLoading;
-  const isKioskSession = adminAuthQuery.data?.adminRole === 'kiosk';
+  const isKioskSession = adminAuthQuery.isKioskSession;
   const hasAuthSession = Boolean(adminAuthQuery.data?.session);
   const currentProfile = isKioskSession ? null : profileQuery.data;
   const isSignedIn = !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);

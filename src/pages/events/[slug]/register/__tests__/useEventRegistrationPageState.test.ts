@@ -985,6 +985,7 @@ describe('useEventRegistrationPageState', () => {
         permissions: ['canAccessAttendanceCheckIn'],
       },
       isLoading: false,
+      isKioskSession: true,
     });
     mockUseCurrentProfileQuery.mockReturnValue({
       data: { member_id: 'MEM-KIOSK', full_name: 'Test Kiosk Account' },
@@ -1021,6 +1022,7 @@ describe('useEventRegistrationPageState', () => {
         permissions: ['canAccessAttendanceCheckIn'],
       },
       isLoading: false,
+      isKioskSession: true,
     });
     mockUseCurrentProfileQuery.mockReturnValue({
       data: { member_id: 'MEM-KIOSK', full_name: 'Test Kiosk Account' },

@@ -1,7 +1,32 @@
-import { ALL_ADMIN_PERMISSION_KEYS, type AdminAuthState, type AdminPermissionKey } from './types';
+import {
+  ALL_ADMIN_PERMISSION_KEYS,
+  type AdminAuthState,
+  type AdminPermissionKey,
+  type AdminRole,
+} from './types';
 
 export { ALL_ADMIN_PERMISSION_KEYS };
 export type { AdminPermissionKey };
+
+export type AdminRoleBadgeVariant = 'default' | 'secondary' | 'accent' | 'outline';
+
+export function isKioskAdminRole(role?: AdminRole | null): boolean {
+  return role === 'kiosk';
+}
+
+export function getAdminRoleBadgeVariant(role?: string | null): AdminRoleBadgeVariant {
+  switch (role?.trim().toLowerCase()) {
+    case 'super_admin':
+      return 'secondary';
+    case 'admin':
+    case 'imt':
+      return 'default';
+    case 'slod':
+      return 'accent';
+    default:
+      return 'outline';
+  }
+}
 
 export type AdminPermissionSubject =
   | AdminAuthState

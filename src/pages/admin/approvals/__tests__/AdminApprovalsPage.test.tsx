@@ -906,6 +906,7 @@ describe('AdminApprovalsPage', () => {
   });
 
   it('prevents an admin from overriding or delegating a request assigned to a super_admin', () => {
+    mockCan.mockImplementation((perm: string) => perm !== 'canManageAdminRoles');
     mockUseApprovalRequestsQuery.mockReturnValue({
       data: [
         {
@@ -932,5 +933,7 @@ describe('AdminApprovalsPage', () => {
     expect(screen.queryByRole('button', { name: /Override & Approve/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Approve Request/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Delegate Review to SLOD/i)).not.toBeInTheDocument();
+
+    mockCan.mockReturnValue(true);
   });
 });

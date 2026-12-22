@@ -15,7 +15,13 @@ export {
   type RbacRoleItem,
   type SystemAdminRole,
 } from './types';
-export { type AdminPermissionSubject, canAdminPerform } from './permissions';
+export {
+  type AdminPermissionSubject,
+  type AdminRoleBadgeVariant,
+  canAdminPerform,
+  getAdminRoleBadgeVariant,
+  isKioskAdminRole,
+} from './permissions';
 export {
   PERMISSION_CATALOG_GROUPS,
   PERMISSION_LABEL_MAP,

@@ -24,7 +24,6 @@ import { ActionButton } from '@/components/ui/ActionLink';
 import { Avatar } from '@/components/ui/Avatar';
 import { ROUTE_PATHS } from '@/config/constants';
 import {
-  type AdminRole,
   type AdminRoleAssignment,
   type RbacRoleItem,
   useAdminRolesQuery,
@@ -33,29 +32,13 @@ import {
   useRbacRolesQuery,
 } from '@/hooks/domain/auth';
 import { useIsMobileViewport } from '@/hooks/utils/useIsMobileViewport';
+import { getAdminRoleBadgeVariant } from '@/lib/domain/auth';
 
 import { AssignRoleDialog } from './components/AssignRoleDialog';
 import { EditRoleDialog } from './components/EditRoleDialog';
 import { MobileRoleCard } from './components/MobileRoleCard';
 import { RbacRolesTabContent } from './components/RbacRolesTabContent';
 import { RoleFormDialog } from './components/RoleFormDialog';
-
-function getRoleBadgeVariant(role: AdminRole): 'secondary' | 'default' | 'outline' {
-  switch (role) {
-    case 'super_admin':
-      return 'secondary';
-    case 'admin':
-      return 'default';
-    case 'slod':
-      return 'outline';
-    case 'imt':
-      return 'default';
-    case 'kiosk':
-      return 'outline';
-    default:
-      return 'outline';
-  }
-}
 
 export function AdminUserRolesPage() {
   const { data: assignments, isLoading, error } = useAdminRolesQuery();
@@ -211,7 +194,7 @@ export function AdminUserRolesPage() {
                       </div>
                     </ListTableCell>
                     <ListTableCell>
-                      <Badge variant={getRoleBadgeVariant(assignment.role)}>
+                      <Badge variant={getAdminRoleBadgeVariant(assignment.role)}>
                         <span className="uppercase tracking-wider font-semibold">
                           {assignment.role}
                         </span>

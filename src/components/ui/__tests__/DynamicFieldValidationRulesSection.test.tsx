@@ -28,6 +28,11 @@ vi.mock('@/hooks/domain/auth', () => ({
     isFetching: false,
     isError: false,
   }),
+  useRbacRolesQuery: () => ({
+    data: [],
+    isLoading: false,
+    isError: false,
+  }),
 }));
 
 vi.mock('@/hooks/domain/members/queries/useMemberAvatarQuery', () => ({

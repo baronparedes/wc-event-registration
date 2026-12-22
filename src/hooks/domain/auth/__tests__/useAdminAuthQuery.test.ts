@@ -43,6 +43,24 @@ describe('useAdminAuthQuery', () => {
     });
     expect(result.current.can('canWriteAdminData')).toBe(true);
     expect(result.current.can('canManageAdminRoles')).toBe(false);
+    expect(result.current.isKioskSession).toBe(false);
+  });
+
+  it('sets isKioskSession to true when adminRole is kiosk', async () => {
+    mockFetchAdminAuthState.mockResolvedValueOnce({
+      isAuthenticated: true,
+      session: { user: { id: 'kiosk-1' } },
+      adminRole: 'kiosk',
+      permissions: ['canAccessAttendanceCheckIn'],
+    });
+
+    const { result } = renderHookWithClient(() => useAdminAuthQuery());
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(result.current.isKioskSession).toBe(true);
   });
 
   it('returns query error state when auth fetch fails', async () => {

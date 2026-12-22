@@ -9,6 +9,7 @@ import {
   type AdminPermissionKey,
   canAdminPerform,
   fetchAdminAuthState,
+  isKioskAdminRole,
 } from '@/lib/domain/auth';
 
 export function useAdminAuthQuery(enabled = true) {
@@ -33,8 +34,11 @@ export function useAdminAuthQuery(enabled = true) {
     [permissionSet],
   );
 
+  const isKioskSession = isKioskAdminRole(query.data?.adminRole);
+
   return {
     ...query,
     can,
+    isKioskSession,
   };
 }
