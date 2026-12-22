@@ -1,4 +1,4 @@
-import { ClipboardList, Copy, FormInput, Settings } from 'lucide-react';
+import { ClipboardList, Copy, Eye, FormInput, Settings } from 'lucide-react';
 
 import { ActionButton, ActionLink } from '@/components/ui/ActionLink';
 import {
@@ -117,6 +117,15 @@ export function AdminFormsTable({
                       aria-label={`Fields for ${form.title}`}
                     >
                       <FormInput className="h-5 w-5" />
+                    </ActionLink>
+                  )}
+                  {canRead && (
+                    <ActionLink
+                      to={toRoute('adminFormPreview', { id: form.id })}
+                      title="Preview Form"
+                      aria-label={`Preview ${form.title}`}
+                    >
+                      <Eye className="h-5 w-5" />
                     </ActionLink>
                   )}
                   {canRead && (

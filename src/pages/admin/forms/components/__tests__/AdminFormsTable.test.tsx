@@ -71,6 +71,7 @@ describe('AdminFormsTable', () => {
 
     expect(screen.getByRole('link', { name: `Edit ${mockForm.title}` })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: `Fields for ${mockForm.title}` })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: `Preview ${mockForm.title}` })).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: `Submissions for ${mockForm.title}` }),
     ).toBeInTheDocument();
@@ -89,6 +90,9 @@ describe('AdminFormsTable', () => {
     expect(screen.queryByRole('link', { name: `Edit ${mockForm.title}` })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: `Fields for ${mockForm.title}` }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: `Preview ${mockForm.title}` }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: `Submissions for ${mockForm.title}` }),

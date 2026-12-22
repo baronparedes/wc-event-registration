@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import { CheckCircle2, Info } from 'lucide-react';
 import { type SubmitHandler, type UseFormReturn } from 'react-hook-form';
 
-import { DynamicFieldRenderer } from '@/components/fields';
+import { DynamicFieldRenderer, FieldHelpText } from '@/components/fields';
 import { FormErrorSummary } from '@/components/ui';
 import { Button } from '@/components/ui/Button';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -267,9 +267,7 @@ export function DynamicFieldsStepCard(props: DynamicFieldsStepCardProps) {
                     {field.label}
                     {field.is_required && <span className="text-danger"> *</span>}
                   </label>
-                  {field.help_text && (
-                    <p className="registration-field-help text-xs text-muted">{field.help_text}</p>
-                  )}
+                  <FieldHelpText content={field.help_text} className="registration-field-help" />
                   <DynamicFieldRenderer
                     field={field}
                     dynamicForm={dynamicForm}

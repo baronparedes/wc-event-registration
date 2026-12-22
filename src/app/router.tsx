@@ -296,6 +296,16 @@ const AdminFormFieldsPage = lazy(() =>
     default: module.AdminFormFieldsPage,
   })),
 );
+const AdminFormPreviewPage = lazy(() =>
+  import('../pages/admin/forms/[id]/preview').then((module) => ({
+    default: module.AdminFormPreviewPage,
+  })),
+);
+const AdminEventPreviewPage = lazy(() =>
+  import('../pages/admin/events/[id]/preview').then((module) => ({
+    default: module.AdminEventPreviewPage,
+  })),
+);
 const AdminFormSubmissionsPage = lazy(() =>
   import('../pages/admin/forms/[id]/submissions').then((module) => ({
     default: module.AdminFormSubmissionsPage,
@@ -393,6 +403,7 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   adminEventNew: AdminNewEventPage,
   adminEventDetail: AdminEditEventPage,
   adminEventFields: AdminEventFieldsPage,
+  adminEventPreview: AdminEventPreviewPage,
   adminEventAttendance: AdminEventAttendancePage,
   adminAttendanceFields: AdminAttendanceFieldsPage,
   adminAttendanceData: AdminAttendanceDataPage,
@@ -411,6 +422,7 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   adminFormNew: AdminNewFormPage,
   adminFormDetail: AdminEditFormPage,
   adminFormFields: AdminFormFieldsPage,
+  adminFormPreview: AdminFormPreviewPage,
   adminFormSubmissions: AdminFormSubmissionsPage,
   formSubmit: FormSubmissionPage,
   adminServices: AdminServicesPage,

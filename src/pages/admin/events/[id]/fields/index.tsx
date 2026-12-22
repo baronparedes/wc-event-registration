@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Eye } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 
 import { EntityBlueprintAiModal } from '@/components/domain/ai-generator';
@@ -62,6 +63,14 @@ export function AdminEventFieldsPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {id && (
+              <Button asChild variant="outline">
+                <Link to={toRoute('adminEventPreview', { id })}>
+                  <Eye className="mr-1.5 h-4 w-4" />
+                  Preview
+                </Link>
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"

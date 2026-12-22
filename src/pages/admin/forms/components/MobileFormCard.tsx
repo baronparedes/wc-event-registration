@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { ClipboardList, Copy, Edit, FormInput, MoreHorizontal } from 'lucide-react';
+import { ClipboardList, Copy, Edit, Eye, FormInput, MoreHorizontal } from 'lucide-react';
 
 import {
   Button,
@@ -121,6 +121,17 @@ export function MobileFormCard({ form, canWrite, canRead, onDuplicateClick }: Mo
               </Button>
             }
           >
+            {canRead && (
+              <DropdownMenuItem
+                to={toRoute('adminFormPreview', { id: form.id })}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                <span className="flex items-center gap-2">
+                  <Eye className="h-4 w-4" />
+                  Preview
+                </span>
+              </DropdownMenuItem>
+            )}
             {canWrite && (
               <DropdownMenuItem
                 to={toRoute('adminFormFields', { id: form.id })}
