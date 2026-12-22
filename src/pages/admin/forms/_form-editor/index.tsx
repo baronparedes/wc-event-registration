@@ -26,6 +26,7 @@ import {
   adminFormInputSchema,
   resolveFormMemberLookupMode,
 } from '@/lib/domain/forms';
+import { toDatetimeLocal } from '@/lib/infrastructure';
 
 import { FormNavigationLinks, PublishFormActionButton } from '../components';
 import { PublishFormRequirementsChecker } from './components';
@@ -60,6 +61,8 @@ export function FormEditorPage() {
           status: existingForm.status,
           duplicate_policy: existingForm.duplicate_policy,
           audience: existingForm.audience,
+          submission_opens_at: toDatetimeLocal(existingForm.submission_opens_at),
+          submission_closes_at: toDatetimeLocal(existingForm.submission_closes_at),
           metadata: {
             ...((existingForm.metadata as Record<string, unknown> | null) ?? {}),
             member_lookup_mode: resolveFormMemberLookupMode(
@@ -75,6 +78,8 @@ export function FormEditorPage() {
       status: 'draft',
       duplicate_policy: 'block',
       audience: 'members',
+      submission_opens_at: '',
+      submission_closes_at: '',
       metadata: {
         send_email_after_completion: false,
         member_lookup_mode: 'both',
@@ -114,6 +119,8 @@ export function FormEditorPage() {
           status: newStatus,
           duplicate_policy: existingForm.duplicate_policy,
           audience: existingForm.audience,
+          submission_opens_at: existingForm.submission_opens_at ?? null,
+          submission_closes_at: existingForm.submission_closes_at ?? null,
           metadata,
         },
       });
@@ -129,6 +136,18 @@ export function FormEditorPage() {
     setValue('description', metadata.description, { shouldDirty: true });
     setValue('duplicate_policy', metadata.duplicate_policy, { shouldDirty: true });
     setValue('audience', metadata.audience, { shouldDirty: true });
+    if (metadata.submission_opens_at !== undefined) {
+      setValue('submission_opens_at', toDatetimeLocal(metadata.submission_opens_at), {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
+    if (metadata.submission_closes_at !== undefined) {
+      setValue('submission_closes_at', toDatetimeLocal(metadata.submission_closes_at), {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
   };
 
   const navLinks =
@@ -277,6 +296,34 @@ export function FormEditorPage() {
               label="Description"
               placeholder="Optional description or instructions for respondents..."
             />
+          </div>
+
+          <div className="rounded-2xl border border-border bg-surface p-6 space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold text-text">Submission Window</h3>
+              <p className="mt-1 text-sm text-muted">
+                Optional open and close schedule. Leave blank to keep submissions always open while
+                published.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormInputField
+                id="form-submission-opens-at"
+                label="Submission Opens"
+                registration={register('submission_opens_at')}
+                error={errors.submission_opens_at?.message}
+                type="datetime-local"
+              />
+
+              <FormInputField
+                id="form-submission-closes-at"
+                label="Submission Closes"
+                registration={register('submission_closes_at')}
+                error={errors.submission_closes_at?.message}
+                type="datetime-local"
+              />
+            </div>
           </div>
 
           <div className="rounded-2xl border border-border bg-surface p-6 space-y-4">

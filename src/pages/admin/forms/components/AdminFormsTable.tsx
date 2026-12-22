@@ -25,6 +25,19 @@ type AdminFormsTableProps = {
   onDuplicateClick?: (form: AdminForm) => void;
 };
 
+function formatSubmissionWindowSummary(form: AdminForm): string {
+  const opensAt = form.submission_opens_at ?? null;
+  const closesAt = form.submission_closes_at ?? null;
+  if (!opensAt && !closesAt) return 'Always open';
+  if (opensAt && closesAt) {
+    return `${formatDateOnly(opensAt)} – ${formatDateOnly(closesAt)}`;
+  }
+  if (opensAt) {
+    return `Opens ${formatDateOnly(opensAt)}`;
+  }
+  return `Closes ${formatDateOnly(closesAt)}`;
+}
+
 export function AdminFormsTable({
   forms,
   canWrite,
@@ -39,6 +52,7 @@ export function AdminFormsTable({
           <ListTableHeaderRow>
             <ListTableHeaderCell className="px-6">Form Title</ListTableHeaderCell>
             <ListTableHeaderCell>Audience</ListTableHeaderCell>
+            <ListTableHeaderCell>Submission Window</ListTableHeaderCell>
             <ListTableHeaderCell>Duplicate Policy</ListTableHeaderCell>
             <ListTableHeaderCell>Status</ListTableHeaderCell>
             <ListTableHeaderCell>Created</ListTableHeaderCell>
@@ -60,6 +74,9 @@ export function AdminFormsTable({
                 <span className="text-sm text-text capitalize">
                   {form.audience.replace(/_/g, ' ')}
                 </span>
+              </ListTableCell>
+              <ListTableCell>
+                <span className="text-sm text-text">{formatSubmissionWindowSummary(form)}</span>
               </ListTableCell>
               <ListTableCell>
                 <FormDuplicatePolicyLabel policy={form.duplicate_policy} />

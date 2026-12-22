@@ -47,6 +47,8 @@ export type EntityBlueprintMetadata = {
   ends_at?: string | null;
   registration_opens_at?: string | null;
   registration_closes_at?: string | null;
+  submission_opens_at?: string | null;
+  submission_closes_at?: string | null;
   audience: EntityAudience;
   duplicate_policy: 'block' | 'allow_update' | 'allow_multiple';
   registration_mode?: 'open' | 'closed';

@@ -4,10 +4,14 @@ import { toast } from 'sonner';
 
 import { Badge, Button, MarkdownRenderer } from '@/components/ui';
 import { toRoute } from '@/config/constants';
-import type { AdminForm } from '@/lib/domain/forms';
+import { type AdminForm, isFormSubmissionOpenNow } from '@/lib/domain/forms';
+import { formatDateOnly } from '@/lib/infrastructure';
 
 type FormCardProps = {
-  form: Pick<AdminForm, 'title' | 'slug' | 'description' | 'status'>;
+  form: Pick<
+    AdminForm,
+    'title' | 'slug' | 'description' | 'status' | 'submission_opens_at' | 'submission_closes_at'
+  >;
   submissionPath?: string;
   statusLabel?: string;
 };
@@ -19,7 +23,8 @@ type FormCardProps = {
 export function FormCard({ form, submissionPath, statusLabel = 'Open' }: FormCardProps) {
   const submitPath = submissionPath ?? toRoute('formSubmit', { slug: form.slug });
   const shareUrl = new URL(submitPath, window.location.origin).toString();
-  const isOpen = form.status === 'published';
+  const isOpen = isFormSubmissionOpenNow(form);
+  const hasSubmissionWindow = Boolean(form.submission_opens_at || form.submission_closes_at);
 
   const handleShareClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
@@ -87,6 +92,26 @@ export function FormCard({ form, submissionPath, statusLabel = 'Open' }: FormCar
               className="text-sm prose-p:text-muted prose-p:leading-relaxed"
             />
           </div>
+        )}
+        {hasSubmissionWindow && (
+          <dl className="divide-y divide-border border-t border-border text-sm">
+            {form.submission_opens_at && (
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                <dt className="text-xs text-muted">Submission opens</dt>
+                <dd className="min-w-0 break-words text-right font-medium text-text">
+                  {formatDateOnly(form.submission_opens_at)}
+                </dd>
+              </div>
+            )}
+            {form.submission_closes_at && (
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2">
+                <dt className="text-xs text-muted">Submission closes</dt>
+                <dd className="min-w-0 break-words text-right font-medium text-text">
+                  {formatDateOnly(form.submission_closes_at)}
+                </dd>
+              </div>
+            )}
+          </dl>
         )}
         {isOpen && (
           <div className="relative z-20 mt-auto flex items-center gap-2">

@@ -58,6 +58,7 @@ describe('FormSubmissionPage', () => {
       updated_at: '2026-09-01T00:00:00Z',
     },
     isPublished: true,
+    submissionAvailability: { status: 'open' as const },
     audience: 'members_and_public' as const,
     allowIdLookup: true,
     allowNameLookup: true,
@@ -413,5 +414,37 @@ describe('FormSubmissionPage', () => {
 
     rerender(<FormSubmissionPage />);
     expect(screen.getByText('Search by Name')).toBeInTheDocument();
+  });
+
+  it('shows unavailable state and blocks wizard when submission window has not opened yet', () => {
+    mockUseFormSubmissionPageState.mockReturnValue({
+      ...baseState,
+      form: {
+        ...baseState.form,
+        submission_opens_at: '2026-11-01T00:00:00.000Z',
+        submission_closes_at: '2026-11-10T00:00:00.000Z',
+      },
+      submissionAvailability: { status: 'unavailable' as const, reason: 'not_open_yet' as const },
+    });
+
+    render(<FormSubmissionPage />);
+    expect(screen.getByText('Submissions Not Open Yet')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Scan RFID or Member ID')).not.toBeInTheDocument();
+  });
+
+  it('shows unavailable state and blocks wizard when submission window has closed', () => {
+    mockUseFormSubmissionPageState.mockReturnValue({
+      ...baseState,
+      form: {
+        ...baseState.form,
+        submission_opens_at: '2026-10-01T00:00:00.000Z',
+        submission_closes_at: '2026-10-10T00:00:00.000Z',
+      },
+      submissionAvailability: { status: 'unavailable' as const, reason: 'closed' as const },
+    });
+
+    render(<FormSubmissionPage />);
+    expect(screen.getByText('Submissions Closed')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Scan RFID or Member ID')).not.toBeInTheDocument();
   });
 });

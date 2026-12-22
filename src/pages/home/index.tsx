@@ -7,6 +7,7 @@ import { useMyConnectedAppsQuery } from '@/hooks/domain/connected-apps';
 import { usePublicEventListingQuery } from '@/hooks/domain/events';
 import { usePublicFormsQuery } from '@/hooks/domain/forms';
 import { useCurrentProfileQuery } from '@/hooks/domain/members';
+import { isFormSubmissionOpenNow } from '@/lib/domain/forms';
 import {
   HubSection,
   PastEventList,
@@ -54,7 +55,7 @@ export function HomePage() {
   const upcomingEvents = events?.filter((e) => e.listingStatus === 'upcoming') ?? [];
   const pastEvents = events?.filter((e) => e.listingStatus === 'past') ?? [];
 
-  const openForms = forms?.filter((f) => f.status === 'published') ?? [];
+  const openForms = forms?.filter((f) => isFormSubmissionOpenNow(f)) ?? [];
 
   const isLoading = eventsLoading || formsLoading;
 

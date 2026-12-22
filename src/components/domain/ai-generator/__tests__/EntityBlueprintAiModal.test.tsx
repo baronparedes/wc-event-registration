@@ -22,6 +22,7 @@ let mockHookState = {
   isError: false,
   error: null as Error | null,
   triggerSuccess: true,
+  metadataOverrides: {} as Record<string, unknown>,
 };
 
 vi.mock('sonner', () => ({
@@ -52,6 +53,7 @@ vi.mock('@/hooks/domain/ai-generator', () => ({
             registration_closes_at: '2026-11-20T23:59',
             audience: 'members_and_public',
             duplicate_policy: 'block',
+            ...mockHookState.metadataOverrides,
           },
           fields: [
             {
@@ -105,6 +107,7 @@ describe('EntityBlueprintAiModal', () => {
       isError: false,
       error: null,
       triggerSuccess: true,
+      metadataOverrides: {},
     };
     mockCreateEventMutateAsync.mockResolvedValue({
       id: 'new-event-123',
@@ -398,5 +401,64 @@ describe('EntityBlueprintAiModal', () => {
     expect(
       screen.getByRole('button', { name: /Apply & Create Draft \(1 fields\)/i }),
     ).toBeInTheDocument();
+  });
+
+  it('displays submission window preview for form blueprints with opens and closes dates', () => {
+    mockHookState.metadataOverrides = {
+      submission_opens_at: '2026-12-01T08:00',
+      submission_closes_at: '2026-12-10T23:59',
+    };
+
+    render(
+      <MemoryRouter>
+        <EntityBlueprintAiModal isOpen={true} onClose={vi.fn()} domain="form" />
+      </MemoryRouter>,
+    );
+
+    const textarea = screen.getByRole('textbox', { name: /Describe the Form/i });
+    fireEvent.change(textarea, { target: { value: 'Survey with window' } });
+    fireEvent.click(screen.getByRole('button', { name: /Generate Blueprint/i }));
+
+    expect(screen.getByText(/Submission Window:/i)).toBeInTheDocument();
+    expect(screen.getByText(/2026-12-01 08:00 to 2026-12-10 23:59/)).toBeInTheDocument();
+    mockHookState.metadataOverrides = {};
+  });
+
+  it('displays submission window fallback labels when only opens or closes is set', () => {
+    mockHookState.metadataOverrides = {
+      submission_opens_at: null,
+      submission_closes_at: '2026-12-10T23:59',
+    };
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <EntityBlueprintAiModal isOpen={true} onClose={vi.fn()} domain="form" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Describe the Form/i }), {
+      target: { value: 'Survey with close only' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Generate Blueprint/i }));
+    expect(screen.getByText(/Immediate to 2026-12-10 23:59/)).toBeInTheDocument();
+    unmount();
+
+    mockHookState.metadataOverrides = {
+      submission_opens_at: '2026-12-01T08:00',
+      submission_closes_at: null,
+    };
+
+    render(
+      <MemoryRouter>
+        <EntityBlueprintAiModal isOpen={true} onClose={vi.fn()} domain="form" />
+      </MemoryRouter>,
+    );
+
+    fireEvent.change(screen.getByRole('textbox', { name: /Describe the Form/i }), {
+      target: { value: 'Survey with open only' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Generate Blueprint/i }));
+    expect(screen.getByText(/2026-12-01 08:00 \(no close date\)/)).toBeInTheDocument();
+    mockHookState.metadataOverrides = {};
   });
 });

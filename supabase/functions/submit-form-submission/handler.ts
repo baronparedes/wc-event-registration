@@ -1,6 +1,7 @@
 import { enqueueApprovalReviewEmail } from '../_shared/approvals.ts';
 import { RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
+import { getFormSubmissionWindowStatus } from '../_shared/formAvailability.ts';
 import { decodeMemberLookupToken } from '../_shared/memberLookupToken.ts';
 import { resolveRoleEmails } from '../_shared/roleEmails.ts';
 import {
@@ -103,7 +104,9 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
     // Step 1: Look up form by slug
     const { data: formData, error: formError } = await supabase
       .from('forms')
-      .select('id, title, duplicate_policy, audience, status, metadata')
+      .select(
+        'id, title, duplicate_policy, audience, status, submission_opens_at, submission_closes_at, metadata',
+      )
       .eq('slug', form_slug)
       .eq('status', 'published')
       .maybeSingle();
@@ -129,6 +132,24 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
           success: false,
           error: 'Form not found or not currently active',
           error_code: 'FORM_NOT_FOUND',
+        } as SubmitFormSubmissionError),
+        {
+          status: 200,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        },
+      );
+    }
+
+    const windowStatus = getFormSubmissionWindowStatus(formData);
+    if (windowStatus !== 'open') {
+      const isNotOpenYet = windowStatus === 'not_open_yet';
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: isNotOpenYet
+            ? 'Submissions are not open yet for this form'
+            : 'Submissions are closed for this form',
+          error_code: isNotOpenYet ? 'SUBMISSION_NOT_OPEN' : 'SUBMISSION_CLOSED',
         } as SubmitFormSubmissionError),
         {
           status: 200,

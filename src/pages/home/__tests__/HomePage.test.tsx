@@ -228,6 +228,18 @@ describe('HomePage', () => {
       data: [
         { id: 'form-1', status: 'published', title: 'Survey' },
         { id: 'form-2', status: 'draft', title: 'Draft Survey' },
+        {
+          id: 'form-3',
+          status: 'published',
+          title: 'Upcoming Survey',
+          submission_opens_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+        },
+        {
+          id: 'form-4',
+          status: 'published',
+          title: 'Closed Survey',
+          submission_closes_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        },
       ],
       isLoading: false,
       isError: false,

@@ -74,6 +74,8 @@ export const entityBlueprintMetadataSchema = z.object({
   ends_at: z.string().nullable().optional(),
   registration_opens_at: z.string().nullable().optional(),
   registration_closes_at: z.string().nullable().optional(),
+  submission_opens_at: z.string().nullable().optional(),
+  submission_closes_at: z.string().nullable().optional(),
   audience: entityAudienceSchema,
   duplicate_policy: z.enum(['block', 'allow_update', 'allow_multiple']),
   registration_mode: z.enum(['open', 'closed']).optional(),

@@ -180,6 +180,63 @@ Deno.test('submit-form-submission rejects missing and failed form lookups', asyn
   });
 });
 
+Deno.test('submit-form-submission rejects submissions before submission_opens_at', async () => {
+  await withEnv(async () => {
+    const fetchMock = mockFetch({
+      form: {
+        id: FORM_ID,
+        duplicate_policy: 'allow_update',
+        audience: 'public',
+        status: 'published',
+        submission_opens_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        submission_closes_at: null,
+      },
+    });
+    try {
+      const response = await handleSubmitFormSubmission(request(payload()));
+      const body = await response.json();
+      assertEquals(body.success, false);
+      assertEquals(body.error_code, 'SUBMISSION_NOT_OPEN');
+      assertEquals(
+        fetchMock.calls.some((call) => call.path === '/rest/v1/form_submissions'),
+        false,
+      );
+    } finally {
+      fetchMock.restore();
+    }
+  });
+});
+
+Deno.test(
+  'submit-form-submission rejects submissions and updates after submission_closes_at',
+  async () => {
+    await withEnv(async () => {
+      const fetchMock = mockFetch({
+        form: {
+          id: FORM_ID,
+          duplicate_policy: 'allow_update',
+          audience: 'public',
+          status: 'published',
+          submission_opens_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+          submission_closes_at: new Date(Date.now() - 60 * 1000).toISOString(),
+        },
+      });
+      try {
+        const response = await handleSubmitFormSubmission(request(payload()));
+        const body = await response.json();
+        assertEquals(body.success, false);
+        assertEquals(body.error_code, 'SUBMISSION_CLOSED');
+        assertEquals(
+          fetchMock.calls.some((call) => call.path === '/rest/v1/form_submissions'),
+          false,
+        );
+      } finally {
+        fetchMock.restore();
+      }
+    });
+  },
+);
+
 Deno.test(
   'submit-form-submission validates required fields before creating a submission',
   async () => {

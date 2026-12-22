@@ -1,5 +1,5 @@
 import { mapPublicRegistrationAccessToEventFlags } from '@/lib/domain/events';
-import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
+import { createEdgeFunctionCaller, localDateTimeToUTC8ISO, supabase } from '@/lib/infrastructure';
 
 import type {
   BlueprintDynamicField,
@@ -104,6 +104,14 @@ export async function createFormWithBlueprint(
   const formId = crypto.randomUUID();
   const { metadata, fields } = input;
 
+  const normalizeWindowTimestamp = (value: string | null | undefined): string | null => {
+    if (!value) return null;
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    if (/([+-]\d{2}:?\d{2}|Z)$/i.test(trimmed)) return trimmed;
+    return localDateTimeToUTC8ISO(trimmed);
+  };
+
   const formPayload = {
     id: formId,
     title: metadata.title,
@@ -112,6 +120,8 @@ export async function createFormWithBlueprint(
     status: 'draft' as const,
     duplicate_policy: metadata.duplicate_policy,
     audience: metadata.audience,
+    submission_opens_at: normalizeWindowTimestamp(metadata.submission_opens_at),
+    submission_closes_at: normalizeWindowTimestamp(metadata.submission_closes_at),
     metadata: {
       send_email_after_completion: false,
     },
