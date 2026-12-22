@@ -45,6 +45,10 @@ const targetLintable = changedFiles.filter((f) => lintableExtensions.test(f));
 
 const targetReactFiles = changedFiles.filter((f) => f.startsWith('src/') && /\.(ts|tsx)$/.test(f));
 
+const mobileChanged = changedFiles.some(
+  (f) => f.startsWith('apps/mobile/') || f === 'package.json' || f === 'package-lock.json',
+);
+
 const targetEdgeFiles = changedFiles.filter((f) => f.startsWith('supabase/functions/'));
 
 function runTask(label, cmd) {
@@ -164,6 +168,14 @@ parallelTasks.push({
   command: 'npm',
   args: ['run', 'build:agent'],
 });
+
+if (mobileChanged) {
+  parallelTasks.push({
+    label: 'Mobile TypeScript',
+    command: 'npm',
+    args: ['run', 'mobile:check'],
+  });
+}
 
 if (!(await runTasksInParallel(parallelTasks))) {
   process.exit(1);

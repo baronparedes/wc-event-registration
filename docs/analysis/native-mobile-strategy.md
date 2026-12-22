@@ -1,6 +1,6 @@
 # Native Mobile Strategy (Android & iOS)
 
-> **Status:** Strategy Blueprint (native implementation not started; Phase 0.1–0.2 complete)
+> **Status:** Strategy Blueprint (minimal native scaffold; Phase 0.1–0.2 complete)
 > **Chosen Approach:** React Native + Expo, with shared TypeScript logic packages extracted from the existing web app
 > **Scope direction (2026-12-21):** Staged parity for public and non-admin user journeys; admin console remains web-first; kiosk is a separate decision
 > **Related Docs:** [`tech-debt-analysis.md`](./tech-debt-analysis.md), [`push-notification-scalability-roadmap.md`](./push-notification-scalability-roadmap.md), [`supabase-exit-migration-plan.md`](./supabase-exit-migration-plan.md), [`DESIGN.md`](../../DESIGN.md), [`rbac-architecture.md`](../guides/rbac-architecture.md)
@@ -20,7 +20,7 @@ We want native Android and iOS apps for four reasons:
 
 ### Recommendation
 
-Build **one Expo (React Native) app** in a **monorepo** alongside the existing web app. Pull the platform-neutral code (domain types, Zod schemas, API functions, query keys, pure calculators, and most React Query hooks) out of `src/lib` and `src/hooks` into **shared workspace packages** that both apps use. The backend (Supabase, RLS, Edge Functions) stays the single source of truth, extended only where native clients need something different (device push tokens, deep links, client versioning, attestation in place of captcha).
+Build **one Expo (React Native) app** in a **monorepo** alongside the existing web app. Keep their installs and lockfiles separate for now to avoid incompatible React versions clashing. Extract platform-neutral code only when both apps need it and its compatibility is verified. The backend (Supabase, RLS, Edge Functions) stays the single source of truth, extended only where native clients need something different (device push tokens, deep links, client versioning, attestation in place of captcha).
 
 The web app stays the public web surface and primary admin console. The native app targets **staged parity for public and non-admin journeys**: public event/form access, signed-in member and applicant journeys, and role-gated SLOD/stakeholder reviews. Full parity is the destination, not a first-store-release gate. Kiosk/tablet operation remains a separate decision. Begin with a focused public-and-member registration release, then expand by journey after validating each slice. All of this is preceded by a **web-side readiness phase** that pays down coupling to browser APIs without changing what users see.
 
@@ -149,37 +149,39 @@ The ESLint configuration now blocks `@/hooks/**`, `@/pages/**`, and `@/component
 
 ### 5.1 Monorepo layout
 
-Move to **npm workspaces** (the repo already pins `npm@10.9.2`). Keep the web app's behavior identical while doing it.
+Keep the web app at the repository root and the Expo scaffold in `apps/mobile`.
+Each uses its own `package.json`, npm lockfile, and `node_modules`: npm workspace
+hoisting currently mixes the web app's React 19.2.x with Expo SDK 58's React
+19.3.0. Separate installs let each app develop and update independently without
+changing the other's dependency graph.
 
 ```text
 wc-event-registration/
-├── apps/
-│   ├── web/                    # current Vite app (moved from repo root src/, index.html, vite.config.ts)
-│   └── mobile/                 # Expo app (Expo Router, NativeWind, EAS config)
-├── packages/
-│   ├── core/                   # @welcomehub/core – pure TS: domain types, Zod schemas, calculators,
-│   │                           #   constants (legal, timing, validation, pagination, queryKeys)
-│   ├── api/                    # @welcomehub/api – Supabase client factory, createEdgeFunctionCaller*,
-│   │                           #   domain api.ts functions (from src/lib/domain/*/api.ts)
-│   ├── query/                  # @welcomehub/query – platform-neutral React Query hooks (from src/hooks/domain)
-│   ├── platform/               # @welcomehub/platform – adapter interfaces (storage, share, files, push, links)
-│   ├── design-tokens/          # @welcomehub/design-tokens – DESIGN.md tokens → Tailwind (web) + NativeWind (native)
-│   └── config/                 # shared tsconfig, eslint, prettier presets
-├── supabase/                   # unchanged (migrations, Edge Functions, tests)
-├── api/                        # unchanged (Vercel OG function)
+├── src/                        # existing web app
+├── package.json                # web dependencies and convenience commands
+├── package-lock.json           # web lockfile
+├── apps/mobile/
+│   ├── src/app/                # Expo Router routes
+│   ├── package.json            # mobile dependencies and commands
+│   └── package-lock.json       # mobile lockfile
+├── supabase/                   # shared backend (migrations, Edge Functions, tests)
+├── api/                        # existing Vercel OG function
 └── docs/
 ```
 
-> [!NOTE]
-> Vercel must point at `apps/web` (Root Directory setting). `vercel.json`, `api/og`, and the CSP move with it or stay at the root, depending on the Vercel project configuration. Validate this in a preview deployment before merging the move.
+Use separate Git worktrees and branches for concurrent work. Coordinate shared
+backend changes and preserve compatibility for both clients. Introduce shared
+packages and reconsider npm workspaces only after proving how their dependencies
+resolve safely for both applications. Do not move the web app without a separate
+decision and Vercel preview validation.
 
-For initial native feasibility work, add the mobile app and any necessary shared packages without moving the existing web app. Move the web app only after a validated native MVP demonstrates a concrete need for that change.
+### 5.2 Possible future dependency graph
 
-### 5.2 Dependency graph
+The following packages are conceptual, not implemented or required by the scaffold.
 
 ```mermaid
 flowchart TD
-    Web["apps/web (Vite, React DOM, Tailwind)"]
+    Web["root web app (Vite, React DOM, Tailwind)"]
     Mobile["apps/mobile (Expo, React Native, NativeWind)"]
     Query["@welcomehub/query (React Query hooks)"]
     Api["@welcomehub/api (domain api.ts, edge callers)"]
@@ -210,7 +212,7 @@ flowchart TD
 
 ### 5.3 Platform adapter contract
 
-Introduce this before any mobile code exists (Phase 0), so web hooks migrate to it first:
+This is an illustrative future contract; introduce only the adapters needed by a validated mobile flow:
 
 ```ts
 // packages/platform/src/types.ts (illustrative)
@@ -477,7 +479,7 @@ flowchart LR
 
 ### Phase 2: Mobile Foundation
 
-- Add the Expo app alongside the existing root web app; do not move the web app to `apps/web` as a prerequisite.
+- Expand the Expo scaffold alongside the existing root web app; do not move the web app to `apps/web` as a prerequisite.
 - Extract only the types, schemas, API functions, and pure logic proven reusable by the MVP. Keep web behavior unchanged and validate Vercel/CI before any later structural move.
 - Implement native storage/session handling, public and signed-in route access, auth, accessibility/theme foundations, and deep links required by the agreed flows.
 - Set up development/preview builds, internal testing, crash reporting, and release signing.
