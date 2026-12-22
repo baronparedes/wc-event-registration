@@ -50,7 +50,8 @@ ${
 - "registration_closes_at": ISO 8601 string or "YYYY-MM-DDTHH:mm" for when registration closes (must be after registration_opens_at and before or on starts_at, e.g. 1 day prior at 23:59).
 - "suggested_duration_hours": Approximate event length in hours (number, e.g. 3).
 - "registration_mode": "open" (standard) or "closed".`
-    : ''
+    : `- "submission_opens_at": Optional ISO 8601 string or "YYYY-MM-DDTHH:mm" for when form submissions open. ONLY populate if the prompt mentions an opening date/time; otherwise set to null.
+- "submission_closes_at": Optional ISO 8601 string or "YYYY-MM-DDTHH:mm" for when form submissions close (must be after submission_opens_at if both are provided). ONLY populate if the prompt mentions a closing date/deadline; otherwise set to null.`
 }
 - "audience": "members", "public", or "members_and_public".
 - "duplicate_policy": "block" (prevent duplicate registrations) or "allow_update".
@@ -97,7 +98,7 @@ Return ONLY a valid JSON object matching the exact structure below, without Mark
     ${
       isEvent
         ? '"location": "string",\n    "starts_at": "YYYY-MM-DDTHH:mm",\n    "ends_at": "YYYY-MM-DDTHH:mm",\n    "registration_opens_at": "YYYY-MM-DDTHH:mm",\n    "registration_closes_at": "YYYY-MM-DDTHH:mm",\n    "suggested_duration_hours": 3,\n    "registration_mode": "open",'
-        : ''
+        : '"submission_opens_at": "YYYY-MM-DDTHH:mm | null",\n    "submission_closes_at": "YYYY-MM-DDTHH:mm | null",'
     }
     "audience": "members_and_public",
     "duplicate_policy": "block"
@@ -309,6 +310,14 @@ export function parseBlueprintResponse(
     metadata.ends_at = endsAt;
     metadata.registration_opens_at = regOpensAt;
     metadata.registration_closes_at = regClosesAt;
+  } else {
+    const subOpensAt = sanitizeDatetimeLocal(rawMeta.submission_opens_at);
+    let subClosesAt = sanitizeDatetimeLocal(rawMeta.submission_closes_at);
+    if (subOpensAt && subClosesAt && subClosesAt <= subOpensAt) {
+      subClosesAt = null;
+    }
+    metadata.submission_opens_at = subOpensAt;
+    metadata.submission_closes_at = subClosesAt;
   }
 
   // Process & sanitize fields

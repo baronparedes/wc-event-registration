@@ -36,6 +36,33 @@ describe('forms schemas', () => {
     expect(result.success).toBe(false);
   });
 
+  it('validates submission window range in admin form input schema', () => {
+    const validRange = adminFormInputSchema.safeParse({
+      title: 'Timed Form',
+      slug: 'timed-form',
+      status: 'draft',
+      duplicate_policy: 'block',
+      audience: 'members',
+      submission_opens_at: '2026-11-01T08:00',
+      submission_closes_at: '2026-11-10T23:59',
+    });
+    expect(validRange.success).toBe(true);
+
+    const invalidRange = adminFormInputSchema.safeParse({
+      title: 'Timed Form',
+      slug: 'timed-form',
+      status: 'draft',
+      duplicate_policy: 'block',
+      audience: 'members',
+      submission_opens_at: '2026-11-10T08:00',
+      submission_closes_at: '2026-11-01T23:59',
+    });
+    expect(invalidRange.success).toBe(false);
+    if (!invalidRange.success) {
+      expect(invalidRange.error.issues[0]?.path).toEqual(['submission_closes_at']);
+    }
+  });
+
   it('validates form field input schema with options', () => {
     const validField = {
       field_key: 'requested_time',

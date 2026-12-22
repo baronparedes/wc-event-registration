@@ -4,7 +4,8 @@ import { Badge } from '@/components/ui/Badge';
 import { CollapsibleSectionCard } from '@/components/ui/CollapsibleSectionCard';
 import { MarkdownRenderer } from '@/components/ui/MarkdownRenderer';
 import { Skeleton } from '@/components/ui/Skeleton';
-import type { AdminForm } from '@/lib/domain/forms';
+import { type AdminForm, getFormSubmissionAvailability } from '@/lib/domain/forms';
+import { formatDateTime } from '@/lib/infrastructure';
 
 type FormHeaderCardProps = {
   form: AdminForm | null | undefined;
@@ -20,7 +21,19 @@ export function FormHeaderCard({
   defaultExpanded = true,
 }: FormHeaderCardProps) {
   const title = form?.title ?? 'Form Submission';
-  const isOpen = form?.status === 'published';
+  const availability = getFormSubmissionAvailability(form);
+  const isOpen = availability.status === 'open';
+  const statusBadgeLabel = isOpen
+    ? 'Open'
+    : availability.reason === 'not_open_yet'
+      ? 'Upcoming'
+      : 'Closed';
+  const statusBadgeVariant = isOpen
+    ? 'default'
+    : availability.reason === 'not_open_yet'
+      ? 'secondary'
+      : 'outline';
+  const hasSubmissionWindow = Boolean(form?.submission_opens_at || form?.submission_closes_at);
 
   let audienceLabel = 'Public';
   if (form?.audience === 'members') {
@@ -41,7 +54,7 @@ export function FormHeaderCard({
           </Badge>
         )}
         {form.audience !== 'members_and_public' && <Badge variant="outline">{audienceLabel}</Badge>}
-        <Badge variant={isOpen ? 'default' : 'outline'}>{isOpen ? 'Open' : 'Closed'}</Badge>
+        <Badge variant={statusBadgeVariant}>{statusBadgeLabel}</Badge>
       </div>
     </div>
   ) : (
@@ -76,6 +89,27 @@ export function FormHeaderCard({
       {form?.description && (
         <div className="mt-3">
           <MarkdownRenderer content={form.description} />
+        </div>
+      )}
+
+      {hasSubmissionWindow && form && (
+        <div className="mt-4 space-y-1 border-t border-border pt-3 text-sm text-muted">
+          {form.submission_opens_at && (
+            <p>
+              Submission opens:{' '}
+              <span className="font-medium text-text">
+                {formatDateTime(form.submission_opens_at)}
+              </span>
+            </p>
+          )}
+          {form.submission_closes_at && (
+            <p>
+              Submission closes:{' '}
+              <span className="font-medium text-text">
+                {formatDateTime(form.submission_closes_at)}
+              </span>
+            </p>
+          )}
         </div>
       )}
     </CollapsibleSectionCard>

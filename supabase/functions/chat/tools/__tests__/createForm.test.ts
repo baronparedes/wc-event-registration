@@ -150,3 +150,64 @@ Deno.test('createForm successfully creates form and form fields', async () => {
     },
   );
 });
+
+Deno.test('createForm persists submission window dates and rejects invalid ranges', async () => {
+  const client = createMockClient();
+  const tool = createCreateFormTool({ client, requestId: 'req-form-4', userId: 'usr-admin-1' });
+
+  let insertedForm: Record<string, unknown> | null = null;
+
+  await withMockFetch(
+    (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : input.toString());
+      if (url.pathname.includes('/admins')) {
+        return jsonResponse({ id: 'admin-row-1' });
+      }
+      if (url.pathname.includes('/forms') && init?.method === 'POST') {
+        insertedForm = JSON.parse(String(init.body));
+        return jsonResponse(null, 201);
+      }
+      if (url.pathname.includes('/forms')) {
+        return jsonResponse(null);
+      }
+      return jsonResponse(null, 404);
+    },
+    async () => {
+      const invalidResult = await tool.execute(
+        {
+          ...DEFAULT_FORM_PARAMS,
+          title: 'Invalid Window Form',
+          submissionOpensAt: '2026-11-20T08:00:00+08:00',
+          submissionClosesAt: '2026-11-10T23:59:00+08:00',
+        },
+        MOCK_TOOL_OPTIONS,
+      );
+
+      if (
+        !invalidResult ||
+        typeof invalidResult !== 'object' ||
+        Symbol.asyncIterator in invalidResult
+      ) {
+        throw new Error('Expected object result');
+      }
+      assertEquals(invalidResult.success, false);
+
+      const validResult = await tool.execute(
+        {
+          ...DEFAULT_FORM_PARAMS,
+          title: 'Timed Survey Form',
+          submissionOpensAt: '2026-11-01T08:00:00+08:00',
+          submissionClosesAt: '2026-11-20T23:59:00+08:00',
+        },
+        MOCK_TOOL_OPTIONS,
+      );
+
+      if (!validResult || typeof validResult !== 'object' || Symbol.asyncIterator in validResult) {
+        throw new Error('Expected object result');
+      }
+      assertEquals(validResult.success, true);
+      assertEquals(insertedForm?.submission_opens_at, '2026-11-01T08:00:00+08:00');
+      assertEquals(insertedForm?.submission_closes_at, '2026-11-20T23:59:00+08:00');
+    },
+  );
+});

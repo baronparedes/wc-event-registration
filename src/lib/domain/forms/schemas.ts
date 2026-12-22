@@ -21,19 +21,33 @@ export const formDuplicatePolicySchema = z.enum([
 
 export const formFieldApplicabilitySchema = z.enum(['all', 'member_only', 'public_only']);
 
-export const adminFormInputSchema = z.object({
-  slug: z
-    .string()
-    .trim()
-    .min(1, 'Slug is required')
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens'),
-  title: z.string().trim().min(1, 'Title is required'),
-  description: z.string().trim().nullable().optional(),
-  status: formStatusSchema,
-  duplicate_policy: formDuplicatePolicySchema,
-  audience: formAudienceSchema,
-  metadata: z.record(z.string(), z.unknown()).optional(),
-});
+export const adminFormInputSchema = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .min(1, 'Slug is required')
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens'),
+    title: z.string().trim().min(1, 'Title is required'),
+    description: z.string().trim().nullable().optional(),
+    status: formStatusSchema,
+    duplicate_policy: formDuplicatePolicySchema,
+    audience: formAudienceSchema,
+    submission_opens_at: z.string().nullable().optional(),
+    submission_closes_at: z.string().nullable().optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+  })
+  .superRefine((data, ctx) => {
+    const opensAt = data.submission_opens_at?.trim() ?? '';
+    const closesAt = data.submission_closes_at?.trim() ?? '';
+    if (opensAt && closesAt && closesAt <= opensAt) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Submission close must be after submission open',
+        path: ['submission_closes_at'],
+      });
+    }
+  });
 
 export type AdminFormInput = z.infer<typeof adminFormInputSchema>;
 

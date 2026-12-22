@@ -29,6 +29,19 @@ type MobileFormCardProps = {
   onDuplicateClick?: (form: AdminForm) => void;
 };
 
+function formatSubmissionWindowSummary(form: AdminForm): string {
+  const opensAt = form.submission_opens_at ?? null;
+  const closesAt = form.submission_closes_at ?? null;
+  if (!opensAt && !closesAt) return 'Always open';
+  if (opensAt && closesAt) {
+    return `${formatDateOnly(opensAt)} – ${formatDateOnly(closesAt)}`;
+  }
+  if (opensAt) {
+    return `Opens ${formatDateOnly(opensAt)}`;
+  }
+  return `Closes ${formatDateOnly(closesAt)}`;
+}
+
 export function MobileFormCard({ form, canWrite, canRead, onDuplicateClick }: MobileFormCardProps) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -53,6 +66,11 @@ export function MobileFormCard({ form, canWrite, canRead, onDuplicateClick }: Mo
             label="Audience"
             value={form.audience.replace(/_/g, ' ')}
             valueClassName="mt-0.5 truncate text-sm font-medium capitalize text-text"
+          />
+          <MobileCardContentItem
+            label="Submission Window"
+            value={formatSubmissionWindowSummary(form)}
+            colSpan={2}
           />
           <MobileCardContentItem label="Policy" colSpan={2}>
             <FormDuplicatePolicyLabel policy={form.duplicate_policy} />

@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -14,6 +14,7 @@ import {
 } from '@/components/ui';
 import { ROUTE_PATHS, TIMING } from '@/config/constants';
 import { useWizardStepScroll } from '@/hooks/utils';
+import { formatDateTime } from '@/lib/infrastructure';
 import { MemberLookupStepCard, ProfileStepCard } from '@/pages/events/[slug]/register/components';
 
 import {
@@ -34,6 +35,7 @@ export function FormSubmissionPage() {
     formQuery,
     form,
     isPublished,
+    submissionAvailability,
     audience,
     allowIdLookup,
     allowNameLookup,
@@ -113,6 +115,46 @@ export function FormSubmissionPage() {
             </div>
           }
         />
+      </section>
+    );
+  }
+
+  if (submissionAvailability.status === 'unavailable') {
+    const isNotOpenYet = submissionAvailability.reason === 'not_open_yet';
+    const unavailableTitle = isNotOpenYet ? 'Submissions Not Open Yet' : 'Submissions Closed';
+    const unavailableDescription = isNotOpenYet
+      ? form.submission_opens_at
+        ? `This form opens for submissions on ${formatDateTime(form.submission_opens_at)}.`
+        : 'This form is not open for submissions yet.'
+      : form.submission_closes_at
+        ? `Submissions for this form closed on ${formatDateTime(form.submission_closes_at)}.`
+        : 'Submissions for this form are currently closed.';
+
+    return (
+      <section className="mx-auto max-w-5xl space-y-6">
+        <FormHeaderCard
+          form={form}
+          isLoading={formQuery.isLoading}
+          isError={formQuery.isError}
+          defaultExpanded={true}
+        />
+        <SectionCard>
+          <EmptyState
+            icon={<Clock className="h-6 w-6" />}
+            title={unavailableTitle}
+            description={unavailableDescription}
+            action={
+              <div className="flex gap-3 pt-2">
+                <Button onClick={() => navigate(ROUTE_PATHS.home)} variant="default">
+                  Go Home
+                </Button>
+                <Button onClick={() => navigate(-1)} variant="primaryOutline">
+                  Go Back
+                </Button>
+              </div>
+            }
+          />
+        </SectionCard>
       </section>
     );
   }

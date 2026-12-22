@@ -373,6 +373,24 @@ export function EntityBlueprintAiModal({
                   </div>
                 )}
 
+                {!isEvent &&
+                  (blueprint.metadata.submission_opens_at ||
+                    blueprint.metadata.submission_closes_at) && (
+                    <div className="grid grid-cols-1 gap-3 pt-3 text-xs">
+                      <div className="rounded-lg border border-border bg-background p-2.5">
+                        <span className="font-semibold text-text">Submission Window: </span>
+                        <span className="text-muted">
+                          {blueprint.metadata.submission_opens_at
+                            ? blueprint.metadata.submission_opens_at.replace('T', ' ')
+                            : 'Immediate'}
+                          {blueprint.metadata.submission_closes_at
+                            ? ` to ${blueprint.metadata.submission_closes_at.replace('T', ' ')}`
+                            : ' (no close date)'}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+
                 <div className="space-y-1 pt-3">
                   <span className="text-xs font-semibold text-text">Description:</span>
                   <div className="rounded-lg border border-border bg-background p-3 text-xs">

@@ -107,7 +107,8 @@ This file contains the core principles, architecture rules, and domain logic con
   - Dynamic field configurations.
   - Audience access controls: `members`, `public`, `members_and_public`.
   - Duplicate policies: `block`, `allow_update`, `allow_multiple`, `allow_multiple_update`.
-- Active forms are displayed directly on the main Hub page (`/`) alongside events.
+  - Optional Submission Window (`submission_opens_at` / `submission_closes_at`, nullable = always open while published): upcoming and closed forms are hidden from the Hub (`/`), and submissions/updates outside the window are blocked in both the UI (`/forms/:slug/submit`) and `submit-form-submission`.
+- Active forms currently open for submission are displayed directly on the main Hub page (`/`) alongside events.
 
 ## 7. Domain Logic: Service Attendance & Layouts
 

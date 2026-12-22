@@ -20,7 +20,11 @@ import {
   createDynamicFieldDefaultValues,
 } from '@/lib/domain/dynamic-fields';
 import { filterVisibleFieldValues, isFieldVisible } from '@/lib/domain/field-visibility';
-import { type FormField, resolveFormMemberLookupMode } from '@/lib/domain/forms';
+import {
+  type FormField,
+  getFormSubmissionAvailability,
+  resolveFormMemberLookupMode,
+} from '@/lib/domain/forms';
 import { logger } from '@/lib/infrastructure';
 
 import { type GuestInfoValues } from '../components';
@@ -36,6 +40,8 @@ export function useFormSubmissionPageState() {
   const formQuery = useFormBySlugQuery(slug);
   const form = formQuery.data;
   const isPublished = form?.status === 'published';
+  const submissionAvailability = getFormSubmissionAvailability(form);
+  const isSubmissionOpen = submissionAvailability.status === 'open';
   const audience = form?.audience ?? 'members';
   const memberLookupMode = resolveFormMemberLookupMode(
     form?.metadata as Record<string, unknown> | null | undefined,
@@ -137,7 +143,7 @@ export function useFormSubmissionPageState() {
   // Continuous RFID capture & auto-focus (matches Event Registration kiosk behavior)
   const isPublicOnly = audience === 'public';
   const isRfidCaptureActive =
-    isPublished &&
+    isSubmissionOpen &&
     allowIdLookup &&
     respondentType === 'member' &&
     !isSubmissionConfirmed &&
@@ -146,7 +152,7 @@ export function useFormSubmissionPageState() {
     !memberLookup.isLookupPending &&
     !isVerifyingSignedInMember;
   const isConfirmedStepScanCaptureActive =
-    isPublished && !isPublicOnly && allowIdLookup && isSubmissionConfirmed;
+    isSubmissionOpen && !isPublicOnly && allowIdLookup && isSubmissionConfirmed;
   const isScanCaptureActive = isRfidCaptureActive || isConfirmedStepScanCaptureActive;
   const focusMemberIdInput = useRfidAutoFocus(memberIdInputRef, isRfidCaptureActive);
 
@@ -184,7 +190,7 @@ export function useFormSubmissionPageState() {
   // Global RFID scan handler (Step 1 & Confirmation screen)
   const handleScan = useCallback(
     async (scannedMemberId: string) => {
-      if (!isPublished || isPublicOnly || !allowIdLookup) return;
+      if (!isSubmissionOpen || isPublicOnly || !allowIdLookup) return;
 
       setGuestInfo(null);
       setUserSelectedRespondentType(null);
@@ -208,7 +214,7 @@ export function useFormSubmissionPageState() {
       clearLookupError,
       handleLookupFailure,
       isPublicOnly,
-      isPublished,
+      isSubmissionOpen,
       runMemberLookupSubmit,
     ],
   );
@@ -218,7 +224,7 @@ export function useFormSubmissionPageState() {
   useEffect(() => {
     if (
       !form ||
-      !isPublished ||
+      !isSubmissionOpen ||
       respondentType !== 'member' ||
       isProfileLoading ||
       isAdminAuthLoading ||
@@ -249,7 +255,7 @@ export function useFormSubmissionPageState() {
     });
   }, [
     form,
-    isPublished,
+    isSubmissionOpen,
     respondentType,
     isProfileLoading,
     isAdminAuthLoading,
@@ -457,6 +463,7 @@ export function useFormSubmissionPageState() {
     formQuery,
     form,
     isPublished,
+    submissionAvailability,
     audience,
     memberLookupMode,
     allowIdLookup,

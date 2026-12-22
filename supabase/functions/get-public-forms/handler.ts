@@ -25,7 +25,7 @@ export async function handleGetPublicForms(req: Request): Promise<Response> {
   const { data: forms, error } = await client
     .from('forms')
     .select(
-      'id, slug, title, description, status, duplicate_policy, audience, metadata, created_at, updated_at',
+      'id, slug, title, description, status, duplicate_policy, audience, submission_opens_at, submission_closes_at, metadata, created_at, updated_at',
     )
     .eq('status', 'published')
     .order('created_at', { ascending: false });

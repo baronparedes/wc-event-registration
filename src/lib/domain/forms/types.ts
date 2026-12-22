@@ -16,6 +16,8 @@ export type AdminForm = {
   status: FormStatus;
   duplicate_policy: FormDuplicatePolicy;
   audience: FormAudience;
+  submission_opens_at?: string | null;
+  submission_closes_at?: string | null;
   metadata: Record<string, unknown>;
   created_by_admin_id: string | null;
   created_at: string;

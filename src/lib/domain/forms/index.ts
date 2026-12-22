@@ -1,6 +1,7 @@
 export * from './types';
 export * from './schemas';
 export * from './metadata';
+export * from './availability';
 
 export type {
   DuplicateFormInput,

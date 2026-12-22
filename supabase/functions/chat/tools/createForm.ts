@@ -64,6 +64,18 @@ export function createCreateFormTool({ client, requestId, userId }: ToolContext)
     duplicatePolicy: z
       .enum(['block', 'allow_update', 'allow_multiple', 'allow_multiple_update'])
       .default('block'),
+    submissionOpensAt: z
+      .string()
+      .optional()
+      .describe(
+        'Optional ISO 8601 timestamp (e.g. "2026-11-01T08:00:00+08:00") for when form submissions open. Omit for always open.',
+      ),
+    submissionClosesAt: z
+      .string()
+      .optional()
+      .describe(
+        'Optional ISO 8601 timestamp (e.g. "2026-11-30T23:59:00+08:00") for when form submissions close. Must be after submissionOpensAt if both are set.',
+      ),
     sendEmailAfterCompletion: z.boolean().default(false),
     fields: z.array(formFieldSchema).optional().describe('Optional dynamic form questions.'),
     force: z
@@ -82,6 +94,8 @@ export function createCreateFormTool({ client, requestId, userId }: ToolContext)
       description,
       audience = 'members',
       duplicatePolicy = 'block',
+      submissionOpensAt,
+      submissionClosesAt,
       sendEmailAfterCompletion = false,
       fields,
       force = false,
@@ -91,11 +105,26 @@ export function createCreateFormTool({ client, requestId, userId }: ToolContext)
         slug,
         audience,
         duplicatePolicy,
+        submissionOpensAt,
+        submissionClosesAt,
         fieldsCount: fields?.length ?? 0,
         force,
         requestId,
         userId,
       });
+
+      const normalizedOpensAt = submissionOpensAt?.trim() || null;
+      const normalizedClosesAt = submissionClosesAt?.trim() || null;
+      if (normalizedOpensAt && normalizedClosesAt) {
+        const opensMs = Date.parse(normalizedOpensAt);
+        const closesMs = Date.parse(normalizedClosesAt);
+        if (Number.isFinite(opensMs) && Number.isFinite(closesMs) && closesMs <= opensMs) {
+          return {
+            success: false,
+            error: 'Submission close date must be after submission open date.',
+          };
+        }
+      }
 
       // 1. Check if an active form with matching title already exists to prevent duplicate creations
       if (!force) {
@@ -165,6 +194,8 @@ export function createCreateFormTool({ client, requestId, userId }: ToolContext)
         status: 'draft',
         duplicate_policy: duplicatePolicy,
         audience,
+        submission_opens_at: normalizedOpensAt,
+        submission_closes_at: normalizedClosesAt,
         metadata: {
           send_email_after_completion: sendEmailAfterCompletion ?? false,
         },

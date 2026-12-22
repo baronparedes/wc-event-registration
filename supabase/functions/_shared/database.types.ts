@@ -1314,6 +1314,8 @@ export type Database = {
           metadata: NonNullable<Json>;
           slug: string;
           status: Database['public']['Enums']['event_status'];
+          submission_closes_at: string | null;
+          submission_opens_at: string | null;
           title: string;
           updated_at: string;
         };
@@ -1327,6 +1329,8 @@ export type Database = {
           metadata?: NonNullable<Json>;
           slug: string;
           status?: Database['public']['Enums']['event_status'];
+          submission_closes_at?: string | null;
+          submission_opens_at?: string | null;
           title: string;
           updated_at?: string;
         };
@@ -1340,6 +1344,8 @@ export type Database = {
           metadata?: NonNullable<Json>;
           slug?: string;
           status?: Database['public']['Enums']['event_status'];
+          submission_closes_at?: string | null;
+          submission_opens_at?: string | null;
           title?: string;
           updated_at?: string;
         };
