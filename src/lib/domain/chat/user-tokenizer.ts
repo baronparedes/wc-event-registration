@@ -1,4 +1,4 @@
-import type { ResolvedToken } from '@/hooks/domain/chat/queries/useResolveUserTokensQuery';
+import type { ResolvedToken } from './types';
 
 export const USER_TOKEN_REGEX = /USR_\d{6}/g;
 

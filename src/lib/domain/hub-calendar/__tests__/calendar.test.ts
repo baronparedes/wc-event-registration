@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { TimeSlot } from '@/hooks/domain/members';
+import type { TimeSlot } from '@/lib/domain/members';
 
 import {
   buildCalendarCells,

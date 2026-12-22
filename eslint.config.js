@@ -86,6 +86,28 @@ export default defineConfig([
     },
   },
   {
+    files: ['src/lib/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['../../**', '../../../**'],
+              message:
+                'Deep relative imports are forbidden. Use your `@/` alias for paths deeper than 1 level.',
+            },
+            {
+              group: ['@/hooks/**', '@/pages/**', '@/components/**'],
+              message:
+                'Domain and infrastructure library modules must not import hooks, pages, or components.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: [
       'src/pages/admin/recruitment/**/*.{ts,tsx}',
       'src/pages/admin/settings/recruitment/**/*.{ts,tsx}',

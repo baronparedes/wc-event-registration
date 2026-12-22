@@ -1,5 +1,4 @@
-import type { MemberScheduleEntry, SundayKey, TimeSlot } from '@/hooks/domain/members';
-import type { AdminMember } from '@/lib/domain/members';
+import type { AdminMember, MemberScheduleEntry, SundayKey, TimeSlot } from '@/lib/domain/members';
 
 export type ExcusedSlotData = {
   slots: Set<TimeSlot>;

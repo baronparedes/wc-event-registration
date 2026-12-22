@@ -10,7 +10,7 @@ import type {
   RecruitmentApplication,
   RecruitmentApplicationDetail,
 } from '@/lib/domain/recruitment';
-import { calculateAge } from '@/pages/recruitment/apply/utils';
+import { calculateAge } from '@/lib/domain/recruitment';
 
 import { EditApplicantDetailsDialog } from './EditApplicantDetailsDialog';
 import { EditableApplicantAvatar } from './EditableApplicantAvatar';

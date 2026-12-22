@@ -26,6 +26,17 @@ export type MemberLookupResult = {
   existing_submission: ExistingSubmissionState | null;
 };
 
+export const SUNDAY_KEYS = [
+  'first_sunday',
+  'second_sunday',
+  'third_sunday',
+  'fourth_sunday',
+  'fifth_sunday',
+] as const;
+
+export type TimeSlot = '9AM' | '12NN' | '3PM';
+export type SundayKey = (typeof SUNDAY_KEYS)[number];
+
 export type MemberEventHistoryAttendanceAnswer = {
   attendance_field_id: string;
   field_type: string;
@@ -96,6 +107,12 @@ export type AdminMember = {
   has_account?: boolean;
   auth_user_id?: string | null;
   notes: MemberNote[];
+};
+
+export type MemberScheduleEntry = {
+  member: AdminMember;
+  sundayKey: SundayKey;
+  timeSlots: TimeSlot[];
 };
 
 export type GoogleMemberSyncStage =

@@ -1,23 +1,8 @@
 import { createEdgeFunctionCaller } from '@/lib/infrastructure';
 
-export type ResolvedToken = {
-  id: string;
-  name: string;
-  avatarObjectKey?: string | null;
-  fullName?: string | null;
-  firstName?: string | null;
-  lastName?: string | null;
-  nickname?: string | null;
-};
+import type { ResolveTokensRequest, ResolveTokensResponse, ResolvedToken } from './types';
 
-export type ResolveTokensRequest = {
-  tokens?: string[];
-};
-
-export type ResolveTokensResponse = {
-  success: boolean;
-  data: Record<string, ResolvedToken>;
-};
+export type { ResolveTokensRequest, ResolveTokensResponse, ResolvedToken } from './types';
 
 export async function resolveUserTokens(
   payload: ResolveTokensRequest = {},

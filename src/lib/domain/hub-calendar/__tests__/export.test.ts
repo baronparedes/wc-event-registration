@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import type { MemberScheduleEntry } from '@/hooks/domain/members';
 import type { ExcusedMemberMap, MilestoneEntry } from '@/lib/domain/hub-calendar/types';
-import { type AdminMember, MEMBER_EXTRA_METADATA_KEYS } from '@/lib/domain/members';
+import {
+  type AdminMember,
+  MEMBER_EXTRA_METADATA_KEYS,
+  type MemberScheduleEntry,
+} from '@/lib/domain/members';
 
 import {
   buildMonthMilestoneCsvExport,
