@@ -116,7 +116,11 @@ export type MemberScheduleEntry = {
 };
 
 export type GoogleMemberSyncStage =
-  'fetching_sheet' | 'parsing_rows' | 'loading_members' | 'resolving_rows' | 'upserting_batches';
+  | 'fetching_sheet'
+  | 'parsing_rows'
+  | 'loading_members'
+  | 'resolving_rows'
+  | 'upserting_batches';
 
 export type GoogleMemberSyncProgress = {
   stage: GoogleMemberSyncStage;
@@ -181,7 +185,9 @@ export type GoogleMemberSyncPreviewStreamEvent =
   | { type: 'error'; message: string };
 
 export type GoogleSheetReverseSyncRowStatus =
-  'will_update' | 'already_marked' | 'not_found_in_sheet';
+  | 'will_update'
+  | 'already_marked'
+  | 'not_found_in_sheet';
 
 export type GoogleSheetReverseSyncRow = {
   status: GoogleSheetReverseSyncRowStatus;
@@ -291,7 +297,12 @@ export type MemberUpdatePayload = {
 export type MemberStatusFilter = 'active' | 'deleted' | 'all';
 
 export type MemberAttributeFilter =
-  'all' | 'verified_email' | 'no_mobile' | 'no_email' | 'with_mobile' | 'with_email';
+  | 'all'
+  | 'verified_email'
+  | 'no_mobile'
+  | 'no_email'
+  | 'with_mobile'
+  | 'with_email';
 
 export type MemberAttendanceStats = {
   attendanceScore: number;
