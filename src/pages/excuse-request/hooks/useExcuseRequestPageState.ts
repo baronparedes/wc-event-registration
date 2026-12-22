@@ -103,9 +103,8 @@ export function useExcuseRequestPageState() {
   }, []);
 
   // Profile auto-detection for signed-in members (disabled for kiosk sessions)
-  const { data: adminAuth, isLoading: isAdminAuthLoading } = useAdminAuthQuery();
+  const { data: adminAuth, isLoading: isAdminAuthLoading, isKioskSession } = useAdminAuthQuery();
   const { data: rawCurrentProfile, isLoading: isProfileLoading } = useCurrentProfileQuery();
-  const isKioskSession = adminAuth?.adminRole === 'kiosk';
   const hasAuthSession = Boolean(adminAuth?.session);
   const currentProfile = isKioskSession ? null : rawCurrentProfile;
   const isSignedIn = !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);

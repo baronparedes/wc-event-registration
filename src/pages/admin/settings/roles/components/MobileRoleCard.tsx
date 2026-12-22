@@ -13,24 +13,8 @@ import {
   MobileCardDivider,
   MobileCardHeader,
 } from '@/components/ui';
-import type { AdminRole, AdminRoleAssignment } from '@/hooks/domain/auth';
-
-function getRoleBadgeVariant(role: AdminRole): 'secondary' | 'default' | 'outline' {
-  switch (role) {
-    case 'super_admin':
-      return 'secondary';
-    case 'admin':
-      return 'default';
-    case 'slod':
-      return 'outline';
-    case 'imt':
-      return 'default';
-    case 'kiosk':
-      return 'outline';
-    default:
-      return 'outline';
-  }
-}
+import type { AdminRoleAssignment } from '@/hooks/domain/auth';
+import { getAdminRoleBadgeVariant } from '@/lib/domain/auth';
 
 type MobileRoleCardProps = {
   assignment: AdminRoleAssignment;
@@ -83,7 +67,7 @@ export function MobileRoleCard({ assignment, onEdit, onRevoke }: MobileRoleCardP
 
         <MobileCardContent className="text-center">
           <MobileCardContentItem label="Assigned Role">
-            <Badge variant={getRoleBadgeVariant(assignment.role)}>
+            <Badge variant={getAdminRoleBadgeVariant(assignment.role)}>
               <span className="uppercase tracking-wider font-semibold">{assignment.role}</span>
             </Badge>
           </MobileCardContentItem>

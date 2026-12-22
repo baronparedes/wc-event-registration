@@ -206,7 +206,12 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
   },
   { key: 'home', path: ROUTE_PATHS.home, layout: 'shell' },
   { key: 'recruitment', path: ROUTE_PATHS.recruitment, layout: 'shell' },
-  { key: 'recruitmentApply', path: ROUTE_PATHS.recruitmentApply, layout: 'shell' },
+  {
+    key: 'recruitmentApply',
+    path: ROUTE_PATHS.recruitmentApply,
+    layout: 'shell',
+    requiredPermission: 'canSubmitRecruitmentApplication',
+  },
   { key: 'hello', path: ROUTE_PATHS.hello, layout: 'standalone' },
   { key: 'privacy', path: ROUTE_PATHS.privacy, layout: 'shell' },
   { key: 'privacyPolicy', path: ROUTE_PATHS.privacyPolicy, layout: 'shell' },

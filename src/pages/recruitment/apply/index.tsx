@@ -1,12 +1,11 @@
 import { useState } from 'react';
 
 import { CheckCircle2 } from 'lucide-react';
-import { Link, Navigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { toast } from 'sonner';
 
 import { Button, Skeleton, WizardStep } from '@/components/ui';
 import { ROUTE_PATHS, TIMING } from '@/config/constants';
-import { type AdminRole, useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
   usePublicRecruitmentConfigQuery,
   useSubmitRecruitmentApplicationMutation,
@@ -15,46 +14,16 @@ import {
 import { ApplicantApplicationWizard } from './components/ApplicantApplicationWizard';
 import { RecruitmentPreGateSection } from './components/RecruitmentPreGateSection';
 
-const APPLICATION_INTAKE_ROLES: ReadonlySet<AdminRole> = new Set([
-  'admin',
-  'super_admin',
-  'kiosk',
-  'vmt',
-]);
-
 export function RecruitmentApplyPage() {
   const [hasPassedGates, setHasPassedGates] = useState(false);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
-  const { data: authState, isLoading: isAuthLoading } = useAdminAuthQuery();
-  const adminRole = authState?.adminRole;
-  const hasIntakeAccess = Boolean(
-    authState?.isAuthenticated && adminRole && APPLICATION_INTAKE_ROLES.has(adminRole),
-  );
-  const configQuery = usePublicRecruitmentConfigQuery(hasIntakeAccess);
+  const configQuery = usePublicRecruitmentConfigQuery(true);
   const submitApplication = useSubmitRecruitmentApplicationMutation();
 
   const startNewApplication = () => {
     setSubmittedName(null);
     setHasPassedGates(false);
   };
-
-  if (isAuthLoading) {
-    return (
-      <section className="mx-auto max-w-5xl space-y-6">
-        <Skeleton className="h-10 w-2/3" />
-        <Skeleton className="h-80 w-full" />
-      </section>
-    );
-  }
-
-  if (!authState?.session) {
-    const redirectQuery = new URLSearchParams({ redirect: ROUTE_PATHS.recruitmentApply });
-    return <Navigate to={`${ROUTE_PATHS.login}?${redirectQuery}`} replace />;
-  }
-
-  if (!hasIntakeAccess) {
-    return <Navigate to={ROUTE_PATHS.notFound} replace />;
-  }
 
   if (configQuery.isLoading) {
     return (

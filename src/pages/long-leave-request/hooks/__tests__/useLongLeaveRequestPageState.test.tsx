@@ -219,6 +219,7 @@ describe('useLongLeaveRequestPageState', () => {
         permissions: ['canAccessAttendanceCheckIn'],
       },
       isLoading: false,
+      isKioskSession: true,
     });
     (useCurrentProfileQuery as ReturnType<typeof vi.fn>).mockReturnValue({
       data: {

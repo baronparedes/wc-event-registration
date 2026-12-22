@@ -5,10 +5,12 @@ import { ApproverSelectField } from '../ApproverSelectField';
 
 const mockUseApproverUsersQuery = vi.fn();
 const mockUseApproverCandidatesQuery = vi.fn();
+const mockUseRbacRolesQuery = vi.fn();
 
 vi.mock('@/hooks/domain/auth', () => ({
   useApproverUsersQuery: () => mockUseApproverUsersQuery(),
   useApproverCandidatesQuery: () => mockUseApproverCandidatesQuery(),
+  useRbacRolesQuery: (...args: unknown[]) => mockUseRbacRolesQuery(...args),
 }));
 
 vi.mock('@/hooks/domain/members/queries/useMemberAvatarQuery', () => ({
@@ -51,6 +53,11 @@ describe('ApproverSelectField', () => {
       data: [],
       isLoading: false,
       isFetching: false,
+      isError: false,
+    });
+    mockUseRbacRolesQuery.mockReturnValue({
+      data: [],
+      isLoading: false,
       isError: false,
     });
   });
@@ -437,5 +444,49 @@ describe('ApproverSelectField', () => {
     );
     expect(screen.getByText('Other Member')).toBeInTheDocument();
     expect(screen.getByText('other.member@example.com')).toBeInTheDocument();
+  });
+
+  it('includes custom managed RBAC roles in role mode and resolves their labels', () => {
+    mockUseRbacRolesQuery.mockReturnValue({
+      data: [
+        {
+          key: 'admin',
+          label: 'Admin',
+          description: null,
+          is_system: true,
+          is_assignable: true,
+          permissions: [],
+          assigned_user_count: 1,
+        },
+        {
+          key: 'event_coordinator',
+          label: 'Event Coordinator',
+          description: 'Custom coordinator role',
+          is_system: false,
+          is_assignable: true,
+          permissions: ['canReadAdminData'],
+          assigned_user_count: 2,
+        },
+      ],
+      isLoading: false,
+      isError: false,
+    });
+
+    const onRoleChange = vi.fn();
+    render(
+      <ApproverSelectField
+        onChange={vi.fn()}
+        allowRoleSelection
+        approverType="role"
+        onRoleChange={onRoleChange}
+      />,
+    );
+
+    const input = screen.getByRole('combobox');
+    fireEvent.focus(input);
+
+    expect(screen.getByText('Event Coordinator')).toBeInTheDocument();
+    fireEvent.click(screen.getByText('Event Coordinator').closest('[role="option"]')!);
+    expect(onRoleChange).toHaveBeenCalledWith('event_coordinator', 'Event Coordinator');
   });
 });

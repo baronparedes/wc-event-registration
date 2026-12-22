@@ -20,11 +20,8 @@ export function RecruitmentHubBanner() {
   const hasActiveApplication =
     application?.status === 'active' || application?.status === 'on_hold';
   const shouldCheckAdminRole = Boolean(userId && !hasActiveApplication && isRecruitmentOpen);
-  const { data: adminAuth, isLoading: isAdminAuthLoading } =
-    useAdminAuthQuery(shouldCheckAdminRole);
-  const isRecruitmentStaff = ['admin', 'super_admin', 'kiosk', 'vmt'].includes(
-    adminAuth?.adminRole ?? '',
-  );
+  const { isLoading: isAdminAuthLoading, can } = useAdminAuthQuery(shouldCheckAdminRole);
+  const isRecruitmentStaff = can('canSubmitRecruitmentApplication');
 
   if (isSessionLoading || isConfigLoading || (userId && isApplicationLoading)) return null;
   if (shouldCheckAdminRole && isAdminAuthLoading) return null;

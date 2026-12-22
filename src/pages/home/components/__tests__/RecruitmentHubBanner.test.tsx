@@ -39,7 +39,11 @@ describe('RecruitmentHubBanner', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUseAuthSessionQuery.mockReturnValue({ data: null });
-    mockUseAdminAuthQuery.mockReturnValue({ data: { adminRole: null }, isLoading: false });
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: { adminRole: null },
+      isLoading: false,
+      can: () => false,
+    });
     mockUseMyRecruitmentApplicationQuery.mockReturnValue({ data: null, isLoading: false });
     mockUsePublicRecruitmentConfigQuery.mockReturnValue({
       data: { is_recruitment_open: true },
@@ -53,12 +57,16 @@ describe('RecruitmentHubBanner', () => {
     expect(screen.queryByRole('region', { name: 'Welcome Center team' })).toBeNull();
   });
 
-  it('invites an authorized staff account to join when applications are open', () => {
+  it('invites any user with canSubmitRecruitmentApplication when applications are open', () => {
     mockUseAuthSessionQuery.mockReturnValue({
       data: { user: { id: 'auth-user-1' } },
       isLoading: false,
     });
-    mockUseAdminAuthQuery.mockReturnValue({ data: { adminRole: 'vmt' }, isLoading: false });
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: { adminRole: 'custom_intake_role' },
+      isLoading: false,
+      can: (permission: string) => permission === 'canSubmitRecruitmentApplication',
+    });
 
     renderBanner();
 
@@ -125,7 +133,11 @@ describe('RecruitmentHubBanner', () => {
         isLoading: false,
       });
       mockUseMyRecruitmentApplicationQuery.mockReturnValue({ data: null, isLoading: false });
-      mockUseAdminAuthQuery.mockReturnValue({ data: { adminRole: role }, isLoading: false });
+      mockUseAdminAuthQuery.mockReturnValue({
+        data: { adminRole: role },
+        isLoading: false,
+        can: () => true,
+      });
 
       renderBanner();
 

@@ -3,14 +3,19 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, Search, ShieldCheck, Users, X } from 'lucide-react';
 
 import { Avatar, Badge, ButtonGroup, Spinner } from '@/components/ui';
-import { useApproverCandidatesQuery, useApproverUsersQuery } from '@/hooks/domain/auth';
+import {
+  useApproverCandidatesQuery,
+  useApproverUsersQuery,
+  useRbacRolesQuery,
+} from '@/hooks/domain/auth';
 import { useDebounceSearch, useDropdownPlacement } from '@/hooks/utils';
 import {
   APPROVER_ROLE_CATEGORIES,
+  type ApproverRoleCategory,
   type ApproverTargetType,
   getApproverRoleLabel,
 } from '@/lib/domain/approvals';
-import type { ApproverUserItem } from '@/lib/domain/auth';
+import { type ApproverUserItem, getAdminRoleBadgeVariant } from '@/lib/domain/auth';
 
 export interface ApproverSelectFieldProps {
   id?: string;
@@ -77,6 +82,7 @@ export function ApproverSelectField({
     allowMemberCandidates && !isRoleMode,
     50,
   );
+  const rbacRolesQuery = useRbacRolesQuery(allowRoleSelection);
 
   const isLoading = allowMemberCandidates ? candidatesQuery.isLoading : adminUsersQuery.isLoading;
   const isFetching = allowMemberCandidates
@@ -116,16 +122,36 @@ export function ApproverSelectField({
     );
   }, [approvers, searchTerm]);
 
+  const roleCategories = useMemo<ApproverRoleCategory[]>(() => {
+    const rbacRoles = rbacRolesQuery.data;
+    if (rbacRoles && rbacRoles.length > 0) {
+      return [
+        {
+          title: 'Auth / Admin Roles',
+          items: rbacRoles.map((role) => ({
+            value: role.key,
+            label: role.label,
+            category: 'auth' as const,
+          })),
+        },
+        ...APPROVER_ROLE_CATEGORIES.slice(1),
+      ];
+    }
+    return APPROVER_ROLE_CATEGORIES;
+  }, [rbacRolesQuery.data]);
+
   const filteredRoleCategories = useMemo(() => {
     const q = roleSearchTerm.trim().toLowerCase();
-    if (!q) return APPROVER_ROLE_CATEGORIES;
-    return APPROVER_ROLE_CATEGORIES.map((category) => ({
-      ...category,
-      items: category.items.filter(
-        (item) => item.label.toLowerCase().includes(q) || item.value.toLowerCase().includes(q),
-      ),
-    })).filter((category) => category.items.length > 0);
-  }, [roleSearchTerm]);
+    if (!q) return roleCategories;
+    return roleCategories
+      .map((category) => ({
+        ...category,
+        items: category.items.filter(
+          (item) => item.label.toLowerCase().includes(q) || item.value.toLowerCase().includes(q),
+        ),
+      }))
+      .filter((category) => category.items.length > 0);
+  }, [roleCategories, roleSearchTerm]);
 
   const totalFilteredRoles = filteredRoleCategories.reduce((sum, cat) => sum + cat.items.length, 0);
 
@@ -266,20 +292,18 @@ export function ApproverSelectField({
     }
   }
 
-  function getRoleBadgeVariant(role: string): 'default' | 'secondary' | 'accent' | 'outline' {
-    switch (role.toLowerCase()) {
-      case 'super_admin':
-        return 'default';
-      case 'admin':
-        return 'secondary';
-      case 'slod':
-        return 'accent';
-      default:
-        return 'outline';
-    }
+  function getRoleBadgeVariant(role: string) {
+    return getAdminRoleBadgeVariant(role);
   }
 
   function formatRoleLabel(role: string): string {
+    const normalized = role.trim().toLowerCase();
+    const dynamicMatch = roleCategories
+      .flatMap((category) => category.items)
+      .find((item) => item.value.toLowerCase() === normalized);
+    if (dynamicMatch) {
+      return dynamicMatch.label;
+    }
     const label = getApproverRoleLabel(role);
     if (label !== role.trim()) {
       return label;

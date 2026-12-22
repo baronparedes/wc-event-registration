@@ -374,6 +374,7 @@ describe('HomePage', () => {
         permissions: ['canAccessAttendanceCheckIn'],
       },
       isLoading: false,
+      isKioskSession: true,
     });
     mockUseCurrentProfileQuery.mockReturnValue({
       data: {
