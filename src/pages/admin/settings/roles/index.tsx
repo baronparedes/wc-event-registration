@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Edit2, LockKeyhole, Shield, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
+import { Edit2, LockKeyhole, Plus, Shield, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { AdminBaseNavigation, AdminPageShell } from '@/components/layout';
@@ -16,6 +16,9 @@ import {
   ListTableHeaderCell,
   ListTableHeaderRow,
   ListTableRow,
+  Tabs,
+  TabsList,
+  TabsTrigger,
 } from '@/components/ui';
 import { ActionButton } from '@/components/ui/ActionLink';
 import { Avatar } from '@/components/ui/Avatar';
@@ -23,14 +26,19 @@ import { ROUTE_PATHS } from '@/config/constants';
 import {
   type AdminRole,
   type AdminRoleAssignment,
+  type RbacRoleItem,
   useAdminRolesQuery,
   useManageAdminRoleMutation,
+  useManageRbacRoleMutation,
+  useRbacRolesQuery,
 } from '@/hooks/domain/auth';
 import { useIsMobileViewport } from '@/hooks/utils/useIsMobileViewport';
 
 import { AssignRoleDialog } from './components/AssignRoleDialog';
 import { EditRoleDialog } from './components/EditRoleDialog';
 import { MobileRoleCard } from './components/MobileRoleCard';
+import { RbacRolesTabContent } from './components/RbacRolesTabContent';
+import { RoleFormDialog } from './components/RoleFormDialog';
 
 function getRoleBadgeVariant(role: AdminRole): 'secondary' | 'default' | 'outline' {
   switch (role) {
@@ -51,14 +59,25 @@ function getRoleBadgeVariant(role: AdminRole): 'secondary' | 'default' | 'outlin
 
 export function AdminUserRolesPage() {
   const { data: assignments, isLoading, error } = useAdminRolesQuery();
+  const {
+    data: rbacRoles,
+    isLoading: isLoadingRbacRoles,
+    error: rbacRolesError,
+  } = useRbacRolesQuery();
   const roleMutation = useManageAdminRoleMutation();
+  const rbacRoleMutation = useManageRbacRoleMutation();
   const isMobileViewport = useIsMobileViewport();
 
+  const [activeTab, setActiveTab] = useState<'assignments' | 'roles'>('assignments');
   const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
   const [editingAssignment, setEditingAssignment] = useState<AdminRoleAssignment | null>(null);
   const [revokingAssignment, setRevokingAssignment] = useState<AdminRoleAssignment | null>(null);
+  const [isRoleFormOpen, setIsRoleFormOpen] = useState(false);
+  const [editingRbacRole, setEditingRbacRole] = useState<RbacRoleItem | null>(null);
+  const [deletingRbacRole, setDeletingRbacRole] = useState<RbacRoleItem | null>(null);
 
   const assignedAuthUserIds = new Set(assignments?.map((a) => a.auth_user_id) ?? []);
+  const assignableRoles = (rbacRoles ?? []).filter((r) => r.is_assignable);
 
   async function handleRevoke() {
     if (!revokingAssignment) return;
@@ -71,6 +90,29 @@ export function AdminUserRolesPage() {
       const message = err instanceof Error ? err.message : 'Failed to revoke role.';
       toast.error(message);
     }
+  }
+
+  async function handleDeleteRbacRole() {
+    if (!deletingRbacRole) return;
+
+    try {
+      await rbacRoleMutation.mutateAsync({ action: 'delete', key: deletingRbacRole.key });
+      toast.success(`Role "${deletingRbacRole.label}" has been deleted.`);
+      setDeletingRbacRole(null);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to delete role.';
+      toast.error(message);
+    }
+  }
+
+  function handleOpenCreateRole() {
+    setEditingRbacRole(null);
+    setIsRoleFormOpen(true);
+  }
+
+  function handleOpenEditRole(role: RbacRoleItem) {
+    setEditingRbacRole(role);
+    setIsRoleFormOpen(true);
   }
 
   const renderRolesContent = () => {
@@ -222,29 +264,70 @@ export function AdminUserRolesPage() {
     <AdminPageShell wide>
       <AdminPageShell.Header
         title="User Roles"
-        description="Assign and manage application roles for users."
+        description="Assign user roles and configure role permissions."
         breadcrumbs={[
           { label: 'Settings', to: ROUTE_PATHS.adminSettings },
           { label: 'User Roles' },
         ]}
         actions={
-          <Button
-            type="button"
-            variant="default"
-            size="sm"
-            onClick={() => setIsAssignDialogOpen(true)}
-            className="w-full sm:w-auto sm:inline-flex"
-          >
-            <UserPlus className="h-4 w-4" />
-            <span>Assign Role to User</span>
-          </Button>
+          activeTab === 'assignments' ? (
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={() => setIsAssignDialogOpen(true)}
+              className="w-full sm:w-auto sm:inline-flex"
+            >
+              <UserPlus className="h-4 w-4" />
+              <span>Assign Role to User</span>
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              onClick={handleOpenCreateRole}
+              className="w-full sm:w-auto sm:inline-flex"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create Role</span>
+            </Button>
+          )
         }
       />
 
       <AdminBaseNavigation />
 
-      <AdminPageShell.Content isLoading={isLoading} loadingMessage="Loading assigned roles...">
-        {renderRolesContent()}
+      <AdminPageShell.Filters>
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as 'assignments' | 'roles')}
+        >
+          <TabsList>
+            <TabsTrigger value="assignments">User Assignments</TabsTrigger>
+            <TabsTrigger value="roles">Roles &amp; Permissions</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </AdminPageShell.Filters>
+
+      <AdminPageShell.Content
+        isLoading={activeTab === 'assignments' ? isLoading : isLoadingRbacRoles}
+        loadingMessage={
+          activeTab === 'assignments' ? 'Loading assigned roles...' : 'Loading roles...'
+        }
+      >
+        {activeTab === 'assignments' ? (
+          renderRolesContent()
+        ) : (
+          <RbacRolesTabContent
+            roles={rbacRoles}
+            error={rbacRolesError}
+            isMobileViewport={isMobileViewport}
+            onCreate={handleOpenCreateRole}
+            onEdit={handleOpenEditRole}
+            onDelete={setDeletingRbacRole}
+          />
+        )}
       </AdminPageShell.Content>
 
       {/* Dialogs */}
@@ -252,12 +335,23 @@ export function AdminUserRolesPage() {
         isOpen={isAssignDialogOpen}
         onClose={() => setIsAssignDialogOpen(false)}
         assignedAuthUserIds={assignedAuthUserIds}
+        assignableRoles={assignableRoles}
       />
 
       <EditRoleDialog
         isOpen={Boolean(editingAssignment)}
         onClose={() => setEditingAssignment(null)}
         assignment={editingAssignment}
+        assignableRoles={assignableRoles}
+      />
+
+      <RoleFormDialog
+        isOpen={isRoleFormOpen}
+        onClose={() => {
+          setIsRoleFormOpen(false);
+          setEditingRbacRole(null);
+        }}
+        editingRole={editingRbacRole}
       />
 
       <ConfirmDialog
@@ -270,6 +364,18 @@ export function AdminUserRolesPage() {
         isPending={roleMutation.isPending}
         onConfirm={handleRevoke}
         onCancel={() => setRevokingAssignment(null)}
+      />
+
+      <ConfirmDialog
+        isOpen={Boolean(deletingRbacRole)}
+        title="Delete Custom Role"
+        description={`Are you sure you want to delete the "${deletingRbacRole?.label}" (${deletingRbacRole?.key}) role? This action cannot be undone.`}
+        confirmLabel="Delete Role"
+        confirmLoadingLabel="Deleting..."
+        confirmVariant="destructive"
+        isPending={rbacRoleMutation.isPending}
+        onConfirm={handleDeleteRbacRole}
+        onCancel={() => setDeletingRbacRole(null)}
       />
     </AdminPageShell>
   );

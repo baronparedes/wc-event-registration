@@ -7,7 +7,6 @@ import {
   findLatestTransaction,
   nextStepForCompletion,
   notifyApplicant,
-  overrideRoles,
   response,
   saveTransaction,
 } from './helpers.ts';
@@ -40,6 +39,7 @@ export async function handleUpdateStage(context: RecruitmentActionContext): Prom
     userId,
     normalizedEmail,
     adminRole,
+    canOverrideEndorsementGate,
     corsHeaders,
   } = context;
 
@@ -65,7 +65,7 @@ export async function handleUpdateStage(context: RecruitmentActionContext): Prom
       corsHeaders,
     );
   }
-  if (overrideGate && !overrideRoles.has(adminRole ?? '')) {
+  if (overrideGate && !canOverrideEndorsementGate) {
     return response(
       403,
       { success: false, error: 'Only admins can override the endorsement gate' },

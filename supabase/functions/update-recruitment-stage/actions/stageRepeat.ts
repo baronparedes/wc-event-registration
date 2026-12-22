@@ -5,13 +5,7 @@ import type {
   RecruitmentTransactionUpdate,
   TransactionType,
 } from '../types.ts';
-import {
-  asJson,
-  findLatestTransaction,
-  notifyApplicant,
-  overrideRoles,
-  response,
-} from './helpers.ts';
+import { asJson, findLatestTransaction, notifyApplicant, response } from './helpers.ts';
 
 const ACTION_TRANSACTION_TYPE_MAP: Record<string, TransactionType> = {
   return_to_observation: 'returned_to_observation',
@@ -35,7 +29,8 @@ const ACTION_NOTIFICATION_TITLE_MAP: Record<string, string> = {
 };
 
 export async function handleStepRepeat(context: RecruitmentActionContext): Promise<Response> {
-  const { supabase, request, application, userId, adminRole, corsHeaders } = context;
+  const { supabase, request, application, userId, canOverrideEndorsementGate, corsHeaders } =
+    context;
   const action = request.action;
   const isReturnAction = action === 'return_to_interview' || action === 'return_to_observation';
   const stepNumber = request.step_number;
@@ -53,7 +48,7 @@ export async function handleStepRepeat(context: RecruitmentActionContext): Promi
       corsHeaders,
     );
   }
-  if (request.override_endorsement_gate && !overrideRoles.has(adminRole ?? '')) {
+  if (request.override_endorsement_gate && !canOverrideEndorsementGate) {
     return response(
       403,
       { success: false, error: 'Only admins can override the endorsement gate' },

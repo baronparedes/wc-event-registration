@@ -6,6 +6,7 @@ import { Button, Dialog, FormSelectField } from '@/components/ui';
 import {
   type AdminRoleAssignment,
   type AssignableAdminRole,
+  type RbacRoleItem,
   useManageAdminRoleMutation,
 } from '@/hooks/domain/auth';
 
@@ -13,9 +14,10 @@ type EditRoleDialogProps = {
   isOpen: boolean;
   onClose: () => void;
   assignment: AdminRoleAssignment | null;
+  assignableRoles?: RbacRoleItem[];
 };
 
-const ROLE_OPTIONS: Array<{ value: AssignableAdminRole; label: string }> = [
+const FALLBACK_ROLE_OPTIONS: Array<{ value: AssignableAdminRole; label: string }> = [
   { value: 'admin', label: 'Admin' },
   { value: 'slod', label: 'SLOD' },
   { value: 'vmt', label: 'VMT' },
@@ -23,9 +25,19 @@ const ROLE_OPTIONS: Array<{ value: AssignableAdminRole; label: string }> = [
   { value: 'kiosk', label: 'Kiosk' },
 ];
 
-export function EditRoleDialog({ isOpen, onClose, assignment }: EditRoleDialogProps) {
+export function EditRoleDialog({
+  isOpen,
+  onClose,
+  assignment,
+  assignableRoles,
+}: EditRoleDialogProps) {
   const [selectedRole, setSelectedRole] = useState<AssignableAdminRole | null>(null);
   const roleMutation = useManageAdminRoleMutation();
+
+  const roleOptions =
+    assignableRoles && assignableRoles.length > 0
+      ? assignableRoles.map((r) => ({ value: r.key, label: r.label }))
+      : FALLBACK_ROLE_OPTIONS;
 
   if (!assignment) return null;
 
@@ -56,7 +68,7 @@ export function EditRoleDialog({ isOpen, onClose, assignment }: EditRoleDialogPr
   }
 
   return (
-    <Dialog isOpen={isOpen} onClose={handleClose} size="md">
+    <Dialog isOpen={isOpen} onClose={handleClose} size="lg">
       <Dialog.Header showCloseButton>
         <Dialog.Title>Edit Assigned Role</Dialog.Title>
         <Dialog.Description>Change application role for {assignment.email}</Dialog.Description>
@@ -76,9 +88,10 @@ export function EditRoleDialog({ isOpen, onClose, assignment }: EditRoleDialogPr
 
         <FormSelectField
           label="New Role"
+          placeholder=""
           value={role}
           onChange={(val) => setSelectedRole(val as AssignableAdminRole)}
-          options={ROLE_OPTIONS}
+          options={roleOptions}
         />
       </Dialog.Body>
 

@@ -82,16 +82,10 @@ export function DGroupEndorsementPanel({
   );
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
 
-  const { data: authState, can } = useAdminAuthQuery();
+  const { can } = useAdminAuthQuery();
   const updateStageMutation = useUpdateRecruitmentStageMutation();
 
-  const canWrite = can('canWriteAdminData');
-  const isAllowedRole =
-    authState?.adminRole === 'admin' ||
-    authState?.adminRole === 'super_admin' ||
-    authState?.adminRole === 'slod' ||
-    authState?.adminRole === 'vmt';
-  const canManageEndorsement = canWrite && isAllowedRole;
+  const canManageEndorsement = can('canReviewRecruitment');
 
   const isApproved =
     endorsement?.status === 'approved' ||

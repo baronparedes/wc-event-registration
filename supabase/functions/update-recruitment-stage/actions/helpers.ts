@@ -13,9 +13,6 @@ import type {
   SupabaseClient,
 } from '../types.ts';
 
-export const reviewerRoles = new Set(['admin', 'super_admin', 'slod', 'vmt']);
-export const overrideRoles = new Set(['admin', 'super_admin']);
-
 export function response(
   status: number,
   body: Record<string, unknown>,

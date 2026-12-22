@@ -33,17 +33,12 @@ export function ApplicantProfilePanel({ application, endorsement }: ApplicantPro
   const [actionDialogMode, setActionDialogMode] = useState<'change_leader' | 're_request' | null>(
     null,
   );
-  const { data: authState, can } = useAdminAuthQuery();
+  const { can } = useAdminAuthQuery();
   const updateStageMutation = useUpdateRecruitmentStageMutation();
   const age = calculateAge(application.date_of_birth);
 
   const canWrite = can('canWriteAdminData');
-  const isAllowedRole =
-    authState?.adminRole === 'admin' ||
-    authState?.adminRole === 'super_admin' ||
-    authState?.adminRole === 'slod' ||
-    authState?.adminRole === 'vmt';
-  const canManageEndorsement = canWrite && isAllowedRole;
+  const canManageEndorsement = can('canReviewRecruitment');
 
   const isEndorsed =
     endorsement?.status === 'approved' ||

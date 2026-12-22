@@ -68,7 +68,7 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
     functionName: 'submit-recruitment-application',
     method: 'POST',
     requireAdmin: true,
-    allowedRoles: ['admin', 'super_admin', 'kiosk', 'vmt'],
+    requiredPermission: 'canSubmitRecruitmentApplication',
     schema: submitRecruitmentApplicationSchema,
     publicRateLimit: {
       scope: 'submit-recruitment-application',

@@ -53,6 +53,12 @@ function mockFetch(role: string, failDeployment = false, alreadyDeployed = false
     if (url.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: USER_ID, role }));
     }
+    if (url.pathname === '/rest/v1/admin_role_permissions') {
+      const canDeploy = role === 'admin' || role === 'super_admin' || role === 'slod';
+      return Promise.resolve(
+        Response.json(canDeploy ? [{ permission: 'canDeployRecruitment' }] : []),
+      );
+    }
     if (url.pathname === '/rest/v1/recruitment_applications') {
       return Promise.resolve(
         Response.json({

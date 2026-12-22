@@ -51,6 +51,9 @@ function mockFetch(options: {
     if (url.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-record', role: 'admin' }));
     }
+    if (url.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
+    }
     if (url.pathname === '/rest/v1/registrations' && init?.method === 'PATCH') {
       updates.push(JSON.parse(String(init.body)) as unknown);
       return Promise.resolve(new Response(null, { status: options.updateStatus ?? 204 }));

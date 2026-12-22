@@ -117,7 +117,7 @@ describe('ApplicantProfilePanel', () => {
     vi.clearAllMocks();
     useAdminAuthQueryMock.mockReturnValue({
       data: { adminRole: 'admin' },
-      can: (perm: string) => perm === 'canWriteAdminData',
+      can: (perm: string) => perm === 'canWriteAdminData' || perm === 'canReviewRecruitment',
     });
   });
 

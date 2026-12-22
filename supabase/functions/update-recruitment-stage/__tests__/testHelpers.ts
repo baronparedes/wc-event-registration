@@ -127,6 +127,16 @@ export function mockFetch(
         options.adminRole ? Response.json({ role: options.adminRole }) : Response.json(null),
       );
     }
+    if (url.pathname === '/rest/v1/admin_role_permissions') {
+      const role = options.adminRole;
+      const perms: Array<{ permission: string }> = [];
+      if (role === 'admin' || role === 'super_admin') {
+        perms.push({ permission: 'canReviewRecruitment' }, { permission: 'canWriteAdminData' });
+      } else if (role === 'slod' || role === 'vmt') {
+        perms.push({ permission: 'canReviewRecruitment' });
+      }
+      return Promise.resolve(Response.json(perms));
+    }
     if (url.pathname === '/rest/v1/recruitment_applications') {
       return Promise.resolve(Response.json(options.application ?? applicationRecord));
     }

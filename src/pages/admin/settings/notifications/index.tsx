@@ -18,7 +18,7 @@ import {
   SectionCard,
 } from '@/components/ui';
 import { ROUTE_PATHS } from '@/config/constants';
-import type { AuthUserItem } from '@/hooks/domain/auth';
+import { type AuthUserItem, useRbacRolesQuery } from '@/hooks/domain/auth';
 import { useBroadcastAudienceStatsQuery } from '@/hooks/domain/notifications';
 import type { AdminEvent } from '@/lib/domain/events';
 import {
@@ -114,6 +114,8 @@ export function AdminNotificationsPage() {
 
   const channels = useWatch({ control: form.control, name: 'channels' }) ?? ['push', 'email'];
   const targetType = useWatch({ control: form.control, name: 'targetType' });
+  const { data: rbacRoles } = useRbacRolesQuery(targetType === 'role');
+  const authRoleOptions = rbacRoles?.map((role) => ({ value: role.key, label: role.label }));
   const targetRoles = useWatch({ control: form.control, name: 'targetRoles' });
   const targetUserId = useWatch({ control: form.control, name: 'targetUserId' });
   const targetEventId = useWatch({ control: form.control, name: 'targetEventId' });
@@ -339,6 +341,7 @@ export function AdminNotificationsPage() {
                     <BroadcastRoleMultiSelect
                       id="targetRoles"
                       selectedRoles={field.value ?? []}
+                      authRoleOptions={authRoleOptions}
                       onChange={(roles) =>
                         form.setValue('targetRoles', roles, { shouldValidate: true })
                       }

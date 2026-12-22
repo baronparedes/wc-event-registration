@@ -98,7 +98,7 @@ export async function handleUpdateRecruitmentSettings(req: Request): Promise<Res
     functionName: 'update-recruitment-settings',
     method: 'POST',
     requireAdmin: true,
-    allowedRoles: ['admin', 'super_admin'],
+    requiredPermission: 'canWriteAdminData',
     rateLimit: {
       scope: 'update-recruitment-settings',
       windowMs: RATE_LIMIT_PRESETS.updateAttendanceSettings.windowMs,

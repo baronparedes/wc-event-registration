@@ -251,6 +251,9 @@ Deno.test('requireAdminAccess enforces the configured admin role allowlist', asy
       if (requestUrl.pathname === '/rest/v1/admins') {
         return jsonResponse({ id: 'admin-record', role: 'kiosk' });
       }
+      if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+        return jsonResponse([]);
+      }
       return Promise.resolve(new Response('Unexpected request', { status: 500 }));
     },
     async () => {

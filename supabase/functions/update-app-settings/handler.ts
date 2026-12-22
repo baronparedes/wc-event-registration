@@ -75,7 +75,6 @@ export async function handleUpdateAppSettings(req: Request): Promise<Response> {
     functionName: 'update-app-settings',
     method: 'POST',
     requireAdmin: true,
-    allowedRoles: ['admin', 'super_admin'],
     requiredPermission: 'canWriteAdminData',
     rateLimit: {
       scope: 'update-app-settings',

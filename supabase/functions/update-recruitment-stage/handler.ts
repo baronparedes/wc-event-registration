@@ -1,6 +1,6 @@
 import { RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
-import { response, reviewerRoles } from './actions/helpers.ts';
+import { response } from './actions/helpers.ts';
 import { actionRoutes } from './actions/index.ts';
 import { updateRecruitmentStageSchema } from './schemas.ts';
 
@@ -63,7 +63,18 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
       .eq('auth_user_id', userId)
       .maybeSingle();
     const adminRole = adminRecord?.role ?? null;
-    const isReviewer = adminRole !== null && reviewerRoles.has(adminRole);
+    const adminPermissions = new Set<string>();
+    if (adminRole) {
+      const { data: permRows } = await supabase
+        .from('admin_role_permissions')
+        .select('permission')
+        .eq('role', adminRole);
+      for (const row of permRows ?? []) {
+        if (row.permission) adminPermissions.add(row.permission);
+      }
+    }
+    const isReviewer = adminPermissions.has('canReviewRecruitment');
+    const canOverrideEndorsementGate = adminPermissions.has('canWriteAdminData');
 
     const { data: application, error: applicationError } = await supabase
       .from('recruitment_applications')
@@ -128,6 +139,7 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
       normalizedEmail,
       adminRole,
       isReviewer,
+      canOverrideEndorsementGate,
       corsHeaders: guard.corsHeaders,
     });
   }
@@ -175,6 +187,7 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
     normalizedEmail: application.email.toLowerCase(),
     adminRole: null,
     isReviewer: false,
+    canOverrideEndorsementGate: false,
     corsHeaders: guard.corsHeaders,
   });
 }
