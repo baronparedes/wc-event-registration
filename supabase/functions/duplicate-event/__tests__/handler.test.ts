@@ -46,6 +46,9 @@ function mockFetch(options: { rpcData?: unknown; rpcError?: { message: string; c
     if (requestUrl.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-row', role: 'admin' }));
     }
+    if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
+    }
     if (requestUrl.pathname === '/rest/v1/rpc/duplicate_event') {
       rpcCalls.push({ functionName: 'duplicate_event', body: JSON.parse(String(init?.body)) });
       if (options.rpcError) {

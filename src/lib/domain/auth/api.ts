@@ -5,8 +5,10 @@ import type {
   AdminRoleAssignment,
   ApproverCandidateItem,
   ApproverUserItem,
+  AssignableAdminPermissionKey,
   AssignableAdminRole,
   AuthUserItem,
+  RbacRoleItem,
 } from './types';
 
 export type ManageAdminRoleVariables =
@@ -16,6 +18,31 @@ export type ManageAdminRoleVariables =
 
 export type ManageAdminRoleResponse = { success: true };
 
+export type ManageRbacRoleVariables =
+  | {
+      action: 'create';
+      key: string;
+      label: string;
+      description?: string;
+      permissions: AssignableAdminPermissionKey[];
+    }
+  | {
+      action: 'update';
+      key: string;
+      label: string;
+      description?: string;
+      permissions: AssignableAdminPermissionKey[];
+    }
+  | {
+      action: 'delete';
+      key: string;
+    };
+
+export type ManageRbacRoleResponse = {
+  success: true;
+  data?: Partial<RbacRoleItem>;
+};
+
 export async function manageAdminRole(
   variables: ManageAdminRoleVariables,
 ): Promise<ManageAdminRoleResponse> {
@@ -23,6 +50,27 @@ export async function manageAdminRole(
     'manage-admin-role',
   );
   return caller(variables);
+}
+
+export async function manageRbacRole(
+  variables: ManageRbacRoleVariables,
+): Promise<ManageRbacRoleResponse> {
+  const caller = createEdgeFunctionCaller<ManageRbacRoleVariables, ManageRbacRoleResponse>(
+    'manage-rbac-role',
+  );
+  return caller(variables);
+}
+
+export async function fetchRbacRoles(): Promise<RbacRoleItem[]> {
+  const { data, error } = await supabase.rpc('list_rbac_roles');
+  if (error) {
+    throw error;
+  }
+  return ((data as RbacRoleItem[] | null) ?? []).map((row) => ({
+    ...row,
+    permissions: Array.isArray(row.permissions) ? row.permissions : [],
+    assigned_user_count: Number(row.assigned_user_count ?? 0),
+  }));
 }
 
 export async function fetchMyAdminAuthContext(): Promise<AdminAuthContextRow | null> {

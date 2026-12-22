@@ -54,6 +54,9 @@ function mockFetch(options: { rpcResult?: unknown; rpcError?: { code: string; me
     if (url.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-record', role: 'admin' }));
     }
+    if (url.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
+    }
     if (url.pathname === '/rest/v1/rpc/list_unregistered_members') {
       const body = input instanceof Request ? await input.clone().text() : String(init?.body ?? '');
       rpcCalls.push({ url, body });

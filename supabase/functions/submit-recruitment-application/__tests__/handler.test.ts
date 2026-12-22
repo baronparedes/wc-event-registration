@@ -137,6 +137,15 @@ function mockFetch(options: { settings?: unknown; failRequest?: string; role?: s
       return Promise.resolve(Response.json({ id: 'admin-row-1', role: options.role ?? 'admin' }));
     }
 
+    if (url.pathname === '/rest/v1/admin_role_permissions') {
+      const role = options.role ?? 'admin';
+      const canSubmit =
+        role === 'admin' || role === 'super_admin' || role === 'kiosk' || role === 'vmt';
+      return Promise.resolve(
+        Response.json(canSubmit ? [{ permission: 'canSubmitRecruitmentApplication' }] : []),
+      );
+    }
+
     if (url.pathname === '/rest/v1/app_settings') {
       if (url.searchParams.get('key') === 'eq.volunteer_roles') {
         return Promise.resolve(Response.json(null));
@@ -450,6 +459,11 @@ Deno.test(
         }
         if (url.pathname === '/rest/v1/admins') {
           return Promise.resolve(Response.json({ id: 'admin-row-1', role: 'admin' }));
+        }
+        if (url.pathname === '/rest/v1/admin_role_permissions') {
+          return Promise.resolve(
+            Response.json([{ permission: 'canSubmitRecruitmentApplication' }]),
+          );
         }
         if (url.pathname === '/rest/v1/app_settings') {
           if (url.searchParams.get('key') === 'eq.volunteer_roles') {

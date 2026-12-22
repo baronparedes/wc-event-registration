@@ -45,6 +45,9 @@ function mockFetch(options: {
     if (requestUrl.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-row', role: 'admin' }));
     }
+    if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
+    }
     if (requestUrl.pathname === '/rest/v1/users' && init?.method === 'PATCH') {
       updates.push({ body: JSON.parse(String(init.body)) as unknown, url: requestUrl });
       if (options.updateError) {

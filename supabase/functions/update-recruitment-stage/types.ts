@@ -53,6 +53,7 @@ export type RecruitmentActionContext = {
   normalizedEmail: string;
   adminRole: string | null;
   isReviewer: boolean;
+  canOverrideEndorsementGate: boolean;
   corsHeaders: Record<string, string>;
 };
 

@@ -64,8 +64,7 @@ export function PipelineStepsPanel({
 }: PipelineStepsPanelProps) {
   const [selectedStep, setSelectedStep] = useState<RecruitmentStepNumber>(application.current_step);
   const navigate = useNavigate();
-  const { data: authState, can } = useAdminAuthQuery();
-  const canWrite = can('canWriteAdminData');
+  const { can } = useAdminAuthQuery();
 
   const updateStageMutation = useUpdateRecruitmentStageMutation();
   const deployMutation = useDeployRecruitmentApplicantMutation();
@@ -86,19 +85,12 @@ export function PipelineStepsPanel({
     application.status !== 'deployed' && (isCurrentActiveStep || isAllowedParallelStep);
   const isFutureStep = !isCompletedStep && !isActionableStep;
 
-  const canOverrideGate =
-    authState?.adminRole === 'admin' || authState?.adminRole === 'super_admin';
+  const canOverrideGate = can('canWriteAdminData');
   const isDGroupEndorsed =
     endorsement?.status === 'approved' ||
     Boolean(application.dgroup_approval_id && endorsement?.attestation_answers);
 
-  const canDeploy =
-    isActionableStep &&
-    selectedStep === 9 &&
-    canWrite &&
-    (authState?.adminRole === 'admin' ||
-      authState?.adminRole === 'super_admin' ||
-      authState?.adminRole === 'slod');
+  const canDeploy = isActionableStep && selectedStep === 9 && can('canDeployRecruitment');
 
   const handleStepSelect = (stepNum: RecruitmentStepNumber) => {
     setSelectedStep(stepNum);

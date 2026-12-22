@@ -55,6 +55,9 @@ function mockFetch(options: { member?: unknown; insertError?: { code: string; me
     if (requestUrl.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-row', role: 'admin' }));
     }
+    if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
+    }
     if (requestUrl.pathname === '/rest/v1/users' && init?.method === 'POST') {
       insertedRows.push(JSON.parse(String(init.body)) as unknown);
       if (options.insertError) {

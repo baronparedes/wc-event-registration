@@ -45,6 +45,9 @@ function mockFetch(options: { registrationsError?: boolean }) {
     if (requestUrl.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-row', role: 'admin' }));
     }
+    if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
+    }
     if (requestUrl.pathname === '/rest/v1/events') {
       return Promise.resolve(Response.json({ title: 'Summer Gathering' }));
     }
@@ -160,6 +163,8 @@ Deno.test(
             return Promise.resolve(Response.json({ id: crypto.randomUUID() }));
           if (url.pathname === '/rest/v1/admins')
             return Promise.resolve(Response.json({ id: 'admin-row', role: 'admin' }));
+          if (url.pathname === '/rest/v1/admin_role_permissions')
+            return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
           if (url.pathname === '/rest/v1/events')
             return Promise.resolve(Response.json({ title: 'Event' }));
           if (url.pathname === '/rest/v1/registrations') return Promise.resolve(Response.json([]));
@@ -181,6 +186,8 @@ Deno.test(
             return Promise.resolve(Response.json({ id: crypto.randomUUID() }));
           if (url.pathname === '/rest/v1/admins')
             return Promise.resolve(Response.json({ id: 'admin-row', role: 'admin' }));
+          if (url.pathname === '/rest/v1/admin_role_permissions')
+            return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
           if (url.pathname === '/rest/v1/events')
             return Promise.resolve(Response.json({ title: null }));
           if (url.pathname === '/rest/v1/registrations') return Promise.resolve(Response.json([]));

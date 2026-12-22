@@ -61,6 +61,9 @@ function mockFetch(options: FetchOptions = {}) {
     if (url.pathname === '/rest/v1/admins') {
       return Promise.resolve(Response.json({ id: 'admin-row', role: 'admin' }));
     }
+    if (url.pathname === '/rest/v1/admin_role_permissions') {
+      return Promise.resolve(Response.json([{ permission: 'canWriteAdminData' }]));
+    }
     if (url.pathname === options.failPath) {
       return Promise.resolve(Response.json({ message: 'lookup failed' }, { status: 500 }));
     }

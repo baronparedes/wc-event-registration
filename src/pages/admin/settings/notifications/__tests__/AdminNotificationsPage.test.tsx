@@ -28,6 +28,7 @@ vi.mock('@/lib/domain/notifications', async (importOriginal) => {
 vi.mock('@/hooks/domain/auth', () => ({
   useAuthUsersQuery: vi.fn(),
   useAdminAuthQuery: vi.fn(),
+  useRbacRolesQuery: () => ({ data: undefined, isLoading: false, error: null }),
 }));
 
 vi.mock('@/hooks/domain/events', () => ({

@@ -3,7 +3,10 @@ import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, jsonResponse } from '@/shared/http.ts';
 import { z } from '@/shared/validation.ts';
 
-const assignableRoleSchema = z.enum(['admin', 'slod', 'vmt', 'imt', 'kiosk']);
+const assignableRoleSchema = z
+  .string()
+  .trim()
+  .regex(/^[a-z][a-z0-9_]{1,49}$/, 'Role key must be a valid snake_case identifier');
 
 const manageAdminRoleRequestSchema = z.discriminatedUnion('action', [
   z.object({
@@ -60,6 +63,28 @@ export async function handleManageAdminRole(req: Request): Promise<Response> {
   try {
     const payload: ManageAdminRoleRequest = guard.data;
     const adminClient = guard.client;
+
+    if (payload.action === 'assign' || payload.action === 'update') {
+      const { data: roleDef, error: roleLookupError } = await adminClient
+        .from('admin_roles')
+        .select('key, is_assignable')
+        .eq('key', payload.role)
+        .maybeSingle<{ key: string; is_assignable: boolean }>();
+
+      if (roleLookupError) {
+        return errorResponse(corsHeaders, 500, 'Failed to verify target role');
+      }
+
+      if (!roleDef) {
+        return errorResponse(corsHeaders, 400, 'Role does not exist', undefined, {
+          error_code: 'INVALID_ROLE',
+        });
+      }
+
+      if (!roleDef.is_assignable) {
+        return invalidTargetResponse(corsHeaders);
+      }
+    }
 
     if (payload.action === 'assign') {
       const { data: existing, error: lookupError } = await adminClient

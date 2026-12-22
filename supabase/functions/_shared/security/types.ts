@@ -45,20 +45,33 @@ export interface DistributedPublicRateLimitGuardOptions extends PublicRateLimitG
   client?: DistributedRateLimitClient;
 }
 
-export type AdminAccountRole = 'admin' | 'super_admin' | 'slod' | 'imt' | 'kiosk' | 'vmt';
+export type SystemAdminRole = 'admin' | 'super_admin' | 'slod' | 'imt' | 'kiosk' | 'vmt';
 
-export type AdminPermissionKey =
-  | 'canWriteAdminData'
-  | 'canReadAdminData'
-  | 'canReadAdminMemberData'
-  | 'canManageAttendanceSavedViews'
-  | 'canExportAdminReports'
-  | 'canAccessAttendanceCheckIn'
-  | 'canViewMemberHistory'
-  | 'canManageAdminRoles'
-  | 'canReadDashboard'
-  | 'canManageServices'
-  | 'canManageAppAccess';
+export type AdminAccountRole = string;
+
+export const ALL_ADMIN_PERMISSION_KEYS = [
+  'canWriteAdminData',
+  'canReadAdminData',
+  'canReadAdminMemberData',
+  'canManageAttendanceSavedViews',
+  'canExportAdminReports',
+  'canAccessAttendanceCheckIn',
+  'canViewMemberHistory',
+  'canManageAdminRoles',
+  'canReadDashboard',
+  'canManageServices',
+  'canManageAppAccess',
+  'canReviewRecruitment',
+  'canDeployRecruitment',
+  'canSubmitRecruitmentApplication',
+] as const;
+
+export type AdminPermissionKey = (typeof ALL_ADMIN_PERMISSION_KEYS)[number];
+
+export const ASSIGNABLE_ADMIN_PERMISSION_KEYS = ALL_ADMIN_PERMISSION_KEYS.filter(
+  (permission): permission is Exclude<AdminPermissionKey, 'canManageAdminRoles'> =>
+    permission !== 'canManageAdminRoles',
+);
 
 export interface AdminGuardOptions {
   requestId: string;

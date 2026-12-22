@@ -6,8 +6,9 @@ import { Badge } from '@/components/ui';
 import { useDropdownPlacement } from '@/hooks/utils';
 
 import {
-  ALL_BROADCAST_ROLES,
   BROADCAST_ROLE_CATEGORIES,
+  type RoleCategory,
+  type RoleGroupItem,
   getBroadcastRoleLabel,
 } from '../constants';
 
@@ -15,6 +16,7 @@ export interface BroadcastRoleMultiSelectProps {
   id?: string;
   selectedRoles: string[];
   onChange: (roles: string[]) => void;
+  authRoleOptions?: RoleGroupItem[];
   error?: string;
 }
 
@@ -22,13 +24,26 @@ export function BroadcastRoleMultiSelect({
   id = 'targetRoles',
   selectedRoles = [],
   onChange,
+  authRoleOptions,
   error,
 }: BroadcastRoleMultiSelectProps) {
   const [isOpen, setIsOpen] = useState(false);
 
+  const categories: RoleCategory[] =
+    authRoleOptions && authRoleOptions.length > 0
+      ? [
+          { title: 'Auth / Admin Roles', items: authRoleOptions },
+          ...BROADCAST_ROLE_CATEGORIES.slice(1),
+        ]
+      : BROADCAST_ROLE_CATEGORIES;
+
+  const allRoles = categories.flatMap((category) => category.items);
+  const resolveRoleLabel = (value: string) =>
+    allRoles.find((role) => role.value === value)?.label ?? getBroadcastRoleLabel(value);
+
   const { containerRef, opensUpward, prepareOpenDirection } = useDropdownPlacement({
     isOpen,
-    optionCount: ALL_BROADCAST_ROLES.length + 3,
+    optionCount: allRoles.length + 3,
     includesPlaceholder: true,
   });
 
@@ -64,7 +79,7 @@ export function BroadcastRoleMultiSelect({
   };
 
   const handleSelectAll = () => {
-    onChange(ALL_BROADCAST_ROLES.map((r) => r.value));
+    onChange(allRoles.map((r) => r.value));
   };
 
   const handleClearAll = () => {
@@ -75,7 +90,7 @@ export function BroadcastRoleMultiSelect({
   if (selectedRoles.length === 0) {
     summaryText = 'Select target roles...';
   } else if (selectedRoles.length === 1) {
-    summaryText = getBroadcastRoleLabel(selectedRoles[0]);
+    summaryText = resolveRoleLabel(selectedRoles[0]);
   }
 
   return (
@@ -146,7 +161,7 @@ export function BroadcastRoleMultiSelect({
 
             {/* Role Categories List */}
             <div className="pt-2 space-y-3">
-              {BROADCAST_ROLE_CATEGORIES.map((category) => (
+              {categories.map((category) => (
                 <div key={category.title} className="space-y-1">
                   <p className="px-2 text-[11px] font-semibold text-muted uppercase tracking-wider">
                     {category.title}
@@ -193,10 +208,10 @@ export function BroadcastRoleMultiSelect({
               variant="primaryOutline"
               className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1"
             >
-              <span>{getBroadcastRoleLabel(role)}</span>
+              <span>{resolveRoleLabel(role)}</span>
               <button
                 type="button"
-                aria-label={`Remove role ${getBroadcastRoleLabel(role)}`}
+                aria-label={`Remove role ${resolveRoleLabel(role)}`}
                 onClick={() => handleToggleRole(role)}
                 className="hover:text-red-500 transition-colors"
               >

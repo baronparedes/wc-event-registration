@@ -38,6 +38,7 @@ function mockFetch(options: {
   targetRole?: string | null;
   targetExists?: boolean;
   writeError?: boolean;
+  roleRecord?: { key: string; is_assignable: boolean } | null;
 }) {
   const originalFetch = globalThis.fetch;
   const callerUserId = crypto.randomUUID();
@@ -52,6 +53,20 @@ function mockFetch(options: {
       const role = options.callerRole ?? 'super_admin';
       return Promise.resolve(
         Response.json(role === 'super_admin' ? [{ permission: 'canManageAdminRoles' }] : []),
+      );
+    }
+    if (requestUrl.pathname === '/rest/v1/admin_roles') {
+      const keyFilter = requestUrl.searchParams.get('key')?.replace(/^eq\./, '') ?? '';
+      if (options.roleRecord !== undefined) {
+        return Promise.resolve(Response.json(options.roleRecord ? [options.roleRecord] : []));
+      }
+      return Promise.resolve(
+        Response.json([
+          {
+            key: keyFilter,
+            is_assignable: keyFilter !== 'super_admin',
+          },
+        ]),
       );
     }
     if (requestUrl.pathname === '/rest/v1/admins') {
@@ -263,3 +278,60 @@ Deno.test('manage-admin-role reports missing targets and failed writes', async (
     }
   });
 });
+
+Deno.test(
+  'manage-admin-role accepts custom assignable roles and rejects unknown or non-assignable roles',
+  async () => {
+    await withFunctionEnv(async () => {
+      const customRoleMock = mockFetch({ targetExists: false });
+      try {
+        const response = await handleManageAdminRole(
+          buildRequest({
+            action: 'assign',
+            auth_user_id: TARGET_AUTH_USER_ID,
+            role: 'event_coordinator',
+          }),
+        );
+        assertEquals(response.status, 200);
+        assertEquals(customRoleMock.writes[0].body, {
+          auth_user_id: TARGET_AUTH_USER_ID,
+          role: 'event_coordinator',
+        });
+      } finally {
+        customRoleMock.restore();
+      }
+
+      const unknownRoleMock = mockFetch({ roleRecord: null });
+      try {
+        const response = await handleManageAdminRole(
+          buildRequest({
+            action: 'assign',
+            auth_user_id: TARGET_AUTH_USER_ID,
+            role: 'nonexistent_role',
+          }),
+        );
+        assertEquals(response.status, 400);
+        assertEquals((await response.json()).error_code, 'INVALID_ROLE');
+      } finally {
+        unknownRoleMock.restore();
+      }
+
+      const protectedRoleMock = mockFetch({
+        roleRecord: { key: 'super_admin', is_assignable: false },
+      });
+      try {
+        const response = await handleManageAdminRole(
+          buildRequest({
+            action: 'assign',
+            auth_user_id: TARGET_AUTH_USER_ID,
+            role: 'super_admin',
+          }),
+        );
+        assertEquals(response.status, 409);
+        assertEquals((await response.json()).error_code, 'PROTECTED_ROLE');
+      } finally {
+        protectedRoleMock.restore();
+      }
+    });
+  },
+);
