@@ -3,7 +3,7 @@ import { toRoute } from '@/config/constants';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useIsMobileViewport } from '@/hooks/utils';
 
-type FormNavigationSection = 'form' | 'fields' | 'submissions';
+type FormNavigationSection = 'form' | 'fields' | 'preview' | 'submissions';
 
 type FormNavigationLinksProps = {
   formId: string;
@@ -25,6 +25,9 @@ export function FormNavigationLinks({ formId }: FormNavigationLinksProps) {
       )}
       {canWrite && (
         <AdminSubNavLink to={toRoute('adminFormFields', { id: formId })}>Fields</AdminSubNavLink>
+      )}
+      {canRead && (
+        <AdminSubNavLink to={toRoute('adminFormPreview', { id: formId })}>Preview</AdminSubNavLink>
       )}
       {canRead && (
         <AdminSubNavLink to={toRoute('adminFormSubmissions', { id: formId })}>

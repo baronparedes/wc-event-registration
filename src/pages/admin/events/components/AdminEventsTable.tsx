@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Copy,
   Edit,
+  Eye,
   FormInput,
   MoreHorizontal,
   QrCode,
@@ -127,6 +128,17 @@ function AdminEventTableActions({
             <span className="flex items-center gap-2">
               <UserCheck className="h-4 w-4" />
               Attendance settings
+            </span>
+          </DropdownMenuItem>
+        )}
+        {canRead && (
+          <DropdownMenuItem
+            to={toRoute('adminEventPreview', { id: event.id })}
+            onClick={() => setIsMenuOpen(false)}
+          >
+            <span className="flex items-center gap-2">
+              <Eye className="h-4 w-4" />
+              Preview
             </span>
           </DropdownMenuItem>
         )}

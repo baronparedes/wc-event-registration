@@ -71,6 +71,7 @@ describe('MobileFormCard', () => {
     const moreButton = screen.getByRole('button', { name: 'More actions for Test Form' });
     fireEvent.click(moreButton);
 
+    expect(screen.getByRole('link', { name: /Preview/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Form fields/i })).toBeInTheDocument();
   });
 

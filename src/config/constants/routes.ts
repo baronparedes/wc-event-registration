@@ -39,6 +39,7 @@ export const ROUTE_PATHS = {
   adminEventAttendanceDataPattern: '/admin/events/:id/attendance/data',
   adminEventAttendanceDataBulkUploadPattern: '/admin/events/:id/attendance/data/bulk-upload',
   adminEventFieldsPattern: '/admin/events/:id/fields',
+  adminEventPreviewPattern: '/admin/events/:id/preview',
   adminEventRegistrationsPattern: '/admin/events/:id/registrations',
   adminEventRegistrationsBulkUploadPattern: '/admin/events/:id/registrations/bulk-upload',
   adminEventPublicRegistrationsBulkUploadPattern:
@@ -53,6 +54,7 @@ export const ROUTE_PATHS = {
   adminFormNew: '/admin/forms/new',
   adminFormDetailPattern: '/admin/forms/:id',
   adminFormFieldsPattern: '/admin/forms/:id/fields',
+  adminFormPreviewPattern: '/admin/forms/:id/preview',
   adminFormSubmissionsPattern: '/admin/forms/:id/submissions',
   hello: '/hello',
   adminChat: '/admin/chat',
@@ -103,6 +105,7 @@ export type AppRouteKey =
   | 'adminEventNew'
   | 'adminEventDetail'
   | 'adminEventFields'
+  | 'adminEventPreview'
   | 'adminEventAttendance'
   | 'adminAttendanceFields'
   | 'adminAttendanceData'
@@ -121,6 +124,7 @@ export type AppRouteKey =
   | 'adminFormNew'
   | 'adminFormDetail'
   | 'adminFormFields'
+  | 'adminFormPreview'
   | 'adminFormSubmissions'
   | 'formSubmit'
   | 'adminHubCalendar'
@@ -296,6 +300,12 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     requiredPermission: 'canWriteAdminData',
   },
   {
+    key: 'adminEventPreview',
+    path: ROUTE_PATHS.adminEventPreviewPattern,
+    layout: 'shell',
+    requiredPermission: 'canReadAdminData',
+  },
+  {
     key: 'adminEventAttendance',
     path: ROUTE_PATHS.adminEventAttendancePattern,
     layout: 'shell',
@@ -402,6 +412,12 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     path: ROUTE_PATHS.adminFormFieldsPattern,
     layout: 'shell',
     requiredPermission: 'canWriteAdminData',
+  },
+  {
+    key: 'adminFormPreview',
+    path: ROUTE_PATHS.adminFormPreviewPattern,
+    layout: 'shell',
+    requiredPermission: 'canReadAdminData',
   },
   {
     key: 'adminFormSubmissions',

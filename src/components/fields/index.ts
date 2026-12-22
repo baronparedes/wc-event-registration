@@ -1,4 +1,5 @@
 export { DynamicFieldRenderer, type DynamicFieldRendererProps } from './DynamicFieldRenderer';
+export { FieldHelpText } from './FieldHelpText';
 export {
   TextFieldRenderer,
   EmailFieldRenderer,

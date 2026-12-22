@@ -6,6 +6,7 @@ import { useIsMobileViewport } from '@/hooks/utils';
 type EventNavigationSection =
   | 'event'
   | 'fields'
+  | 'preview'
   | 'registrations'
   | 'registrations-detail'
   | 'public-registrations'
@@ -38,6 +39,11 @@ export function EventNavigationLinks({ eventId }: EventNavigationLinksProps) {
       )}
       {canWrite && (
         <AdminSubNavLink to={toRoute('adminEventFields', { id: eventId })}>Fields</AdminSubNavLink>
+      )}
+      {canRead && (
+        <AdminSubNavLink to={toRoute('adminEventPreview', { id: eventId })}>
+          Preview
+        </AdminSubNavLink>
       )}
       {canRead && (
         <AdminSubNavLink to={toRoute('adminRegistrations', { id: eventId })}>

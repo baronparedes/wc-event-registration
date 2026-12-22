@@ -2,7 +2,7 @@ import { useRef } from 'react';
 
 import type { UseFormReturn } from 'react-hook-form';
 
-import { DynamicFieldRenderer } from '@/components/fields';
+import { DynamicFieldRenderer, FieldHelpText } from '@/components/fields';
 import { AlertBanner, Button, FormErrorSummary } from '@/components/ui';
 import { WizardStep } from '@/components/ui/WizardStep';
 import { useFormErrorFocus } from '@/hooks/utils';
@@ -106,7 +106,7 @@ export function FormFieldsStepCard({
                     {field.label}
                     {field.is_required && <span className="text-danger"> *</span>}
                   </label>
-                  {field.help_text && <p className="text-xs text-muted">{field.help_text}</p>}
+                  <FieldHelpText content={field.help_text} />
                   <DynamicFieldRenderer field={field} dynamicForm={dynamicForm} />
                   {errorMessage && <p className="text-sm text-danger">{String(errorMessage)}</p>}
                 </div>

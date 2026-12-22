@@ -4,7 +4,7 @@ import { Info } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
-import { DynamicFieldRenderer } from '@/components/fields';
+import { DynamicFieldRenderer, FieldHelpText } from '@/components/fields';
 import { Button, FormErrorSummary, Spinner, WizardStep } from '@/components/ui';
 import { useFormErrorFocus } from '@/hooks/utils';
 import {
@@ -263,7 +263,7 @@ export function PublicEventFieldsStep({
                 {field.label}
                 {field.is_required && <span className="text-danger">*</span>}
               </label>
-              {field.help_text && <p className="mb-2 text-xs text-muted">{field.help_text}</p>}
+              <FieldHelpText content={field.help_text} className="mb-2" />
               <DynamicFieldRenderer field={field} dynamicForm={dynamicForm} />
               {dynamicForm.formState.errors[field.field_key] && (
                 <p className="mt-1 text-xs text-danger">
