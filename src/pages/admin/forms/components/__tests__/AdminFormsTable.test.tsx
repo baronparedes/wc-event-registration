@@ -106,4 +106,38 @@ describe('AdminFormsTable', () => {
     fireEvent.click(actionCell!);
     expect(onFormSelect).not.toHaveBeenCalled();
   });
+
+  it('renders submission window summaries for all window configurations', () => {
+    renderComponent({
+      forms: [
+        { ...mockForm, id: 'f-always', title: 'Always Open Form' },
+        {
+          ...mockForm,
+          id: 'f-both',
+          title: 'Bounded Form',
+          submission_opens_at: '2026-12-01T00:00:00Z',
+          submission_closes_at: '2026-12-10T00:00:00Z',
+        },
+        {
+          ...mockForm,
+          id: 'f-opens',
+          title: 'Opens Only Form',
+          submission_opens_at: '2026-12-05T00:00:00Z',
+          submission_closes_at: null,
+        },
+        {
+          ...mockForm,
+          id: 'f-closes',
+          title: 'Closes Only Form',
+          submission_opens_at: null,
+          submission_closes_at: '2026-12-15T00:00:00Z',
+        },
+      ],
+    });
+
+    expect(screen.getByText('Always open')).toBeInTheDocument();
+    expect(screen.getByText(/Dec 1, 2026 – Dec 10, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Opens Dec 5, 2026/)).toBeInTheDocument();
+    expect(screen.getByText(/Closes Dec 15, 2026/)).toBeInTheDocument();
+  });
 });

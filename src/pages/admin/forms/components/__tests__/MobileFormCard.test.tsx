@@ -73,4 +73,54 @@ describe('MobileFormCard', () => {
 
     expect(screen.getByRole('link', { name: /Form fields/i })).toBeInTheDocument();
   });
+
+  it('renders submission window summaries for all window configurations', () => {
+    const { rerender } = renderComponent({ form: mockForm });
+    expect(screen.getByText('Always open')).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <MobileFormCard
+          form={{
+            ...mockForm,
+            submission_opens_at: '2026-12-01T00:00:00Z',
+            submission_closes_at: '2026-12-10T00:00:00Z',
+          }}
+          canWrite={true}
+          canRead={true}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Dec 1, 2026 – Dec 10, 2026/)).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <MobileFormCard
+          form={{
+            ...mockForm,
+            submission_opens_at: '2026-12-05T00:00:00Z',
+            submission_closes_at: null,
+          }}
+          canWrite={true}
+          canRead={true}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Opens Dec 5, 2026/)).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter>
+        <MobileFormCard
+          form={{
+            ...mockForm,
+            submission_opens_at: null,
+            submission_closes_at: '2026-12-15T00:00:00Z',
+          }}
+          canWrite={true}
+          canRead={true}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText(/Closes Dec 15, 2026/)).toBeInTheDocument();
+  });
 });

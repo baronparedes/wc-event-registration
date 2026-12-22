@@ -121,6 +121,66 @@ describe('useFormMutations', () => {
       });
     });
 
+    it('normalizes local, ISO, and blank submission window timestamps on save', async () => {
+      mockSingle
+        .mockResolvedValueOnce({ data: { id: 'form-w1' }, error: null })
+        .mockResolvedValueOnce({ data: { id: 'form-w2' }, error: null });
+
+      const select = vi.fn().mockReturnValue({ single: mockSingle });
+      const insert = vi.fn().mockReturnValue({ select });
+      mockFrom.mockReturnValue({ insert });
+
+      const { result } = renderHookWithClient(() => useSaveFormMutation());
+
+      await act(async () => {
+        await result.current.mutateAsync({
+          data: {
+            title: 'Window Form',
+            slug: 'window-form',
+            audience: 'public',
+            duplicate_policy: 'allow_multiple',
+            status: 'draft',
+            description: null,
+            metadata: {},
+            submission_opens_at: '2026-12-25T08:00',
+            submission_closes_at: '2026-12-31T16:00:00Z',
+          },
+        });
+      });
+
+      expect(insert).toHaveBeenNthCalledWith(
+        1,
+        expect.objectContaining({
+          submission_opens_at: '2026-12-25T08:00+08:00',
+          submission_closes_at: '2026-12-31T16:00:00Z',
+        }),
+      );
+
+      await act(async () => {
+        await result.current.mutateAsync({
+          data: {
+            title: 'Blank Window Form',
+            slug: 'blank-window-form',
+            audience: 'public',
+            duplicate_policy: 'allow_multiple',
+            status: 'draft',
+            description: null,
+            metadata: {},
+            submission_opens_at: '   ',
+            submission_closes_at: null,
+          },
+        });
+      });
+
+      expect(insert).toHaveBeenNthCalledWith(
+        2,
+        expect.objectContaining({
+          submission_opens_at: null,
+          submission_closes_at: null,
+        }),
+      );
+    });
+
     it('handles form without id on success without breaking', async () => {
       mockSingle.mockResolvedValueOnce({ data: null, error: null });
 

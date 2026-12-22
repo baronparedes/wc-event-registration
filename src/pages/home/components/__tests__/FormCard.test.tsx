@@ -213,4 +213,36 @@ describe('FormCard', () => {
     expect(mockNativeShare).not.toHaveBeenCalled();
     expect(mockToastSuccess).toHaveBeenCalledWith('Form link copied to clipboard.');
   });
+
+  it('renders submission window dates when opens and closes timestamps are set', () => {
+    render(
+      <FormCard
+        form={{
+          ...mockForm,
+          submission_opens_at: '2020-01-01T00:00:00Z',
+          submission_closes_at: '2099-12-31T00:00:00Z',
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Submission opens')).toBeInTheDocument();
+    expect(screen.getByText('Submission closes')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Fill out' })).toBeInTheDocument();
+  });
+
+  it('hides submit action when submission window has closed', () => {
+    render(
+      <FormCard
+        form={{
+          ...mockForm,
+          submission_opens_at: null,
+          submission_closes_at: '2020-01-02T00:00:00Z',
+        }}
+      />,
+    );
+
+    expect(screen.queryByText('Submission opens')).not.toBeInTheDocument();
+    expect(screen.getByText('Submission closes')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Fill out' })).not.toBeInTheDocument();
+  });
 });
