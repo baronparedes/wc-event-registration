@@ -298,17 +298,16 @@ export function AdminUserRolesPage() {
 
       <AdminBaseNavigation />
 
-      <AdminPageShell.Filters>
-        <Tabs
-          value={activeTab}
-          onValueChange={(value) => setActiveTab(value as 'assignments' | 'roles')}
-        >
-          <TabsList>
-            <TabsTrigger value="assignments">User Assignments</TabsTrigger>
-            <TabsTrigger value="roles">Roles &amp; Permissions</TabsTrigger>
-          </TabsList>
-        </Tabs>
-      </AdminPageShell.Filters>
+      <Tabs
+        value={activeTab}
+        onValueChange={(value) => setActiveTab(value as 'assignments' | 'roles')}
+        className="print:hidden"
+      >
+        <TabsList>
+          <TabsTrigger value="assignments">User Assignments</TabsTrigger>
+          <TabsTrigger value="roles">Roles &amp; Permissions</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       <AdminPageShell.Content
         isLoading={activeTab === 'assignments' ? isLoading : isLoadingRbacRoles}
