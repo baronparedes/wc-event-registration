@@ -1,6 +1,7 @@
 import { assertEquals } from '@std/assert';
 
-import { type ExistingMember, type InputRow, requestSchema, resolveRows } from '../logic.ts';
+import { type ExistingMember, resolveRows } from '../logic.ts';
+import { type InputRow, requestSchema } from '../schemas.ts';
 
 function makeRow(overrides: Partial<InputRow> = {}): InputRow {
   return {

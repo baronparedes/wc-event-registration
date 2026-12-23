@@ -3,7 +3,8 @@ import type { Json } from '@/shared/database.types.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
 
-import { type ExistingMember, type RequestPayload, requestSchema, resolveRows } from './logic.ts';
+import { type ExistingMember, resolveRows } from './logic.ts';
+import { type RequestPayload, requestSchema } from './schemas.ts';
 
 export async function handleBulkUpsertMembers(req: Request): Promise<Response> {
   const guard = await useEdgeHook({
