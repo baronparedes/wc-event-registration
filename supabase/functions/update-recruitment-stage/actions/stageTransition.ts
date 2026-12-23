@@ -92,10 +92,15 @@ export async function handleUpdateStage(context: RecruitmentActionContext): Prom
           request.confirmed_role ?? application.confirmed_role,
           application.current_step,
           orientationAlreadyCompleted,
+          application.application_type,
         )
       : application.current_step;
 
-  if (stepNumber >= 4 && !overrideGate) {
+  if (
+    stepNumber >= 4 &&
+    !overrideGate &&
+    application.application_type !== 'reactivation_orientation'
+  ) {
     const { data: approval } = await supabase
       .from('approval_requests')
       .select('status')

@@ -3,12 +3,14 @@ import { useRef, useState } from 'react';
 import { Camera, ImageUp, Trash2, User } from 'lucide-react';
 import Webcam from 'react-webcam';
 
-import { Button, Dialog } from '@/components/ui';
+import { Avatar, Button, Dialog } from '@/components/ui';
 import { fileToJpegDataUrl } from '@/lib/infrastructure';
 
 export type ApplicantAvatarPickerProps = {
   value: string | null | undefined;
   onChange: (value: string | null) => void;
+  existingAvatarObjectKey?: string | null;
+  existingAvatarName?: string;
   disabled?: boolean;
 };
 
@@ -27,6 +29,8 @@ function getErrorMessage(err: unknown, fallback: string): string {
 export function ApplicantAvatarPicker({
   value,
   onChange,
+  existingAvatarObjectKey,
+  existingAvatarName,
   disabled = false,
 }: ApplicantAvatarPickerProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -72,6 +76,13 @@ export function ApplicantAvatarPicker({
           <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-background shadow-inner sm:h-28 sm:w-28">
             {value ? (
               <img src={value} alt="Applicant preview" className="h-full w-full object-cover" />
+            ) : existingAvatarObjectKey ? (
+              <Avatar
+                avatarObjectKey={existingAvatarObjectKey}
+                name={existingAvatarName ?? 'Applicant'}
+                size="xl"
+                className="h-full w-full"
+              />
             ) : (
               <User className="h-12 w-12 text-muted" aria-hidden="true" />
             )}
@@ -83,12 +94,13 @@ export function ApplicantAvatarPicker({
           <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start">
             <h3 className="font-heading text-base font-semibold text-text">Applicant Photo</h3>
             <span className="rounded-full bg-background px-2 py-0.5 text-xs text-muted">
-              Optional
+              {existingAvatarObjectKey && !value ? 'Existing photo on file' : 'Optional'}
             </span>
           </div>
           <p className="text-xs text-muted sm:text-sm">
-            Upload a clear headshot or take a photo with your device camera. This helps our team
-            recognize you during the recruitment journey.
+            {existingAvatarObjectKey && !value
+              ? 'Your existing Welcome Center member photo will be reused automatically. Upload or take a new photo only if you want to replace it.'
+              : 'Upload a clear headshot or take a photo with your device camera. This helps our team recognize you during the recruitment journey.'}
           </p>
 
           {error && <p className="text-xs font-medium text-danger">{error}</p>}
@@ -102,7 +114,7 @@ export function ApplicantAvatarPicker({
               onClick={() => fileInputRef.current?.click()}
             >
               <ImageUp className="h-4 w-4" aria-hidden="true" />
-              {value ? 'Change Photo' : 'Upload Photo'}
+              {value ? 'Change Photo' : existingAvatarObjectKey ? 'Replace Photo' : 'Upload Photo'}
             </Button>
             <Button
               type="button"

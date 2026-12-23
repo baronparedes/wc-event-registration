@@ -39,7 +39,20 @@ function getStatusBadgeVariant(
   }
 }
 
+function getReactivationBadge(app: RecruitmentApplication) {
+  if (app.application_type === 'reactivation_orientation') {
+    return <Badge variant="accent">Reactivation · Orientation</Badge>;
+  }
+  if (app.application_type === 'reactivation_full') {
+    return <Badge variant="secondary">Reactivation · Full</Badge>;
+  }
+  return null;
+}
+
 function getEndorsementBadge(app: RecruitmentApplication) {
+  if (app.application_type === 'reactivation_orientation') {
+    return <Badge variant="outline">Not Required</Badge>;
+  }
   if (app.dgroup_approval_status === 'approved') {
     return <Badge variant="default">Endorsed</Badge>;
   }
@@ -86,9 +99,12 @@ export function RecruitmentTable({ applications, onSelectApplication }: Recruitm
                       size="sm"
                     />
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-text">
-                        {app.full_name} {app.nickname ? `(${app.nickname})` : ''}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="truncate text-sm font-semibold text-text">
+                          {app.full_name} {app.nickname ? `(${app.nickname})` : ''}
+                        </p>
+                        {getReactivationBadge(app)}
+                      </div>
                       {app.email && (
                         <a
                           href={`mailto:${app.email}`}

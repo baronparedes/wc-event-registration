@@ -23,9 +23,15 @@ import {
   useUpdateMemberMutation,
   useUploadMemberAvatarMutation,
 } from '@/hooks/domain/members';
+import {
+  useMemberActiveReactivationQuery,
+  useRecruitmentSettingsQuery,
+  useStartMemberReactivationMutation,
+} from '@/hooks/domain/recruitment';
 import { useUserCommitmentHistoryQuery } from '@/hooks/domain/services';
 import type { AdminMember, UpdateMemberInput } from '@/lib/domain/members';
 import { updateMemberSchema } from '@/lib/domain/members';
+import { evaluateMemberReactivationPolicy } from '@/lib/domain/recruitment';
 import { getLastCommitmentUpdatedAt } from '@/lib/domain/services';
 import { formatDateOnly, formatDateTime } from '@/lib/infrastructure';
 import { MemberNavigationLinks } from '@/pages/admin/members/components/MemberNavigationLinks';
@@ -81,8 +87,13 @@ export function AdminMemberDetailPage() {
   const updateMemberMutation = useUpdateMemberMutation();
   const deleteMemberMutation = useSoftDeleteMemberMutation();
   const restoreMemberMutation = useRestoreMemberMutation();
+  const startReactivationMutation = useStartMemberReactivationMutation();
   const uploadMemberAvatarMutation = useUploadMemberAvatarMutation();
   const [isLongLeaveModalOpen, setIsLongLeaveModalOpen] = useState(false);
+
+  const isMemberInactive = Boolean(memberQuery.data && !memberQuery.data.is_active);
+  const recruitmentSettingsQuery = useRecruitmentSettingsQuery(isMemberInactive);
+  const activeReactivationQuery = useMemberActiveReactivationQuery(id, isMemberInactive);
 
   const lastCommitmentUpdate = getLastCommitmentUpdatedAt(commitmentHistoryQuery.data);
 
@@ -150,6 +161,48 @@ export function AdminMemberDetailPage() {
     }
   }
 
+  async function onStartOrientationReactivation() {
+    if (!id) return;
+
+    try {
+      const result = await startReactivationMutation.mutateAsync({
+        user_id: id,
+        mode: 'orientation',
+      });
+      toast.success(
+        result.already_exists
+          ? 'An orientation reactivation record is already active in the Recruitment Pipeline.'
+          : 'Orientation reactivation started in the Recruitment Pipeline.',
+      );
+      navigate(ROUTE_PATHS.adminRecruitment);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Failed to start orientation reactivation',
+      );
+    }
+  }
+
+  function onStartFullRecruitmentReactivation() {
+    if (!id) return;
+    navigate(`${ROUTE_PATHS.recruitmentApply}?reactivateMemberId=${encodeURIComponent(id)}`);
+  }
+
+  async function onBypassReactivateMember(reason: string) {
+    if (!id) return;
+
+    try {
+      await startReactivationMutation.mutateAsync({
+        user_id: id,
+        mode: 'bypass',
+        bypass_reason: reason,
+      });
+      toast.success('Member reactivated with policy bypass logged.');
+      memberQuery.refetch();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : TOAST_MESSAGES.member.restoreFailed);
+    }
+  }
+
   async function onSaveAvatar(imageBase64: string) {
     if (!id) return;
 
@@ -191,6 +244,10 @@ export function AdminMemberDetailPage() {
 
   const member = memberQuery.data;
   const isDeletedMember = !member.is_active;
+  const reactivationPolicy = evaluateMemberReactivationPolicy(
+    { last_activity: member.last_activity, created_at: member.created_at },
+    recruitmentSettingsQuery.data?.reactivation_rules,
+  );
 
   return (
     <AdminPageShell>
@@ -224,7 +281,27 @@ export function AdminMemberDetailPage() {
           <AlertBanner
             variant="error"
             title="Member Deactivated"
-            description="This member is soft deleted and excluded from registration member lookup."
+            description={
+              activeReactivationQuery.data
+                ? `This member is deactivated and currently has an active reactivation in the Recruitment Pipeline (Step ${activeReactivationQuery.data.current_step}).`
+                : reactivationPolicy.tier === 'full_recruitment'
+                  ? `This member is deactivated (${reactivationPolicy.sundaysInactive} Sundays inactive). Policy requires Full Recruitment before reactivation, or an admin bypass with reason.`
+                  : reactivationPolicy.tier === 'orientation_only'
+                    ? `This member is deactivated (${reactivationPolicy.sundaysInactive} Sundays inactive). Policy requires redoing Step 3 (Orientation) before reactivation, or an admin bypass with reason.`
+                    : 'This member is soft deleted and excluded from registration member lookup.'
+            }
+            action={
+              activeReactivationQuery.data ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => navigate(ROUTE_PATHS.adminRecruitment)}
+                >
+                  View in Recruitment
+                </Button>
+              ) : undefined
+            }
             className="mb-4"
           />
         )}
@@ -438,8 +515,15 @@ export function AdminMemberDetailPage() {
                 memberFullName={member.full_name}
                 isDeleting={deleteMemberMutation.isPending}
                 isRestoring={restoreMemberMutation.isPending}
+                isStartingReactivation={startReactivationMutation.isPending}
+                reactivationPolicy={reactivationPolicy}
+                activeReactivation={activeReactivationQuery.data ?? null}
                 onDeleteMember={onDeleteMember}
                 onRestoreMember={onRestoreMember}
+                onStartOrientationReactivation={onStartOrientationReactivation}
+                onStartFullRecruitmentReactivation={onStartFullRecruitmentReactivation}
+                onBypassReactivateMember={onBypassReactivateMember}
+                onViewActiveReactivation={() => navigate(ROUTE_PATHS.adminRecruitment)}
               />
             )}
             <Button

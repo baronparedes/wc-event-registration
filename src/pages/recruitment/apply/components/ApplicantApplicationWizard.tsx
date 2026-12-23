@@ -31,6 +31,10 @@ import {
 type ApplicantApplicationWizardProps = {
   config: PublicRecruitmentConfig;
   isSubmitting: boolean;
+  initialValues?: Partial<DefaultValues<RecruitmentStep1Input>>;
+  reactivatingUserId?: string | null;
+  existingAvatarObjectKey?: string | null;
+  existingAvatarName?: string;
   onBackToGates: () => void;
   onSubmit: (application: RecruitmentStep1Input) => void;
 };
@@ -73,8 +77,10 @@ const applicationSections = [
   ],
 ].map((paths) => paths as FieldPath<RecruitmentStep1Input>[]);
 
-function getDefaultValues(): DefaultValues<RecruitmentStep1Input> {
-  return {
+function getDefaultValues(
+  initialValues?: Partial<DefaultValues<RecruitmentStep1Input>>,
+): DefaultValues<RecruitmentStep1Input> {
+  const base: DefaultValues<RecruitmentStep1Input> = {
     avatar_image_base64: null,
     life_stage: '',
     email: '',
@@ -102,6 +108,33 @@ function getDefaultValues(): DefaultValues<RecruitmentStep1Input> {
     },
     survey_answers: {},
     applicant_attested: true,
+  };
+
+  if (!initialValues) return base;
+
+  return {
+    ...base,
+    ...initialValues,
+    personal_details: {
+      ...base.personal_details,
+      ...initialValues.personal_details,
+    },
+    emergency_contact: {
+      ...base.emergency_contact,
+      ...initialValues.emergency_contact,
+    },
+    application_history: {
+      ...base.application_history,
+      ...initialValues.application_history,
+    },
+    spiritual_background: {
+      ...base.spiritual_background,
+      ...initialValues.spiritual_background,
+    },
+    dgroup_info: {
+      ...base.dgroup_info,
+      ...initialValues.dgroup_info,
+    },
   };
 }
 
@@ -172,6 +205,10 @@ function getSectionInvalidKeys(
 export function ApplicantApplicationWizard({
   config,
   isSubmitting,
+  initialValues,
+  reactivatingUserId,
+  existingAvatarObjectKey,
+  existingAvatarName,
   onBackToGates,
   onSubmit,
 }: ApplicantApplicationWizardProps) {
@@ -219,7 +256,7 @@ export function ApplicantApplicationWizard({
   );
   const applicationForm = useForm<RecruitmentStep1Input>({
     resolver: zodResolver(applicationSchema),
-    defaultValues: getDefaultValues(),
+    defaultValues: getDefaultValues(initialValues),
   });
   const attestationForm = useForm<ApplicantAttestationForm>({
     resolver: zodResolver(applicantAttestationSchema),
@@ -394,12 +431,19 @@ export function ApplicantApplicationWizard({
       return;
     }
 
-    onSubmit(parsedApplication.data);
+    onSubmit({
+      ...parsedApplication.data,
+      ...(reactivatingUserId ? { reactivating_user_id: reactivatingUserId } : {}),
+    });
   };
 
   const sectionContent = [
     <div key="personal-emergency" className="space-y-6">
-      <PersonalAndWorkSection form={applicationForm} />
+      <PersonalAndWorkSection
+        form={applicationForm}
+        existingAvatarObjectKey={existingAvatarObjectKey}
+        existingAvatarName={existingAvatarName}
+      />
       <hr className="border-border" aria-hidden="true" />
       <EmergencyContactSection form={applicationForm} />
       <hr className="border-border" aria-hidden="true" />
@@ -418,6 +462,7 @@ export function ApplicantApplicationWizard({
       key="verification"
       application={applicationForm.getValues()}
       surveyAnswers={surveyReviewAnswers}
+      existingAvatarObjectKey={existingAvatarObjectKey}
     />,
   ];
 

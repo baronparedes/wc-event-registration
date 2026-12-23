@@ -12,6 +12,8 @@ import { ApplicantAvatarPicker } from './ApplicantAvatarPicker';
 
 type PersonalAndWorkSectionProps = {
   form: UseFormReturn<RecruitmentStep1Input>;
+  existingAvatarObjectKey?: string | null;
+  existingAvatarName?: string;
 };
 
 const genderOptions = [
@@ -24,7 +26,11 @@ const lifeStageOptions = [
   { value: 'Married', label: 'Married' },
 ];
 
-export function PersonalAndWorkSection({ form }: PersonalAndWorkSectionProps) {
+export function PersonalAndWorkSection({
+  form,
+  existingAvatarObjectKey,
+  existingAvatarName,
+}: PersonalAndWorkSectionProps) {
   const { data: publicSettings } = usePublicAppSettingsQuery();
   const dateOfBirth = useWatch({ control: form.control, name: 'date_of_birth' });
   const lifeStage = useWatch({ control: form.control, name: 'life_stage' });
@@ -59,7 +65,12 @@ export function PersonalAndWorkSection({ form }: PersonalAndWorkSectionProps) {
         control={form.control}
         name="avatar_image_base64"
         render={({ field }) => (
-          <ApplicantAvatarPicker value={field.value} onChange={field.onChange} />
+          <ApplicantAvatarPicker
+            value={field.value}
+            onChange={field.onChange}
+            existingAvatarObjectKey={existingAvatarObjectKey}
+            existingAvatarName={existingAvatarName}
+          />
         )}
       />
 

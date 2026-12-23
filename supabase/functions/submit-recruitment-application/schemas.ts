@@ -80,6 +80,7 @@ export const submitRecruitmentApplicationSchema = z
       .max(1_500_000, 'Image must be 1 MB or smaller')
       .optional()
       .nullable(),
+    reactivating_user_id: z.string().uuid().optional().nullable(),
   })
   .superRefine((application, context) => {
     if (

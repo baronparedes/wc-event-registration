@@ -173,6 +173,11 @@ This file contains the core principles, architecture rules, and domain logic con
 - **Stepper Navigation & Dialog Ergonomics**:
   - Stepper navigation pills must use semantic theme tokens (`border-primary bg-surface text-primary font-semibold` for active step) without Tailwind opacity modifiers (`/80`, `/10`), ensuring full 2px border rendering without vertical clipping.
   - Scroll tracks must provide vertical breathing room (`py-1.5`) and sanitized focus styles (`outline-none`) to prevent browser-native focus rings from obscuring tab geometry.
+- **Inactive Member Reactivation Rules & Audited Bypass**:
+  - Deactivated members (`is_active = false`) are evaluated by Sundays inactive since `last_activity` (falling back to `created_at`) against configurable thresholds in `app_settings` (`recruitment.reactivation_rules`, defaulting to `13` Sundays for Orientation-only and `26` Sundays for Full Recruitment).
+  - Orientation-only reactivations (`application_type = 'reactivation_orientation'`) enter `/admin/recruitment` at Step 3 via `start-member-reactivation` (`mode: 'orientation'`), jump directly to Step 9 on Orientation completion, and reactivate the existing `users` record while preserving RFID/avatar/commitments.
+  - Full reactivations (`application_type = 'reactivation_full'`) open `/recruitment/apply?reactivateMemberId=<id>` pre-filled from the member profile and existing `avatar_object_key`, completing all 9 steps (including 20-Q survey and DGroup endorsement).
+  - Admins with `canWriteAdminData` can bypass these rules via `start-member-reactivation` (`mode: 'bypass'`) with a required reason logged to both Member Notes (`add_member_note`) and `admin_audit_logs` (`member_reactivation_bypass`). See [`docs/guides/inactive-member-reactivation.md`](docs/guides/inactive-member-reactivation.md).
 
 ## 11. Domain Logic: Connected Apps (Broker Identity & Access)
 

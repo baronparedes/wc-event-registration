@@ -669,3 +669,46 @@ Deno.test(
     });
   },
 );
+
+Deno.test(
+  'update-recruitment-stage advances orientation reactivation directly from Step 3 to Step 9',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        adminRole: 'admin',
+        application: {
+          ...applicationRecord,
+          application_type: 'reactivation_orientation',
+          current_step: 3,
+        },
+        transactions: [
+          {
+            id: 'tx-orient-react-1',
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-11-22T09:00:00+08:00',
+            assigned_reviewer_id: USER_ID,
+            assigned_reviewer_name: 'Admin Reviewer',
+          },
+        ],
+      });
+      try {
+        const response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 3,
+            status: 'completed',
+          }),
+        );
+
+        assertEquals(response.status, 200);
+        const body = await response.json();
+        assertEquals(body.success, true);
+        assertEquals(body.current_step, 9);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);

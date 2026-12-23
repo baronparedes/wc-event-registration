@@ -133,6 +133,26 @@ export const eligibilityRulesSchema = z
     path: ['max_age'],
   });
 
+export const reactivationRulesSchema = z
+  .object({
+    orientation_sundays_threshold: z.number().int().min(1),
+    full_recruitment_sundays_threshold: z.number().int().min(1),
+  })
+  .refine(
+    (rules) => rules.full_recruitment_sundays_threshold >= rules.orientation_sundays_threshold,
+    {
+      message:
+        'Full recruitment threshold must be greater than or equal to the orientation threshold',
+      path: ['full_recruitment_sundays_threshold'],
+    },
+  );
+
+export const recruitmentApplicationTypeSchema = z.enum([
+  'new',
+  'reactivation_orientation',
+  'reactivation_full',
+]);
+
 export const commitmentsShapeSchema = z.object({
   first_sunday: z.array(z.enum(RECRUITMENT_SERVICE_SLOTS)).optional(),
   second_sunday: z.array(z.enum(RECRUITMENT_SERVICE_SLOTS)).optional(),

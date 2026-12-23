@@ -120,6 +120,12 @@ export function RecruitmentApplicantDetailDialog({
                 <Dialog.Title>
                   {currentApp.full_name} {currentApp.nickname ? `(${currentApp.nickname})` : ''}
                 </Dialog.Title>
+                {currentApp.application_type === 'reactivation_orientation' && (
+                  <Badge variant="accent">Reactivation · Orientation</Badge>
+                )}
+                {currentApp.application_type === 'reactivation_full' && (
+                  <Badge variant="secondary">Reactivation · Full</Badge>
+                )}
                 <Badge variant="outline">{role}</Badge>
                 {isArchived ? (
                   <Badge variant="destructive">Archived</Badge>

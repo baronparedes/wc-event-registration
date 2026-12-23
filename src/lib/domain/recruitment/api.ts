@@ -52,6 +52,36 @@ export type BulkImportRecruitmentResponse = {
   error?: string;
 };
 
+export type StartMemberReactivationPayload = {
+  user_id: string;
+  mode: 'orientation' | 'bypass';
+  bypass_reason?: string;
+};
+
+export type StartMemberReactivationResponse = {
+  success: boolean;
+  mode?: 'orientation' | 'bypass';
+  application_id?: string;
+  already_exists?: boolean;
+  user_id?: string;
+  sundays_inactive?: number;
+  policy_tier?: 'direct' | 'orientation_only' | 'full_recruitment';
+  error?: string;
+};
+
+export type ActiveMemberReactivationSummary = {
+  id: string;
+  application_type: 'new' | 'reactivation_orientation' | 'reactivation_full';
+  current_step: RecruitmentStepNumber;
+  status: RecruitmentApplication['status'];
+  created_at: string;
+};
+
+const callStartMemberReactivation = createEdgeFunctionCaller<
+  StartMemberReactivationPayload,
+  StartMemberReactivationResponse
+>('start-member-reactivation');
+
 const callBulkImportRecruitmentApplications = createEdgeFunctionCaller<
   { rows: RecruitmentImportApplicationPayload[] },
   BulkImportRecruitmentResponse
@@ -608,4 +638,36 @@ export async function fetchExistingRecruitmentEmails(): Promise<Set<string>> {
   }
 
   return new Set((data ?? []).map((row) => row.email.toLowerCase()));
+}
+
+export async function startMemberReactivation(
+  payload: StartMemberReactivationPayload,
+): Promise<StartMemberReactivationResponse> {
+  const response = await callStartMemberReactivation(payload);
+  if (!response.success) {
+    throw new Error(response.error || 'Failed to reactivate member');
+  }
+  return response;
+}
+
+export async function fetchActiveReactivationForMember(
+  userId: string,
+): Promise<ActiveMemberReactivationSummary | null> {
+  if (!userId) return null;
+
+  const { data, error } = await supabase
+    .from('recruitment_applications')
+    .select('id, application_type, current_step, status, created_at')
+    .eq('reactivating_user_id', userId)
+    .eq('status', 'active')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    logger.warn('Failed to check active reactivation application for member', error);
+    return null;
+  }
+
+  return (data ?? null) as ActiveMemberReactivationSummary | null;
 }

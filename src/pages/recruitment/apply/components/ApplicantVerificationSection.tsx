@@ -1,8 +1,10 @@
+import { Avatar } from '@/components/ui';
 import type { RecruitmentStep1Input } from '@/lib/domain/recruitment';
 
 type ApplicantVerificationSectionProps = {
   application: RecruitmentStep1Input;
   surveyAnswers: Array<{ fieldKey: string; question: string; answer: string }>;
+  existingAvatarObjectKey?: string | null;
 };
 
 type VerificationRow = {
@@ -17,6 +19,7 @@ function displayOptionalValue(value: string | null | undefined): string {
 export function ApplicantVerificationSection({
   application,
   surveyAnswers,
+  existingAvatarObjectKey,
 }: ApplicantVerificationSectionProps) {
   const {
     personal_details,
@@ -129,7 +132,7 @@ export function ApplicantVerificationSection({
         </p>
       </header>
 
-      {application.avatar_image_base64 && (
+      {application.avatar_image_base64 ? (
         <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4">
           <img
             src={application.avatar_image_base64}
@@ -141,7 +144,19 @@ export function ApplicantVerificationSection({
             <p className="text-xs text-muted">Attached to your recruitment application</p>
           </div>
         </div>
-      )}
+      ) : existingAvatarObjectKey ? (
+        <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4">
+          <Avatar
+            avatarObjectKey={existingAvatarObjectKey}
+            name={`${application.first_name} ${application.last_name}`.trim()}
+            size="xl"
+          />
+          <div>
+            <h3 className="font-heading text-sm font-semibold text-text">Applicant Photo</h3>
+            <p className="text-xs text-muted">Reusing existing Welcome Center member photo</p>
+          </div>
+        </div>
+      ) : null}
 
       {sections.map((section) => (
         <section

@@ -18,6 +18,13 @@ vi.mock('@/hooks/domain/recruitment', () => ({
   useSubmitRecruitmentApplicationMutation: () => mockUseSubmitRecruitmentApplicationMutation(),
 }));
 
+vi.mock('@/hooks/domain/members', () => ({
+  useAdminMemberQuery: () => ({
+    data: undefined,
+    isLoading: false,
+  }),
+}));
+
 function renderPage() {
   return render(
     <MemoryRouter initialEntries={['/recruitment/apply']}>

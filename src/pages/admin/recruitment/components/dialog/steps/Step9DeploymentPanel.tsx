@@ -25,6 +25,8 @@ export function Step9DeploymentPanel({
   onJumpToActive,
   onRequestDeploy,
 }: Step9DeploymentPanelProps) {
+  const isOrientationReactivation = application.application_type === 'reactivation_orientation';
+
   if (isFutureStep) {
     return (
       <LockedStepCard
@@ -44,35 +46,45 @@ export function Step9DeploymentPanel({
           </p>
           <p>
             <strong>RFID / Member ID:</strong>{' '}
-            {application.assigned_rfid_member_id || 'Not assigned yet'}
+            {application.assigned_rfid_member_id ||
+              (isOrientationReactivation ? 'Preserved from existing profile' : 'Not assigned yet')}
           </p>
           <p>
             <strong>Status:</strong>{' '}
             {application.status === 'deployed' ? (
               <span className="text-primary font-bold">
-                Deployed on {formatDateTime(application.deployed_at)}
+                {isOrientationReactivation ? 'Reactivated' : 'Deployed'} on{' '}
+                {formatDateTime(application.deployed_at)}
               </span>
             ) : (
-              <span>Ready for final deployment into Welcome Center membership</span>
+              <span>
+                {isOrientationReactivation
+                  ? 'Orientation completed — ready to reactivate existing Welcome Center member record'
+                  : 'Ready for final deployment into Welcome Center membership'}
+              </span>
             )}
           </p>
         </div>
 
-        <div className="space-y-2 rounded-xl border border-border bg-surface p-3.5 text-xs">
-          <div className="flex items-center justify-between">
-            <div>
-              <h5 className="font-heading text-sm font-bold text-text">Sunday Availability</h5>
-              <p className="text-[11px] text-muted">Committed volunteer schedule for deployment.</p>
+        {!isOrientationReactivation && (
+          <div className="space-y-2 rounded-xl border border-border bg-surface p-3.5 text-xs">
+            <div className="flex items-center justify-between">
+              <div>
+                <h5 className="font-heading text-sm font-bold text-text">Sunday Availability</h5>
+                <p className="text-[11px] text-muted">
+                  Committed volunteer schedule for deployment.
+                </p>
+              </div>
+              <Badge variant="outline">Confirmed</Badge>
             </div>
-            <Badge variant="outline">Confirmed</Badge>
+            <div className="overflow-x-auto rounded-lg border border-border">
+              <SundayAvailabilityTable
+                value={(application.service_commitments ?? {}) as ApplicantCommitments}
+                readOnly
+              />
+            </div>
           </div>
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <SundayAvailabilityTable
-              value={(application.service_commitments ?? {}) as ApplicantCommitments}
-              readOnly
-            />
-          </div>
-        </div>
+        )}
       </div>
 
       {application.status !== 'deployed' && (
@@ -83,17 +95,22 @@ export function Step9DeploymentPanel({
               size="sm"
               className="w-full sm:w-auto"
               onClick={onRequestDeploy}
-              disabled={isPendingDeploy || !application.assigned_rfid_member_id}
+              disabled={
+                isPendingDeploy ||
+                (!isOrientationReactivation && !application.assigned_rfid_member_id)
+              }
             >
               {isPendingDeploy ? (
                 <>
                   <Spinner size="sm" className="mr-2" />
-                  Deploying...
+                  {isOrientationReactivation ? 'Reactivating...' : 'Deploying...'}
                 </>
               ) : (
                 <>
                   <UserPlus className="mr-1.5 h-4 w-4" />
-                  Deploy Volunteer to Welcome Center
+                  {isOrientationReactivation
+                    ? 'Reactivate Welcome Center Member'
+                    : 'Deploy Volunteer to Welcome Center'}
                 </>
               )}
             </Button>

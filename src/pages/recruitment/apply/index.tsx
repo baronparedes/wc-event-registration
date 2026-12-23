@@ -1,31 +1,104 @@
 import { useState } from 'react';
 
 import { CheckCircle2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import type { DefaultValues } from 'react-hook-form';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { Button, Skeleton, WizardStep } from '@/components/ui';
+import { AlertBanner, Button, Skeleton, WizardStep } from '@/components/ui';
 import { ROUTE_PATHS, TIMING } from '@/config/constants';
+import { useAdminMemberQuery } from '@/hooks/domain/members';
 import {
   usePublicRecruitmentConfigQuery,
   useSubmitRecruitmentApplicationMutation,
 } from '@/hooks/domain/recruitment';
+import type { AdminMember } from '@/lib/domain/members';
+import {
+  RECRUITMENT_ROLES,
+  type RecruitmentRole,
+  type RecruitmentStep1Input,
+} from '@/lib/domain/recruitment';
 
 import { ApplicantApplicationWizard } from './components/ApplicantApplicationWizard';
 import { RecruitmentPreGateSection } from './components/RecruitmentPreGateSection';
 
+function mapMemberToReactivationDefaults(
+  member: AdminMember,
+): Partial<DefaultValues<RecruitmentStep1Input>> {
+  const metadata = member.extra_metadata ?? {};
+  const roleParts = (member.role ?? '')
+    .split(/[/,]+/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  const matchedRole = roleParts.find((part): part is RecruitmentRole =>
+    (RECRUITMENT_ROLES as readonly string[]).includes(part),
+  );
+
+  const rawGender = String(metadata.gender ?? '')
+    .trim()
+    .toLowerCase();
+  const gender: 'Male' | 'Female' | undefined =
+    rawGender === 'female' || rawGender === 'f'
+      ? 'Female'
+      : rawGender === 'male' || rawGender === 'm'
+        ? 'Male'
+        : undefined;
+
+  return {
+    first_name: member.first_name ?? '',
+    last_name: member.last_name ?? '',
+    nickname: member.nickname ?? '',
+    email: member.email ?? '',
+    phone: member.phone ?? '',
+    date_of_birth: member.date_of_birth ?? '',
+    gender,
+    life_stage: member.category || '',
+    desired_role: matchedRole,
+    personal_details: {
+      occupation: metadata.occupation ?? '',
+      wedding_anniversary: metadata.wedding_anniversary || null,
+      company_name: metadata.company_name ?? '',
+    },
+    application_history: {
+      is_first_time_applicant: false,
+      previous_application_notes:
+        'Full reactivation application for returning Welcome Center member.',
+    },
+    dgroup_info: {
+      is_constant_attendee: true,
+      member_since: metadata.dgroup_member_since ?? '',
+      leader_name: metadata.dgroup_leader ?? '',
+      leader_email: metadata.dgroup_leader_email ?? '',
+      leader_phone: metadata.dgroup_leader_contact ?? '',
+      is_dgroup_leader: (metadata.dgroup_status ?? '').toLowerCase() === 'leader',
+      leader_since: null,
+      dgroup_member_count: null,
+    },
+  };
+}
+
 export function RecruitmentApplyPage() {
+  const [searchParams] = useSearchParams();
+  const reactivateMemberId = searchParams.get('reactivateMemberId')?.trim() || undefined;
   const [hasPassedGates, setHasPassedGates] = useState(false);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
   const configQuery = usePublicRecruitmentConfigQuery(true);
+  const reactivatingMemberQuery = useAdminMemberQuery(reactivateMemberId, {
+    includeInactive: true,
+  });
   const submitApplication = useSubmitRecruitmentApplicationMutation();
+
+  const reactivatingMember =
+    reactivatingMemberQuery.data && !reactivatingMemberQuery.data.is_active
+      ? reactivatingMemberQuery.data
+      : null;
 
   const startNewApplication = () => {
     setSubmittedName(null);
     setHasPassedGates(false);
   };
 
-  if (configQuery.isLoading) {
+  if (configQuery.isLoading || (Boolean(reactivateMemberId) && reactivatingMemberQuery.isLoading)) {
     return (
       <section className="mx-auto max-w-5xl space-y-6">
         <Skeleton className="h-10 w-2/3" />
@@ -91,12 +164,28 @@ export function RecruitmentApplyPage() {
     );
   }
 
+  const initialValues = reactivatingMember
+    ? mapMemberToReactivationDefaults(reactivatingMember)
+    : undefined;
+
   return (
     <section className="mx-auto max-w-5xl space-y-6">
+      {reactivatingMember && (
+        <AlertBanner
+          variant="info"
+          title="Member Reactivation Application"
+          description={`Pre-filled from ${reactivatingMember.full_name}'s existing member profile. Please review all details, update any outdated fields, and complete the Biblical Survey and DGroup endorsement.`}
+        />
+      )}
       {hasPassedGates ? (
         <ApplicantApplicationWizard
+          key={reactivatingMember?.id ?? 'new'}
           config={configQuery.data}
           isSubmitting={submitApplication.isPending}
+          initialValues={initialValues}
+          reactivatingUserId={reactivatingMember?.id ?? null}
+          existingAvatarObjectKey={reactivatingMember?.avatar_object_key ?? null}
+          existingAvatarName={reactivatingMember?.full_name}
           onBackToGates={() => setHasPassedGates(false)}
           onSubmit={(input) =>
             submitApplication.mutate(input, {
