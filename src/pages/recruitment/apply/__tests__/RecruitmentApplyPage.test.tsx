@@ -6,11 +6,15 @@ import { APP_ROUTE_DEFINITIONS } from '@/config/constants/routes';
 
 import { RecruitmentApplyPage } from '../index';
 
-const { mockUsePublicRecruitmentConfigQuery, mockUseSubmitRecruitmentApplicationMutation } =
-  vi.hoisted(() => ({
-    mockUsePublicRecruitmentConfigQuery: vi.fn(),
-    mockUseSubmitRecruitmentApplicationMutation: vi.fn(),
-  }));
+const {
+  mockUsePublicRecruitmentConfigQuery,
+  mockUseSubmitRecruitmentApplicationMutation,
+  mockUseAdminMemberQuery,
+} = vi.hoisted(() => ({
+  mockUsePublicRecruitmentConfigQuery: vi.fn(),
+  mockUseSubmitRecruitmentApplicationMutation: vi.fn(),
+  mockUseAdminMemberQuery: vi.fn(),
+}));
 
 vi.mock('@/hooks/domain/recruitment', () => ({
   usePublicRecruitmentConfigQuery: (...args: unknown[]) =>
@@ -18,9 +22,13 @@ vi.mock('@/hooks/domain/recruitment', () => ({
   useSubmitRecruitmentApplicationMutation: () => mockUseSubmitRecruitmentApplicationMutation(),
 }));
 
-function renderPage() {
+vi.mock('@/hooks/domain/members', () => ({
+  useAdminMemberQuery: (...args: unknown[]) => mockUseAdminMemberQuery(...args),
+}));
+
+function renderPage(initialEntry = '/recruitment/apply') {
   return render(
-    <MemoryRouter initialEntries={['/recruitment/apply']}>
+    <MemoryRouter initialEntries={[initialEntry]}>
       <Routes>
         <Route path="/recruitment/apply" element={<RecruitmentApplyPage />} />
       </Routes>
@@ -56,6 +64,10 @@ const openRecruitmentConfig = {
 describe('RecruitmentApplyPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    });
     mockUseSubmitRecruitmentApplicationMutation.mockReturnValue({
       mutate: vi.fn(),
       isPending: false,
@@ -143,6 +155,52 @@ describe('RecruitmentApplyPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(
       await screen.findByText('Please review the eligibility checks above before continuing.'),
+    ).toBeInTheDocument();
+  });
+
+  it('shows reactivation banner when reactivateMemberId matches a deactivated member', () => {
+    mockUsePublicRecruitmentConfigQuery.mockReturnValue({
+      data: openRecruitmentConfig,
+      isLoading: false,
+      isError: false,
+    });
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: {
+        id: 'member-1',
+        member_id: 'WC-101',
+        is_active: false,
+        first_name: 'Test Jane',
+        last_name: 'Test Doe',
+        full_name: 'Test Jane Doe',
+        nickname: 'Test Janie',
+        email: 'jane@example.com',
+        phone: '09171234567',
+        date_of_birth: '1992-05-10',
+        role: 'Usher',
+        category: 'Single',
+        avatar_object_key: 'avatars/members/member-1.jpg',
+        extra_metadata: {
+          gender: 'Female',
+          occupation: 'Designer',
+          dgroup_status: 'leader',
+          dgroup_leader: 'Leader Name',
+          dgroup_leader_email: 'leader@example.com',
+          dgroup_leader_contact: '09179999999',
+          dgroup_member_since: '2022 Jan',
+        },
+        created_at: '2022-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        has_account: true,
+        notes: [],
+      },
+      isLoading: false,
+    });
+
+    renderPage('/recruitment/apply?reactivateMemberId=member-1');
+
+    expect(screen.getByText('Member Reactivation Application')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Pre-filled from Test Jane Doe's existing member profile/i),
     ).toBeInTheDocument();
   });
 });

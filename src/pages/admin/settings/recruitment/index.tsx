@@ -13,9 +13,11 @@ import {
   useUpdateRecruitmentSettingsMutation,
 } from '@/hooks/domain/recruitment';
 import {
+  DEFAULT_REACTIVATION_RULES,
   RECRUITMENT_CATEGORIES,
   type RecruitmentSettingsInput,
   recruitmentSettingsSchema,
+  resolveReactivationRules,
 } from '@/lib/domain/recruitment';
 import {
   RECRUITMENT_APPLICANT_ATTESTATION,
@@ -52,6 +54,7 @@ export function AdminRecruitmentSettingsPage() {
       ? {
           is_recruitment_open: settings.is_recruitment_open,
           eligibility_rules: settings.eligibility_rules,
+          reactivation_rules: resolveReactivationRules(settings.reactivation_rules),
           vmt_registration_url: settings.vmt_registration_url,
           orientation_instructions: settings.orientation_instructions,
           survey_questions: settings.survey_questions,
@@ -79,6 +82,7 @@ export function AdminRecruitmentSettingsPage() {
         min_dgroup_months: 6,
         requires_glc1_completed: true,
       },
+      reactivation_rules: { ...DEFAULT_REACTIVATION_RULES },
       vmt_registration_url: '',
       orientation_instructions: '',
       survey_questions: [],

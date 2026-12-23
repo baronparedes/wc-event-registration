@@ -31,6 +31,13 @@ export type RecruitmentStageStatus =
   | 'declined';
 export type RecruitmentSurveyAnswer = 'true' | 'false';
 
+export type RecruitmentApplicationType = 'new' | 'reactivation_orientation' | 'reactivation_full';
+
+export type RecruitmentReactivationRules = {
+  orientation_sundays_threshold: number;
+  full_recruitment_sundays_threshold: number;
+};
+
 export type RecruitmentEligibilityRules = {
   min_age: number;
   max_age: number;
@@ -49,6 +56,7 @@ export type RecruitmentSettings = {
   id: 1;
   is_recruitment_open: boolean;
   eligibility_rules: RecruitmentEligibilityRules;
+  reactivation_rules?: RecruitmentReactivationRules;
   vmt_registration_url: string;
   orientation_instructions: string;
   survey_questions: SurveyQuestionItem[];
@@ -124,6 +132,8 @@ export type RecruitmentApplicationStatusData = {
   service_commitments: ApplicantCommitments;
   assigned_rfid_member_id: string | null;
   access_token?: string;
+  application_type?: RecruitmentApplicationType;
+  reactivating_user_id?: string | null;
   promoted_user_id: string | null;
   deployed_at: string | null;
   created_at: string;
@@ -248,6 +258,7 @@ export type RecruitmentApplicationDetail = {
 export type PublicRecruitmentConfig = {
   is_recruitment_open: boolean;
   eligibility_rules: RecruitmentEligibilityRules;
+  reactivation_rules?: RecruitmentReactivationRules;
   vmt_registration_url: string;
   orientation_instructions: string;
   survey_questions: DynamicFieldLike[];

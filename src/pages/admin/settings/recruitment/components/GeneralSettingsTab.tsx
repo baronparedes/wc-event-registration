@@ -109,6 +109,39 @@ export function GeneralSettingsTab({
           </label>
         </div>
       </div>
+
+      {/* Inactive Member Reactivation Rules */}
+      <div className="space-y-4 rounded-2xl border border-border bg-surface p-5">
+        <h3 className="font-heading text-base font-bold text-text">Member Reactivation Rules</h3>
+        <p className="text-xs text-muted">
+          Configure how many inactive Sundays (since last service attendance) require a deactivated
+          member to redo Orientation or the full recruitment pipeline before reactivation. Admins
+          can still bypass these rules with a logged reason.
+        </p>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <FormInputField
+            label="Orientation Required After (Sundays Inactive)"
+            type="number"
+            min={1}
+            registration={register('reactivation_rules.orientation_sundays_threshold', {
+              valueAsNumber: true,
+            })}
+            error={errors.reactivation_rules?.orientation_sundays_threshold?.message}
+            helperText="Members inactive longer than this must redo Step 3 (Orientation) before reactivation (e.g., 13 Sundays ≈ 3 months)."
+          />
+          <FormInputField
+            label="Full Recruitment Required After (Sundays Inactive)"
+            type="number"
+            min={1}
+            registration={register('reactivation_rules.full_recruitment_sundays_threshold', {
+              valueAsNumber: true,
+            })}
+            error={errors.reactivation_rules?.full_recruitment_sundays_threshold?.message}
+            helperText="Members inactive longer than this must redo all recruitment steps (e.g., 26 Sundays ≈ 6 months)."
+          />
+        </div>
+      </div>
     </div>
   );
 }

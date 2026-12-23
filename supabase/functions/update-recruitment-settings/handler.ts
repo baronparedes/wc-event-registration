@@ -54,6 +54,20 @@ const updateRecruitmentSettingsSchema = z.object({
       message: 'Maximum age must be greater than or equal to minimum age',
       path: ['max_age'],
     }),
+  reactivation_rules: z
+    .object({
+      orientation_sundays_threshold: z.number().int().min(1),
+      full_recruitment_sundays_threshold: z.number().int().min(1),
+    })
+    .refine(
+      (rules) => rules.full_recruitment_sundays_threshold >= rules.orientation_sundays_threshold,
+      {
+        message:
+          'Full recruitment threshold must be greater than or equal to the orientation threshold',
+        path: ['full_recruitment_sundays_threshold'],
+      },
+    )
+    .optional(),
   vmt_registration_url: z.string().trim().url().or(z.literal('')),
   orientation_instructions: z.string().trim().max(5000),
   survey_questions: z
@@ -125,6 +139,7 @@ export async function handleUpdateRecruitmentSettings(req: Request): Promise<Res
 
   const {
     eligibility_rules,
+    reactivation_rules,
     survey_questions,
     endorsement_questions,
     categories,
@@ -140,6 +155,7 @@ export async function handleUpdateRecruitmentSettings(req: Request): Promise<Res
     ...existingValue,
     ...settings,
     eligibility_rules,
+    ...(reactivation_rules !== undefined ? { reactivation_rules } : {}),
     survey_questions,
     endorsement_questions,
     ...(categories !== undefined ? { categories } : {}),

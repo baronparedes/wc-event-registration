@@ -272,9 +272,13 @@ export function nextStepForCompletion(
   confirmedRole: string | null,
   currentStep: number,
   orientationAlreadyCompleted: boolean,
+  applicationType?: string | null,
 ): number {
   if (stepNumber === 2) return orientationAlreadyCompleted ? 4 : 3;
-  if (stepNumber === 3) return currentStep === 2 ? 2 : 4;
+  if (stepNumber === 3) {
+    if (applicationType === 'reactivation_orientation') return 9;
+    return currentStep === 2 ? 2 : 4;
+  }
   if (stepNumber === 4) return 5;
   if (stepNumber === 5) return confirmedRole === 'Prayer Coach' ? 6 : 7;
   if (stepNumber === 6 || stepNumber === 7 || stepNumber === 8) return stepNumber + 1;

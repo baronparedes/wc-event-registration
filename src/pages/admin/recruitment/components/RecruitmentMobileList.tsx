@@ -27,7 +27,20 @@ function getStatusBadgeVariant(
   }
 }
 
+function getReactivationBadge(app: RecruitmentApplication) {
+  if (app.application_type === 'reactivation_orientation') {
+    return <Badge variant="accent">Reactivation · Orientation</Badge>;
+  }
+  if (app.application_type === 'reactivation_full') {
+    return <Badge variant="secondary">Reactivation · Full</Badge>;
+  }
+  return null;
+}
+
 function getEndorsementBadge(app: RecruitmentApplication) {
+  if (app.application_type === 'reactivation_orientation') {
+    return <Badge variant="outline">Not Required</Badge>;
+  }
   if (app.dgroup_approval_status === 'approved') {
     return <Badge variant="default">Endorsed</Badge>;
   }
@@ -95,6 +108,7 @@ export function RecruitmentMobileList({
             )}
 
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+              {getReactivationBadge(app)}
               <Badge variant="outline">{role}</Badge>
               <Badge variant="secondary">
                 Step {app.current_step}: {stepMeta?.shortLabel}

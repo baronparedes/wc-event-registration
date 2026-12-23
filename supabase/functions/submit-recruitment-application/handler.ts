@@ -226,6 +226,47 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
 
   const applicationId = crypto.randomUUID();
   let avatarObjectKey: string | null = null;
+  let uploadedNewAvatar = false;
+  let resolvedReactivatingUserId: string | null = null;
+  let resolvedApplicationType: 'new' | 'reactivation_full' = 'new';
+
+  if (application.reactivating_user_id) {
+    const { data: targetUser, error: targetUserError } = await supabase
+      .from('users')
+      .select('id, is_active, avatar_object_key')
+      .eq('id', application.reactivating_user_id)
+      .maybeSingle();
+
+    if (targetUserError || !targetUser) {
+      return jsonResponse(
+        404,
+        {
+          success: false,
+          error: 'Target deactivated member record not found',
+          error_code: 'REACTIVATION_MEMBER_NOT_FOUND',
+        },
+        guard.corsHeaders,
+      );
+    }
+
+    if (targetUser.is_active) {
+      return jsonResponse(
+        409,
+        {
+          success: false,
+          error: 'Target member is already active',
+          error_code: 'MEMBER_ALREADY_ACTIVE',
+        },
+        guard.corsHeaders,
+      );
+    }
+
+    resolvedReactivatingUserId = targetUser.id;
+    resolvedApplicationType = 'reactivation_full';
+    if (targetUser.avatar_object_key) {
+      avatarObjectKey = targetUser.avatar_object_key;
+    }
+  }
 
   if (application.avatar_image_base64?.trim()) {
     const imageBytes = decodeJpegDataUrl(application.avatar_image_base64.trim());
@@ -262,6 +303,7 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
         guard.corsHeaders,
       );
     }
+    uploadedNewAvatar = true;
   }
 
   const { data: createdApplication, error: applicationError } = await supabase
@@ -269,6 +311,8 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
     .insert({
       id: applicationId,
       auth_user_id: null,
+      application_type: resolvedApplicationType,
+      reactivating_user_id: resolvedReactivatingUserId,
       email: application.email,
       first_name: application.first_name,
       middle_name: application.middle_name || null,
@@ -298,7 +342,7 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
 
   if (applicationError || !createdApplication) {
     console.error('Failed to create recruitment application:', applicationError);
-    if (avatarObjectKey) {
+    if (uploadedNewAvatar && avatarObjectKey) {
       await supabase.storage.from(AVATAR_BUCKET).remove([avatarObjectKey]);
     }
     return jsonResponse(
@@ -351,7 +395,12 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
 
   if (transactionError) {
     console.error('Failed to create initial recruitment steps:', transactionError);
-    await removeIncompleteApplication(supabase, createdApplication.id, undefined, avatarObjectKey);
+    await removeIncompleteApplication(
+      supabase,
+      createdApplication.id,
+      undefined,
+      uploadedNewAvatar ? avatarObjectKey : null,
+    );
     return jsonResponse(
       500,
       {
@@ -379,7 +428,12 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
 
   if (!approvalResult.success || !approvalResult.approval) {
     console.error('Failed to create DGroup endorsement request:', approvalResult.error);
-    await removeIncompleteApplication(supabase, createdApplication.id, undefined, avatarObjectKey);
+    await removeIncompleteApplication(
+      supabase,
+      createdApplication.id,
+      undefined,
+      uploadedNewAvatar ? avatarObjectKey : null,
+    );
     return jsonResponse(
       500,
       {
@@ -402,7 +456,7 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
       supabase,
       createdApplication.id,
       approvalResult.approval.id,
-      avatarObjectKey,
+      uploadedNewAvatar ? avatarObjectKey : null,
     );
     return jsonResponse(
       500,

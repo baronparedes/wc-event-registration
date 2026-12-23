@@ -14,6 +14,7 @@ type RecruitmentApplicationRow = {
   access_token: string;
   applicant_attested_at: string;
   application_history: Json;
+  application_type: string;
   assigned_rfid_member_id: string | null;
   auth_user_id: string | null;
   avatar_object_key: string | null;
@@ -40,6 +41,7 @@ type RecruitmentApplicationRow = {
   personal_details: Json;
   phone: string;
   promoted_user_id: string | null;
+  reactivating_user_id: string | null;
   service_commitments: Json;
   spiritual_background: Json;
   status: string;
@@ -2095,6 +2097,15 @@ export type Database = {
       };
     };
     Functions: {
+      add_member_note: {
+        Args: {
+          p_user_id: string;
+          p_text: string;
+          p_author_id: string;
+          p_author_name: string;
+        };
+        Returns: undefined;
+      };
       archive_app_access_webhook: {
         Args: { message_id: number };
         Returns: boolean;
