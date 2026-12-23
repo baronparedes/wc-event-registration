@@ -48,7 +48,7 @@ export function BiblicalSurveyReviewPanel({ application }: BiblicalSurveyReviewP
         </div>
 
         <Tabs value={filter} onValueChange={(val) => setFilter(val as SurveyFilter)}>
-          <TabsList containerClassName="w-auto" className="w-auto">
+          <TabsList containerClassName="justify-center" className="w-auto">
             <TabsTrigger value="all" className="px-3 py-1.5 text-xs">
               All Questions
             </TabsTrigger>

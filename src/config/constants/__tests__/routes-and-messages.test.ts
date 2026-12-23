@@ -16,6 +16,7 @@ describe('route constants and builders', () => {
     expect(ROUTE_PATHS.adminEvents).toBe('/admin/events');
 
     expect(ROUTE_PATHS.adminMembersImport).toBe('/admin/members/import');
+    expect(ROUTE_PATHS.adminRecruitmentImport).toBe('/admin/recruitment/import');
     expect(ROUTE_PATHS.adminRegistrationDetailPattern).toBe(
       '/admin/events/:id/registrations/:registration_id',
     );
@@ -35,6 +36,7 @@ describe('route constants and builders', () => {
     expect(toRoute('hello')).toBe('/hello');
     expect(toRoute('eventRegister', { slug: 'summer-2026' })).toBe('/events/summer-2026/register');
     expect(toRoute('adminMembersImport')).toBe('/admin/members/import');
+    expect(toRoute('adminRecruitmentImport')).toBe('/admin/recruitment/import');
     expect(toRoute('adminServices')).toBe('/admin/services');
     expect(toRoute('adminServiceAttendanceMigration')).toBe('/admin/services/attendance/migration');
     expect(toRoute('adminServiceAttendanceForecast')).toBe('/admin/services/attendance/forecast');
