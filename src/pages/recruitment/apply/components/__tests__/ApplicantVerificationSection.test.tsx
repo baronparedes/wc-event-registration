@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -104,5 +105,20 @@ describe('ApplicantVerificationSection', () => {
 
     expect(screen.getByAltText('Applicant photo preview')).toBeInTheDocument();
     expect(screen.getByText('Applicant Photo')).toBeInTheDocument();
+  });
+
+  it('renders existing member photo card when existingAvatarObjectKey is provided without new upload', () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <ApplicantVerificationSection
+          application={{ ...application, avatar_image_base64: null }}
+          surveyAnswers={[]}
+          existingAvatarObjectKey="avatars/members/m1.jpg"
+        />
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByText('Reusing existing Welcome Center member photo')).toBeInTheDocument();
   });
 });

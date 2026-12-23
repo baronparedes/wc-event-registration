@@ -14,6 +14,9 @@ const {
   mockUseUploadMemberAvatarMutation,
   mockUseAdminAuthQuery,
   mockUseUserCommitmentHistoryQuery,
+  mockUseRecruitmentSettingsQuery,
+  mockUseMemberActiveReactivationQuery,
+  mockUseStartMemberReactivationMutation,
 } = vi.hoisted(() => ({
   mockUseAdminMemberQuery: vi.fn(),
   mockUseUpdateMemberMutation: vi.fn(),
@@ -22,6 +25,16 @@ const {
   mockUseUploadMemberAvatarMutation: vi.fn(),
   mockUseAdminAuthQuery: vi.fn(),
   mockUseUserCommitmentHistoryQuery: vi.fn(),
+  mockUseRecruitmentSettingsQuery: vi.fn(),
+  mockUseMemberActiveReactivationQuery: vi.fn(),
+  mockUseStartMemberReactivationMutation: vi.fn(),
+}));
+
+vi.mock('@/hooks/domain/recruitment', () => ({
+  useRecruitmentSettingsQuery: (...args: unknown[]) => mockUseRecruitmentSettingsQuery(...args),
+  useMemberActiveReactivationQuery: (...args: unknown[]) =>
+    mockUseMemberActiveReactivationQuery(...args),
+  useStartMemberReactivationMutation: () => mockUseStartMemberReactivationMutation(),
 }));
 
 vi.mock('@/hooks/domain/services', async (importOriginal) => {
@@ -70,6 +83,8 @@ function renderPage(path = '/admin/members/m1') {
         <Routes>
           <Route path="/admin/members/:id" element={<AdminMemberDetailPage />} />
           <Route path="/admin/members" element={<div>Admin Members Page</div>} />
+          <Route path="/admin/recruitment" element={<div>Admin Recruitment Page</div>} />
+          <Route path="/recruitment/apply" element={<div>Recruitment Apply Page</div>} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -110,6 +125,12 @@ describe('AdminMemberDetailPage', () => {
     mockUseRestoreMemberMutation.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
     mockUseUploadMemberAvatarMutation.mockReturnValue({ mutateAsync: vi.fn(), isPending: false });
     mockUseUserCommitmentHistoryQuery.mockReturnValue({ data: [], isLoading: false });
+    mockUseRecruitmentSettingsQuery.mockReturnValue({ data: undefined, isLoading: false });
+    mockUseMemberActiveReactivationQuery.mockReturnValue({ data: null, isLoading: false });
+    mockUseStartMemberReactivationMutation.mockReturnValue({
+      mutateAsync: vi.fn(),
+      isPending: false,
+    });
   });
 
   it('renders loading state', () => {
@@ -266,5 +287,102 @@ describe('AdminMemberDetailPage', () => {
 
     expect(screen.getByText('Sunday Availability')).toBeInTheDocument();
     expect(screen.getByText(/Last updated:/i)).toBeInTheDocument();
+  });
+
+  it('starts orientation reactivation for a member inactive > 13 Sundays', async () => {
+    const startReactivation = vi
+      .fn()
+      .mockResolvedValue({ success: true, mode: 'orientation', already_exists: false });
+    mockUseStartMemberReactivationMutation.mockReturnValue({
+      mutateAsync: startReactivation,
+      isPending: false,
+    });
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: {
+        ...sampleMember,
+        is_active: false,
+        last_activity: '2026-08-01T09:00:00+08:00',
+      },
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(screen.getByText(/requires redoing Step 3 \(Orientation\)/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivate Member' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Start Orientation Reactivation' }));
+
+    await waitFor(() =>
+      expect(startReactivation).toHaveBeenCalledWith({ user_id: 'm1', mode: 'orientation' }),
+    );
+    expect(await screen.findByText('Admin Recruitment Page')).toBeInTheDocument();
+  });
+
+  it('navigates to pre-filled recruitment application for a member inactive > 26 Sundays and supports bypass', async () => {
+    const startReactivation = vi.fn().mockResolvedValue({ success: true, mode: 'bypass' });
+    const refetch = vi.fn();
+    mockUseStartMemberReactivationMutation.mockReturnValue({
+      mutateAsync: startReactivation,
+      isPending: false,
+    });
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: {
+        ...sampleMember,
+        is_active: false,
+        last_activity: '2025-01-01T09:00:00+08:00',
+      },
+      isLoading: false,
+      refetch,
+    });
+
+    renderPage();
+
+    expect(screen.getByText(/requires Full Recruitment before reactivation/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Reactivate Member' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Bypass Rule' }));
+    fireEvent.change(screen.getByLabelText(/Bypass Reason/i), {
+      target: { value: 'Pastoral exception approved' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Bypass & Reactivate Now' }));
+
+    await waitFor(() =>
+      expect(startReactivation).toHaveBeenCalledWith({
+        user_id: 'm1',
+        mode: 'bypass',
+        bypass_reason: 'Pastoral exception approved',
+      }),
+    );
+    await waitFor(() => expect(refetch).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows active reactivation banner with View in Recruitment button when already in progress', async () => {
+    mockUseMemberActiveReactivationQuery.mockReturnValue({
+      data: {
+        id: 'app-1',
+        application_type: 'reactivation_orientation',
+        current_step: 3,
+        status: 'active',
+        created_at: '2026-12-20T00:00:00Z',
+      },
+      isLoading: false,
+    });
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: {
+        ...sampleMember,
+        is_active: false,
+        last_activity: '2026-08-01T09:00:00+08:00',
+      },
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(
+      screen.getByText(/currently has an active reactivation in the Recruitment Pipeline/i),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View in Recruitment' }));
+    expect(await screen.findByText('Admin Recruitment Page')).toBeInTheDocument();
   });
 });

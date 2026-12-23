@@ -111,4 +111,117 @@ describe('ReactivateMemberDialog', () => {
       expect(onBypassReactivate).toHaveBeenCalledWith('Pastoral clearance approved'),
     );
   });
+
+  it('triggers full recruitment callback and supports Back and Cancel in bypass mode', async () => {
+    const user = userEvent.setup();
+    const onStartFullRecruitment = vi.fn();
+    const onCancel = vi.fn();
+
+    render(
+      <ReactivateMemberDialog
+        isOpen={true}
+        memberFullName="Jane Doe"
+        policy={createPolicy({
+          tier: 'full_recruitment',
+          sundaysInactive: 30,
+          neverAttended: true,
+          referenceDateIso: null,
+        })}
+        isRestoring={false}
+        isStartingReactivation={false}
+        onDirectRestore={vi.fn()}
+        onStartOrientation={vi.fn()}
+        onStartFullRecruitment={onStartFullRecruitment}
+        onBypassReactivate={vi.fn()}
+        onCancel={onCancel}
+      />,
+    );
+
+    expect(screen.getByText(/No recorded Sunday service attendance/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Bypass Rule' }));
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('button', { name: 'Bypass Rule' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Start Full Recruitment Application' }));
+    expect(onStartFullRecruitment).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows active reactivation banner and View in Recruitment Pipeline button when already active', async () => {
+    const user = userEvent.setup();
+    const onViewActiveReactivation = vi.fn();
+    const onCancel = vi.fn();
+
+    render(
+      <ReactivateMemberDialog
+        isOpen={true}
+        memberFullName="Jane Doe"
+        policy={createPolicy({
+          tier: 'orientation_only',
+          sundaysInactive: 16,
+          neverAttended: false,
+          referenceDateIso: null,
+        })}
+        activeReactivation={{
+          id: 'app-active',
+          application_type: 'reactivation_orientation',
+          current_step: 3,
+          status: 'active',
+          created_at: '2026-12-20T00:00:00Z',
+        }}
+        isRestoring={false}
+        isStartingReactivation={false}
+        onDirectRestore={vi.fn()}
+        onStartOrientation={vi.fn()}
+        onStartFullRecruitment={vi.fn()}
+        onBypassReactivate={vi.fn()}
+        onViewActiveReactivation={onViewActiveReactivation}
+        onCancel={onCancel}
+      />,
+    );
+
+    expect(screen.getByText('Reactivation Already In Progress')).toBeInTheDocument();
+    expect(screen.getByText('Inactivity measured from member record')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /View in Recruitment Pipeline/i }));
+    expect(onViewActiveReactivation).toHaveBeenCalledTimes(1);
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders loading labels when restoring or starting reactivation', () => {
+    const { rerender } = render(
+      <ReactivateMemberDialog
+        isOpen={true}
+        memberFullName="Jane Doe"
+        policy={createPolicy({ tier: 'direct', sundaysInactive: 1 })}
+        isRestoring={true}
+        isStartingReactivation={false}
+        onDirectRestore={vi.fn()}
+        onStartOrientation={vi.fn()}
+        onStartFullRecruitment={vi.fn()}
+        onBypassReactivate={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Restoring...' })).toBeDisabled();
+
+    rerender(
+      <ReactivateMemberDialog
+        isOpen={true}
+        memberFullName="Jane Doe"
+        policy={createPolicy({ tier: 'orientation_only', sundaysInactive: 15 })}
+        isRestoring={false}
+        isStartingReactivation={true}
+        onDirectRestore={vi.fn()}
+        onStartOrientation={vi.fn()}
+        onStartFullRecruitment={vi.fn()}
+        onBypassReactivate={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Starting...' })).toBeDisabled();
+  });
 });

@@ -174,4 +174,30 @@ describe('RecruitmentMobileList', () => {
       'mailto:maria@example.com',
     );
   });
+
+  it('renders reactivation badges and Not Required endorsement for orientation reactivation', () => {
+    renderWithClient(
+      <RecruitmentMobileList
+        applications={[
+          createMockApplication({
+            id: 'app-react-orient',
+            full_name: 'Test Orientation Returnee',
+            application_type: 'reactivation_orientation',
+            current_step: 3,
+          }),
+          createMockApplication({
+            id: 'app-react-full',
+            full_name: 'Test Full Returnee',
+            application_type: 'reactivation_full',
+            current_step: 2,
+          }),
+        ]}
+        onSelectApplication={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Reactivation · Orientation')).toBeInTheDocument();
+    expect(screen.getByText('Reactivation · Full')).toBeInTheDocument();
+    expect(screen.getByText('Not Required')).toBeInTheDocument();
+  });
 });
