@@ -7,7 +7,10 @@ import {
   normalizeRecruitmentStatus,
   parseCsvTextToRows,
   parseRecruitmentCsvText,
+  reconstructDoctrinalSurvey,
 } from '../importCsv';
+import { recruitmentApplicationRecordSchema } from '../schemas';
+import type { SurveyQuestionItem } from '../types';
 
 describe('recruitment importCsv helpers', () => {
   describe('normalizeDateToYMD', () => {
@@ -305,6 +308,209 @@ describe('recruitment importCsv helpers', () => {
       expect(result.rows[1].errors).toContain(
         'Valid date of birth (YYYY-MM-DD or MM/DD/YYYY) is required',
       );
+    });
+
+    it('produces payloads that satisfy recruitmentApplicationRecordSchema when glc2 and leader_email are blank or invalid', () => {
+      const minimalHeaders = [
+        'First Name',
+        'Last Name',
+        'Nickname',
+        'DOB',
+        'Mobile Number',
+        'Email',
+        'Gender',
+        'Role',
+        'GLC 2 Course Status',
+        'Email of DGroup Leader',
+      ].join(',');
+      const row = [
+        'Juan',
+        'Dela Cruz',
+        'Juan',
+        '1995-04-20',
+        '09171234567',
+        'juan@example.com',
+        'Male',
+        'Usher',
+        '',
+        'N/A',
+      ].join(',');
+
+      const result = parseRecruitmentCsvText(`${minimalHeaders}\n${row}`);
+      expect(result.summary.validRowsCount).toBe(1);
+
+      const { payload } = result.rows[0];
+      expect(payload.current_step).toBe(2);
+      expect(payload.spiritual_background.glc2_status).toBe('None');
+      expect(payload.dgroup_info.leader_email).toBe('leader@example.com');
+
+      const recordCheck = recruitmentApplicationRecordSchema.safeParse({
+        id: '00000000-0000-4000-8000-000000000001',
+        auth_user_id: null,
+        email: payload.email,
+        first_name: payload.first_name,
+        middle_name: payload.middle_name ?? null,
+        last_name: payload.last_name,
+        full_name: payload.full_name,
+        nickname: payload.nickname,
+        phone: payload.phone,
+        date_of_birth: payload.date_of_birth,
+        gender: payload.gender,
+        life_stage: payload.life_stage,
+        avatar_object_key: null,
+        desired_role: payload.desired_role,
+        confirmed_role: payload.confirmed_role ?? null,
+        personal_details: payload.personal_details,
+        emergency_contact: payload.emergency_contact,
+        application_history: payload.application_history,
+        spiritual_background: payload.spiritual_background,
+        dgroup_info: payload.dgroup_info,
+        applicant_attested_at: payload.applicant_attested_at,
+        survey_answers: {},
+        survey_score: 0,
+        survey_total: 0,
+        current_step: payload.current_step,
+        status: payload.status,
+        dgroup_approval_id: null,
+        dgroup_approval_status: null,
+        vmt_registered: false,
+        ccf_vmt_id: null,
+        ccf_vmt_date: null,
+        vmt_registered_at: null,
+        vmt_verified_by: null,
+        service_commitments: {},
+        assigned_rfid_member_id: null,
+        promoted_user_id: null,
+        deployed_at: null,
+        created_at: payload.created_at,
+        updated_at: payload.created_at,
+      });
+
+      expect(recordCheck.success).toBe(true);
+    });
+  });
+
+  describe('reconstructDoctrinalSurvey', () => {
+    const sampleQuestions: SurveyQuestionItem[] = [
+      {
+        field_key: 'survey_q1',
+        label: 'Jesus Christ is God.',
+        field_type: 'radio',
+        is_required: true,
+        is_active: true,
+        correct_answer: 'true',
+      },
+      {
+        field_key: 'survey_q3',
+        label: 'Salvation means that the believer will no longer commit any sin.',
+        field_type: 'radio',
+        is_required: true,
+        is_active: true,
+        correct_answer: 'false',
+      },
+      {
+        field_key: 'survey_q10',
+        label: 'The Holy Spirit is God, equal with the Father and the Son.',
+        field_type: 'radio',
+        is_required: true,
+        is_active: true,
+        correct_answer: 'true',
+      },
+      {
+        field_key: 'survey_q17',
+        label: 'Worship is our proper response to who God is and what He has done through Christ.',
+        field_type: 'radio',
+        is_required: true,
+        is_active: true,
+        correct_answer: 'true',
+      },
+    ];
+
+    it('reconstructs wrong answers from multiline remarks and matches score', () => {
+      const remarks =
+        'Answered False on The Holy Spirit is God, equal with the Father and the Son.\r\rAnswered False on Worship is our proper response to who God is and what He has done through Christ.\r\r';
+
+      const result = reconstructDoctrinalSurvey(remarks, '2', sampleQuestions);
+
+      expect(result.warnings).toEqual([]);
+      expect(result.survey_score).toBe(2);
+      expect(result.survey_total).toBe(4);
+      expect(result.survey_answers).toEqual({
+        survey_q1: 'true',
+        survey_q3: 'false',
+        survey_q10: 'false',
+        survey_q17: 'false',
+      });
+    });
+
+    it('fills all correct answers when score is perfect and remarks are empty', () => {
+      const result = reconstructDoctrinalSurvey('', '4', sampleQuestions);
+
+      expect(result.warnings).toEqual([]);
+      expect(result.survey_score).toBe(4);
+      expect(result.survey_total).toBe(4);
+      expect(result.survey_answers).toEqual({
+        survey_q1: 'true',
+        survey_q3: 'false',
+        survey_q10: 'true',
+        survey_q17: 'true',
+      });
+    });
+
+    it('stores score/total with empty answers and warning when score < total and remarks are blank', () => {
+      const result = reconstructDoctrinalSurvey('', '3', sampleQuestions);
+
+      expect(result.survey_answers).toEqual({});
+      expect(result.survey_score).toBe(3);
+      expect(result.survey_total).toBe(4);
+      expect(result.warnings[0]).toContain('3/4');
+    });
+
+    it('keeps reconstructed score and warns when CSV score differs from remarks', () => {
+      const remarks =
+        'Answered False on The Holy Spirit is God, equal with the Father and the Son.';
+      const result = reconstructDoctrinalSurvey(remarks, '1', sampleQuestions);
+
+      expect(result.survey_score).toBe(3);
+      expect(result.survey_total).toBe(4);
+      expect(result.survey_answers.survey_q10).toBe('false');
+      expect(result.warnings[0]).toContain('differs from reconstructed score');
+    });
+
+    it('matches remarks with minor grammar/wording differences via token overlap fallback', () => {
+      const grammarQuestions: SurveyQuestionItem[] = [
+        ...sampleQuestions,
+        {
+          field_key: 'survey_q13',
+          label:
+            'The Bible is the highest and final authority in all things, not religious traditions or human authority.',
+          field_type: 'radio',
+          is_required: true,
+          is_active: true,
+          correct_answer: 'true',
+        },
+        {
+          field_key: 'survey_q14',
+          label: 'The Church is the genuine believers in Christ, not a place or a building.',
+          field_type: 'radio',
+          is_required: true,
+          is_active: true,
+          correct_answer: 'true',
+        },
+      ];
+
+      const remarks = [
+        'Answered False on The Bible is the highest and final authority on all things, not religious tradition or human authority.',
+        'Answered False on The Church are the genuine believers in Christ, not a place or building.',
+      ].join('\n');
+
+      const result = reconstructDoctrinalSurvey(remarks, '4', grammarQuestions);
+
+      expect(result.warnings).toEqual([]);
+      expect(result.survey_score).toBe(4);
+      expect(result.survey_total).toBe(6);
+      expect(result.survey_answers.survey_q13).toBe('false');
+      expect(result.survey_answers.survey_q14).toBe('false');
     });
   });
 });

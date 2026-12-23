@@ -177,6 +177,11 @@ const AdminRecruitmentPage = lazy(() =>
     default: module.AdminRecruitmentPage,
   })),
 );
+const AdminRecruitmentImportPage = lazy(() =>
+  import('../pages/admin/recruitment/import').then((module) => ({
+    default: module.AdminRecruitmentImportPage,
+  })),
+);
 const AdminRecruitmentSettingsPage = lazy(() =>
   import('../pages/admin/settings/recruitment').then((module) => ({
     default: module.AdminRecruitmentSettingsPage,
@@ -441,6 +446,7 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   adminApprovals: AdminApprovalsPage,
   approvalReview: ApprovalReviewPage,
   adminRecruitment: AdminRecruitmentPage,
+  adminRecruitmentImport: AdminRecruitmentImportPage,
   adminSettingsRecruitment: AdminRecruitmentSettingsPage,
   recruitment: RecruitmentProgressPage,
   recruitmentApply: RecruitmentApplyPage,

@@ -157,7 +157,7 @@ export function RecruitmentApplicantDetailDialog({
 
         <div className="mt-4 border-b border-border pb-3 shrink-0">
           <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as DialogTab)}>
-            <TabsList containerClassName="justify-start" className="w-auto">
+            <TabsList containerClassName="justify-center" className="w-auto">
               {TAB_OPTIONS.map((tab) => (
                 <TabsTrigger key={tab.value} value={tab.value}>
                   {tab.label}
@@ -167,8 +167,8 @@ export function RecruitmentApplicantDetailDialog({
           </Tabs>
         </div>
 
-        <Dialog.Body className="flex flex-1 min-h-0 flex-col px-1.5 py-1">
-          <div className="flex-1 overflow-y-auto pr-1">
+        <Dialog.Body className="flex flex-1 min-h-0 flex-col">
+          <div className="flex-1 overflow-y-auto px-1.5 py-1">
             {isLoading && !detailData ? (
               <div className="flex min-h-[250px] items-center justify-center">
                 <Spinner size="lg" />

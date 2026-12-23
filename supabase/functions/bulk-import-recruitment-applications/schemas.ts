@@ -62,6 +62,12 @@ export const importRowSchema = z.object({
   spiritual_background: z.record(z.string(), z.unknown()).default({}),
   dgroup_info: z.record(z.string(), z.unknown()).default({}),
   is_endorsed: z.boolean().optional().default(false),
+  survey_answers: z
+    .record(z.string(), z.enum(['true', 'false']))
+    .optional()
+    .default({}),
+  survey_score: z.number().int().min(0).optional().default(0),
+  survey_total: z.number().int().min(0).optional().default(0),
   transactions: z.array(pipelineTransactionSchema).optional().default([]),
 });
 

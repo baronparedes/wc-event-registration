@@ -74,6 +74,7 @@ export const ROUTE_PATHS = {
   adminApprovals: '/admin/approvals',
   approvalReviewPattern: '/approvals/review/:token',
   adminRecruitment: '/admin/recruitment',
+  adminRecruitmentImport: '/admin/recruitment/import',
   adminSettingsRecruitment: '/admin/settings/recruitment',
   recruitment: '/recruitment',
   recruitmentApply: '/recruitment/apply',
@@ -146,6 +147,7 @@ export type AppRouteKey =
   | 'adminApprovals'
   | 'approvalReview'
   | 'adminRecruitment'
+  | 'adminRecruitmentImport'
   | 'adminSettingsRecruitment'
   | 'recruitment'
   | 'recruitmentApply';
@@ -169,6 +171,12 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     path: ROUTE_PATHS.adminRecruitment,
     layout: 'shell',
     requiredPermission: 'canReviewRecruitment',
+  },
+  {
+    key: 'adminRecruitmentImport',
+    path: ROUTE_PATHS.adminRecruitmentImport,
+    layout: 'shell',
+    requiredPermission: 'canWriteAdminData',
   },
   {
     key: 'adminSettingsRecruitment',

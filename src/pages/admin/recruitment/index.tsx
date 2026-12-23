@@ -141,7 +141,7 @@ export function AdminRecruitmentPage() {
             value={statusFilter}
             onValueChange={(val) => setStatusFilter(val as StatusFilterOption)}
           >
-            <TabsList containerClassName="justify-start" className="w-auto">
+            <TabsList containerClassName="justify-center" className="w-auto">
               {STATUS_OPTIONS.map((opt) => (
                 <TabsTrigger key={opt.value} value={opt.value}>
                   {opt.label}

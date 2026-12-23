@@ -31,6 +31,9 @@ declare
   v_spiritual_background jsonb;
   v_dgroup_info jsonb;
   v_is_endorsed boolean;
+  v_survey_answers jsonb;
+  v_survey_score integer;
+  v_survey_total integer;
   v_transactions jsonb;
   v_tx jsonb;
   v_step_number integer;
@@ -43,7 +46,7 @@ declare
   v_skipped_count integer := 0;
 begin
   -- Access control check: service_role or admin user
-  if auth.role() <> 'service_role' and not public.is_admin() then
+  if auth.role() <> 'service_role' and current_user <> 'service_role' and not public.is_admin() then
     raise exception 'Unauthorized: Only administrators can import recruitment applications';
   end if;
 
@@ -87,7 +90,7 @@ begin
     v_desired_role := coalesce(v_row ->> 'desired_role', 'Usher');
     v_confirmed_role := nullif(trim(coalesce(v_row ->> 'confirmed_role', '')), '');
     v_status := coalesce(v_row ->> 'status', 'active');
-    v_current_step := coalesce((v_row ->> 'current_step')::integer, 1);
+    v_current_step := greatest(2, coalesce((v_row ->> 'current_step')::integer, 2));
     v_created_at := coalesce((v_row ->> 'created_at')::timestamptz, now());
     v_attested_at := coalesce((v_row ->> 'applicant_attested_at')::timestamptz, v_created_at);
 
@@ -117,6 +120,12 @@ begin
     end;
 
     v_is_endorsed := coalesce((v_row ->> 'is_endorsed')::boolean, false);
+    v_survey_answers := case
+      when jsonb_typeof(v_row -> 'survey_answers') = 'object' then v_row -> 'survey_answers'
+      else '{}'::jsonb
+    end;
+    v_survey_score := greatest(0, coalesce((v_row ->> 'survey_score')::integer, 0));
+    v_survey_total := greatest(v_survey_score, coalesce((v_row ->> 'survey_total')::integer, 0));
     v_transactions := v_row -> 'transactions';
 
     -- Insert recruitment application
@@ -169,9 +178,9 @@ begin
       v_application_history,
       v_spiritual_background,
       v_dgroup_info,
-      '{}'::jsonb,
-      0,
-      0
+      v_survey_answers,
+      v_survey_score,
+      v_survey_total
     )
     returning id into v_app_id;
 

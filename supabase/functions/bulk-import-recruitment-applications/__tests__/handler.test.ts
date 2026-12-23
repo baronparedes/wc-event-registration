@@ -79,6 +79,9 @@ function validRow() {
       is_dgroup_leader: false,
     },
     is_endorsed: true,
+    survey_answers: { survey_q1: 'true', survey_q10: 'false' },
+    survey_score: 18,
+    survey_total: 20,
     transactions: [
       {
         step_number: 1,
@@ -175,6 +178,54 @@ Deno.test('bulk-import-recruitment successfully executes RPC and returns summary
       });
       assertEquals(Array.isArray(rpcBody?.p_rows), true);
       assertEquals(rpcBody?.p_rows?.length, 1);
+      const forwardedRow = rpcBody?.p_rows?.[0] as Record<string, unknown>;
+      assertEquals(forwardedRow.survey_answers, { survey_q1: 'true', survey_q10: 'false' });
+      assertEquals(forwardedRow.survey_score, 18);
+      assertEquals(forwardedRow.survey_total, 20);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
+
+Deno.test('bulk-import-recruitment returns 500 when RPC fails', async () => {
+  await withFunctionEnv(async () => {
+    const originalFetch = globalThis.fetch;
+
+    globalThis.fetch = (input) => {
+      const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
+
+      if (requestUrl.pathname === '/auth/v1/user') {
+        return jsonResponse({ id: 'admin-user' });
+      }
+
+      if (requestUrl.pathname === '/rest/v1/admins') {
+        return jsonResponse({ id: 'admin-record', role: 'admin' });
+      }
+
+      if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+      }
+
+      if (requestUrl.pathname === '/rest/v1/rpc/apply_bulk_recruitment_import') {
+        return Promise.resolve(
+          Response.json({ message: 'Database constraint violation' }, { status: 400 }),
+        );
+      }
+
+      return Promise.resolve(new Response('Unexpected request', { status: 500 }));
+    };
+
+    try {
+      const response = await handleBulkImportRecruitmentApplications(
+        buildRequest({ rows: [validRow()] }, 'admin-jwt-token'),
+      );
+
+      assertEquals(response.status, 500);
+      assertEquals(await response.json(), {
+        success: false,
+        error: 'Database constraint violation',
+      });
     } finally {
       globalThis.fetch = originalFetch;
     }

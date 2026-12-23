@@ -1,6 +1,12 @@
 import { VALIDATION_PATTERNS } from '@/config/constants';
 
-import type { RecruitmentApplicationStatus, RecruitmentRole, RecruitmentStepKey } from './types';
+import type {
+  RecruitmentApplicationStatus,
+  RecruitmentRole,
+  RecruitmentStepKey,
+  RecruitmentSurveyAnswer,
+  SurveyQuestionItem,
+} from './types';
 
 export interface RecruitmentImportPipelineTx {
   step_number: number;
@@ -36,6 +42,9 @@ export interface RecruitmentImportApplicationPayload {
   spiritual_background: Record<string, unknown>;
   dgroup_info: Record<string, unknown>;
   is_endorsed: boolean;
+  survey_answers: Record<string, RecruitmentSurveyAnswer>;
+  survey_score: number;
+  survey_total: number;
   transactions: RecruitmentImportPipelineTx[];
 }
 
@@ -132,6 +141,14 @@ export function parseCsvTextToRows(csvText: string): string[][] {
   return rows;
 }
 
+function isValidCalendarYMD(year: number, month: number, day: number): boolean {
+  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+  );
+}
+
 export function normalizeDateToYMD(value: string | null | undefined): string | null {
   if (!value) return null;
   const trimmed = value.trim();
@@ -140,7 +157,12 @@ export function normalizeDateToYMD(value: string | null | undefined): string | n
   // If already YYYY-MM-DD
   const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(trimmed);
   if (isoMatch) {
-    return `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`;
+    const year = parseInt(isoMatch[1], 10);
+    const month = parseInt(isoMatch[2], 10);
+    const day = parseInt(isoMatch[3], 10);
+    return isValidCalendarYMD(year, month, day)
+      ? `${isoMatch[1]}-${isoMatch[2]}-${isoMatch[3]}`
+      : null;
   }
 
   // M/D/YYYY or M/D/YY
@@ -151,6 +173,9 @@ export function normalizeDateToYMD(value: string | null | undefined): string | n
     let year = parseInt(mdyMatch[3], 10);
     if (mdyMatch[3].length === 2) {
       year = year <= 50 ? 2000 + year : 1900 + year;
+    }
+    if (!isValidCalendarYMD(year, month, day)) {
+      return null;
     }
     const mm = String(month).padStart(2, '0');
     const dd = String(day).padStart(2, '0');
@@ -221,9 +246,179 @@ export function normalizeRecruitmentStatus(
   return 'active';
 }
 
+function normalizeSurveyLabel(value: string): string {
+  return value
+    .toLowerCase()
+    .replace(/[\u2018\u2019']/g, "'")
+    .replace(/[^a-z0-9\s']/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function tokenizeSurveyLabel(normalizedLabel: string): Set<string> {
+  return new Set(
+    normalizedLabel
+      .split(' ')
+      .map((token) => token.trim())
+      .filter((token) => token.length > 0),
+  );
+}
+
+function computeTokenJaccard(a: Set<string>, b: Set<string>): number {
+  if (a.size === 0 || b.size === 0) return 0;
+  let intersection = 0;
+  for (const token of a) {
+    if (b.has(token)) {
+      intersection += 1;
+    }
+  }
+  const union = a.size + b.size - intersection;
+  return union === 0 ? 0 : intersection / union;
+}
+
+export function reconstructDoctrinalSurvey(
+  remarksRaw: string,
+  scoreRaw: string,
+  surveyQuestions: SurveyQuestionItem[],
+): {
+  survey_answers: Record<string, RecruitmentSurveyAnswer>;
+  survey_score: number;
+  survey_total: number;
+  warnings: string[];
+} {
+  const activeQuestions = surveyQuestions.filter((q) => q.is_active !== false);
+  const total = activeQuestions.length;
+  const warnings: string[] = [];
+
+  const remarkLines = remarksRaw
+    .split(/[\r\n]+/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+
+  const trimmedScore = scoreRaw.trim();
+  const parsedScore = trimmedScore !== '' ? Number.parseInt(trimmedScore, 10) : Number.NaN;
+  const hasValidScore = Number.isFinite(parsedScore) && parsedScore >= 0;
+  const hasRemarks = remarkLines.length > 0;
+
+  if (total === 0 || (!hasRemarks && !hasValidScore)) {
+    return { survey_answers: {}, survey_score: 0, survey_total: 0, warnings };
+  }
+
+  if (!hasRemarks && hasValidScore) {
+    const clampedScore = Math.min(parsedScore, total);
+    if (clampedScore === total) {
+      const surveyAnswers: Record<string, RecruitmentSurveyAnswer> = {};
+      for (const question of activeQuestions) {
+        surveyAnswers[question.field_key] = question.correct_answer;
+      }
+      return {
+        survey_answers: surveyAnswers,
+        survey_score: total,
+        survey_total: total,
+        warnings,
+      };
+    }
+
+    warnings.push(
+      `Doctrinal survey score is ${clampedScore}/${total} with no remarks listing missed questions.`,
+    );
+    return {
+      survey_answers: {},
+      survey_score: clampedScore,
+      survey_total: total,
+      warnings,
+    };
+  }
+
+  const normalizedQuestions = activeQuestions.map((question) => {
+    const normalizedLabel = normalizeSurveyLabel(question.label);
+    return {
+      question,
+      normalizedLabel,
+      tokens: tokenizeSurveyLabel(normalizedLabel),
+    };
+  });
+
+  const surveyAnswers: Record<string, RecruitmentSurveyAnswer> = {};
+  for (const question of activeQuestions) {
+    surveyAnswers[question.field_key] = question.correct_answer;
+  }
+
+  for (const line of remarkLines) {
+    const match = /^Answered\s+(True|False)\s+on\s+(.+)$/i.exec(line);
+    if (!match) {
+      warnings.push(`Unrecognized doctrinal survey remark: "${line}"`);
+      continue;
+    }
+
+    const answer = match[1].toLowerCase() as RecruitmentSurveyAnswer;
+    const normalizedRemarkLabel = normalizeSurveyLabel(match[2]);
+
+    const exactMatch = normalizedQuestions.find(
+      (entry) => entry.normalizedLabel === normalizedRemarkLabel,
+    );
+    let matchedQuestion = exactMatch?.question;
+
+    if (!matchedQuestion && normalizedRemarkLabel.length > 0) {
+      const partialMatches = normalizedQuestions.filter(
+        (entry) =>
+          entry.normalizedLabel.includes(normalizedRemarkLabel) ||
+          normalizedRemarkLabel.includes(entry.normalizedLabel),
+      );
+      if (partialMatches.length === 1) {
+        matchedQuestion = partialMatches[0].question;
+      }
+    }
+
+    if (!matchedQuestion && normalizedRemarkLabel.length > 0) {
+      const remarkTokens = tokenizeSurveyLabel(normalizedRemarkLabel);
+      const scored = normalizedQuestions
+        .map((entry) => ({
+          question: entry.question,
+          score: computeTokenJaccard(remarkTokens, entry.tokens),
+        }))
+        .sort((a, b) => b.score - a.score);
+
+      const best = scored[0];
+      const secondBestScore = scored[1]?.score ?? 0;
+      if (best && best.score >= 0.55 && best.score - secondBestScore >= 0.15) {
+        matchedQuestion = best.question;
+      }
+    }
+
+    if (!matchedQuestion) {
+      warnings.push(`Could not match doctrinal survey remark: "${line}"`);
+      continue;
+    }
+
+    surveyAnswers[matchedQuestion.field_key] = answer;
+  }
+
+  let reconstructedScore = 0;
+  for (const question of activeQuestions) {
+    if (surveyAnswers[question.field_key] === question.correct_answer) {
+      reconstructedScore += 1;
+    }
+  }
+
+  if (hasValidScore && parsedScore !== reconstructedScore) {
+    warnings.push(
+      `Doctrinal survey score (${parsedScore}) differs from reconstructed score (${reconstructedScore}/${total}).`,
+    );
+  }
+
+  return {
+    survey_answers: surveyAnswers,
+    survey_score: reconstructedScore,
+    survey_total: total,
+    warnings,
+  };
+}
+
 export function parseRecruitmentCsvText(
   csvText: string,
   existingEmails: Set<string> = new Set(),
+  surveyQuestions: SurveyQuestionItem[] = [],
 ): ParseRecruitmentCsvResult {
   const normalized = csvText.trim();
   if (!normalized) {
@@ -360,8 +555,10 @@ export function parseRecruitmentCsvText(
       ),
     );
 
-    // Step inference
-    let inferredStep = 1;
+    // Step inference: Step 1 (Registration) is always completed on import, so active
+    // applicants with no scheduled sessions start at Step 2 (Interview), matching
+    // submit-recruitment-application.
+    let inferredStep = 2;
     const transactions: RecruitmentImportPipelineTx[] = [
       {
         step_number: 1,
@@ -510,12 +707,36 @@ export function parseRecruitmentCsvText(
     }
 
     const glc2Raw = getVal('glc_2_course_status', 'glc2_status').toLowerCase();
-    let glc2Status: 'Completed' | 'Ongoing' | 'None' | null = null;
+    let glc2Status: 'Completed' | 'Ongoing' | 'None' = 'None';
     if (glc2Raw.includes('complet')) {
       glc2Status = 'Completed';
     } else if (glc2Raw.includes('ong')) {
       glc2Status = 'Ongoing';
     }
+
+    const rawLeaderEmail = getVal(
+      'email_of_dgroup_leader',
+      'dgroup_leader_email',
+      'leader_email',
+    ).toLowerCase();
+    const leaderEmail = VALIDATION_PATTERNS.email.test(rawLeaderEmail)
+      ? rawLeaderEmail
+      : 'leader@example.com';
+
+    const parsedMemberCount = parseInt(memberCountRaw, 10);
+    const dgroupMemberCount =
+      isDgroupLeader && Number.isFinite(parsedMemberCount) && parsedMemberCount > 0
+        ? parsedMemberCount
+        : null;
+
+    const surveyRemarksRaw = getVal('doctrinal_survey_remarks', 'survey_remarks');
+    const surveyScoreRaw = getVal('doctrinal_survey_score', 'survey_score');
+    const reconstructedSurvey = reconstructDoctrinalSurvey(
+      surveyRemarksRaw,
+      surveyScoreRaw,
+      surveyQuestions,
+    );
+    rowWarnings.push(...reconstructedSurvey.warnings);
 
     const payload: RecruitmentImportApplicationPayload = {
       email,
@@ -577,18 +798,19 @@ export function parseRecruitmentCsvText(
         member_since: convertYearsToMonthYear(createdAt, dgroupMemberYearsRaw),
         leader_name:
           getVal('name_of_dgroup_leader', 'dgroup_leader_name', 'leader_name') || 'DGroup Leader',
-        leader_email:
-          getVal('email_of_dgroup_leader', 'dgroup_leader_email', 'leader_email').toLowerCase() ||
-          'leader@example.com',
+        leader_email: leaderEmail,
         leader_phone:
           getVal('mobile_of_dgroup_leader', 'dgroup_leader_phone', 'leader_phone') || phone,
         is_dgroup_leader: isDgroupLeader,
         leader_since: isDgroupLeader
           ? convertYearsToMonthYear(createdAt, dgroupLeaderYearsRaw)
           : null,
-        dgroup_member_count: isDgroupLeader ? parseInt(memberCountRaw, 10) || null : null,
+        dgroup_member_count: dgroupMemberCount,
       },
       is_endorsed: isEndorsed,
+      survey_answers: reconstructedSurvey.survey_answers,
+      survey_score: reconstructedSurvey.survey_score,
+      survey_total: reconstructedSurvey.survey_total,
       transactions,
     };
 
