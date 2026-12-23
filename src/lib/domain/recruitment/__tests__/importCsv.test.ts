@@ -512,5 +512,123 @@ describe('recruitment importCsv helpers', () => {
       expect(result.survey_answers.survey_q13).toBe('false');
       expect(result.survey_answers.survey_q14).toBe('false');
     });
+
+    it('handles empty inputs, partial substring matches, and unrecognized/unmatched remarks', () => {
+      expect(reconstructDoctrinalSurvey('', '', sampleQuestions)).toEqual({
+        survey_answers: {},
+        survey_score: 0,
+        survey_total: 0,
+        warnings: [],
+      });
+
+      const remarks = [
+        'Some free-form note without Answered prefix',
+        'Answered False on Completely unknown theological statement',
+        'Answered True on believer will no longer commit any sin',
+      ].join('\n');
+
+      const result = reconstructDoctrinalSurvey(remarks, '3', sampleQuestions);
+      expect(result.survey_answers.survey_q3).toBe('true');
+      expect(result.warnings.some((w) => w.includes('Unrecognized'))).toBe(true);
+      expect(result.warnings.some((w) => w.includes('Could not match'))).toBe(true);
+    });
+  });
+
+  describe('additional parser edge cases', () => {
+    it('handles empty, header-only, and unterminated quote CSV inputs', () => {
+      expect(parseRecruitmentCsvText('   ').success).toBe(false);
+      expect(parseRecruitmentCsvText('First Name,Last Name').success).toBe(false);
+      expect(parseRecruitmentCsvText('First Name\n"unterminated').success).toBe(false);
+    });
+
+    it('infers Prayer Coach onboarding step, ongoing GLC statuses, dgroup leader fields, and intra-CSV duplicates', () => {
+      const headers = [
+        'Created',
+        'Role',
+        'Status',
+        'First Name',
+        'Last Name',
+        'Nickname',
+        'DOB',
+        'Mobile Number',
+        'Email',
+        'Gender',
+        'Scheduled Interview On',
+        'Scheduled Orientation On',
+        'Scheduled Observation On',
+        'Scheduled Evaluation On',
+        'Scheduled Operations Onboarding On',
+        'GCL 1 Course Status',
+        'GLC 2 Course Status',
+        'Is a DGroup Leader?',
+        'How long as a DGroup Leader (In Years)',
+        'How many members do you have?',
+      ].join(',');
+
+      const row1 = [
+        '2024-01-10T08:00:00Z',
+        'Prayer Coach',
+        'on_hold',
+        'Ana',
+        'Reyes',
+        'Ana',
+        '03/15/92',
+        '09171112222',
+        'ana@example.com',
+        'Female',
+        '2024-01-15T08:00:00Z',
+        '2024-01-20T08:00:00Z',
+        '2024-01-25T08:00:00Z',
+        '2024-02-01T08:00:00Z',
+        '2024-02-10T08:00:00Z',
+        'Ongoing',
+        'Ongoing',
+        'Yes',
+        '2',
+        '8',
+      ].join(',');
+
+      const row2Duplicate = [
+        '2024-01-11T08:00:00Z',
+        'VMT Support',
+        'withdrawn',
+        'Ana',
+        'Reyes',
+        'Ana',
+        '1992-03-15',
+        '09171112222',
+        'ana@example.com',
+        'Female',
+        '',
+        '',
+        '',
+        '',
+        '',
+        'None',
+        'Completed',
+        'No',
+        '',
+        '',
+      ].join(',');
+
+      const result = parseRecruitmentCsvText(`${headers}\n${row1}\n${row2Duplicate}`);
+
+      expect(result.summary.validRowsCount).toBe(1);
+      expect(result.summary.duplicateRowsCount).toBe(1);
+
+      const first = result.rows[0];
+      expect(first.inferredStep).toBe(6);
+      expect(first.status).toBe('on_hold');
+      expect(first.payload.date_of_birth).toBe('1992-03-15');
+      expect(first.payload.spiritual_background.glc1_status).toBe('Ongoing');
+      expect(first.payload.spiritual_background.glc2_status).toBe('Ongoing');
+      expect(first.payload.dgroup_info.is_dgroup_leader).toBe(true);
+      expect(first.payload.dgroup_info.dgroup_member_count).toBe(8);
+      expect(first.payload.transactions.some((tx) => tx.step_key === 'onboarding')).toBe(true);
+
+      expect(result.rows[1].isDuplicate).toBe(true);
+      expect(result.rows[1].status).toBe('withdrawn');
+      expect(result.rows[1].desiredRole).toBe('VMT Support');
+    });
   });
 });
