@@ -122,13 +122,14 @@ export function FormSubmissionPage() {
   if (submissionAvailability.status === 'unavailable') {
     const isNotOpenYet = submissionAvailability.reason === 'not_open_yet';
     const unavailableTitle = isNotOpenYet ? 'Submissions Not Open Yet' : 'Submissions Closed';
-    const unavailableDescription = isNotOpenYet
-      ? form.submission_opens_at
+    let unavailableDescription = 'Submissions for this form are currently closed.';
+    if (isNotOpenYet) {
+      unavailableDescription = form.submission_opens_at
         ? `This form opens for submissions on ${formatDateTime(form.submission_opens_at)}.`
-        : 'This form is not open for submissions yet.'
-      : form.submission_closes_at
-        ? `Submissions for this form closed on ${formatDateTime(form.submission_closes_at)}.`
-        : 'Submissions for this form are currently closed.';
+        : 'This form is not open for submissions yet.';
+    } else if (form.submission_closes_at) {
+      unavailableDescription = `Submissions for this form closed on ${formatDateTime(form.submission_closes_at)}.`;
+    }
 
     return (
       <section className="mx-auto max-w-5xl space-y-6">
@@ -376,7 +377,7 @@ function renderFormQuestionsStep({
   if (fieldsError) {
     return (
       <SectionCard title="Error">
-        <p className="text-sm text-destructive">Failed to load form questions.</p>
+        <p className="text-sm text-danger">Failed to load form questions.</p>
       </SectionCard>
     );
   }

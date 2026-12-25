@@ -1,4 +1,5 @@
 import type { AttendanceFieldType } from '@/lib/domain/attendance-fields';
+import type { AttendanceSavedView } from '@/lib/domain/attendance-views';
 import type { EventFieldType } from '@/lib/domain/event-fields';
 
 export type AttendeeKind = 'registered' | 'public';
@@ -177,4 +178,156 @@ export type AttendanceSlotRecordInsertEvent = {
   event_id: string;
   check_in_id: string;
   slot_record: AttendanceSlotRecord;
+};
+
+// ============================================================================
+// Repository & Edge Function Boundary Types
+// ============================================================================
+
+export type AttendanceAnswerTable = 'attendance_answers' | 'public_attendance_answers';
+export type AttendanceAnswerTargetColumn = 'registration_id' | 'public_registration_id';
+
+export type AttendanceAnswerUpsertRow = {
+  id: string;
+  attendance_field_id: string;
+  answer_text: string | null;
+  answer_number: number | null;
+  registration_id?: string;
+  public_registration_id?: string;
+};
+
+export type AttendanceSlotRecordRow = {
+  check_in_id: string;
+  slot: string;
+  recorded_at: string;
+};
+
+export type AttendanceCheckInRow = {
+  id: string;
+  attendee_kind: AttendeeKind;
+  registration_id: string | null;
+  public_registration_id: string | null;
+  first_checked_in_at: string | null;
+};
+
+export type AttendanceRegistrationUserRow = {
+  id: string;
+  user_id: string | null;
+};
+
+export type AttendanceUserProfileRow = {
+  id: string;
+  member_id: string | null;
+  full_name: string | null;
+  email: string | null;
+};
+
+export type AttendancePublicRegistrationProfileRow = {
+  id: string;
+  first_name: string | null;
+  last_name: string | null;
+  email: string | null;
+};
+
+export type BulkUpsertAttendanceAnswersResponse = {
+  success: boolean;
+  imported_count: number;
+  error?: string;
+};
+
+export type CheckInAttendeeSuccess = {
+  success: true;
+  result: CheckInResult;
+};
+
+export type CheckInAttendeeError = {
+  success: false;
+  error: string;
+  error_code?: string;
+  detail?: string;
+};
+
+export type CheckInAttendeeResponse = CheckInAttendeeSuccess | CheckInAttendeeError;
+
+export type DeleteSavedViewSuccess = {
+  success: true;
+};
+
+export type DeleteSavedViewError = {
+  success: false;
+  error: string;
+  error_code?: string;
+  detail?: string;
+};
+
+export type UpdateAttendanceSettingsSuccess = {
+  success: true;
+  settings: AttendanceSettings;
+};
+
+export type UpdateAttendanceSettingsError = {
+  success: false;
+  error: string;
+  error_code?: string;
+  detail?: string;
+};
+
+export type UpsertSavedViewPayload = {
+  id?: string;
+  event_id: string;
+  name?: string;
+  view_config: Record<string, unknown>;
+};
+
+export type UpsertSavedViewSuccess = {
+  success: true;
+} & AttendanceSavedView;
+
+export type UpsertSavedViewError = {
+  success: false;
+  error: string;
+  error_code?: string;
+  detail?: string;
+};
+
+export type UnregisteredMembersSuccess = {
+  success: true;
+  items: UnregisteredMember[];
+  total_count: number;
+  has_more: boolean;
+  next_cursor: string | null;
+};
+
+export type UnregisteredMembersError = {
+  success: false;
+  error: string;
+  error_code?: string;
+  detail?: string;
+};
+
+export type ListAttendeesInput = {
+  event_id: string;
+};
+
+export type ListAttendeesSuccess = {
+  success: true;
+  results: AttendeeSearchResult[];
+};
+
+export type ListAttendeesError = {
+  success: false;
+  error: string;
+  error_code?: string;
+};
+
+export type SearchAttendeesSuccess = {
+  success: true;
+  results: AttendeeSearchResult[];
+};
+
+export type SearchAttendeesError = {
+  success: false;
+  error: string;
+  error_code?: string;
+  detail?: string;
 };

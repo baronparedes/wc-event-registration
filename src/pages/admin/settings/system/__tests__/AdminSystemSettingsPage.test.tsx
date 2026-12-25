@@ -36,6 +36,11 @@ vi.mock('@/hooks/domain/auth', () => ({
     permissions: ['canWriteAdminData'],
     can: () => true,
   }),
+  useRbacRolesQuery: () => ({
+    data: undefined,
+    isLoading: false,
+    error: null,
+  }),
 }));
 
 describe('AdminSystemSettingsPage', () => {

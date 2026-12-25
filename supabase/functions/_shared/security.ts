@@ -1,4 +1,9 @@
-export { logAdminAction, requireAdminAccess, requireAuthAccess } from './security/authGuards.ts';
+export {
+  doesAdminRoleHavePermission,
+  logAdminAction,
+  requireAdminAccess,
+  requireAuthAccess,
+} from './security/authGuards.ts';
 export {
   type CaptchaGuardOptions,
   type TurnstileVerifyOptions,

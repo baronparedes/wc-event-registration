@@ -15,6 +15,7 @@ import { useSubmitRegistrationMutation } from '@/hooks/domain/registrations';
 import { useErrorWithFadeout, useRfidAutoFocus, useScanBuffer } from '@/hooks/utils';
 import {
   type DynamicFieldResponseValues,
+  type PublicEventField,
   createDynamicFieldDefaultValues,
 } from '@/lib/domain/event-fields';
 import { type PublicRegistrationAccess, derivePublicRegistrationAccess } from '@/lib/domain/events';
@@ -31,6 +32,8 @@ import { useRegistrationSubmission } from './useRegistrationSubmission';
 import { useSignedInAutoLookup } from './useSignedInAutoLookup';
 
 export { type WizardStep, stepBadgeClassName };
+
+const EMPTY_PUBLIC_EVENT_FIELDS: PublicEventField[] = [];
 
 export function useEventRegistrationPageState() {
   const { slug } = useParams<{ slug: string }>();
@@ -113,10 +116,7 @@ export function useEventRegistrationPageState() {
     isGateReady ? availability.event!.id : undefined,
   );
 
-  const activeFields = useMemo(
-    () => eventFieldsQuery.data?.validFields ?? [],
-    [eventFieldsQuery.data?.validFields],
-  );
+  const activeFields = eventFieldsQuery.data?.validFields ?? EMPTY_PUBLIC_EVENT_FIELDS;
   const uniqueComponentFieldKeys = useMemo(
     () =>
       activeFields

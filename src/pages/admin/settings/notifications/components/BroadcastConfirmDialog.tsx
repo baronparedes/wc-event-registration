@@ -5,7 +5,7 @@ import type { AuthUserItem } from '@/hooks/domain/auth';
 import type { AdminEvent } from '@/lib/domain/events';
 import type { BroadcastAudienceStats, BroadcastChannel } from '@/lib/domain/notifications';
 
-import { getBroadcastRoleLabel } from '../constants';
+import { type RoleGroupItem, getBroadcastRoleLabel } from '../constants';
 
 export interface BroadcastPreviewValues {
   title: string;
@@ -27,6 +27,7 @@ export interface BroadcastConfirmDialogProps {
   targetUser?: AuthUserItem | null;
   targetEvent?: AdminEvent | null;
   audienceStats?: BroadcastAudienceStats | null;
+  authRoleOptions?: RoleGroupItem[];
 }
 
 export function BroadcastConfirmDialog({
@@ -38,6 +39,7 @@ export function BroadcastConfirmDialog({
   targetUser,
   targetEvent,
   audienceStats,
+  authRoleOptions,
 }: BroadcastConfirmDialogProps) {
   if (!values) return null;
 
@@ -152,7 +154,7 @@ export function BroadcastConfirmDialog({
               <div className="flex flex-wrap gap-1.5">
                 {(values.targetRoles ?? []).map((role) => (
                   <Badge key={role} variant="primaryOutline" className="text-xs px-2.5 py-0.5">
-                    {getBroadcastRoleLabel(role)}
+                    {getBroadcastRoleLabel(role, authRoleOptions)}
                   </Badge>
                 ))}
               </div>

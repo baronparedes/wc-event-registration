@@ -150,11 +150,12 @@ export function AdminEventPreviewPage() {
     : 'members';
 
   const canToggleAudience = publicRegistrationAccess === 'members_and_public';
-  const effectiveMode: PreviewRespondentMode = canToggleAudience
-    ? (selectedMode ?? 'member')
-    : publicRegistrationAccess === 'public'
-      ? 'guest'
-      : 'member';
+  let effectiveMode: PreviewRespondentMode = 'member';
+  if (canToggleAudience) {
+    effectiveMode = selectedMode ?? 'member';
+  } else if (publicRegistrationAccess === 'public') {
+    effectiveMode = 'guest';
+  }
 
   const audienceBadgeLabel = publicRegistrationAccess === 'public' ? 'Public Only' : 'Members Only';
 

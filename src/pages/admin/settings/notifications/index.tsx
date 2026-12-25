@@ -1,7 +1,6 @@
 import { useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation } from '@tanstack/react-query';
 import { BarChart3, Calendar } from 'lucide-react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Link } from 'react-router-dom';
@@ -19,14 +18,12 @@ import {
 } from '@/components/ui';
 import { ROUTE_PATHS } from '@/config/constants';
 import { type AuthUserItem, useRbacRolesQuery } from '@/hooks/domain/auth';
-import { useBroadcastAudienceStatsQuery } from '@/hooks/domain/notifications';
-import type { AdminEvent } from '@/lib/domain/events';
 import {
-  type BroadcastChannel,
-  type SendAppNotificationPayload,
-  type SendAppNotificationResponse,
-  sendAppNotification,
-} from '@/lib/domain/notifications';
+  useBroadcastAudienceStatsQuery,
+  useSendAppNotificationMutation,
+} from '@/hooks/domain/notifications';
+import type { AdminEvent } from '@/lib/domain/events';
+import type { BroadcastChannel, SendAppNotificationPayload } from '@/lib/domain/notifications';
 
 import { BroadcastAudienceStatsCard } from './components/BroadcastAudienceStatsCard';
 import { BroadcastChannelSelect } from './components/BroadcastChannelSelect';
@@ -134,56 +131,7 @@ export function AdminNotificationsPage() {
     targetEventId,
   });
 
-  const broadcastMutation = useMutation({
-    mutationFn: async (values: BroadcastFormValues): Promise<SendAppNotificationResponse> => {
-      const payload: SendAppNotificationPayload = {
-        title: values.title,
-        message: values.message,
-        channels: values.channels,
-        targetType: values.targetType,
-      };
-
-      if (values.destinationUrl) {
-        payload.url = values.destinationUrl;
-      }
-
-      if (values.targetType === 'role' && values.targetRoles && values.targetRoles.length > 0) {
-        payload.targetRoles = values.targetRoles;
-        payload.targetRole = values.targetRoles[0];
-      } else if (values.targetType === 'user' && values.targetUserId) {
-        payload.targetUserId = values.targetUserId;
-      } else if (values.targetType === 'event' && values.targetEventId) {
-        payload.targetEventId = values.targetEventId;
-      }
-
-      return sendAppNotification(payload);
-    },
-    onSuccess: (data: SendAppNotificationResponse) => {
-      const pushDetails = data.pushCount !== undefined ? `${data.pushCount} push` : null;
-      const emailDetails = data.emailCount !== undefined ? `${data.emailCount} email` : null;
-      const detailsList = [pushDetails, emailDetails].filter(Boolean).join(', ');
-      const detailString = detailsList ? ` (${detailsList})` : '';
-
-      toast.success(`Successfully sent broadcast to ${data.count} recipients${detailString}!`);
-      setIsConfirmOpen(false);
-      setPendingValues(null);
-      setSelectedUser(null);
-      setSelectedEvent(null);
-      form.reset({
-        channels: ['push', 'email'],
-        targetType: 'all',
-        title: '',
-        message: '',
-        targetRoles: [],
-        targetUserId: '',
-        targetEventId: '',
-        destinationUrl: '',
-      });
-    },
-    onError: (error) => {
-      toast.error(error.message);
-    },
-  });
+  const sendNotificationMutation = useSendAppNotificationMutation();
 
   const handleFormSubmit = (values: BroadcastFormValues) => {
     setPendingValues(values);
@@ -191,9 +139,59 @@ export function AdminNotificationsPage() {
   };
 
   const handleConfirmBroadcast = () => {
-    if (pendingValues) {
-      broadcastMutation.mutate(pendingValues);
+    if (!pendingValues) return;
+
+    const payload: SendAppNotificationPayload = {
+      title: pendingValues.title,
+      message: pendingValues.message,
+      channels: pendingValues.channels,
+      targetType: pendingValues.targetType,
+    };
+
+    if (pendingValues.destinationUrl) {
+      payload.url = pendingValues.destinationUrl;
     }
+
+    if (
+      pendingValues.targetType === 'role' &&
+      pendingValues.targetRoles &&
+      pendingValues.targetRoles.length > 0
+    ) {
+      payload.targetRoles = pendingValues.targetRoles;
+      payload.targetRole = pendingValues.targetRoles[0];
+    } else if (pendingValues.targetType === 'user' && pendingValues.targetUserId) {
+      payload.targetUserId = pendingValues.targetUserId;
+    } else if (pendingValues.targetType === 'event' && pendingValues.targetEventId) {
+      payload.targetEventId = pendingValues.targetEventId;
+    }
+
+    sendNotificationMutation.mutate(payload, {
+      onSuccess: (data) => {
+        const pushDetails = data.pushCount !== undefined ? `${data.pushCount} push` : null;
+        const emailDetails = data.emailCount !== undefined ? `${data.emailCount} email` : null;
+        const detailsList = [pushDetails, emailDetails].filter(Boolean).join(', ');
+        const detailString = detailsList ? ` (${detailsList})` : '';
+
+        toast.success(`Successfully sent broadcast to ${data.count} recipients${detailString}!`);
+        setIsConfirmOpen(false);
+        setPendingValues(null);
+        setSelectedUser(null);
+        setSelectedEvent(null);
+        form.reset({
+          channels: ['push', 'email'],
+          targetType: 'all',
+          title: '',
+          message: '',
+          targetRoles: [],
+          targetUserId: '',
+          targetEventId: '',
+          destinationUrl: '',
+        });
+      },
+      onError: (error) => {
+        toast.error(error.message);
+      },
+    });
   };
 
   return (
@@ -396,7 +394,7 @@ export function AdminNotificationsPage() {
                 <Button
                   fullWidthMobile
                   type="submit"
-                  disabled={broadcastMutation.isPending || channels.length === 0}
+                  disabled={sendNotificationMutation.isPending || channels.length === 0}
                 >
                   Send Broadcast
                 </Button>
@@ -409,11 +407,12 @@ export function AdminNotificationsPage() {
           isOpen={isConfirmOpen}
           onClose={() => setIsConfirmOpen(false)}
           onConfirm={handleConfirmBroadcast}
-          isPending={broadcastMutation.isPending}
+          isPending={sendNotificationMutation.isPending}
           values={pendingValues}
           targetUser={selectedUser}
           targetEvent={selectedEvent}
           audienceStats={audienceStats}
+          authRoleOptions={authRoleOptions}
         />
 
         <BroadcastDraftAiModal

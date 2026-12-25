@@ -181,7 +181,7 @@ export function AttendeeConfirmStep(props: AttendeeConfirmStepProps) {
 
           <div className="space-y-3 lg:col-start-2 lg:row-span-2 lg:max-h-[32rem] lg:overflow-y-auto lg:pr-1">
             {attendee.registration_answers.length > 0 && (
-              <div className="rounded-xl border-2 border-secondary/30 bg-teal-50/70 p-4 shadow-sm">
+              <div className="rounded-xl border-2 border-secondary/30 bg-teal-50/70 dark:bg-teal-950/35 p-4 shadow-sm">
                 <p className="text-sm font-semibold text-text">Registration answers</p>
                 <ul className="mt-2 flex flex-wrap gap-2">
                   {attendee.registration_answers.map((answer) => {

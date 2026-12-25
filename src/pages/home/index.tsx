@@ -118,11 +118,11 @@ export function HomePage() {
         )}
 
         {eventsError && (
-          <p className="text-sm text-destructive">Unable to load events. Please try again.</p>
+          <p className="text-sm text-danger">Unable to load events. Please try again.</p>
         )}
 
         {formsError && (
-          <p className="text-sm text-destructive">Unable to load forms. Please try again.</p>
+          <p className="text-sm text-danger">Unable to load forms. Please try again.</p>
         )}
 
         {!isLoading && (

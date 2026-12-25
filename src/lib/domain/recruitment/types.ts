@@ -290,3 +290,58 @@ export type ReviewerUserItem = {
   role: string | null;
   avatar_object_key: string | null;
 };
+
+// ============================================================================
+// Repository & Edge Function Boundary Types
+// ============================================================================
+
+export type RecruitmentEdgeResponse = {
+  success: boolean;
+  message?: string;
+  error?: string;
+  error_code?: string;
+  application_id?: string;
+  avatar_object_key?: string | null;
+  current_step?: number;
+  already_completed?: boolean;
+  settings?: unknown;
+};
+
+export type DeployRecruitmentApplicantResponse = RecruitmentEdgeResponse & {
+  user_id?: string;
+  member_id?: string;
+  already_deployed?: boolean;
+};
+
+export type BulkImportRecruitmentResponse = {
+  success: boolean;
+  inserted_count: number;
+  skipped_count: number;
+  total_count: number;
+  error?: string;
+};
+
+export type StartMemberReactivationPayload = {
+  user_id: string;
+  mode: 'orientation' | 'bypass';
+  bypass_reason?: string;
+};
+
+export type StartMemberReactivationResponse = {
+  success: boolean;
+  mode?: 'orientation' | 'bypass';
+  application_id?: string;
+  already_exists?: boolean;
+  user_id?: string;
+  sundays_inactive?: number;
+  policy_tier?: 'direct' | 'orientation_only' | 'full_recruitment';
+  error?: string;
+};
+
+export type ActiveMemberReactivationSummary = {
+  id: string;
+  application_type: 'new' | 'reactivation_orientation' | 'reactivation_full';
+  current_step: RecruitmentStepNumber;
+  status: RecruitmentApplication['status'];
+  created_at: string;
+};

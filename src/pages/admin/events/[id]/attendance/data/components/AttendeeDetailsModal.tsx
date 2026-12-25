@@ -112,8 +112,8 @@ export function AttendeeDetailsModal({
         </Dialog.Description>
       </Dialog.Header>
 
-      <Dialog.Body scrollable className="flex flex-col max-h-[80vh] lg:max-h-full lg:h-full">
-        <div className="flex-1 py-1">
+      <Dialog.Body className="flex flex-col lg:h-full">
+        <div className="max-h-[68vh] flex-1 overflow-y-auto py-1 pr-1 lg:max-h-full">
           <div
             className={`mb-4 inline-flex rounded-xl border px-3 py-2 text-sm font-semibold shadow-sm ${
               isCheckedIn

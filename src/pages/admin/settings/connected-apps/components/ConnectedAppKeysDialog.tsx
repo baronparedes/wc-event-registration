@@ -170,13 +170,16 @@ export function ConnectedAppKeysDialog({ open, app, onClose }: ConnectedAppKeysD
         )}
 
         <div className="max-h-72 overflow-y-auto pr-1 space-y-2">
-          {keysQuery.isLoading ? (
+          {keysQuery.isLoading && (
             <p className="py-4 text-center text-sm text-muted">Loading API keys…</p>
-          ) : keys.length === 0 ? (
+          )}
+          {!keysQuery.isLoading && keys.length === 0 && (
             <p className="py-4 text-center text-sm text-muted">
               No API keys generated yet for this app.
             </p>
-          ) : (
+          )}
+          {!keysQuery.isLoading &&
+            keys.length > 0 &&
             keys.map((key) => {
               const isRevoked = Boolean(key.revoked_at);
               return (
@@ -214,8 +217,7 @@ export function ConnectedAppKeysDialog({ open, app, onClose }: ConnectedAppKeysD
                   )}
                 </div>
               );
-            })
-          )}
+            })}
         </div>
       </Dialog.Body>
 

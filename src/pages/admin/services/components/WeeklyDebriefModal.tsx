@@ -14,7 +14,15 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { AiBrandIcon, Badge, Button, Dialog, EmptyState, LoadingState } from '@/components/ui';
+import {
+  AiBrandIcon,
+  Badge,
+  Button,
+  Dialog,
+  EmptyState,
+  LoadingState,
+  Switch,
+} from '@/components/ui';
 import {
   useServiceWeeklyBriefByDateQuery,
   useTriggerWeeklyDebriefMutation,
@@ -332,35 +340,36 @@ ${brief.key_highlights.map((h) => `• ${h}`).join('\n')}`;
       </Dialog.Body>
 
       <Dialog.Footer>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between w-full gap-3">
-          <label className="flex items-center gap-2 cursor-pointer text-xs text-muted select-none">
-            <input
-              type="checkbox"
-              checked={notifyOic}
-              onChange={(e) => setNotifyOic(e.target.checked)}
-              className="h-4 w-4 rounded border-border text-primary focus:ring-primary"
-            />
-            <span>Broadcast notification to role OIC on generation</span>
+        <div className="flex items-center gap-2.5 sm:mr-auto">
+          <Switch
+            id="weekly-debrief-notify-oic"
+            checked={notifyOic}
+            onCheckedChange={setNotifyOic}
+            size="sm"
+            ariaLabel="Broadcast notification to role OIC on generation"
+          />
+          <label
+            htmlFor="weekly-debrief-notify-oic"
+            className="cursor-pointer select-none text-xs text-muted"
+          >
+            Broadcast notification to role OIC on generation
           </label>
-
-          <div className="flex items-center gap-2 justify-end">
-            {brief && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleGenerate}
-                disabled={isGenerating}
-                className="gap-1.5"
-              >
-                <RefreshCw className={`h-3.5 w-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
-                <span>{isGenerating ? 'Regenerating...' : 'Regenerate Debrief'}</span>
-              </Button>
-            )}
-            <Button variant="secondary" size="sm" onClick={onClose}>
-              Close
-            </Button>
-          </div>
         </div>
+        {brief && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleGenerate}
+            disabled={isGenerating}
+            className="gap-1.5"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
+            <span>{isGenerating ? 'Regenerating...' : 'Regenerate Debrief'}</span>
+          </Button>
+        )}
+        <Button variant="secondary" size="sm" onClick={onClose}>
+          Close
+        </Button>
       </Dialog.Footer>
     </Dialog>
   );

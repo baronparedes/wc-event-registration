@@ -541,9 +541,9 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
                 ? `A new form registration requires approval from anyone with the ${target.approverRoleLabel} role:`
                 : 'A new form registration requires your review and approval:';
 
-            for (const recipientEmail of recipientEmails) {
-              try {
-                await enqueueApprovalReviewEmail(supabase, {
+            const dispatchResults = await Promise.allSettled(
+              recipientEmails.map((recipientEmail) =>
+                enqueueApprovalReviewEmail(supabase, {
                   assignedToEmail: recipientEmail,
                   subjectTitle: `${formData.title || 'Form Submission'} - ${requesterName}`,
                   heading: 'Approval Required',
@@ -551,9 +551,12 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
                   details,
                   accessToken: approvalRecord.access_token,
                   approvalId: approvalRecord.id,
-                });
-              } catch (emailErr) {
-                console.error('Failed to dispatch approval request email:', emailErr);
+                }),
+              ),
+            );
+            for (const result of dispatchResults) {
+              if (result.status === 'rejected') {
+                console.error('Failed to dispatch approval request email:', result.reason);
               }
             }
           }

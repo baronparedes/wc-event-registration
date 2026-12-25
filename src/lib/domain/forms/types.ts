@@ -142,3 +142,60 @@ export type FormSubmissionRealtimeEvent = {
   status: string | null;
   updated_at: string | null;
 };
+
+// ============================================================================
+// Repository & Edge Function Boundary Types
+// ============================================================================
+
+export type DuplicateFormInput = {
+  source_form_id: string;
+  new_title: string;
+  new_slug: string;
+};
+
+export type SubmitFormSubmissionPayload = {
+  form_slug: string;
+  member_id?: string;
+  public_registrant_info?: {
+    first_name?: string;
+    last_name?: string;
+    email?: string;
+    phone?: string;
+  };
+  responses: Record<string, unknown>;
+  idempotency_key: string;
+};
+
+export type SubmitFormSubmissionResponse = {
+  success: boolean;
+  submission_id: string;
+  status: 'submitted' | 'updated' | 'pending_approval';
+  message: string;
+  error?: string;
+  error_code?: string;
+  errors?: { fieldKey: string; message: string }[];
+};
+
+export interface GetPublicFormRequest {
+  slug: string;
+}
+
+export interface GetPublicFormResponse {
+  success: true;
+  form: AdminForm | null;
+}
+
+export interface GetPublicFormFieldsRequest {
+  form_id: string;
+  audience?: 'members' | 'public';
+}
+
+export interface GetPublicFormFieldsResponse {
+  success: true;
+  fields: FormField[];
+}
+
+export interface GetPublicFormsResponse {
+  success: true;
+  forms: AdminForm[];
+}

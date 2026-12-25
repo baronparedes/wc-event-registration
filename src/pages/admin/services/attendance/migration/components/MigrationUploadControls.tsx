@@ -88,7 +88,7 @@ export function MigrationUploadControls({
           className="hidden"
         />
         {isProcessing && (
-          <div className="mt-3 flex items-center gap-2 text-sm text-text-secondary">
+          <div className="mt-3 flex items-center gap-2 text-sm text-muted">
             <Spinner size="sm" className="text-primary" />
             <span>
               {isParsingCsv

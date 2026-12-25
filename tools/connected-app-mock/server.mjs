@@ -170,7 +170,7 @@ async function handleRevocationWebhook(req, res) {
   const sigHeader = String(req.headers['x-welcome-hub-signature'] ?? '');
   const sigCheck = verifyWebhookSignature(sigHeader, rawBody, config.webhookSecret);
 
-  let parsed = null;
+  let parsed;
   try {
     parsed = JSON.parse(rawBody);
   } catch {

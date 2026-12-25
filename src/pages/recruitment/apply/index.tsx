@@ -37,12 +37,12 @@ function mapMemberToReactivationDefaults(
   const rawGender = String(metadata.gender ?? '')
     .trim()
     .toLowerCase();
-  const gender: 'Male' | 'Female' | undefined =
-    rawGender === 'female' || rawGender === 'f'
-      ? 'Female'
-      : rawGender === 'male' || rawGender === 'm'
-        ? 'Male'
-        : undefined;
+  let gender: 'Male' | 'Female' | undefined;
+  if (rawGender === 'female' || rawGender === 'f') {
+    gender = 'Female';
+  } else if (rawGender === 'male' || rawGender === 'm') {
+    gender = 'Male';
+  }
 
   return {
     first_name: member.first_name ?? '',

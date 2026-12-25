@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 
 import { CheckCircle2, Info } from 'lucide-react';
-import { type SubmitHandler, type UseFormReturn } from 'react-hook-form';
+import { type SubmitHandler, type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { DynamicFieldRenderer, FieldHelpText } from '@/components/fields';
 import { FormErrorSummary } from '@/components/ui';
@@ -76,7 +76,8 @@ export function DynamicFieldsStepCard(props: DynamicFieldsStepCardProps) {
 
   const formRef = useRef<HTMLFormElement | null>(null);
   const { focusFirstError } = useFormErrorFocus();
-  const formValues = dynamicForm.watch();
+  const watchedValues = useWatch({ control: dynamicForm.control });
+  const formValues = (watchedValues ?? {}) as DynamicFieldResponseValues;
   const visibleFields = activeFields.filter((field) =>
     isFieldVisible(field, activeFields, formValues),
   );
@@ -334,7 +335,7 @@ export function DynamicFieldsStepCard(props: DynamicFieldsStepCardProps) {
       )}
 
       {matchedMember && submitSuccessMessage && !isRegistrationConfirmed && (
-        <div className="registration-status-panel mt-4 rounded-md border border-success/30 bg-success/5 px-3 py-2 text-sm text-success">
+        <div className="registration-status-panel mt-4 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-300">
           <p className="font-semibold">You are all set!</p>
           <p className="mt-1">{submitSuccessMessage}</p>
         </div>

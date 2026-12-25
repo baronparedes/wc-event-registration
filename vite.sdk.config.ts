@@ -1,5 +1,15 @@
 import { URL, fileURLToPath } from 'node:url';
-import { defineConfig } from 'vite';
+import { type LibraryOptions, defineConfig } from 'vite';
+
+export const SDK_PUBLIC_ROUTE = '/sdk/v1/signin-button.js';
+export const SDK_ENTRY_PATH = fileURLToPath(new URL('./src/sdk/signin-button.ts', import.meta.url));
+
+export const SDK_LIB_BUILD_OPTIONS: LibraryOptions = {
+  entry: SDK_ENTRY_PATH,
+  name: 'WelcomeHubSignInSDK',
+  formats: ['iife'],
+  fileName: () => 'signin-button.js',
+};
 
 /**
  * Standalone library build for the hosted "Sign in with Welcome Hub" Web Component.
@@ -13,11 +23,6 @@ export default defineConfig({
     emptyOutDir: false,
     sourcemap: false,
     minify: true,
-    lib: {
-      entry: fileURLToPath(new URL('./src/sdk/signin-button.ts', import.meta.url)),
-      name: 'WelcomeHubSignInSDK',
-      formats: ['iife'],
-      fileName: () => 'signin-button.js',
-    },
+    lib: SDK_LIB_BUILD_OPTIONS,
   },
 });

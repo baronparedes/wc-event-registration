@@ -53,12 +53,18 @@ function mockFetch(options: {
     }
     if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
       const role = options.role ?? 'admin';
+      const permQuery = requestUrl.searchParams.get('permission') ?? '';
+      const hasSavedViewPerm =
+        role === 'admin' || role === 'super_admin' || role === 'slod' || role === 'custom_viewer';
+      const hasWritePerm = role === 'admin' || role === 'super_admin';
+
+      if (permQuery.includes('canWriteAdminData')) {
+        return Promise.resolve(
+          Response.json(hasWritePerm ? [{ permission: 'canWriteAdminData' }] : []),
+        );
+      }
       return Promise.resolve(
-        Response.json(
-          role === 'admin' || role === 'super_admin' || role === 'slod'
-            ? [{ permission: 'canManageAttendanceSavedViews' }]
-            : [],
-        ),
+        Response.json(hasSavedViewPerm ? [{ permission: 'canManageAttendanceSavedViews' }] : []),
       );
     }
     if (requestUrl.pathname === '/rest/v1/attendance_saved_views' && init?.method === 'HEAD') {
@@ -149,6 +155,28 @@ Deno.test('upsert-attendance-saved-view updates named views and blocks SLOD upda
       assertEquals(slodMock.writes, []);
     } finally {
       slodMock.restore();
+    }
+
+    const customRoleCreateMock = mockFetch({ role: 'custom_viewer', count: 1 });
+    try {
+      const createRes = await handleUpsertAttendanceSavedView(
+        buildRequest({ event_id: EVENT_ID, name: 'Custom View', view_config: CONFIG }),
+      );
+      assertEquals(createRes.status, 201);
+      assertEquals(customRoleCreateMock.writes.length, 1);
+    } finally {
+      customRoleCreateMock.restore();
+    }
+
+    const customRoleUpdateMock = mockFetch({ role: 'custom_viewer' });
+    try {
+      const updateRes = await handleUpsertAttendanceSavedView(
+        buildRequest({ id: VIEW_ID, event_id: EVENT_ID, name: 'By member', view_config: CONFIG }),
+      );
+      assertEquals(updateRes.status, 403);
+      assertEquals(customRoleUpdateMock.writes, []);
+    } finally {
+      customRoleUpdateMock.restore();
     }
   });
 });

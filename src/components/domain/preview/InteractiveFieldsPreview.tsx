@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 
 import { CheckCircle2, PencilLine, RotateCcw } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
 
 import { DynamicFieldRenderer, FieldHelpText } from '@/components/fields';
@@ -57,7 +57,8 @@ export function InteractiveFieldsPreview({
     defaultValues,
   });
 
-  const formValues = dynamicForm.watch();
+  const watchedValues = useWatch({ control: dynamicForm.control });
+  const formValues = (watchedValues ?? defaultValues) as DynamicFieldResponseValues;
   const visibleFields = fields.filter((field) => isFieldVisible(field, fields, formValues));
   const hiddenFieldCount = fields.length - visibleFields.length;
   const { errors, submitCount } = dynamicForm.formState;

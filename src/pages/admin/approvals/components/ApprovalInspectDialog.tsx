@@ -257,7 +257,7 @@ export function ApprovalInspectDialog({
               onChange={(e) => onDecisionNotesChange(e.target.value)}
               placeholder="Enter any guidance, conditional notes, or decline reason..."
               disabled={isSubmitting}
-              className="block w-full rounded-xl border border-border bg-surface p-3 text-sm text-text placeholder:text-muted shadow-xs focus:border-primary focus:outline-hidden"
+              className="block w-full resize-none rounded-xl border border-border bg-surface p-3 text-sm text-text placeholder:text-muted shadow-xs focus:border-primary focus:outline-hidden"
             />
           </div>
         )}

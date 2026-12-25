@@ -97,6 +97,90 @@ export function ReactivateMemberDialog({
     handleClose();
   };
 
+  let referenceLabel = 'Inactivity measured from member record';
+  if (policy.neverAttended) {
+    referenceLabel = 'No recorded Sunday service attendance';
+  } else if (policy.referenceDateIso) {
+    referenceLabel = `Last attended: ${formatDateOnly(policy.referenceDateIso)}`;
+  }
+
+  const renderPrimaryFooterAction = () => {
+    if (!requiresPolicyStep) {
+      return (
+        <Button type="button" variant="default" onClick={handleConfirmDirect} disabled={isBusy}>
+          {isRestoring ? 'Restoring...' : 'Restore'}
+        </Button>
+      );
+    }
+
+    if (showBypassForm) {
+      return (
+        <>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setShowBypassForm(false);
+              reset();
+            }}
+            disabled={isBusy}
+          >
+            Back
+          </Button>
+          <Button
+            type="submit"
+            form="bypass-reactivation-form"
+            variant="destructive"
+            disabled={isBusy}
+          >
+            {isStartingReactivation ? 'Reactivating...' : 'Bypass & Reactivate Now'}
+          </Button>
+        </>
+      );
+    }
+
+    if (activeReactivation && onViewActiveReactivation) {
+      return (
+        <Button
+          type="button"
+          variant="default"
+          onClick={() => {
+            onViewActiveReactivation();
+            handleClose();
+          }}
+          disabled={isBusy}
+        >
+          <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          <span>View in Recruitment Pipeline</span>
+        </Button>
+      );
+    }
+
+    if (policy.tier === 'orientation_only') {
+      return (
+        <Button
+          type="button"
+          variant="default"
+          onClick={handleConfirmOrientation}
+          disabled={isBusy}
+        >
+          {isStartingReactivation ? 'Starting...' : 'Start Orientation Reactivation'}
+        </Button>
+      );
+    }
+
+    return (
+      <Button
+        type="button"
+        variant="default"
+        onClick={handleConfirmFullRecruitment}
+        disabled={isBusy}
+      >
+        Start Full Recruitment Application
+      </Button>
+    );
+  };
+
   return (
     <Dialog isOpen={isOpen} onClose={handleClose} size="lg">
       <Dialog.Header showCloseButton onClose={handleClose}>
@@ -130,13 +214,7 @@ export function ReactivateMemberDialog({
                 <Badge variant={policy.tier === 'full_recruitment' ? 'destructive' : 'accent'}>
                   {policy.sundaysInactive} Sundays Inactive
                 </Badge>
-                <span className="text-xs text-muted">
-                  {policy.neverAttended
-                    ? 'No recorded Sunday service attendance'
-                    : policy.referenceDateIso
-                      ? `Last attended: ${formatDateOnly(policy.referenceDateIso)}`
-                      : 'Inactivity measured from member record'}
-                </span>
+                <span className="text-xs text-muted">{referenceLabel}</span>
               </div>
 
               {policy.tier === 'orientation_only' ? (
@@ -165,11 +243,11 @@ export function ReactivateMemberDialog({
                 <form
                   id="bypass-reactivation-form"
                   onSubmit={handleBypassSubmit}
-                  className="space-y-3 rounded-xl border border-warning/40 bg-warning/5 p-4"
+                  className="space-y-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4"
                 >
                   <div className="flex items-start gap-2">
                     <ShieldAlert
-                      className="mt-0.5 h-4 w-4 shrink-0 text-warning"
+                      className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400"
                       aria-hidden="true"
                     />
                     <div>
@@ -228,64 +306,7 @@ export function ReactivateMemberDialog({
           Cancel
         </Button>
 
-        {!requiresPolicyStep ? (
-          <Button type="button" variant="default" onClick={handleConfirmDirect} disabled={isBusy}>
-            {isRestoring ? 'Restoring...' : 'Restore'}
-          </Button>
-        ) : showBypassForm ? (
-          <>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                setShowBypassForm(false);
-                reset();
-              }}
-              disabled={isBusy}
-            >
-              Back
-            </Button>
-            <Button
-              type="submit"
-              form="bypass-reactivation-form"
-              variant="destructive"
-              disabled={isBusy}
-            >
-              {isStartingReactivation ? 'Reactivating...' : 'Bypass & Reactivate Now'}
-            </Button>
-          </>
-        ) : activeReactivation && onViewActiveReactivation ? (
-          <Button
-            type="button"
-            variant="default"
-            onClick={() => {
-              onViewActiveReactivation();
-              handleClose();
-            }}
-            disabled={isBusy}
-          >
-            <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            <span>View in Recruitment Pipeline</span>
-          </Button>
-        ) : policy.tier === 'orientation_only' ? (
-          <Button
-            type="button"
-            variant="default"
-            onClick={handleConfirmOrientation}
-            disabled={isBusy}
-          >
-            {isStartingReactivation ? 'Starting...' : 'Start Orientation Reactivation'}
-          </Button>
-        ) : (
-          <Button
-            type="button"
-            variant="default"
-            onClick={handleConfirmFullRecruitment}
-            disabled={isBusy}
-          >
-            Start Full Recruitment Application
-          </Button>
-        )}
+        {renderPrimaryFooterAction()}
       </Dialog.Footer>
     </Dialog>
   );

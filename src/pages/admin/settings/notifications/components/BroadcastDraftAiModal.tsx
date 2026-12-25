@@ -184,6 +184,7 @@ export function BroadcastDraftAiModal({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             helperText={`${notes.length}/1500 characters`}
+            textareaClassName="resize-none"
           />
         </div>
 

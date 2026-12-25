@@ -3,7 +3,7 @@ import { memo, useEffect, useRef } from 'react';
 import { Check } from 'lucide-react';
 
 import { Avatar } from '@/components/ui/Avatar';
-import type { ResolvedToken } from '@/hooks/domain/chat/queries/useResolveUserTokensQuery';
+import type { ResolvedToken } from '@/lib/domain/chat';
 
 export interface ChatMentionPopoverProps {
   candidates: ResolvedToken[];

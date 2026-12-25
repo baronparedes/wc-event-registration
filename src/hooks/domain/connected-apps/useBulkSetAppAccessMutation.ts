@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { connectedAppsKeys } from '@/config/constants';
 import { type BulkSetAppAccessParams, bulkSetAppAccess } from '@/lib/domain/connected-apps';
-
-import { connectedAppsKeys } from './queryKeys';
 
 export function useBulkSetAppAccessMutation() {
   const queryClient = useQueryClient();

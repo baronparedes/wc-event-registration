@@ -440,12 +440,15 @@ function buildBooleanSchema(
 ): z.ZodType<boolean | undefined> {
   if (field.is_required) {
     const requiredMsg = getRequiredMessage(field, options, `${field.label} must be accepted.`);
-    return z.literal(true, {
-      message: requiredMsg,
-    }) as unknown as z.ZodType<boolean | undefined>;
+    return z
+      .boolean({ error: requiredMsg })
+      .optional()
+      .refine((val) => val === true, {
+        message: requiredMsg,
+      });
   }
 
-  return z.boolean().optional() as z.ZodType<boolean | undefined>;
+  return z.boolean().optional();
 }
 
 export function buildSchemaForField(

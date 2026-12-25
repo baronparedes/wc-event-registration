@@ -43,11 +43,12 @@ const targetFormattable = changedFiles.filter((f) => formattableExtensions.test(
 const lintableExtensions = /\.(ts|tsx|js|jsx|mjs)$/;
 const targetLintable = changedFiles.filter((f) => lintableExtensions.test(f));
 
-const targetReactFiles = changedFiles.filter((f) => f.startsWith('src/') && /\.(ts|tsx)$/.test(f));
-
-const mobileChanged = changedFiles.some(
-  (f) => f.startsWith('apps/mobile/') || f === 'package.json' || f === 'package-lock.json',
+const targetReactFiles = changedFiles.filter(
+  (f) => (f.startsWith('src/') || f.startsWith('api/')) && /\.(ts|tsx)$/.test(f),
 );
+
+const mobileChanged = changedFiles.some((f) => f.startsWith('apps/mobile/'));
+const hasMobileNodeModules = existsSync('apps/mobile/node_modules');
 
 const targetEdgeFiles = changedFiles.filter((f) => f.startsWith('supabase/functions/'));
 
@@ -158,7 +159,7 @@ if (targetLintable.length > 0) {
   parallelTasks.push({
     label: 'Linting (changed files)',
     command: 'npx',
-    args: ['eslint', '--no-warn-ignored', ...targetLintable],
+    args: ['eslint', '--no-warn-ignored', '--max-warnings', '0', ...targetLintable],
   });
 }
 
@@ -170,11 +171,17 @@ parallelTasks.push({
 });
 
 if (mobileChanged) {
-  parallelTasks.push({
-    label: 'Mobile TypeScript',
-    command: 'npm',
-    args: ['run', 'mobile:check'],
-  });
+  if (hasMobileNodeModules) {
+    parallelTasks.push({
+      label: 'Mobile TypeScript',
+      command: 'npm',
+      args: ['run', 'mobile:check'],
+    });
+  } else {
+    console.log(
+      'ℹ️  Skipping local Mobile TypeScript check (apps/mobile/node_modules not installed; run "npm ci --prefix apps/mobile" to enable locally).',
+    );
+  }
 }
 
 if (!(await runTasksInParallel(parallelTasks))) {

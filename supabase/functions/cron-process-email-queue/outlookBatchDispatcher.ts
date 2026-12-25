@@ -6,6 +6,7 @@ import {
   tokenizeTemplate,
   wrapPlainTextAsHtml,
 } from '../_shared/emailTemplate.ts';
+import { buildPowerAutomateBatchEmailHtml } from '../_shared/emailTemplates/index.ts';
 import { sendResendEmail } from '../_shared/resend.ts';
 import { resolveNotificationCategory } from './categories.ts';
 import {
@@ -177,7 +178,13 @@ async function dispatchSingleOutlookBatch(
     to: targetDispatchEmail,
     subject: `[WC-BROADCAST-DISPATCH] ${typeTag} ${batchId} (${items.length} emails)`,
     text: `Automated ${batchLabel} batch for Power Automate processing.\nBatch ID: ${batchId}\nBatch Type: ${category}\nEmail Count: ${items.length}\nCreated At: ${batchPayload.created_at}`,
-    html: `<p>Automated <strong>${batchLabel}</strong> batch for Power Automate processing.</p><ul><li><strong>Batch ID:</strong> ${batchId}</li><li><strong>Batch Type:</strong> ${category}</li><li><strong>Count:</strong> ${items.length}</li><li><strong>Timestamp:</strong> ${batchPayload.created_at}</li></ul><p>Please ensure your Power Automate flow is active to process the attached <code>batch-emails.json</code> file.</p>`,
+    html: buildPowerAutomateBatchEmailHtml({
+      batchLabel,
+      batchId,
+      category,
+      count: items.length,
+      createdAt: batchPayload.created_at,
+    }),
     attachments: [
       {
         filename: 'batch-emails.json',

@@ -94,22 +94,24 @@ export function MemberConnectedAppsSection({
           />
         )}
 
-        {accessQuery.isLoading ? (
+        {accessQuery.isLoading && (
           <p className="text-sm text-muted py-2">Loading connected apps…</p>
-        ) : items.length === 0 ? (
+        )}
+        {!accessQuery.isLoading && items.length === 0 && (
           <p className="text-sm text-muted py-2">No connected apps are registered yet.</p>
-        ) : (
+        )}
+        {!accessQuery.isLoading &&
+          items.length > 0 &&
           items.map((item) => {
             const roleOptions = item.allowed_roles.map((r) => ({ value: r, label: r }));
             const draft = getDraft(item);
             const displayRole = item.enabled
               ? (item.roles[0] ?? item.allowed_roles[0] ?? '')
               : draft.role;
-            const displayExpiry = item.enabled
-              ? item.expires_at
-                ? item.expires_at.slice(0, 10)
-                : ''
-              : draft.expiresDate;
+            let displayExpiry = draft.expiresDate;
+            if (item.enabled) {
+              displayExpiry = item.expires_at ? item.expires_at.slice(0, 10) : '';
+            }
             const fieldsDisabled =
               disabled || item.enabled || !item.app_is_active || upsertMutation.isPending;
 
@@ -173,8 +175,7 @@ export function MemberConnectedAppsSection({
                 </div>
               </div>
             );
-          })
-        )}
+          })}
       </div>
     </SectionCard>
   );

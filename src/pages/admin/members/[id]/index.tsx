@@ -277,34 +277,39 @@ export function AdminMemberDetailPage() {
       />
 
       <AdminPageShell.Content>
-        {isDeletedMember && (
-          <AlertBanner
-            variant="error"
-            title="Member Deactivated"
-            description={
-              activeReactivationQuery.data
-                ? `This member is deactivated and currently has an active reactivation in the Recruitment Pipeline (Step ${activeReactivationQuery.data.current_step}).`
-                : reactivationPolicy.tier === 'full_recruitment'
-                  ? `This member is deactivated (${reactivationPolicy.sundaysInactive} Sundays inactive). Policy requires Full Recruitment before reactivation, or an admin bypass with reason.`
-                  : reactivationPolicy.tier === 'orientation_only'
-                    ? `This member is deactivated (${reactivationPolicy.sundaysInactive} Sundays inactive). Policy requires redoing Step 3 (Orientation) before reactivation, or an admin bypass with reason.`
-                    : 'This member is soft deleted and excluded from registration member lookup.'
+        {isDeletedMember &&
+          (() => {
+            let deactivatedDescription =
+              'This member is soft deleted and excluded from registration member lookup.';
+            if (activeReactivationQuery.data) {
+              deactivatedDescription = `This member is deactivated and currently has an active reactivation in the Recruitment Pipeline (Step ${activeReactivationQuery.data.current_step}).`;
+            } else if (reactivationPolicy.tier === 'full_recruitment') {
+              deactivatedDescription = `This member is deactivated (${reactivationPolicy.sundaysInactive} Sundays inactive). Policy requires Full Recruitment before reactivation, or an admin bypass with reason.`;
+            } else if (reactivationPolicy.tier === 'orientation_only') {
+              deactivatedDescription = `This member is deactivated (${reactivationPolicy.sundaysInactive} Sundays inactive). Policy requires redoing Step 3 (Orientation) before reactivation, or an admin bypass with reason.`;
             }
-            action={
-              activeReactivationQuery.data ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  onClick={() => navigate(ROUTE_PATHS.adminRecruitment)}
-                >
-                  View in Recruitment
-                </Button>
-              ) : undefined
-            }
-            className="mb-4"
-          />
-        )}
+
+            return (
+              <AlertBanner
+                variant="error"
+                title="Member Deactivated"
+                description={deactivatedDescription}
+                action={
+                  activeReactivationQuery.data ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => navigate(ROUTE_PATHS.adminRecruitment)}
+                    >
+                      View in Recruitment
+                    </Button>
+                  ) : undefined
+                }
+                className="mb-4"
+              />
+            );
+          })()}
         <form className="space-y-6" onSubmit={handleSubmit(onSubmit)}>
           <SectionCard
             title="Member Profile"

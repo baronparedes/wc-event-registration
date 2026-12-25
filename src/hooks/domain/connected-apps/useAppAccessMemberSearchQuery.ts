@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { connectedAppsKeys } from '@/config/constants';
 import { searchActiveMembersForAppAccess } from '@/lib/domain/connected-apps';
-
-import { connectedAppsKeys } from './queryKeys';
 
 export function useAppAccessMemberSearchQuery(searchTerm: string, enabled = true) {
   const normalized = searchTerm.trim();

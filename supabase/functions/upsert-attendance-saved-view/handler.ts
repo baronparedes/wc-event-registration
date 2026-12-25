@@ -3,7 +3,7 @@ import type { Json } from '@/shared/database.types.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import type { SupabaseClient } from '@/shared/handler.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
-import type { AdminAccountRole } from '@/shared/security.ts';
+import { type AdminAccountRole, doesAdminRoleHavePermission } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 const upsertViewRequestSchema = z.object({
@@ -60,8 +60,15 @@ export async function handleUpsertAttendanceSavedView(req: Request): Promise<Res
       return errorResponse(corsHeaders, 401, 'Unauthorized');
     }
 
-    if (id && adminRecord.role === 'slod') {
-      return errorResponse(corsHeaders, 403, 'SLOD cannot update existing saved views');
+    if (id) {
+      const canWrite = await doesAdminRoleHavePermission(
+        supabase,
+        adminRecord.role,
+        'canWriteAdminData',
+      );
+      if (!canWrite) {
+        return errorResponse(corsHeaders, 403, 'Insufficient permissions to update saved views');
+      }
     }
 
     const viewName =

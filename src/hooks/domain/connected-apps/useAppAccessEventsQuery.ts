@@ -1,8 +1,7 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
 
+import { connectedAppsKeys } from '@/config/constants';
 import { fetchAppAccessEventsPage } from '@/lib/domain/connected-apps';
-
-import { connectedAppsKeys } from './queryKeys';
 
 const ACTIVITY_PAGE_SIZE = 25;
 

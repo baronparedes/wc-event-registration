@@ -195,12 +195,12 @@ export async function handleStartMemberReactivation(req: Request): Promise<Respo
       ? member.last_activity
       : member.created_at;
   const sundaysInactive = countSundaysSince(referenceIso);
-  const policyTier =
-    sundaysInactive > fullRecruitmentThreshold
-      ? 'full_recruitment'
-      : sundaysInactive > orientationThreshold
-        ? 'orientation_only'
-        : 'direct';
+  let policyTier: 'full_recruitment' | 'orientation_only' | 'direct' = 'direct';
+  if (sundaysInactive > fullRecruitmentThreshold) {
+    policyTier = 'full_recruitment';
+  } else if (sundaysInactive > orientationThreshold) {
+    policyTier = 'orientation_only';
+  }
 
   if (mode === 'bypass') {
     const { data: updatedUser, error: updateError } = await supabase
@@ -232,12 +232,12 @@ export async function handleStartMemberReactivation(req: Request): Promise<Respo
       }
     }
 
-    const tierLabel =
-      policyTier === 'full_recruitment'
-        ? 'Full Recruitment'
-        : policyTier === 'orientation_only'
-          ? 'Orientation'
-          : 'Direct';
+    let tierLabel = 'Direct';
+    if (policyTier === 'full_recruitment') {
+      tierLabel = 'Full Recruitment';
+    } else if (policyTier === 'orientation_only') {
+      tierLabel = 'Orientation';
+    }
 
     const noteText = `Reactivated with policy bypass (${sundaysInactive} Sundays inactive; bypassed ${tierLabel} requirement): ${bypassReason!.trim()}`;
     const { error: noteError } = await supabase.rpc('add_member_note', {

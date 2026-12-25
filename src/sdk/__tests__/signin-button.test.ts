@@ -137,4 +137,19 @@ describe('<welcome-hub-signin> Web Component', () => {
     disabledBtn.click();
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it('defers shadow rendering until connected and skips re-render when attribute value is unchanged', () => {
+    registerWelcomeHubSignin();
+    const el = document.createElement(WELCOME_HUB_SIGNIN_TAG) as WelcomeHubSigninElement;
+    el.setAttribute('theme', 'dark');
+    el.setAttribute('label', 'Sign in');
+    expect(el.shadowRoot?.querySelector('.wh-btn')).toBeNull();
+
+    document.body.appendChild(el);
+    const initialControl = el.shadowRoot?.querySelector('.wh-btn');
+    expect(initialControl).not.toBeNull();
+
+    el.setAttribute('label', 'Sign in');
+    expect(el.shadowRoot?.querySelector('.wh-btn')).toBe(initialControl);
+  });
 });

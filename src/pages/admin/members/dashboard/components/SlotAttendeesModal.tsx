@@ -49,7 +49,7 @@ export function SlotAttendeesModal({ isOpen, onClose, slot }: SlotAttendeesModal
         </Dialog.Description>
       </Dialog.Header>
 
-      <Dialog.Body scrollable className="max-h-[60vh]">
+      <Dialog.Body>
         <div className="flex flex-col gap-3">
           {slot.members.length > 5 && (
             <div className="relative">
@@ -71,38 +71,40 @@ export function SlotAttendeesModal({ isOpen, onClose, slot }: SlotAttendeesModal
                 : 'No volunteers committed to this slot.'}
             </div>
           ) : (
-            <div className="divide-y divide-border/60 rounded-xl border border-border bg-surface">
-              {filteredMembers.map((member) => (
-                <div
-                  key={member.id}
-                  className="flex items-center justify-between p-3 transition-colors hover:bg-background/60"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <Avatar
-                      avatarObjectKey={member.avatarObjectKey}
-                      name={member.fullName}
-                      size="sm"
-                    />
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium text-text">{member.fullName}</p>
-                      <div className="mt-0.5">
-                        <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-normal">
-                          {member.role}
-                        </Badge>
+            <div className="max-h-[55vh] overflow-y-auto pr-1">
+              <div className="divide-y divide-border/60 rounded-xl border border-border bg-surface">
+                {filteredMembers.map((member) => (
+                  <div
+                    key={member.id}
+                    className="flex items-center justify-between p-3 transition-colors hover:bg-background/60"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <Avatar
+                        avatarObjectKey={member.avatarObjectKey}
+                        name={member.fullName}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-text">{member.fullName}</p>
+                        <div className="mt-0.5">
+                          <Badge variant="outline" className="text-[10px] px-1.5 py-0 font-normal">
+                            {member.role}
+                          </Badge>
+                        </div>
                       </div>
                     </div>
+                    <Link
+                      to={toRoute('adminMemberDetail', { id: member.id })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex shrink-0 items-center gap-1 rounded-lg border border-border/80 bg-background/50 px-2.5 py-1 text-xs font-medium text-text hover:border-primary hover:text-primary hover:bg-primary/5 transition-all shadow-xs"
+                    >
+                      <span>Profile</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </Link>
                   </div>
-                  <Link
-                    to={toRoute('adminMemberDetail', { id: member.id })}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex shrink-0 items-center gap-1 rounded-lg border border-border/80 bg-background/50 px-2.5 py-1 text-xs font-medium text-text hover:border-primary hover:text-primary hover:bg-primary/5 transition-all shadow-xs"
-                  >
-                    <span>Profile</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </Link>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
         </div>

@@ -80,11 +80,12 @@ export function AdminFormPreviewPage() {
   const isLoading = formLoading || fieldsLoading;
   const audience = form?.audience ?? 'members';
   const canToggleAudience = audience === 'members_and_public';
-  const effectiveMode: PreviewRespondentMode = canToggleAudience
-    ? (selectedMode ?? 'member')
-    : audience === 'public'
-      ? 'guest'
-      : 'member';
+  let effectiveMode: PreviewRespondentMode = 'member';
+  if (canToggleAudience) {
+    effectiveMode = selectedMode ?? 'member';
+  } else if (audience === 'public') {
+    effectiveMode = 'guest';
+  }
 
   const audienceBadgeLabel = audience === 'public' ? 'Public Only' : 'Members Only';
 

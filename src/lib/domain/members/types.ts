@@ -423,3 +423,57 @@ export type MemberLookupParams = {
   eventSlug?: string;
   formSlug?: string;
 };
+
+export interface MemberLookupResponse {
+  success: true;
+  profile: MemberLookupProfile | null;
+  existing_registration: ExistingRegistrationState | null;
+  existing_submission: ExistingSubmissionState | null;
+}
+
+export type RawAdminMemberExcusePageRpcRow = {
+  id: string;
+  user_id: string;
+  member_id: string;
+  request_date: string;
+  start_date: string | null;
+  end_date: string | null;
+  is_long_leave: boolean;
+  services: string[] | null;
+  reason: string | null;
+  status: AdminMemberExcuseStatus;
+  approval_request_id: string | null;
+  created_at: string;
+  updated_at: string;
+  user_member_id: string | null;
+  user_full_name: string | null;
+  user_avatar_object_key: string | null;
+  user_role: string | null;
+  user_category: string | null;
+  user_is_active: boolean | null;
+  user_email: string | null;
+  total_count: number;
+};
+
+export type GetExcusedMembersRequest = {
+  year: number;
+  monthIndex: number;
+};
+
+export type GetExcusedMembersResponse = {
+  success: boolean;
+  records: ExcusedMemberRecord[];
+  error?: string;
+};
+
+export type GetMemberExcusedScheduleRequest = {
+  year: number;
+  monthIndex: number;
+  userId?: string;
+};
+
+export type GetMemberExcusedScheduleResponse = {
+  success: boolean;
+  records: ExcusedMemberRecord[];
+  error?: string;
+};

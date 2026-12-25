@@ -1,4 +1,6 @@
-export { useNotificationsQuery } from './useNotificationsQuery';
+export { useNotificationsQuery, NOTIFICATIONS_QUERY_KEY } from './useNotificationsQuery';
+export { useNotificationsRealtime } from './state/useNotificationsRealtime';
+export { useSendAppNotificationMutation } from './useSendAppNotificationMutation';
 export { useMarkNotificationReadMutation } from './useMarkNotificationReadMutation';
 export { useMarkAllNotificationsReadMutation } from './useMarkAllNotificationsReadMutation';
 export { usePushSubscription } from './usePushSubscription';

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import type { RealtimePostgresInsertPayload } from '@supabase/supabase-js';
 
-import type { AttendanceCheckInRealtimeEvent, AttendeeKind } from '@/lib/domain/attendance/types';
+import type { AttendanceCheckInRealtimeEvent, AttendeeKind } from '@/lib/domain/attendance';
 import { supabase } from '@/lib/infrastructure';
 
 type AttendanceCheckInRow = {

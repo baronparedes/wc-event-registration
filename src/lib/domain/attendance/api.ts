@@ -1,63 +1,68 @@
 import type { AttendanceSavedView } from '@/lib/domain/attendance-views';
-import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
+import {
+  createEdgeFunctionCaller,
+  createEdgeFunctionTextCaller,
+  supabase,
+} from '@/lib/infrastructure';
 
 import type { BulkUpsertAttendanceAnswersInput, UpdateAttendanceSettingsInput } from './schemas';
 import { normalizeAttendanceTimeslots } from './transforms';
 import type {
+  AttendanceAnswerTable,
+  AttendanceAnswerTargetColumn,
+  AttendanceAnswerUpsertRow,
+  AttendanceCheckInRow,
+  AttendancePublicRegistrationProfileRow,
+  AttendanceRegistrationUserRow,
   AttendanceSettings,
-  AttendeeKind,
+  AttendanceSlotRecordRow,
+  AttendanceUserProfileRow,
   AttendeeSearchResult,
+  BulkUpsertAttendanceAnswersResponse,
+  CheckInAttendeeError,
   CheckInAttendeeInput,
+  CheckInAttendeeResponse,
+  CheckInAttendeeSuccess,
   CheckInResult,
+  DeleteSavedViewError,
+  DeleteSavedViewSuccess,
+  ExportUnregisteredMembersCsvInput,
+  ListAttendeesError,
+  ListAttendeesInput,
+  ListAttendeesSuccess,
+  SearchAttendeesError,
   SearchAttendeesInput,
-  UnregisteredMember,
+  SearchAttendeesSuccess,
+  UnregisteredMembersError,
   UnregisteredMembersReportInput,
+  UnregisteredMembersSuccess,
+  UpdateAttendanceSettingsError,
+  UpdateAttendanceSettingsSuccess,
+  UpsertSavedViewError,
+  UpsertSavedViewPayload,
+  UpsertSavedViewSuccess,
 } from './types';
 
-export type AttendanceAnswerTable = 'attendance_answers' | 'public_attendance_answers';
-export type AttendanceAnswerTargetColumn = 'registration_id' | 'public_registration_id';
-
-export type AttendanceAnswerUpsertRow = {
-  id: string;
-  attendance_field_id: string;
-  answer_text: string | null;
-  answer_number: number | null;
-  registration_id?: string;
-  public_registration_id?: string;
+export type {
+  AttendanceAnswerTable,
+  AttendanceAnswerTargetColumn,
+  AttendanceAnswerUpsertRow,
+  AttendanceCheckInRow,
+  AttendancePublicRegistrationProfileRow,
+  AttendanceRegistrationUserRow,
+  AttendanceSlotRecordRow,
+  AttendanceUserProfileRow,
+  BulkUpsertAttendanceAnswersResponse,
+  CheckInAttendeeError,
+  CheckInAttendeeResponse,
+  CheckInAttendeeSuccess,
+  UnregisteredMembersSuccess,
+  UpsertSavedViewPayload,
 };
 
-export type AttendanceSlotRecordRow = {
-  check_in_id: string;
-  slot: string;
-  recorded_at: string;
-};
-
-export type AttendanceCheckInRow = {
-  id: string;
-  attendee_kind: AttendeeKind;
-  registration_id: string | null;
-  public_registration_id: string | null;
-  first_checked_in_at: string | null;
-};
-
-export type AttendanceRegistrationUserRow = {
-  id: string;
-  user_id: string | null;
-};
-
-export type AttendanceUserProfileRow = {
-  id: string;
-  member_id: string | null;
-  full_name: string | null;
-  email: string | null;
-};
-
-export type AttendancePublicRegistrationProfileRow = {
-  id: string;
-  first_name: string | null;
-  last_name: string | null;
-  email: string | null;
-};
+// ============================================================================
+// Direct Supabase Table Queries & Mutations
+// ============================================================================
 
 export async function deleteAttendanceAnswers(
   targetTable: AttendanceAnswerTable,
@@ -156,7 +161,6 @@ export async function fetchAttendanceSavedView(viewId: string): Promise<Attendan
     .single();
 
   if (error) throw error;
-
   return data as AttendanceSavedView;
 }
 
@@ -169,7 +173,6 @@ export async function fetchAttendanceSavedViews(eventId: string): Promise<Attend
     .order('name', { ascending: true });
 
   if (error) throw error;
-
   return (data || []) as AttendanceSavedView[];
 }
 
@@ -186,11 +189,9 @@ export async function fetchAttendanceSettings(eventId: string): Promise<Attendan
   return data as AttendanceSettings | null;
 }
 
-export type BulkUpsertAttendanceAnswersResponse = {
-  success: boolean;
-  imported_count: number;
-  error?: string;
-};
+// ============================================================================
+// Edge Function Operations
+// ============================================================================
 
 export async function bulkUpsertAttendanceAnswers(
   input: BulkUpsertAttendanceAnswersInput,
@@ -201,20 +202,6 @@ export async function bulkUpsertAttendanceAnswers(
   >('bulk-upsert-attendance-answers');
   return caller(input);
 }
-
-export type CheckInAttendeeSuccess = {
-  success: true;
-  result: CheckInResult;
-};
-
-export type CheckInAttendeeError = {
-  success: false;
-  error: string;
-  error_code?: string;
-  detail?: string;
-};
-
-export type CheckInAttendeeResponse = CheckInAttendeeSuccess | CheckInAttendeeError;
 
 export async function checkInAttendeeRaw(
   payload: CheckInAttendeeInput,
@@ -233,17 +220,6 @@ export async function checkInAttendee(payload: CheckInAttendeeInput): Promise<Ch
   return response.result;
 }
 
-type DeleteSavedViewSuccess = {
-  success: true;
-};
-
-type DeleteSavedViewError = {
-  success: false;
-  error: string;
-  error_code?: string;
-  detail?: string;
-};
-
 export async function deleteAttendanceSavedView(id: string): Promise<void> {
   const caller = createEdgeFunctionCaller<
     { id: string },
@@ -254,18 +230,6 @@ export async function deleteAttendanceSavedView(id: string): Promise<void> {
     throw new Error(response.error || 'Failed to delete view.');
   }
 }
-
-type UpdateAttendanceSettingsSuccess = {
-  success: true;
-  settings: AttendanceSettings;
-};
-
-type UpdateAttendanceSettingsError = {
-  success: false;
-  error: string;
-  error_code?: string;
-  detail?: string;
-};
 
 export async function updateAttendanceSettings(
   payload: UpdateAttendanceSettingsInput,
@@ -284,24 +248,6 @@ export async function updateAttendanceSettings(
   };
 }
 
-export type UpsertSavedViewPayload = {
-  id?: string;
-  event_id: string;
-  name?: string;
-  view_config: Record<string, unknown>;
-};
-
-type UpsertSavedViewSuccess = {
-  success: true;
-} & AttendanceSavedView;
-
-type UpsertSavedViewError = {
-  success: false;
-  error: string;
-  error_code?: string;
-  detail?: string;
-};
-
 export async function upsertAttendanceSavedView(
   payload: UpsertSavedViewPayload,
 ): Promise<AttendanceSavedView> {
@@ -315,21 +261,6 @@ export async function upsertAttendanceSavedView(
   }
   return response;
 }
-
-export type UnregisteredMembersSuccess = {
-  success: true;
-  items: UnregisteredMember[];
-  total_count: number;
-  has_more: boolean;
-  next_cursor: string | null;
-};
-
-type UnregisteredMembersError = {
-  success: false;
-  error: string;
-  error_code?: string;
-  detail?: string;
-};
 
 export async function fetchUnregisteredMembersReport(
   input: UnregisteredMembersReportInput,
@@ -345,21 +276,6 @@ export async function fetchUnregisteredMembersReport(
   return response;
 }
 
-type ListAttendeesInput = {
-  event_id: string;
-};
-
-type ListAttendeesSuccess = {
-  success: true;
-  results: AttendeeSearchResult[];
-};
-
-type ListAttendeesError = {
-  success: false;
-  error: string;
-  error_code?: string;
-};
-
 export async function fetchEventAttendees(eventId: string): Promise<AttendeeSearchResult[]> {
   const caller = createEdgeFunctionCaller<
     ListAttendeesInput,
@@ -371,18 +287,6 @@ export async function fetchEventAttendees(eventId: string): Promise<AttendeeSear
   }
   return response.results;
 }
-
-type SearchAttendeesSuccess = {
-  success: true;
-  results: AttendeeSearchResult[];
-};
-
-type SearchAttendeesError = {
-  success: false;
-  error: string;
-  error_code?: string;
-  detail?: string;
-};
 
 export async function searchAttendees(
   input: SearchAttendeesInput,
@@ -396,4 +300,21 @@ export async function searchAttendees(
     throw new Error(response.error || 'Failed to search attendees.');
   }
   return response.results;
+}
+
+export async function downloadAttendanceCsv(eventId: string) {
+  const caller = createEdgeFunctionTextCaller<{ event_id: string }>('download-attendance-csv');
+  return caller({ event_id: eventId });
+}
+
+export async function exportAttendanceCsv(eventId: string) {
+  const caller = createEdgeFunctionTextCaller<{ event_id: string }>('export-attendance-csv');
+  return caller({ event_id: eventId });
+}
+
+export async function exportUnregisteredMembersCsv(eventId: string) {
+  const caller = createEdgeFunctionTextCaller<ExportUnregisteredMembersCsvInput>(
+    'export-unregistered-members-csv',
+  );
+  return caller({ event_id: eventId });
 }

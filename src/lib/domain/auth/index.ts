@@ -21,6 +21,7 @@ export {
   canAdminPerform,
   getAdminRoleBadgeVariant,
   isKioskAdminRole,
+  isSuperAdminRole,
 } from './permissions';
 export {
   PERMISSION_CATALOG_GROUPS,

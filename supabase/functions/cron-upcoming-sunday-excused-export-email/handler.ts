@@ -1,5 +1,6 @@
 import { RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
+import { buildSundayExcuseExportEmailHtml } from '@/shared/emailTemplates/index.ts';
 import { sendResendEmail } from '@/shared/resend.ts';
 import { z } from '@/shared/validation.ts';
 
@@ -217,7 +218,10 @@ export async function handleCronUpcomingSundayExcusedExportEmail(req: Request): 
         fromEmail: cronEnv.fromEmail,
         toEmail: cronEnv.targetEmail,
         subject: `Sunday Excuse Requests (${targetSundayDate} - ${new Date().toLocaleTimeString()})`,
-        html: `<p>Attached is the Sunday excuse request export for <strong>${targetSundayDate}</strong>.</p><p>Records: <strong>0</strong></p>`,
+        html: buildSundayExcuseExportEmailHtml({
+          targetSundayDate,
+          recordCount: 0,
+        }),
         filename,
         content: jsonAttachment,
       });
@@ -272,7 +276,10 @@ export async function handleCronUpcomingSundayExcusedExportEmail(req: Request): 
       fromEmail: cronEnv.fromEmail,
       toEmail: cronEnv.targetEmail,
       subject: `Sunday Excuse Requests (${targetSundayDate} - ${new Date().toLocaleTimeString()})`,
-      html: `<p>Attached is the Sunday excuse request export for <strong>${targetSundayDate}</strong>.</p><p>Records: <strong>${payload.length}</strong></p>`,
+      html: buildSundayExcuseExportEmailHtml({
+        targetSundayDate,
+        recordCount: payload.length,
+      }),
       filename,
       content: jsonAttachment,
     });

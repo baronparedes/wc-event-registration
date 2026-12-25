@@ -1,12 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
+import { connectedAppsKeys } from '@/config/constants';
 import {
   type ManageConnectedAppPayload,
   type ManageConnectedAppResponse,
   callManageConnectedApp,
 } from '@/lib/domain/connected-apps';
-
-import { connectedAppsKeys } from './queryKeys';
 
 export function useManageConnectedAppMutation() {
   const queryClient = useQueryClient();

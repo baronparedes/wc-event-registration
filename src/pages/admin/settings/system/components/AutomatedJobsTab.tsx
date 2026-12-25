@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 
 import { Button, ConfirmDialog, SectionCard, Spinner } from '@/components/ui';
 import { useUpdateAppSettingMutation } from '@/hooks/domain/app-settings';
+import { useRbacRolesQuery } from '@/hooks/domain/auth';
 import { useSendUpcomingSundayForecastMutation } from '@/hooks/domain/hub-calendar';
 import {
   type AppSettingsMap,
@@ -15,7 +16,7 @@ import {
   upcomingSundayForecastConfigSchema,
   weeklyDebriefConfigSchema,
 } from '@/lib/domain/app-settings';
-import { BROADCAST_ROLE_CATEGORIES } from '@/pages/admin/settings/notifications/constants';
+import { buildBroadcastRoleCategories } from '@/pages/admin/settings/notifications/constants';
 
 function formatForecastSentMessage(
   sundayDate: string,
@@ -34,6 +35,10 @@ export function AutomatedJobsTab({ settings }: AutomatedJobsTabProps) {
   const updateDebriefMutation = useUpdateAppSettingMutation();
   const updateForecastMutation = useUpdateAppSettingMutation();
   const sendForecastMutation = useSendUpcomingSundayForecastMutation();
+  const { data: rbacRoles } = useRbacRolesQuery();
+  const roleCategories = buildBroadcastRoleCategories(
+    rbacRoles?.map((role) => ({ value: role.key, label: role.label })),
+  );
   const [isConfirmSendOpen, setIsConfirmSendOpen] = useState(false);
 
   const debriefForm = useForm<WeeklyDebriefConfigSetting>({
@@ -149,7 +154,7 @@ export function AutomatedJobsTab({ settings }: AutomatedJobsTabProps) {
                 {debriefForm.formState.errors.recipient_roles.message}
               </p>
             )}
-            {BROADCAST_ROLE_CATEGORIES.map((category) => (
+            {roleCategories.map((category) => (
               <div key={category.title} className="space-y-2.5">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
                   {category.title}
@@ -221,7 +226,7 @@ export function AutomatedJobsTab({ settings }: AutomatedJobsTabProps) {
                 {forecastForm.formState.errors.recipient_roles.message}
               </p>
             )}
-            {BROADCAST_ROLE_CATEGORIES.map((category) => (
+            {roleCategories.map((category) => (
               <div key={category.title} className="space-y-2.5">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
                   {category.title}

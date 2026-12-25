@@ -88,15 +88,17 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
         />
       </div>
 
-      {eventsQuery.isLoading ? (
+      {eventsQuery.isLoading && (
         <p className="py-8 text-center text-sm text-muted">Loading recent activity…</p>
-      ) : events.length === 0 ? (
+      )}
+      {!eventsQuery.isLoading && events.length === 0 && (
         <EmptyState
           icon={<Activity className="h-8 w-8" aria-hidden="true" />}
           title="No access activity yet"
           description="Sign-in exchanges, live access checks, and revocation webhook deliveries will appear here."
         />
-      ) : isMobile ? (
+      )}
+      {!eventsQuery.isLoading && events.length > 0 && isMobile && (
         <div className="space-y-3">
           {events.map((ev) => (
             <MobileCard key={ev.id}>
@@ -109,7 +111,7 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
               </MobileCardHeader>
               <MobileCardBody>
                 <MobileCardContent>
-                  {ev.member ? (
+                  {ev.member && (
                     <div className="flex items-center gap-2 mb-1.5">
                       <Avatar
                         size="xs"
@@ -125,11 +127,12 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
                         )}
                       </div>
                     </div>
-                  ) : ev.auth_user_id ? (
+                  )}
+                  {!ev.member && ev.auth_user_id && (
                     <p className="font-mono text-xs text-muted mb-1">
                       Auth ID: {ev.auth_user_id.slice(0, 8)}…
                     </p>
-                  ) : null}
+                  )}
                   <p className="text-xs text-muted">{formatDateTime(ev.created_at)}</p>
                   {ev.reason && <p className="text-xs text-muted mt-1">Reason: {ev.reason}</p>}
                 </MobileCardContent>
@@ -137,7 +140,8 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
             </MobileCard>
           ))}
         </div>
-      ) : (
+      )}
+      {!eventsQuery.isLoading && events.length > 0 && !isMobile && (
         <ListTable>
           <ListTableHead>
             <ListTableHeaderRow>
@@ -157,7 +161,7 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
                 </ListTableCell>
                 <ListTableCell className="font-mono text-xs">{ev.app_slug}</ListTableCell>
                 <ListTableCell>
-                  {ev.member ? (
+                  {ev.member && (
                     <div className="flex items-center gap-2 min-w-0">
                       <Avatar
                         size="xs"
@@ -173,13 +177,13 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
                         )}
                       </div>
                     </div>
-                  ) : ev.auth_user_id ? (
+                  )}
+                  {!ev.member && ev.auth_user_id && (
                     <span className="font-mono text-xs text-muted">
                       {ev.auth_user_id.slice(0, 8)}…
                     </span>
-                  ) : (
-                    <span className="text-xs text-muted">—</span>
                   )}
+                  {!ev.member && !ev.auth_user_id && <span className="text-xs text-muted">—</span>}
                 </ListTableCell>
                 <ListTableCell className="text-sm">{getEventLabel(ev.event)}</ListTableCell>
                 <ListTableCell>

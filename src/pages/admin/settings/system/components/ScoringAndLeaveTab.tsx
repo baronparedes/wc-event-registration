@@ -6,8 +6,9 @@ import { z } from 'zod';
 
 import { Button, FormInputField, SectionCard, Spinner } from '@/components/ui';
 import { useUpdateAppSettingMutation } from '@/hooks/domain/app-settings';
+import { useRbacRolesQuery } from '@/hooks/domain/auth';
 import type { AppSettingsMap } from '@/lib/domain/app-settings';
-import { BROADCAST_ROLE_CATEGORIES } from '@/pages/admin/settings/notifications/constants';
+import { buildBroadcastRoleCategories } from '@/pages/admin/settings/notifications/constants';
 
 interface ScoringAndLeaveTabProps {
   settings: AppSettingsMap;
@@ -28,6 +29,10 @@ type ScoringAndLeaveFormValues = z.infer<typeof scoringAndLeaveSchema>;
 
 export function ScoringAndLeaveTab({ settings }: ScoringAndLeaveTabProps) {
   const updateMutation = useUpdateAppSettingMutation();
+  const { data: rbacRoles } = useRbacRolesQuery();
+  const roleCategories = buildBroadcastRoleCategories(
+    rbacRoles?.map((role) => ({ value: role.key, label: role.label })),
+  );
 
   const form = useForm<ScoringAndLeaveFormValues>({
     resolver: zodResolver(scoringAndLeaveSchema),
@@ -198,7 +203,7 @@ export function ScoringAndLeaveTab({ settings }: ScoringAndLeaveTabProps) {
               requested.
             </p>
           )}
-          {BROADCAST_ROLE_CATEGORIES.map((category) => (
+          {roleCategories.map((category) => (
             <div key={category.title} className="space-y-2.5">
               <h3 className="text-xs font-semibold uppercase tracking-wide text-muted">
                 {category.title}

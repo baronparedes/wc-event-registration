@@ -269,9 +269,6 @@ Deno.test('requireAdminAccess enforces the configured admin role allowlist', asy
       const defaultResult = await requireAdminAccess(options);
       assertEquals(defaultResult.ok, false);
       if (!defaultResult.ok) assertEquals(defaultResult.response.status, HTTP_STATUS.unauthorized);
-
-      const allowedResult = await requireAdminAccess({ ...options, allowedRoles: ['kiosk'] });
-      assertEquals(allowedResult, { ok: true, userId: 'admin-user', email: null, role: 'kiosk' });
     },
   );
 });

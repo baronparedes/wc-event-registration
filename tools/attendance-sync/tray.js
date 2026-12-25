@@ -134,7 +134,9 @@ $timer.add_Tick({
                     $timer.Stop()
                     [System.Windows.Forms.Application]::Exit()
                 }
-            } catch {}
+            } catch {
+            // Ignore tray log append failure
+          }
         }
     }
 })
@@ -262,7 +264,9 @@ export class SystemTray {
               `[${new Date().toISOString()}] ${text}\n`,
               'utf-8',
             );
-          } catch {}
+          } catch {
+            // Ignore tray log append failure
+          }
         }
       });
 
@@ -324,13 +328,17 @@ export class SystemTray {
       try {
         const cleanMsg = String(message).replace(/["'\\]/g, ' ');
         const cleanTitle = String(title).replace(/["'\\]/g, ' ');
-        spawn(
+        const child = spawn(
           'osascript',
           ['-e', `display notification "${cleanMsg}" with title "${cleanTitle}"`],
           {
             stdio: 'ignore',
           },
         );
+        child.on('error', () => {
+          // Ignore osascript spawn errors (e.g. ENOENT)
+        });
+        child.unref?.();
       } catch {
         // Ignore osascript errors
       }
@@ -338,9 +346,13 @@ export class SystemTray {
       try {
         const cleanMsg = String(message).replace(/["'\\]/g, ' ');
         const cleanTitle = String(title).replace(/["'\\]/g, ' ');
-        spawn('notify-send', [cleanTitle, cleanMsg], {
+        const child = spawn('notify-send', [cleanTitle, cleanMsg], {
           stdio: 'ignore',
         });
+        child.on('error', () => {
+          // Ignore notify-send spawn errors (e.g. ENOENT in headless Linux)
+        });
+        child.unref?.();
       } catch {
         // Ignore notify-send errors
       }

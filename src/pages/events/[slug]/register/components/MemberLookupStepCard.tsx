@@ -54,18 +54,19 @@ export function MemberLookupStepCard(props: MemberLookupStepCardProps) {
   const { ref: memberIdRef, ...memberIdRest } = lookupForm.register('memberId');
   const [selectedLookupMethod, setSelectedLookupMethod] = useState<'id' | 'name' | null>(null);
   const hasMultipleMethods = allowIdLookup && allowNameLookup;
-  const lookupMethod: 'id' | 'name' | null =
-    allowIdLookup && !allowNameLookup
-      ? 'id'
-      : !allowIdLookup && allowNameLookup
-        ? 'name'
-        : selectedLookupMethod;
+  let lookupMethod: 'id' | 'name' | null = selectedLookupMethod;
+  if (allowIdLookup && !allowNameLookup) {
+    lookupMethod = 'id';
+  } else if (!allowIdLookup && allowNameLookup) {
+    lookupMethod = 'name';
+  }
 
-  const stepSubtitle = hasMultipleMethods
-    ? 'How do you want to search your profile?'
-    : lookupMethod === 'name'
-      ? 'Search for your profile by your registered name.'
-      : 'Scan your RFID or enter your Member ID.';
+  let stepSubtitle = 'Scan your RFID or enter your Member ID.';
+  if (hasMultipleMethods) {
+    stepSubtitle = 'How do you want to search your profile?';
+  } else if (lookupMethod === 'name') {
+    stepSubtitle = 'Search for your profile by your registered name.';
+  }
 
   const handleNameLookupSubmit = async (name: string) => {
     await onLookupSubmit({ memberId: undefined, name });

@@ -1,13 +1,22 @@
 import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
 
 import type { AdminFormInput, FormFieldInput } from './schemas';
-import type { AdminForm, FormField, FormSubmission, MemberFormSubmissionItem } from './types';
+import type {
+  AdminForm,
+  DuplicateFormInput,
+  FormField,
+  FormSubmission,
+  GetPublicFormFieldsRequest,
+  GetPublicFormFieldsResponse,
+  GetPublicFormRequest,
+  GetPublicFormResponse,
+  GetPublicFormsResponse,
+  MemberFormSubmissionItem,
+  SubmitFormSubmissionPayload,
+  SubmitFormSubmissionResponse,
+} from './types';
 
-export type DuplicateFormInput = {
-  source_form_id: string;
-  new_title: string;
-  new_slug: string;
-};
+export type { DuplicateFormInput, SubmitFormSubmissionPayload, SubmitFormSubmissionResponse };
 
 const callDuplicateForm = createEdgeFunctionCaller<
   DuplicateFormInput,
@@ -18,29 +27,6 @@ const callSubmitFormSubmission = createEdgeFunctionCaller<
   SubmitFormSubmissionPayload,
   SubmitFormSubmissionResponse
 >('submit-form-submission');
-
-export type SubmitFormSubmissionPayload = {
-  form_slug: string;
-  member_id?: string;
-  public_registrant_info?: {
-    first_name?: string;
-    last_name?: string;
-    email?: string;
-    phone?: string;
-  };
-  responses: Record<string, unknown>;
-  idempotency_key: string;
-};
-
-export type SubmitFormSubmissionResponse = {
-  success: boolean;
-  submission_id: string;
-  status: 'submitted' | 'updated' | 'pending_approval';
-  message: string;
-  error?: string;
-  error_code?: string;
-  errors?: { fieldKey: string; message: string }[];
-};
 
 function escapeOrFilterValue(value: string): string {
   return value.replace(/[,%_]/g, (char) => `\\${char}`);
@@ -236,31 +222,12 @@ export async function fetchMemberFormSubmissions(
   return (data ?? []) as MemberFormSubmissionItem[];
 }
 
-interface GetPublicFormRequest {
-  slug: string;
-}
-
-interface GetPublicFormResponse {
-  success: true;
-  form: AdminForm | null;
-}
-
 export async function fetchPublicFormBySlug(slug: string): Promise<AdminForm | null> {
   const caller = createEdgeFunctionCaller<GetPublicFormRequest, GetPublicFormResponse>(
     'get-public-form',
   );
   const response = await caller({ slug });
   return response.form;
-}
-
-interface GetPublicFormFieldsRequest {
-  form_id: string;
-  audience?: 'members' | 'public';
-}
-
-interface GetPublicFormFieldsResponse {
-  success: true;
-  fields: FormField[];
 }
 
 export async function fetchPublicFormFields(
@@ -275,11 +242,6 @@ export async function fetchPublicFormFields(
     ...(audience ? { audience } : {}),
   });
   return response.fields ?? [];
-}
-
-interface GetPublicFormsResponse {
-  success: true;
-  forms: AdminForm[];
 }
 
 export async function fetchPublicForms(): Promise<AdminForm[]> {

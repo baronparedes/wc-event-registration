@@ -86,7 +86,7 @@ export function AdminConnectedAppsPage() {
           </TabsList>
 
           <TabsContent value="apps">
-            {apps.length === 0 ? (
+            {apps.length === 0 && (
               <EmptyState
                 icon={<KeyRound className="h-8 w-8" aria-hidden="true" />}
                 title="No connected apps yet"
@@ -98,7 +98,8 @@ export function AdminConnectedAppsPage() {
                   </Button>
                 }
               />
-            ) : isMobile ? (
+            )}
+            {apps.length > 0 && isMobile && (
               <div className="space-y-3">
                 {apps.map((app) => (
                   <MobileCard key={app.slug}>
@@ -191,7 +192,8 @@ export function AdminConnectedAppsPage() {
                   </MobileCard>
                 ))}
               </div>
-            ) : (
+            )}
+            {apps.length > 0 && !isMobile && (
               <ListTable>
                 <ListTableHead>
                   <ListTableHeaderRow>
