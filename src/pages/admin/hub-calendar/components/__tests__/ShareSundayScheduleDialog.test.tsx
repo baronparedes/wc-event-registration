@@ -16,6 +16,18 @@ vi.mock('html-to-image', () => ({
   toBlob: vi.fn(),
 }));
 
+vi.mock('@/lib/infrastructure/share-image/resources', () => ({
+  ensureResourcesReady: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('@/lib/infrastructure/share-image/files', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/infrastructure/share-image/files')>();
+  return {
+    ...actual,
+    delay: vi.fn().mockResolvedValue(undefined),
+  };
+});
+
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
