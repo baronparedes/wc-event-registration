@@ -37,19 +37,21 @@ const testDataRestrictions = [
     selector:
       "JSXAttribute[name.name=/^(name|fullName|displayName|memberName)$/][value.type='Literal'][value.value=/^[A-Z][a-z]+\\\\s+[A-Z]/]:not([value.value=/^(Test|Sample)\\\\b/])",
     message:
-      'Use faker/factories for person names in tests. Literal names must start with \"Test\" or \"Sample\".',
+      'Use faker/factories for person names in tests. Literal names must start with "Test" or "Sample".',
   },
 ];
 
 export default defineConfig([
   globalIgnores([
-    'dist',
+    '**/dist/**',
     'dev-dist',
     'coverage',
-    'node_modules',
+    'coverage-edge',
+    '**/node_modules/**',
     'public',
     'build',
-    'vite.config.ts',
+    '**/.expo/**',
+    '**/expo-env.d.ts',
     './supabase/.temp',
   ]),
   {
@@ -83,6 +85,45 @@ export default defineConfig([
       'import-x/first': 'error',
       'no-restricted-syntax': ['error', ...jsxConditionalRestrictions],
       'no-nested-ternary': 'warn',
+    },
+  },
+  {
+    files: ['vite.config.ts', 'vite.sdk.config.ts'],
+    languageOptions: {
+      globals: globals.node,
+    },
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    files: ['apps/mobile/**/*.{ts,tsx}'],
+    languageOptions: {
+      globals: {
+        ...globals.es2021,
+      },
+    },
+    rules: {
+      'react-refresh/only-export-components': 'off',
+    },
+  },
+  {
+    files: ['scripts/**/*.{js,mjs}', 'tools/**/*.{js,mjs}'],
+    extends: [js.configs.recommended],
+    plugins: {
+      'import-x': importXPlugin,
+    },
+    languageOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
+    rules: {
+      'import-x/no-duplicates': 'error',
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' }],
     },
   },
   {
@@ -122,7 +163,12 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/**/*.test.{ts,tsx}', 'src/__tests__/**/*.{ts,tsx}'],
+    files: [
+      'src/**/*.test.{ts,tsx}',
+      'src/__tests__/**/*.{ts,tsx}',
+      'api/**/*.test.{ts,tsx}',
+      'apps/**/*.test.{ts,tsx}',
+    ],
     rules: {
       'no-restricted-syntax': ['error', ...jsxConditionalRestrictions, ...testDataRestrictions],
     },
@@ -131,6 +177,7 @@ export default defineConfig([
     files: ['supabase/**/*.{ts,tsx}'],
     rules: {
       'react-hooks/rules-of-hooks': 'off',
+      'react-refresh/only-export-components': 'off',
     },
   },
 ]);

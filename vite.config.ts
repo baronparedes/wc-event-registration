@@ -5,12 +5,14 @@ import { URL, fileURLToPath } from 'node:url';
 import { type Plugin, defineConfig, build as viteBuild } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+import { SDK_ENTRY_PATH, SDK_LIB_BUILD_OPTIONS, SDK_PUBLIC_ROUTE } from './vite.sdk.config.ts';
+
 const packageJson = JSON.parse(fs.readFileSync('./package.json', 'utf-8'));
 const buildDate = new Date().toISOString().slice(0, 10).replace(/-/g, '');
 process.env.VITE_APP_VERSION = `${packageJson.version}.${buildDate}`;
 try {
   process.env.VITE_APP_COMMIT_HASH = execSync('git rev-parse --short HEAD').toString().trim();
-} catch (e) {
+} catch {
   process.env.VITE_APP_COMMIT_HASH = '';
 }
 
@@ -104,53 +106,54 @@ function getVendorChunkName(id: string) {
 }
 
 function welcomeHubSdkDevPlugin(): Plugin {
-  const sdkRoute = '/sdk/v1/signin-button.js';
-  const sdkEntry = fileURLToPath(new URL('./src/sdk/signin-button.ts', import.meta.url));
+  let cachedCode: string | null = null;
+  let cachedMtimeMs = -1;
 
   return {
     name: 'welcome-hub-sdk-dev',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const pathname = (req.url ?? '').split('?')[0];
-        if (pathname !== sdkRoute) {
+        if (pathname !== SDK_PUBLIC_ROUTE) {
           next();
           return;
         }
 
         try {
-          const result = await viteBuild({
-            configFile: false,
-            publicDir: false,
-            logLevel: 'silent',
-            build: {
-              write: false,
-              minify: false,
-              lib: {
-                entry: sdkEntry,
-                name: 'WelcomeHubSignInSDK',
-                formats: ['iife'],
-                fileName: () => 'signin-button.js',
+          const currentMtimeMs = fs.statSync(SDK_ENTRY_PATH).mtimeMs;
+          if (!cachedCode || currentMtimeMs !== cachedMtimeMs) {
+            const result = await viteBuild({
+              configFile: false,
+              publicDir: false,
+              logLevel: 'silent',
+              build: {
+                write: false,
+                minify: false,
+                lib: SDK_LIB_BUILD_OPTIONS,
               },
-            },
-          });
+            });
 
-          const output = Array.isArray(result) ? result[0] : result;
-          const chunk =
-            output && 'output' in output
-              ? output.output.find((item) => item.type === 'chunk')
-              : null;
+            const output = Array.isArray(result) ? result[0] : result;
+            const chunk =
+              output && 'output' in output
+                ? output.output.find((item) => item.type === 'chunk')
+                : null;
 
-          if (!chunk || chunk.type !== 'chunk') {
-            res.statusCode = 500;
-            res.end('// Failed to compile Welcome Hub Sign-in SDK');
-            return;
+            if (!chunk || chunk.type !== 'chunk') {
+              res.statusCode = 500;
+              res.end('// Failed to compile Welcome Hub Sign-in SDK');
+              return;
+            }
+
+            cachedCode = chunk.code;
+            cachedMtimeMs = currentMtimeMs;
           }
 
           res.statusCode = 200;
           res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
           res.setHeader('Access-Control-Allow-Origin', '*');
           res.setHeader('Cache-Control', 'no-store');
-          res.end(chunk.code);
+          res.end(cachedCode);
         } catch (err) {
           server.ssrFixStacktrace(err as Error);
           next(err);
@@ -160,7 +163,7 @@ function welcomeHubSdkDevPlugin(): Plugin {
     configurePreviewServer(server) {
       server.middlewares.use((req, res, next) => {
         const pathname = (req.url ?? '').split('?')[0];
-        if (pathname === sdkRoute) {
+        if (pathname === SDK_PUBLIC_ROUTE) {
           res.setHeader('Access-Control-Allow-Origin', '*');
         }
         next();

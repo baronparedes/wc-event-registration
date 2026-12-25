@@ -341,7 +341,7 @@ export function RequestLongLeaveModal({
               id="leave-reason"
               rows={3}
               placeholder="e.g. Sabbatical, overseas work assignment, maternity/paternity, medical leave..."
-              className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary"
+              className="w-full resize-none rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text placeholder:text-muted focus:border-primary focus:outline-hidden focus:ring-1 focus:ring-primary"
               {...register('reason')}
             />
             {errors.reason && <p className="mt-1 text-xs text-danger">{errors.reason.message}</p>}

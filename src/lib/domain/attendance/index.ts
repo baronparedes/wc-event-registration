@@ -107,4 +107,7 @@ export {
   fetchUnregisteredMembersReport,
   fetchEventAttendees,
   searchAttendees,
+  downloadAttendanceCsv,
+  exportAttendanceCsv,
+  exportUnregisteredMembersCsv,
 } from './api';

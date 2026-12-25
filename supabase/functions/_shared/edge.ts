@@ -4,7 +4,6 @@ import { HTTP_STATUS } from './constants.ts';
 import type { Database } from './database.types.ts';
 import { errorResponse } from './http.ts';
 import {
-  type AdminAccountRole,
   type AdminPermissionKey,
   buildCorsHeaders,
   createObscuredDenyResponse,
@@ -52,7 +51,6 @@ type EdgeHookAdminOptions =
       requireAuth?: never;
       requireCron?: never;
       rateLimit?: AdminRateLimitConfig;
-      allowedRoles?: AdminAccountRole[];
       requiredPermission?: AdminPermissionKey | readonly AdminPermissionKey[];
       /** Also accept SUPABASE_SERVICE_ROLE_KEY as a valid caller (e.g. cron jobs). */
       allowServiceRole?: boolean;
@@ -64,7 +62,6 @@ type EdgeHookAdminOptions =
       requireAuth: true;
       requireCron?: never;
       rateLimit?: never;
-      allowedRoles?: never;
       requiredPermission?: never;
       allowServiceRole?: never;
       allowCronRole?: never;
@@ -76,7 +73,6 @@ type EdgeHookAdminOptions =
       requireCron: true;
       requireSync?: never;
       rateLimit?: never;
-      allowedRoles?: never;
       requiredPermission?: never;
       allowServiceRole?: boolean;
       allowCronRole?: true;
@@ -88,7 +84,6 @@ type EdgeHookAdminOptions =
       /** Strictly require ATTENDANCE_SYNC_KEY (or optionally SUPABASE_SERVICE_ROLE_KEY if allowServiceRole is true). */
       requireSync: true;
       rateLimit?: never;
-      allowedRoles?: never;
       requiredPermission?: never;
       allowServiceRole?: boolean;
       allowCronRole?: never;
@@ -99,7 +94,6 @@ type EdgeHookAdminOptions =
       requireCron?: false;
       requireSync?: false;
       rateLimit?: never;
-      allowedRoles?: never;
       requiredPermission?: never;
       allowServiceRole?: never;
       allowCronRole?: boolean;
@@ -399,7 +393,6 @@ export async function useEdgeHook<TSchema extends z.ZodTypeAny>(
           authHeader,
           corsHeaders,
           rateLimit: options.rateLimit,
-          allowedRoles: options.allowedRoles,
           requiredPermission: options.requiredPermission,
         });
 
@@ -424,7 +417,6 @@ export async function useEdgeHook<TSchema extends z.ZodTypeAny>(
         authHeader: options.req.headers.get('authorization'),
         corsHeaders,
         rateLimit: options.rateLimit,
-        allowedRoles: options.allowedRoles,
         requiredPermission: options.requiredPermission,
       });
 

@@ -23,16 +23,15 @@ export function FormHeaderCard({
   const title = form?.title ?? 'Form Submission';
   const availability = getFormSubmissionAvailability(form);
   const isOpen = availability.status === 'open';
-  const statusBadgeLabel = isOpen
-    ? 'Open'
-    : availability.reason === 'not_open_yet'
-      ? 'Upcoming'
-      : 'Closed';
-  const statusBadgeVariant = isOpen
-    ? 'default'
-    : availability.reason === 'not_open_yet'
-      ? 'secondary'
-      : 'outline';
+  let statusBadgeLabel = 'Closed';
+  let statusBadgeVariant: 'default' | 'secondary' | 'outline' = 'outline';
+  if (isOpen) {
+    statusBadgeLabel = 'Open';
+    statusBadgeVariant = 'default';
+  } else if (availability.reason === 'not_open_yet') {
+    statusBadgeLabel = 'Upcoming';
+    statusBadgeVariant = 'secondary';
+  }
   const hasSubmissionWindow = Boolean(form?.submission_opens_at || form?.submission_closes_at);
 
   let audienceLabel = 'Public';
@@ -84,7 +83,7 @@ export function FormHeaderCard({
         </div>
       )}
 
-      {isError && <p className="mt-2 text-sm text-destructive">Failed to load form details.</p>}
+      {isError && <p className="mt-2 text-sm text-danger">Failed to load form details.</p>}
 
       {form?.description && (
         <div className="mt-3">

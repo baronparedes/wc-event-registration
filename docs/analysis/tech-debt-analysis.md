@@ -4,7 +4,7 @@
 
 This document outlines technical debt and antipatterns found within the `wc-event-registration` codebase. It also acts as an active refactoring roadmap for tracking and addressing these issues systematically.
 
-**Last Audit:** December 12, 2026 (Previous Audits: December 10, 2026; December 9, 2026; December 8, 2026; December 2, 2026; October 6, 2026)
+**Last Audit:** December 24, 2026 (Previous Audits: December 12, 2026; December 10, 2026; December 9, 2026; December 8, 2026; December 2, 2026; October 6, 2026)
 
 ### Status Legend
 
@@ -254,6 +254,37 @@ Decisions recorded with user during the Dec 8, 2026 audit:
 
 ---
 
+### 13. December 24, 2026 Audit & Hardening (Phase 9)
+
+**Status:** ✅ **Completed** _(All Phase 9 Slices 9A–9D completed; 2 isolated follow-up items tracked in watchlist)_
+
+Full-repository audit across the 29 PRs/commits landed since Phase 8 (`87ee7c59`), covering `src/`, `supabase/functions/`, `apps/mobile/`, `src/sdk/`, `tools/`, `scripts/`, CI gates, and dependencies (excluding SQL migrations):
+
+- **Slice 9A — Security, RBAC Custom-Role Alignment & Edge Hotspots** — ✅ **Completed**:
+  - Patched production (`es-toolkit`) and dev (`parse5`, `semver`, `happy-dom@^21.0.4`) npm advisories (`0` production vulnerabilities); removed unused `@emnapi/runtime` devDependency; documented `exceljs` as a verified write-only CLI devDependency for `tools/vmt-data-sync`.
+  - Replaced hardcoded `'admin'` / `'super_admin'` / `'slod'` role checks with `admin_role_permissions` checks (`doesAdminRoleHavePermission`) in `process-approval-decision` and `upsert-attendance-saved-view` (with custom RBAC role Deno tests); retired unused `allowedRoles` option in `_shared/edge.ts` and `_shared/security/`.
+  - Eliminated full-table `users` scan, substring `.includes()` role matching, and sequential N+1 loops in `_shared/roleEmails.ts` (pushed `is_active = true` + `.or(role.ilike...)` down to PostgREST, added `hasMatchingRoleToken` exact token matching, parallelized `auth.admin.getUserById`, and added `_shared/__tests__/roleEmails.test.ts`) and parallelized `enqueueApprovalReviewEmail` in `submit-form-submission/handler.ts`.
+  - Aligned email contract in `cron-process-email-queue/categories.ts` (`EMAIL_TEMPLATE_SLUGS.VOLUNTEER_SCHEDULE`) and extracted inline HTML strings in `cron-upcoming-sunday-excused-export-email` and `outlookBatchDispatcher` into `_shared/emailTemplates/operationalDispatches.ts` (`renderBaseEmailLayout`).
+- **Slice 9B — Tooling, Precommit/CI Gates, SDK & Zero-Warning ESLint Baseline** — ✅ **Completed**:
+  - Scoped `pre-commit-fast.mjs` `mobileChanged` strictly to `apps/mobile/**` (with local `node_modules` guard) and included `api/` in related Vitest runs; extended `check-lockfile-sync.sh` to `apps/mobile/package-lock.json`; replaced deprecated `__dirname` with `import.meta.dirname` in `vitest.config.ts`.
+  - Updated `eslint.config.js` `globalIgnores` (`**/dist/**`, `**/.expo/**`, `**/expo-env.d.ts`, `coverage-edge/**`), enabled Node linting on `scripts/`, `tools/`, `vite.config.ts`, and `vite.sdk.config.ts` (fixing 5 surfaced lint issues), wired `npm run test:tools` (`node:test`) into `ci-gate.mjs` and `.github/workflows/ci.yml`, and expanded Semgrep paths to `apps` and `tools`.
+  - Resolved all 29 ESLint warnings (migrated `dynamicForm.watch()` to `useWatch()` across `InteractiveFieldsPreview`, `DynamicRegistrationFieldsStep`, and `FormFieldsStepCard` for React Compiler compatibility + eliminated all 28 `no-nested-ternary` warnings) and enforced `--max-warnings 0` on `npm run lint`.
+  - Enabled `"strict": true` in `tsconfig.node.json`, deduplicated & mtime-cached `welcomeHubSdkDevPlugin` with `vite.sdk.config.ts`, and guarded `attributeChangedCallback` (`oldValue === newValue || !this.isConnected`) in `src/sdk/signin-button.ts`.
+- **Slice 9C — UI Semantic Tokens, Dialog Ergonomics, Dead Code & Domain Hooks** — ✅ **Completed**:
+  - Replaced undefined Tailwind color utilities (`warning`, `destructive`, `success`, `text-text-secondary`, `bg-surface-50`) with valid semantic/theme tokens and fixed `AttendeeConfirmStep` dark mode (`dark:bg-teal-950/35`).
+  - Fixed Dialog ergonomics (`WeeklyDebriefModal` footer & `Switch`, dialog textarea `resize-none`, inner list scroll colocation in `SlotAttendeesModal` & `AttendeeDetailsModal`) and merged dynamic `useRbacRolesQuery()` custom roles into `AutomatedJobsTab`, `ScoringAndLeaveTab`, and `BroadcastConfirmDialog` (+ shared `isSuperAdminRole` in `src/lib/domain/auth/permissions.ts`).
+  - Removed 3 orphaned modules and their standalone tests (`AppMobileShell.tsx`, `ScaleToFit.tsx`, `useRecommendStandInMutation.ts`).
+  - Achieved 100% `src/hooks/domain/` boundary compliance (`AGENTS.md` §3): extracted 3 page-level API/auth calls (`connect/index.tsx`, `recruitment/import/index.tsx`, `settings/notifications/index.tsx`) into domain hooks, moved all 7 `createEdgeFunctionTextCaller`/`createEdgeFunctionStreamCaller` calls into `src/lib/domain/*/api.ts`, extracted `useNotificationsRealtime` to `state/` with an async `cancelled` unmount guard, relocated `connectedAppsKeys` to `src/config/constants/queryKeys.ts`, split all 4 multi-hook files into one-hook-per-file, replaced 4 trivial `useMemo` fallbacks, updated 6 Realtime barrel imports, and removed the avoidable `dynamic-fields/validation.ts` double cast.
+- **Slice 9D — CSV Monolith Decomposition, API Inline Types & >1,000 LOC Test Splits** — ✅ **Completed**:
+  - Decomposed `src/lib/domain/recruitment/importCsv.ts` (854 LOC → 6 LOC barrel) into `recruitment/csv-import/{types,normalizers,surveyReconstructor,stepInference,parser}.ts` sharing `parseCsvTextToRows` (`src/lib/infrastructure/csvParser.ts`) with `members/csv-import`.
+  - Consolidated all remaining ~80 inline `type`/`interface` declarations out of `api.ts` into `types.ts` across `attendance`, `registrations`, `public-registrations`, `forms`, `recruitment`, and `members` while preserving single-file `api.ts`.
+  - Split all 5 test suites exceeding 1,000 LOC (`SelectedDateDetails.test.tsx`, `process-approval-decision/__tests__/handler.test.ts`, `useEventRegistrationPageState.test.ts`, `ExcuseRequestPage.test.tsx`, `EventRegistrationPage.test.tsx`) into 10 scenario-focused test files under 685 LOC each.
+- **Phase 9 Deferred Watchlist (Isolated Follow-Up PRs)**:
+  - Wire generated `<Database>` schema types into frontend `createClient<Database>(...)` (`src/lib/infrastructure/supabase.ts`) in an isolated type-only PR to retire the 16 data-boundary `as unknown as` casts across `src/lib/domain/*/api.ts`.
+  - Add Jest / `jest-expo` mobile test runner in `apps/mobile` ahead of Phase 1 React Native feature screens.
+
+---
+
 ## Multi-Phase Refactoring Roadmap
 
 | Phase                                              | Task                                      |     Status     | Target Area                                                                                                                             |
@@ -289,3 +320,8 @@ Decisions recorded with user during the Dec 8, 2026 audit:
 |                                                    | Domain API Type Consolidation             |  ✅ Completed  | Preserved single-file `api.ts` per `AGENTS.md` §3; moved inline API types into `members/types.ts` and `services/types.ts`               |
 |                                                    | Bulk-Upsert Edge Function Extractions     |  ✅ Completed  | Extracted `answerNormalizer.ts`, `handler.ts`, and Deno tests for `bulk-upsert-public-registrations` & `bulk-upsert-attendance-answers` |
 |                                                    | Medium-Tier Splits & API Boundary Casts   |    📋 Open     | 520–615 LOC UI/Edge files, 31 data-boundary `as unknown as` casts, and 900–990 LOC test suites                                          |
+| **Phase 9: Dec 24, 2026 Audit & Hardening**        | Security, RBAC Custom Roles & Edge N+1    |  ✅ Completed  | `npm audit fix`, `happy-dom@21`, RBAC permissions in Edge Functions, `_shared/roleEmails.ts` pushdown & email contract builders         |
+|                                                    | Tooling, CI Gates, SDK & Zero-Warn ESLint |  ✅ Completed  | `precommit` mobile guard, `eslint.config.js` ignores & Node rules, `test:tools` in CI, `useWatch()`, `--max-warnings 0`, SDK hygiene    |
+|                                                    | UI Tokens, Dead Code & Hook Layer Purity  |  ✅ Completed  | Undefined Tailwind tokens, Dialog ergonomics, 3 orphaned modules removed, 0 page API calls / hook Edge callers, one-hook-per-file       |
+|                                                    | CSV Monolith, API Types & >1k Test Splits |  ✅ Completed  | Split `recruitment/importCsv.ts` (854 LOC) + shared CSV parser, `api.ts` inline types → `types.ts`, split 5 >1,000 LOC test suites      |
+|                                                    | Watchlist (`Database` Client & `exceljs`) |    📋 Open     | Isolated `createClient<Database>` frontend PR; `apps/mobile` Jest harness; `exceljs` verified write-only CLI devDependency              |

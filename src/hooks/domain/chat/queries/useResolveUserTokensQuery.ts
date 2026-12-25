@@ -1,31 +1,15 @@
 import { useMemo } from 'react';
 
-import { useQuery } from '@tanstack/react-query';
+import type { ResolveTokensRequest, ResolveTokensResponse, ResolvedToken } from '@/lib/domain/chat';
 
 import {
-  type ResolveTokensRequest,
-  type ResolveTokensResponse,
-  type ResolvedToken,
-  resolveUserTokens,
-} from '@/lib/domain/chat';
+  CACHE_DURATION_MS,
+  USER_TOKEN_MAP_QUERY_KEY,
+  useUserTokenMapQuery,
+} from './useUserTokenMapQuery';
 
+export { CACHE_DURATION_MS, USER_TOKEN_MAP_QUERY_KEY };
 export type { ResolveTokensRequest, ResolveTokensResponse, ResolvedToken };
-
-export const USER_TOKEN_MAP_QUERY_KEY = ['user-token-map'] as const;
-export const CACHE_DURATION_MS = 60 * 60 * 1000; // 1 hour
-
-/**
- * Pre-fetches and caches all user tokens purely in React Query memory (no disk/sessionStorage).
- * Resolves all tokens in frontend memory without making repetitive network calls during chat streaming.
- */
-export function useUserTokenMapQuery() {
-  return useQuery({
-    queryKey: USER_TOKEN_MAP_QUERY_KEY,
-    queryFn: () => resolveUserTokens({}),
-    staleTime: CACHE_DURATION_MS,
-    gcTime: CACHE_DURATION_MS,
-  });
-}
 
 /**
  * Hook to resolve specific user tokens (or all tokens) from the in-memory React Query map.

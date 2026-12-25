@@ -8,7 +8,7 @@ import {
   useSaveFormFieldMutation,
   useSaveFormMutation,
   useSubmitFormMutation,
-} from '@/hooks/domain/forms/mutations/useFormMutations';
+} from '@/hooks/domain/forms';
 import { adminFormQueryKey } from '@/hooks/domain/forms/queries/useAdminFormQuery';
 import { ADMIN_FORMS_QUERY_KEY } from '@/hooks/domain/forms/queries/useAdminFormsQuery';
 import { formFieldsQueryKey } from '@/hooks/domain/forms/queries/useFormFieldsQuery';

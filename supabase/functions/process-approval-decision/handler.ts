@@ -1,6 +1,6 @@
 import { AUTH, RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
-import { resolveRoleEmails } from '../_shared/roleEmails.ts';
+import { hasMatchingRoleToken, resolveRoleEmails } from '../_shared/roleEmails.ts';
 import { requireAdminAccess } from '../_shared/security.ts';
 import { parseFunctionEnvironment } from '../_shared/validation.ts';
 import { handleDelegateApproval, handleSubmitDecision } from './decisionHandler.ts';
@@ -74,6 +74,8 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
   let authenticatedEmail: string | null = null;
   let authenticatedUserId: string | null = null;
   let authenticatedRole: string | null = null;
+  let canWriteAdminData = false;
+  let canManageAdminRoles = false;
   let memberUserId: string | null = null;
   let memberRole: string | null = null;
 
@@ -103,6 +105,7 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
     authenticatedEmail = adminAccess.email;
     authenticatedUserId = adminAccess.userId;
     authenticatedRole = adminAccess.role;
+    canWriteAdminData = true;
   } else if (!token) {
     const authUser = await resolveAuthenticatedUser(supabase, authHeader);
     if (!authUser) {
@@ -143,6 +146,23 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
   } else if (action === 'submit_decision') {
     authenticatedEmail = await resolveOptionalAuthenticatedEmail(supabase, authHeader);
   }
+
+  if (authenticatedRole) {
+    const { data: rolePermRows } = await supabase
+      .from('admin_role_permissions')
+      .select('permission')
+      .eq('role', authenticatedRole)
+      .in('permission', ['canWriteAdminData', 'canManageAdminRoles']);
+
+    const grantedSet = new Set((rolePermRows ?? []).map((row) => row.permission));
+    canWriteAdminData = canWriteAdminData || grantedSet.has('canWriteAdminData');
+    canManageAdminRoles =
+      grantedSet.has('canManageAdminRoles') ||
+      authenticatedRole.trim().toLowerCase() === 'super_admin';
+  }
+
+  const isSuperAdminCaller = canManageAdminRoles;
+  const isFullAdmin = isSuperAdminCaller || canWriteAdminData;
 
   try {
     // 1. Fetch approval request
@@ -185,8 +205,9 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
       const normalizedAssignedRole = approval.assigned_to_role?.trim().toLowerCase() ?? null;
       const normalizedAssignedEmail = approval.assigned_to_email?.trim().toLowerCase() ?? null;
 
-      // Admins cannot override approvals assigned to a Super Admin (by role or specific user)
-      if (!token && authenticatedRole === 'admin') {
+      // Non-super-admin write roles (built-in 'admin' and custom roles with canWriteAdminData)
+      // cannot override approvals assigned to a Super Admin (by role or specific user)
+      if (!token && isFullAdmin && !isSuperAdminCaller) {
         let targetsSuperAdmin = normalizedAssignedRole === 'super_admin';
         if (!targetsSuperAdmin && normalizedAssignedEmail) {
           try {
@@ -206,14 +227,12 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
         }
       }
 
-      // Non-admin roles and members can only approve/decline requests assigned to them directly or to their role
-      const isFullAdmin = authenticatedRole === 'super_admin' || authenticatedRole === 'admin';
+      // Non-write roles and members can only approve/decline requests assigned to them directly or to their role
       if (!token && !isFullAdmin) {
         const assignedEmail = normalizedAssignedEmail;
         const normalizedAuthEmail = authenticatedEmail?.trim().toLowerCase() ?? null;
         const assignedRole = normalizedAssignedRole;
         const normalizedAuthRole = authenticatedRole?.trim().toLowerCase() ?? null;
-        const normalizedMemberRole = memberRole?.trim().toLowerCase() ?? null;
 
         const isAssignedByEmail = Boolean(
           assignedEmail && normalizedAuthEmail && assignedEmail === normalizedAuthEmail,
@@ -227,7 +246,7 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
           assignedRole && normalizedAuthRole && assignedRole === normalizedAuthRole,
         );
         const isAssignedByMemberRole = Boolean(
-          assignedRole && normalizedMemberRole && normalizedMemberRole.includes(assignedRole),
+          assignedRole && hasMatchingRoleToken(memberRole, [assignedRole]),
         );
 
         if (
@@ -255,7 +274,7 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
     }
 
     if (action === 'delegate_approval') {
-      if (authenticatedRole === 'admin') {
+      if (!isSuperAdminCaller) {
         const normalizedAssignedRole = approval.assigned_to_role?.trim().toLowerCase() ?? null;
         const normalizedAssignedEmail = approval.assigned_to_email?.trim().toLowerCase() ?? null;
         let targetsSuperAdmin = normalizedAssignedRole === 'super_admin';

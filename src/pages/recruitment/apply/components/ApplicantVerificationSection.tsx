@@ -132,7 +132,7 @@ export function ApplicantVerificationSection({
         </p>
       </header>
 
-      {application.avatar_image_base64 ? (
+      {application.avatar_image_base64 && (
         <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4">
           <img
             src={application.avatar_image_base64}
@@ -144,7 +144,8 @@ export function ApplicantVerificationSection({
             <p className="text-xs text-muted">Attached to your recruitment application</p>
           </div>
         </div>
-      ) : existingAvatarObjectKey ? (
+      )}
+      {!application.avatar_image_base64 && existingAvatarObjectKey && (
         <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-4">
           <Avatar
             avatarObjectKey={existingAvatarObjectKey}
@@ -156,7 +157,7 @@ export function ApplicantVerificationSection({
             <p className="text-xs text-muted">Reusing existing Welcome Center member photo</p>
           </div>
         </div>
-      ) : null}
+      )}
 
       {sections.map((section) => (
         <section

@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 import { execSync } from 'child_process';
+import { existsSync } from 'fs';
 
-const stripAnsi = (str) => (str ? str.replace(/\x1B\[[0-9;]*[a-zA-Z]/g, '') : '');
+const ANSI_ESCAPE = String.fromCharCode(0x1b);
+const ANSI_REGEX = new RegExp(`${ANSI_ESCAPE}\\[[0-9;]*[a-zA-Z]`, 'g');
+const stripAnsi = (str) => (str ? str.replace(ANSI_REGEX, '') : '');
 
 const steps = [
   {
@@ -15,6 +18,18 @@ const steps = [
   {
     name: 'TypeScript & App Build',
     cmd: 'npm run build:agent',
+  },
+  ...(existsSync('apps/mobile/node_modules')
+    ? [
+        {
+          name: 'Mobile TypeScript',
+          cmd: 'npm run mobile:check',
+        },
+      ]
+    : []),
+  {
+    name: 'Tooling Unit Tests (node:test)',
+    cmd: 'npm run test:tools',
   },
   {
     name: 'React Unit Tests & Coverage',

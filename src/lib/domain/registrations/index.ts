@@ -37,6 +37,8 @@ export {
   reactivateRegistration,
   submitRegistration,
   fetchRegistrationNames,
+  downloadRegistrationsTemplateCsv,
+  exportRegistrationsCsv,
   type RegistrationAnswerCount,
   type RegistrationListRow,
   type RegistrationMemberRow,

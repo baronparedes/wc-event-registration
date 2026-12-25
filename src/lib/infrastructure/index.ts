@@ -39,6 +39,7 @@ export {
 } from './pagination';
 
 export { parseErrorToJsonOrString } from './errorUtils';
+export { parseCsvTextToRows } from './csvParser';
 export { DOMPurify } from './dompurify';
 export { fileToJpegDataUrl } from './imageUtils';
 export {

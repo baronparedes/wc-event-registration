@@ -1,8 +1,30 @@
-import { createEdgeFunctionCaller } from '@/lib/infrastructure';
+import { createEdgeFunctionCaller, createEdgeFunctionStreamCaller } from '@/lib/infrastructure';
 
-import type { ResolveTokensRequest, ResolveTokensResponse, ResolvedToken } from './types';
+import type {
+  ChatStreamRequest,
+  ResolveTokensRequest,
+  ResolveTokensResponse,
+  ResolvedToken,
+} from './types';
 
-export type { ResolveTokensRequest, ResolveTokensResponse, ResolvedToken } from './types';
+export type {
+  ChatMessage,
+  ChatMessageRole,
+  ChatStreamRequest,
+  ResolveTokensRequest,
+  ResolveTokensResponse,
+  ResolvedToken,
+} from './types';
+
+const callChatStream = createEdgeFunctionStreamCaller<ChatStreamRequest>('chat');
+
+export async function streamChatCompletion(
+  payload: ChatStreamRequest,
+  onChunk: (text: string) => void,
+  options?: { signal?: AbortSignal },
+): Promise<void> {
+  await callChatStream(payload, onChunk, options);
+}
 
 export async function resolveUserTokens(
   payload: ResolveTokensRequest = {},

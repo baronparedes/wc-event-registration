@@ -15,6 +15,7 @@ import { useAdminAuthQuery, useApproverUsersQuery } from '@/hooks/domain/auth';
 import { useCurrentProfileQuery } from '@/hooks/domain/members';
 import { useIsMobileViewport } from '@/hooks/utils';
 import type { ApprovalEntityType, ApprovalRequest, ApprovalStatus } from '@/lib/domain/approvals';
+import { isSuperAdminRole } from '@/lib/domain/auth';
 
 import {
   ApprovalFiltersToolbar,
@@ -64,7 +65,7 @@ export function AdminApprovalsPage() {
     () =>
       new Set(
         approverUsers
-          .filter((u) => u.role.toLowerCase() === 'super_admin')
+          .filter((u) => isSuperAdminRole(u.role))
           .map((u) => u.email.trim().toLowerCase()),
       ),
     [approverUsers],
@@ -154,7 +155,7 @@ export function AdminApprovalsPage() {
 
   const isAssignedToSuperAdmin = (req: ApprovalRequest | null) => {
     if (!req) return false;
-    if (req.assigned_to_role?.trim().toLowerCase() === 'super_admin') return true;
+    if (isSuperAdminRole(req.assigned_to_role)) return true;
     const assignedEmail = req.assigned_to_email?.trim().toLowerCase() ?? null;
     return Boolean(assignedEmail && superAdminEmails.has(assignedEmail));
   };

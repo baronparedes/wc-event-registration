@@ -148,7 +148,7 @@ function createAdminAndSheetsFetchMock(options: {
 
     if (url.includes('/rest/v1/admin_role_permissions')) {
       return Promise.resolve(
-        new Response(JSON.stringify({ permission: 'canWriteAdminData' }), {
+        new Response(JSON.stringify([{ permission: 'canWriteAdminData' }]), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),

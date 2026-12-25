@@ -77,32 +77,34 @@ function createMockSupabase(
         };
       }
       if (table === 'users') {
-        return {
-          select: () => ({
-            not: () =>
-              Promise.resolve({
-                data: overrides.allUsers ?? [
-                  { email: 'member1@example.com', role: 'Usher' },
-                  { email: 'member2@example.com', role: 'Prayer Coach' },
-                ],
-                error: null,
-              }),
-            eq: () => ({
-              maybeSingle: () =>
-                Promise.resolve({
-                  data:
-                    overrides.userData !== undefined
-                      ? overrides.userData
-                      : { email: 'user@example.com' },
-                  error: null,
-                }),
+        const defaultUsers = overrides.allUsers ?? [
+          { email: 'member1@example.com', role: 'Usher' },
+          { email: 'member2@example.com', role: 'Prayer Coach' },
+        ];
+        const usersChain = {
+          eq: () => usersChain,
+          not: () => usersChain,
+          or: () => Promise.resolve({ data: defaultUsers, error: null }),
+          maybeSingle: () =>
+            Promise.resolve({
+              data:
+                overrides.userData !== undefined
+                  ? overrides.userData
+                  : { email: 'user@example.com' },
+              error: null,
             }),
-            in: () =>
-              Promise.resolve({
-                data: overrides.authUsers ?? [{ email: 'admin@example.com' }],
-                error: null,
-              }),
-          }),
+          in: () =>
+            Promise.resolve({
+              data: overrides.authUsers ?? [{ email: 'admin@example.com' }],
+              error: null,
+            }),
+          then: (
+            onfulfilled?: ((value: { data: typeof defaultUsers; error: null }) => unknown) | null,
+            onrejected?: ((reason: unknown) => unknown) | null,
+          ) => Promise.resolve({ data: defaultUsers, error: null }).then(onfulfilled, onrejected),
+        };
+        return {
+          select: () => usersChain,
         };
       }
       if (table === 'admins') {

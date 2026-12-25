@@ -28,6 +28,14 @@ vi.mock('@/hooks/domain/app-settings', () => ({
   }),
 }));
 
+vi.mock('@/hooks/domain/auth', () => ({
+  useRbacRolesQuery: () => ({
+    data: undefined,
+    isLoading: false,
+    error: null,
+  }),
+}));
+
 vi.mock('@/hooks/domain/hub-calendar', () => ({
   useSendUpcomingSundayForecastMutation: () => ({
     mutateAsync: mocks.sendForecastMutateAsync,

@@ -1,9 +1,10 @@
-export { connectedAppsKeys } from './queryKeys';
+export { connectedAppsKeys } from '@/config/constants';
 export { useActiveMemberRoleCountsQuery } from './useActiveMemberRoleCountsQuery';
 export { useActiveMembersByRolesQuery } from './useActiveMembersByRolesQuery';
 export { useAppAccessEventsQuery } from './useAppAccessEventsQuery';
 export { useAppAccessMemberSearchQuery } from './useAppAccessMemberSearchQuery';
 export { useBulkSetAppAccessMutation } from './useBulkSetAppAccessMutation';
+export { useConnectAppInspectQuery } from './useConnectAppInspectQuery';
 export { useConnectedAppKeysQuery } from './useConnectedAppKeysQuery';
 export { useConnectedAppsQuery } from './useConnectedAppsQuery';
 export { useIssueAppAuthCodeMutation } from './useIssueAppAuthCodeMutation';

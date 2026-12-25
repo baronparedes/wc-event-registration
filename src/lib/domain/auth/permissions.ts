@@ -14,6 +14,10 @@ export function isKioskAdminRole(role?: AdminRole | null): boolean {
   return role === 'kiosk';
 }
 
+export function isSuperAdminRole(role?: string | null): boolean {
+  return role?.trim().toLowerCase() === 'super_admin';
+}
+
 export function getAdminRoleBadgeVariant(role?: string | null): AdminRoleBadgeVariant {
   switch (role?.trim().toLowerCase()) {
     case 'super_admin':

@@ -5,7 +5,7 @@ import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import type {
   FormSubmissionRealtimeEvent,
   FormSubmissionRealtimeEventType,
-} from '@/lib/domain/forms/types';
+} from '@/lib/domain/forms';
 import { supabase } from '@/lib/infrastructure';
 
 type FormSubmissionRow = {

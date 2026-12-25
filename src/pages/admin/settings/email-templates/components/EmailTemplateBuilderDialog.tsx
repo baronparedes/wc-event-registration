@@ -200,6 +200,7 @@ function EmailTemplateBuilderForm({ template, onClose, onSuccess }: FormProps) {
                 error={errors.required_variables_raw?.message}
                 helperText="Dynamic variable keys passed to the Resend template."
                 rows={2}
+                textareaClassName="resize-none"
                 {...field}
                 value={field.value ?? ''}
               />
@@ -207,7 +208,7 @@ function EmailTemplateBuilderForm({ template, onClose, onSuccess }: FormProps) {
           />
 
           {parsedVariables.length > 0 && (
-            <div className="rounded-lg border border-border bg-surface-50 p-2.5 space-y-1.5">
+            <div className="rounded-lg border border-border bg-surface-subtle p-2.5 space-y-1.5">
               <span className="text-xs font-medium text-muted">Parsed Variables Preview:</span>
               <div className="flex flex-wrap gap-1">
                 {parsedVariables.map((variable) => (

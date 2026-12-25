@@ -9,16 +9,17 @@ import {
 import type { CreateMemberInput } from './schemas';
 import type {
   AdminMemberExcuseRow,
-  AdminMemberExcuseStatus,
   AdminMemberExcusesKpisRpcRow,
   BulkUpsertMembersInput,
   BulkUpsertMembersResponse,
   CreateMemberResponse,
   ExcusedMemberRecord,
-  ExistingRegistrationState,
-  ExistingSubmissionState,
   FetchAdminMemberExcusesPageParams,
   FetchMembersAttendanceScoresOptions,
+  GetExcusedMembersRequest,
+  GetExcusedMembersResponse,
+  GetMemberExcusedScheduleRequest,
+  GetMemberExcusedScheduleResponse,
   GoogleMemberSyncPreviewResult,
   GoogleMemberSyncPreviewStreamEvent,
   GoogleMemberSyncProgress,
@@ -31,13 +32,14 @@ import type {
   MemberImportSnapshotRow,
   MemberLatestServiceAttendanceRow,
   MemberLookupParams,
-  MemberLookupProfile,
+  MemberLookupResponse,
   MemberLookupResult,
   MemberMetadataRow,
   MemberStatusFilter,
   MemberUpdatePayload,
   MemberUserListRow,
   MemberUserRow,
+  RawAdminMemberExcusePageRpcRow,
   UpdateMemberIdRequest,
   UpdateMemberIdResponse,
   UploadMemberAvatarRequest,
@@ -312,13 +314,6 @@ export async function uploadMemberAvatar(
   return caller(payload);
 }
 
-interface MemberLookupResponse {
-  success: true;
-  profile: MemberLookupProfile | null;
-  existing_registration: ExistingRegistrationState | null;
-  existing_submission: ExistingSubmissionState | null;
-}
-
 export async function lookupMember(params: MemberLookupParams): Promise<MemberLookupResult> {
   const caller = createEdgeFunctionCaller<MemberLookupParams, MemberLookupResponse>(
     'member-lookup',
@@ -334,30 +329,6 @@ export async function lookupMember(params: MemberLookupParams): Promise<MemberLo
 // ============================================================================
 // Attendance Scores & Member Excuses
 // ============================================================================
-
-type RawAdminMemberExcusePageRpcRow = {
-  id: string;
-  user_id: string;
-  member_id: string;
-  request_date: string;
-  start_date: string | null;
-  end_date: string | null;
-  is_long_leave: boolean;
-  services: string[] | null;
-  reason: string | null;
-  status: AdminMemberExcuseStatus;
-  approval_request_id: string | null;
-  created_at: string;
-  updated_at: string;
-  user_member_id: string | null;
-  user_full_name: string | null;
-  user_avatar_object_key: string | null;
-  user_role: string | null;
-  user_category: string | null;
-  user_is_active: boolean | null;
-  user_email: string | null;
-  total_count: number;
-};
 
 export async function fetchMembersAttendanceScores(
   weeksOrOptions: number | FetchMembersAttendanceScoresOptions = 12,
@@ -548,17 +519,6 @@ export async function fetchAdminMemberExcusesPage(
   return { rows, count: totalCount };
 }
 
-type GetExcusedMembersRequest = {
-  year: number;
-  monthIndex: number;
-};
-
-type GetExcusedMembersResponse = {
-  success: boolean;
-  records: ExcusedMemberRecord[];
-  error?: string;
-};
-
 export async function fetchExcusedMembers(
   year: number,
   monthIndex: number,
@@ -572,18 +532,6 @@ export async function fetchExcusedMembers(
   }
   return result.records;
 }
-
-type GetMemberExcusedScheduleRequest = {
-  year: number;
-  monthIndex: number;
-  userId?: string;
-};
-
-type GetMemberExcusedScheduleResponse = {
-  success: boolean;
-  records: ExcusedMemberRecord[];
-  error?: string;
-};
 
 export async function fetchMemberExcusedSchedule(
   year: number,

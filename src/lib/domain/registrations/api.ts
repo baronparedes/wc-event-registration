@@ -1,76 +1,53 @@
-import { z } from 'zod';
+import {
+  createEdgeFunctionCaller,
+  createEdgeFunctionTextCaller,
+  supabase,
+} from '@/lib/infrastructure';
 
-import type { DynamicFieldResponseValues } from '@/lib/domain/event-fields';
-import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
-
-import type { BulkRegistrationCsvRowInput } from './csv-parser';
 import { exportRegistrationNamesResponseSchema } from './schemas';
-import type { RegistrationStatus } from './types';
+import type {
+  BulkUpsertRegistrationsRequest,
+  BulkUpsertRegistrationsResponse,
+  CancelRegistrationErrorResponse,
+  CancelRegistrationRequest,
+  CancelRegistrationResponse,
+  ExportRegistrationNamesResponse,
+  ReactivateRegistrationErrorResponse,
+  ReactivateRegistrationRequest,
+  ReactivateRegistrationResponse,
+  RegistrationAnswerCount,
+  RegistrationDetailJoinedAnswer,
+  RegistrationDetailJoinedUser,
+  RegistrationDetailRow,
+  RegistrationListRow,
+  RegistrationMemberRow,
+  RegistrationNamesRequest,
+  RegistrationNamesResponse,
+  SubmitRegistrationError,
+  SubmitRegistrationRequest,
+  SubmitRegistrationResult,
+  SubmitRegistrationSuccess,
+} from './types';
 
-export type ExportRegistrationNamesResponse = z.infer<typeof exportRegistrationNamesResponseSchema>;
-
-export type RegistrationAnswerCount = {
-  count: number | null;
+export type {
+  BulkUpsertRegistrationsRequest,
+  BulkUpsertRegistrationsResponse,
+  CancelRegistrationRequest,
+  CancelRegistrationResponse,
+  ExportRegistrationNamesResponse,
+  ReactivateRegistrationRequest,
+  ReactivateRegistrationResponse,
+  RegistrationAnswerCount,
+  RegistrationDetailJoinedAnswer,
+  RegistrationDetailJoinedUser,
+  RegistrationDetailRow,
+  RegistrationListRow,
+  RegistrationMemberRow,
+  SubmitRegistrationError,
+  SubmitRegistrationRequest,
+  SubmitRegistrationResult,
+  SubmitRegistrationSuccess,
 };
-
-export type RegistrationListRow = {
-  id: string;
-  event_id: string;
-  user_id: string;
-  status: RegistrationStatus;
-  submitted_at: string;
-  updated_at: string | null;
-  registration_answers?: RegistrationAnswerCount[] | null;
-};
-
-export type RegistrationMemberRow = {
-  id: string;
-  member_id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  role?: unknown;
-  category?: unknown;
-};
-
-export interface RegistrationDetailJoinedUser {
-  id: string;
-  member_id: string;
-  full_name: string;
-  email: string;
-  phone: string | null;
-  nickname: string | null;
-  role?: unknown;
-  category?: unknown;
-}
-
-export interface RegistrationDetailJoinedAnswer {
-  id: string;
-  event_field_id: string;
-  answer_text: string | null;
-  answer_number: number | null;
-  answer_boolean: boolean | null;
-  answer_date: string | null;
-  answer_json: unknown;
-  event_fields: {
-    id: string;
-    field_key: string;
-    label: string;
-    field_type: string;
-    display_order: number;
-  } | null;
-}
-
-export interface RegistrationDetailRow {
-  id: string;
-  event_id: string;
-  user_id: string;
-  status: RegistrationStatus;
-  submitted_at: string;
-  updated_at: string | null;
-  users: RegistrationDetailJoinedUser | RegistrationDetailJoinedUser[] | null;
-  registration_answers: RegistrationDetailJoinedAnswer[] | null;
-}
 
 function escapeOrFilterValue(value: string): string {
   return value.replace(/[,%_]/g, (char) => `\\${char}`);
@@ -151,20 +128,6 @@ export async function fetchRegistrationDetail(
   return data as unknown as RegistrationDetailRow;
 }
 
-export type BulkUpsertRegistrationsRequest = {
-  event_id: string;
-  rows: BulkRegistrationCsvRowInput[];
-  uploaded_field_keys?: string[];
-};
-
-export type BulkUpsertRegistrationsResponse = {
-  success: boolean;
-  imported_count: number;
-  created_count: number;
-  updated_count: number;
-  error?: string;
-};
-
 export async function bulkUpsertRegistrations(
   input: BulkUpsertRegistrationsRequest,
 ): Promise<BulkUpsertRegistrationsResponse> {
@@ -173,22 +136,6 @@ export async function bulkUpsertRegistrations(
     BulkUpsertRegistrationsResponse
   >('bulk-upsert-registrations');
   return caller(input);
-}
-
-export interface CancelRegistrationRequest {
-  registration_id: string;
-  reason?: string;
-}
-
-export interface CancelRegistrationResponse {
-  success: true;
-  registration_id: string;
-}
-
-interface CancelRegistrationErrorResponse {
-  success: false;
-  error: string;
-  error_code?: string;
 }
 
 export async function cancelRegistration(
@@ -206,21 +153,6 @@ export async function cancelRegistration(
   return response;
 }
 
-export interface ReactivateRegistrationRequest {
-  registration_id: string;
-}
-
-export interface ReactivateRegistrationResponse {
-  success: true;
-  registration_id: string;
-}
-
-interface ReactivateRegistrationErrorResponse {
-  success: false;
-  error: string;
-  error_code?: string;
-}
-
 export async function reactivateRegistration(
   data: ReactivateRegistrationRequest,
 ): Promise<ReactivateRegistrationResponse> {
@@ -236,34 +168,6 @@ export async function reactivateRegistration(
   return response;
 }
 
-export interface SubmitRegistrationRequest {
-  event_slug: string;
-  member_token: string;
-  responses: DynamicFieldResponseValues;
-  idempotency_key: string;
-}
-
-export interface SubmitRegistrationSuccess {
-  success: true;
-  registration_id: string;
-  status: 'submitted' | 'updated';
-  is_new: boolean;
-  message: string;
-}
-
-export interface SubmitRegistrationError {
-  success: false;
-  error: string;
-  error_code?: string;
-  error_detail?: string;
-  errors?: Array<{
-    fieldKey: string;
-    message: string;
-  }>;
-}
-
-export type SubmitRegistrationResult = SubmitRegistrationSuccess | SubmitRegistrationError;
-
 export async function submitRegistration(
   data: SubmitRegistrationRequest,
 ): Promise<SubmitRegistrationResult> {
@@ -271,34 +175,6 @@ export async function submitRegistration(
     'submit-registration-v2',
   );
   return caller(data);
-}
-
-interface RegistrationNamesRequest {
-  event_id: string;
-  response_mode: 'names_json';
-}
-
-interface RegistrationNamesResponse {
-  success: boolean;
-  event_title: string;
-  row_count: number;
-  answer_fields: Array<{
-    field_id: string;
-    label: string;
-  }>;
-  rows: Array<{
-    full_name: string;
-    member_id: string;
-    email: string;
-    phone: string;
-    metadata: string;
-    role: string;
-    category: string;
-    registration_status: string;
-    submitted_at: string;
-    updated_at: string;
-    answer_values: Record<string, string>;
-  }>;
 }
 
 export async function fetchRegistrationNames(
@@ -315,4 +191,16 @@ export async function fetchRegistrationNames(
   }
 
   return parsed.data;
+}
+
+export async function downloadRegistrationsTemplateCsv(eventId: string) {
+  const caller = createEdgeFunctionTextCaller<{ event_id: string }>(
+    'download-registrations-template',
+  );
+  return caller({ event_id: eventId });
+}
+
+export async function exportRegistrationsCsv(eventId: string) {
+  const caller = createEdgeFunctionTextCaller<{ event_id: string }>('export-registrations-csv');
+  return caller({ event_id: eventId });
 }

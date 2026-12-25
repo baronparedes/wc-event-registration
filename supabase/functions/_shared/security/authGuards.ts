@@ -50,6 +50,32 @@ function extractBearerToken(authHeader: string | null): string | null {
   return token.length > 0 ? token : null;
 }
 
+export async function doesAdminRoleHavePermission(
+  client: Pick<ReturnType<typeof createClient>, 'from'>,
+  role: string | null | undefined,
+  permission: AdminPermissionKey | readonly AdminPermissionKey[],
+): Promise<boolean> {
+  const normalizedRole = role?.trim();
+  if (!normalizedRole) {
+    return false;
+  }
+
+  const requiredPermissions: readonly AdminPermissionKey[] = Array.isArray(permission)
+    ? permission
+    : [permission];
+  if (requiredPermissions.length === 0) {
+    return false;
+  }
+
+  const { data: permissionRows, error: permissionError } = await client
+    .from('admin_role_permissions')
+    .select('permission')
+    .eq('role', normalizedRole)
+    .in('permission', [...requiredPermissions]);
+
+  return Boolean(!permissionError && permissionRows && permissionRows.length > 0);
+}
+
 export async function requireAdminAccess(options: AdminGuardOptions): Promise<AdminGuardResult> {
   const {
     requestId,
@@ -59,7 +85,6 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
     authHeader,
     corsHeaders,
     rateLimit,
-    allowedRoles,
     requiredPermission,
   } = options;
 
@@ -141,27 +166,15 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
     return createUnauthorizedResult(corsHeaders);
   }
 
-  if (allowedRoles && !allowedRoles.includes(adminRecord.role)) {
+  const effectivePermission = requiredPermission ?? DEFAULT_ADMIN_PERMISSION;
+  const hasPermission = await doesAdminRoleHavePermission(
+    authClient,
+    adminRecord.role,
+    effectivePermission,
+  );
+
+  if (!hasPermission) {
     return createUnauthorizedResult(corsHeaders);
-  }
-
-  if (requiredPermission !== undefined || !allowedRoles) {
-    const effectivePermission = requiredPermission ?? DEFAULT_ADMIN_PERMISSION;
-    const requiredPermissions: readonly AdminPermissionKey[] = Array.isArray(effectivePermission)
-      ? effectivePermission
-      : [effectivePermission];
-
-    const { data: permissionRows, error: permissionError } = await authClient
-      .from('admin_role_permissions')
-      .select('permission')
-      .eq('role', adminRecord.role)
-      .in('permission', [...requiredPermissions]);
-
-    if (permissionError || !permissionRows || permissionRows.length === 0) {
-      return createUnauthorizedResult(corsHeaders);
-    }
-
-    return { ok: true, userId, email: userEmail, role: adminRecord.role };
   }
 
   return { ok: true, userId, email: userEmail, role: adminRecord.role };

@@ -282,7 +282,10 @@ export class WelcomeHubSigninElement extends HTMLElement {
     this.render();
   }
 
-  attributeChangedCallback(): void {
+  attributeChangedCallback(_name: string, oldValue: string | null, newValue: string | null): void {
+    if (oldValue === newValue || !this.isConnected) {
+      return;
+    }
     this.render();
   }
 

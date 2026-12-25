@@ -15,8 +15,8 @@ import { ArrowRight, AtSign, Square } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui';
-import type { ResolvedToken } from '@/hooks/domain/chat/queries/useResolveUserTokensQuery';
 import { useIsMobileViewport } from '@/hooks/utils';
+import type { ResolvedToken } from '@/lib/domain/chat';
 import { findMentionCandidates, splitTextByMentions } from '@/lib/domain/chat';
 
 import { type ChatInputFormValues, chatInputSchema } from '../types';

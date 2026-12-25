@@ -1,44 +1,36 @@
-import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
+import {
+  createEdgeFunctionCaller,
+  createEdgeFunctionTextCaller,
+  supabase,
+} from '@/lib/infrastructure';
 
-import type { BulkPublicRegistrationCsvRowInput } from './csv-parser';
 import type {
+  BulkUpsertPublicRegistrationsRequest,
+  BulkUpsertPublicRegistrationsResponse,
+  CancelPublicRegistrationErrorResponse,
   CancelPublicRegistrationRequest,
+  CancelPublicRegistrationResponse,
+  PublicAttendeeCheckRequest,
   PublicRegistrationCheckResult,
+  PublicRegistrationDetailJoinedAnswer,
+  PublicRegistrationDetailRow,
   PublicRegistrationSummary,
+  ReactivatePublicRegistrationErrorResponse,
+  ReactivatePublicRegistrationRequest,
+  ReactivatePublicRegistrationResponse,
   SubmitPublicRegistrationRequest,
   SubmitPublicRegistrationResult,
 } from './types';
 
-export interface PublicRegistrationDetailJoinedAnswer {
-  id: string;
-  event_field_id: string;
-  answer_text: string | null;
-  answer_number: number | null;
-  answer_boolean: boolean | null;
-  answer_date: string | null;
-  answer_json: unknown;
-  event_fields: {
-    id: string;
-    field_key: string;
-    label: string;
-    field_type: string;
-    display_order: number;
-  } | null;
-}
-
-export interface PublicRegistrationDetailRow {
-  id: string;
-  event_id: string;
-  first_name: string;
-  last_name: string;
-  nickname: string | null;
-  email: string;
-  phone: string | null;
-  status: string;
-  submitted_at: string;
-  updated_at: string;
-  public_registration_answers: PublicRegistrationDetailJoinedAnswer[] | null;
-}
+export type {
+  BulkUpsertPublicRegistrationsRequest,
+  BulkUpsertPublicRegistrationsResponse,
+  CancelPublicRegistrationResponse,
+  PublicRegistrationDetailJoinedAnswer,
+  PublicRegistrationDetailRow,
+  ReactivatePublicRegistrationRequest,
+  ReactivatePublicRegistrationResponse,
+};
 
 function escapeOrFilterValue(value: string): string {
   return value.replace(/[,%_]/g, (char) => `\\${char}`);
@@ -69,10 +61,7 @@ export async function fetchEventPublicRegistrationsPage(params: {
   }
 
   const { data, error, count } = await query;
-
-  if (error) {
-    throw error;
-  }
+  if (error) throw error;
 
   return { rows: (data ?? []) as PublicRegistrationSummary[], count };
 }
@@ -95,20 +84,6 @@ export async function fetchPublicRegistrationDetailRow(
   return registration as unknown as PublicRegistrationDetailRow;
 }
 
-export type BulkUpsertPublicRegistrationsRequest = {
-  event_id: string;
-  rows: BulkPublicRegistrationCsvRowInput[];
-  uploaded_field_keys?: string[];
-};
-
-export type BulkUpsertPublicRegistrationsResponse = {
-  success: boolean;
-  imported_count: number;
-  created_count: number;
-  updated_count: number;
-  error?: string;
-};
-
 export async function bulkUpsertPublicRegistrations(
   input: BulkUpsertPublicRegistrationsRequest,
 ): Promise<BulkUpsertPublicRegistrationsResponse> {
@@ -117,17 +92,6 @@ export async function bulkUpsertPublicRegistrations(
     BulkUpsertPublicRegistrationsResponse
   >('bulk-upsert-public-registrations');
   return caller(input);
-}
-
-export interface CancelPublicRegistrationResponse {
-  success: true;
-  registration_id: string;
-}
-
-interface CancelPublicRegistrationErrorResponse {
-  success: false;
-  error: string;
-  error_code?: string;
 }
 
 export async function cancelPublicRegistration(
@@ -145,21 +109,6 @@ export async function cancelPublicRegistration(
   return response;
 }
 
-export interface ReactivatePublicRegistrationRequest {
-  registration_id: string;
-}
-
-export interface ReactivatePublicRegistrationResponse {
-  success: true;
-  registration_id: string;
-}
-
-interface ReactivatePublicRegistrationErrorResponse {
-  success: false;
-  error: string;
-  error_code?: string;
-}
-
 export async function reactivatePublicRegistration(
   data: ReactivatePublicRegistrationRequest,
 ): Promise<ReactivatePublicRegistrationResponse> {
@@ -173,11 +122,6 @@ export async function reactivatePublicRegistration(
     throw new Error(error.error ?? 'Failed to reactivate public registration');
   }
   return response;
-}
-
-interface PublicAttendeeCheckRequest {
-  email: string;
-  event_slug: string;
 }
 
 export async function fetchPublicAttendeeCheck(email: string, eventSlug: string) {
@@ -214,4 +158,11 @@ export async function submitPublicRegistration(
   }
 
   return response;
+}
+
+export async function downloadPublicRegistrationsTemplateCsv(eventId: string) {
+  const caller = createEdgeFunctionTextCaller<{ event_id: string }>(
+    'download-public-registrations-template',
+  );
+  return caller({ event_id: eventId });
 }

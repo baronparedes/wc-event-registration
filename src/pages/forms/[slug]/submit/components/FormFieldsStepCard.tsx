@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 
-import type { UseFormReturn } from 'react-hook-form';
+import { type UseFormReturn, useWatch } from 'react-hook-form';
 
 import { DynamicFieldRenderer, FieldHelpText } from '@/components/fields';
 import { AlertBanner, Button, FormErrorSummary } from '@/components/ui';
@@ -35,7 +35,8 @@ export function FormFieldsStepCard({
 }: FormFieldsStepCardProps) {
   const formRef = useRef<HTMLFormElement | null>(null);
   const { focusFirstError } = useFormErrorFocus();
-  const formValues = dynamicForm.watch();
+  const watchedValues = useWatch({ control: dynamicForm.control });
+  const formValues = (watchedValues ?? {}) as DynamicFieldResponseValues;
   const visibleFields = fields.filter((field) => isFieldVisible(field, fields, formValues));
   const { errors, submitCount } = dynamicForm.formState;
 

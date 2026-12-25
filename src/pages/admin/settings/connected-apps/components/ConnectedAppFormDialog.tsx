@@ -259,7 +259,8 @@ export function ConnectedAppFormDialog({ open, app, onClose }: ConnectedAppFormD
             Cancel
           </Button>
           <Button type="submit" variant="default" disabled={mutation.isPending}>
-            {mutation.isPending ? 'Saving…' : isEditing ? 'Save Changes' : 'Register App'}
+            {mutation.isPending && 'Saving…'}
+            {!mutation.isPending && (isEditing ? 'Save Changes' : 'Register App')}
           </Button>
         </Dialog.Footer>
       </form>

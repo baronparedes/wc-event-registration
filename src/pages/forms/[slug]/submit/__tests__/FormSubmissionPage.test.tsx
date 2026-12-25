@@ -1,5 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createFormControl } from 'react-hook-form';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ROUTE_PATHS } from '@/config/constants';
@@ -86,6 +87,7 @@ describe('FormSubmissionPage', () => {
     fieldsLoading: false,
     fieldsError: false,
     dynamicForm: {
+      control: createFormControl().control,
       register: vi.fn(),
       handleSubmit: vi.fn((fn) => (e?: unknown) => {
         if (e && typeof (e as { preventDefault?: () => void }).preventDefault === 'function') {

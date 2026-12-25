@@ -18,7 +18,10 @@ import { useAttendanceFieldsQuery } from '@/hooks/domain/attendance-fields';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useAdminEventFieldsQuery } from '@/hooks/domain/event-fields';
 import { useAdminEventQuery } from '@/hooks/domain/events';
+import type { AttendeeSearchResult } from '@/lib/domain/attendance';
+import type { AttendanceField } from '@/lib/domain/attendance-fields';
 import { attendeeViewConfigSchema, buildAttendeeView } from '@/lib/domain/attendance-views';
+import type { AdminEventField } from '@/lib/domain/event-fields';
 import { EventNavigationLinks } from '@/pages/admin/events/components';
 
 import { AttendeeCacheStatusBar } from '../components/AttendeeCacheStatusBar';
@@ -30,6 +33,10 @@ import {
 } from './components';
 import { useAttendanceDataViewOptions } from './hooks/useAttendanceDataViewOptions';
 import { useSelectedAttendanceView } from './hooks/useSelectedAttendanceView';
+
+const EMPTY_ATTENDANCE_FIELDS: AttendanceField[] = [];
+const EMPTY_REGISTRATION_FIELDS: AdminEventField[] = [];
+const EMPTY_ATTENDEES: AttendeeSearchResult[] = [];
 
 export function AdminAttendanceDataPage() {
   const { id } = useParams<{ id: string }>();
@@ -68,17 +75,11 @@ export function AdminAttendanceDataPage() {
 
   const event = offlineSnapshot.event;
   const settings = offlineSnapshot.settings;
-  const fields = useMemo(
-    () => offlineSnapshot.attendanceFields ?? [],
-    [offlineSnapshot.attendanceFields],
-  );
-  const registrationFields = useMemo(
-    () => offlineSnapshot.registrationFields ?? [],
-    [offlineSnapshot.registrationFields],
-  );
+  const fields = offlineSnapshot.attendanceFields ?? EMPTY_ATTENDANCE_FIELDS;
+  const registrationFields = offlineSnapshot.registrationFields ?? EMPTY_REGISTRATION_FIELDS;
   const attendees = offlineSnapshot.attendees;
 
-  const cachedAttendees = useMemo(() => attendees ?? [], [attendees]);
+  const cachedAttendees = attendees ?? EMPTY_ATTENDEES;
   const {
     dynamicFieldOptions,
     registrationDynamicFieldOptions,

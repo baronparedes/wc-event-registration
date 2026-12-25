@@ -1,8 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
+import { connectedAppsKeys } from '@/config/constants';
 import { fetchConnectedAppKeys } from '@/lib/domain/connected-apps';
-
-import { connectedAppsKeys } from './queryKeys';
 
 export function useConnectedAppKeysQuery(appSlug: string | null) {
   return useQuery({

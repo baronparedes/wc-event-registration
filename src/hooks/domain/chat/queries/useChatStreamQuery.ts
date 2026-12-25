@@ -1,20 +1,13 @@
 import { useCallback, useState } from 'react';
 
-import { createEdgeFunctionStreamCaller } from '@/lib/infrastructure';
+import {
+  type ChatMessage,
+  type ChatMessageRole,
+  type ChatStreamRequest,
+  streamChatCompletion,
+} from '@/lib/domain/chat';
 
-export type ChatMessageRole = 'user' | 'assistant' | 'system';
-
-export interface ChatMessage {
-  id?: string;
-  role: ChatMessageRole;
-  content: string;
-}
-
-export interface ChatStreamRequest {
-  messages: ChatMessage[];
-}
-
-const callChatStream = createEdgeFunctionStreamCaller<ChatStreamRequest>('chat');
+export type { ChatMessage, ChatMessageRole, ChatStreamRequest };
 
 export function useChatStreamQuery() {
   const [isLoading, setIsLoading] = useState(false);
@@ -30,7 +23,7 @@ export function useChatStreamQuery() {
       setAbortController(controller);
 
       try {
-        await callChatStream(payload, onChunk, { signal: controller.signal });
+        await streamChatCompletion(payload, onChunk, { signal: controller.signal });
       } catch (err) {
         const e = err instanceof Error ? err : new Error('An unknown error occurred');
         setError(e);

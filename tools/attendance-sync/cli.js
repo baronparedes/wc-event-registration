@@ -22,7 +22,9 @@ function recordStartupFailure(msg) {
       `[${new Date().toISOString()}] ${msg}\n`,
       'utf-8',
     );
-  } catch {}
+  } catch {
+    // Ignore log directory write errors on read-only filesystems
+  }
 }
 
 async function main() {
@@ -31,7 +33,9 @@ async function main() {
   if (appBase && appBase !== process.cwd()) {
     try {
       process.chdir(appBase);
-    } catch {}
+    } catch {
+      // Fall back to current working directory
+    }
   }
 
   const config = parseConfig();

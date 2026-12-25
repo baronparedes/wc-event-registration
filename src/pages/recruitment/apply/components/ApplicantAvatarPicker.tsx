@@ -68,22 +68,31 @@ export function ApplicantAvatarPicker({
     onChange(null);
   };
 
+  let uploadButtonLabel = 'Upload Photo';
+  if (value) {
+    uploadButtonLabel = 'Change Photo';
+  } else if (existingAvatarObjectKey) {
+    uploadButtonLabel = 'Replace Photo';
+  }
+
   return (
     <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         {/* Avatar Preview */}
         <div className="relative mx-auto flex-shrink-0 sm:mx-0">
           <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-full border-2 border-border bg-background shadow-inner sm:h-28 sm:w-28">
-            {value ? (
+            {value && (
               <img src={value} alt="Applicant preview" className="h-full w-full object-cover" />
-            ) : existingAvatarObjectKey ? (
+            )}
+            {!value && existingAvatarObjectKey && (
               <Avatar
                 avatarObjectKey={existingAvatarObjectKey}
                 name={existingAvatarName ?? 'Applicant'}
                 size="xl"
                 className="h-full w-full"
               />
-            ) : (
+            )}
+            {!value && !existingAvatarObjectKey && (
               <User className="h-12 w-12 text-muted" aria-hidden="true" />
             )}
           </div>
@@ -114,7 +123,7 @@ export function ApplicantAvatarPicker({
               onClick={() => fileInputRef.current?.click()}
             >
               <ImageUp className="h-4 w-4" aria-hidden="true" />
-              {value ? 'Change Photo' : existingAvatarObjectKey ? 'Replace Photo' : 'Upload Photo'}
+              {uploadButtonLabel}
             </Button>
             <Button
               type="button"

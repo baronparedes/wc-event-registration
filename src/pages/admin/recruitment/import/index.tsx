@@ -24,14 +24,14 @@ import {
   TabsTrigger,
 } from '@/components/ui';
 import { ROUTE_PATHS } from '@/config/constants';
-import { useBulkImportRecruitmentMutation } from '@/hooks/domain/recruitment';
-import { useDebounceSearch } from '@/hooks/utils';
 import {
-  type RecruitmentImportPreviewRow,
-  type RecruitmentImportPreviewSummary,
-  fetchExistingRecruitmentEmails,
-  fetchRecruitmentSettings,
-  parseRecruitmentCsvText,
+  useBulkImportRecruitmentMutation,
+  useParseRecruitmentCsvMutation,
+} from '@/hooks/domain/recruitment';
+import { useDebounceSearch } from '@/hooks/utils';
+import type {
+  RecruitmentImportPreviewRow,
+  RecruitmentImportPreviewSummary,
 } from '@/lib/domain/recruitment';
 
 import { ImportPreviewList } from './components';
@@ -61,6 +61,7 @@ export function AdminRecruitmentImportPage() {
 
   const { searchTerm, setSearchTerm, normalizedSearchTerm, clearSearch } = useDebounceSearch();
   const bulkImportMutation = useBulkImportRecruitmentMutation();
+  const parseCsvMutation = useParseRecruitmentCsvMutation();
 
   const handleReset = () => {
     setFile(null);
@@ -75,6 +76,7 @@ export function AdminRecruitmentImportPage() {
     setImportedCounts(null);
     clearSearch();
     bulkImportMutation.reset();
+    parseCsvMutation.reset();
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -91,17 +93,7 @@ export function AdminRecruitmentImportPage() {
     bulkImportMutation.reset();
 
     try {
-      const [existingEmails, settings, csvText] = await Promise.all([
-        fetchExistingRecruitmentEmails(),
-        fetchRecruitmentSettings().catch(() => null),
-        selectedFile.text(),
-      ]);
-
-      const result = parseRecruitmentCsvText(
-        csvText,
-        existingEmails,
-        settings?.survey_questions ?? [],
-      );
+      const result = await parseCsvMutation.mutateAsync(selectedFile);
       if (!result.success) {
         setParseError(result.error ?? 'Failed to parse CSV file.');
         setPreviewRows([]);

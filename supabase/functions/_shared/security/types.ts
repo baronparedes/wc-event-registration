@@ -85,7 +85,6 @@ export interface AdminGuardOptions {
     windowMs: number;
     maxHits: number;
   };
-  allowedRoles?: AdminAccountRole[];
   requiredPermission?: AdminPermissionKey | readonly AdminPermissionKey[];
 }
 

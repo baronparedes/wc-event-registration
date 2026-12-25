@@ -1,3 +1,15 @@
+export type ChatMessageRole = 'user' | 'assistant' | 'system';
+
+export interface ChatMessage {
+  id?: string;
+  role: ChatMessageRole;
+  content: string;
+}
+
+export interface ChatStreamRequest {
+  messages: ChatMessage[];
+}
+
 export type ResolvedToken = {
   id: string;
   name: string;

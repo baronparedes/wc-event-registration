@@ -5,7 +5,7 @@ import type { RealtimePostgresChangesPayload } from '@supabase/supabase-js';
 import type {
   PublicRegistrationRealtimeEvent,
   PublicRegistrationRealtimeEventType,
-} from '@/lib/domain/public-registrations/types';
+} from '@/lib/domain/public-registrations';
 import { supabase } from '@/lib/infrastructure';
 
 type PublicRegistrationRow = {

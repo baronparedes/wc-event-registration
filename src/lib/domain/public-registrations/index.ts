@@ -49,6 +49,7 @@ export {
   reactivatePublicRegistration,
   fetchPublicAttendeeCheck,
   submitPublicRegistration,
+  downloadPublicRegistrationsTemplateCsv,
   type PublicRegistrationDetailJoinedAnswer,
   type PublicRegistrationDetailRow,
   type BulkUpsertPublicRegistrationsRequest,

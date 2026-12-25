@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, LogOut } from 'lucide-react';
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { AlertBanner, Avatar, Button } from '@/components/ui';
 import { ConnectedAppIcon } from '@/components/ui/ConnectedAppIcon';
 import { ROUTE_PATHS } from '@/config/constants';
-import { useAdminAuthQuery } from '@/hooks/domain/auth';
-import { useIssueAppAuthCodeMutation } from '@/hooks/domain/connected-apps';
+import { useAdminAuthQuery, useAdminLogoutMutation } from '@/hooks/domain/auth';
+import {
+  useConnectAppInspectQuery,
+  useIssueAppAuthCodeMutation,
+} from '@/hooks/domain/connected-apps';
 import { useCurrentProfileQuery } from '@/hooks/domain/members';
-import { callIssueAppAuthCode } from '@/lib/domain/connected-apps';
-import { supabase } from '@/lib/infrastructure';
 
 export function ConnectAppPage() {
   const { appSlug } = useParams<{ appSlug: string }>();
@@ -24,6 +24,7 @@ export function ConnectAppPage() {
   const forceConsent = searchParams.get('prompt') === 'consent';
 
   const authQuery = useAdminAuthQuery();
+  const logoutMutation = useAdminLogoutMutation();
   const profileQuery = useCurrentProfileQuery();
   const issueMutation = useIssueAppAuthCodeMutation();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -33,18 +34,11 @@ export function ConnectAppPage() {
   const hasValidParams = Boolean(appSlug && redirectUri);
   const session = authQuery.data?.session ?? null;
 
-  const inspectQuery = useQuery({
-    queryKey: ['connected-apps', 'connect', appSlug ?? '', redirectUri, forceConsent],
-    queryFn: () =>
-      callIssueAppAuthCode({
-        app_slug: appSlug ?? '',
-        redirect_uri: redirectUri,
-        action: forceConsent ? 'inspect' : 'connect',
-      }),
+  const inspectQuery = useConnectAppInspectQuery({
+    appSlug,
+    redirectUri,
+    forceConsent,
     enabled: hasValidParams && Boolean(session),
-    retry: false,
-    staleTime: 0,
-    gcTime: 0,
   });
 
   const passthroughCode = inspectQuery.data?.code ?? null;
@@ -94,7 +88,7 @@ export function ConnectAppPage() {
     const redirectTarget = `${location.pathname}${location.search}`;
     const loginParams = new URLSearchParams({ redirect: redirectTarget });
     try {
-      await supabase.auth.signOut();
+      await logoutMutation.mutateAsync();
       navigate(`${ROUTE_PATHS.login}?${loginParams.toString()}`, { replace: true });
     } catch (err) {
       setIsSwitchingAccount(false);
