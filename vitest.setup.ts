@@ -14,11 +14,16 @@ if (!process.env.VITE_SUPABASE_URL) {
   dotenv.config({ path: path.resolve(__dirname, '.env.example'), quiet: true });
 }
 
-// Stub fetch if not available in test environment
-if (!globalThis.fetch) {
-  globalThis.fetch = async () => {
-    throw new Error('fetch not available');
-  };
+// Block unmocked real network fetch calls in unit tests (prevents happy-dom ECONNREFUSED log churn
+// when unmocked hooks/components hit VITE_SUPABASE_URL). Integration tests keep native fetch.
+const isIntegrationTest = process.argv.some((arg) => arg.includes('integration.test'));
+if (!isIntegrationTest) {
+  const blockedFetch: typeof fetch = () =>
+    Promise.reject(new TypeError('Unmocked network fetch blocked in unit test'));
+  globalThis.fetch = blockedFetch;
+  if (typeof window !== 'undefined') {
+    window.fetch = blockedFetch;
+  }
 }
 
 // Setup any global test utilities or environment variables
