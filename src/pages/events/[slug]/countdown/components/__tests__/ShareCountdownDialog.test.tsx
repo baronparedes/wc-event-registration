@@ -12,6 +12,10 @@ vi.mock('html-to-image', () => ({
   toBlob: vi.fn(),
 }));
 
+vi.mock('@/lib/infrastructure/share-image/resources', () => ({
+  ensureResourcesReady: vi.fn().mockResolvedValue(undefined),
+}));
+
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),

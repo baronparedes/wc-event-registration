@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
@@ -70,7 +71,7 @@ test('parseConfig parses CLI flags accurately', () => {
 });
 
 test('state management saves and restores checkpoints by date', () => {
-  const tempDir = fs.mkdtempSync(path.join(process.cwd(), '.tmp-state-test-'));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'attendance-state-test-'));
   try {
     const initialState = loadSyncState('2026-10-18', tempDir);
     assert.equal(initialState.Comm_Attend, 0);
@@ -153,7 +154,7 @@ test('fetchNewAttendanceRecords reads matching date records and advances checkpo
 });
 
 test('getDatabaseSignature detects modifications in SQLite database and WAL files', async () => {
-  const tempDir = fs.mkdtempSync(path.join(process.cwd(), '.tmp-sig-test-'));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'attendance-sig-test-'));
   const dbPath = path.join(tempDir, 'test_wal_sig.db');
 
   try {
@@ -327,7 +328,7 @@ test('sendAttendanceBatch classifies network errors, timeouts, and HTTP errors c
 
 test('executeSyncRun preserves checkpoint on network failure and advances checkpoint on retry success', async () => {
   const originalFetch = globalThis.fetch;
-  const tempDir = fs.mkdtempSync(path.join(process.cwd(), '.tmp-sync-retry-test-'));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'attendance-sync-retry-test-'));
   const memDb = new DatabaseSync(':memory:');
 
   try {
@@ -396,7 +397,7 @@ test('executeSyncRun preserves checkpoint on network failure and advances checkp
 });
 
 test('appendRuntimeLog writes timestamped plain-text entries to daily log file', () => {
-  const tempDir = fs.mkdtempSync(path.join(process.cwd(), '.tmp-logger-test-'));
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'attendance-logger-test-'));
   const prevDisable = process.env.ATTENDANCE_SYNC_DISABLE_FILE_LOG;
   try {
     delete process.env.ATTENDANCE_SYNC_DISABLE_FILE_LOG;
