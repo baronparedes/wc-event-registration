@@ -83,4 +83,22 @@ describe('DateRecruitmentsSection', () => {
     fireEvent.click(screen.getByRole('button', { name: /Test Juan Dela Cruz/i }));
     expect(onSelectRecruitment).toHaveBeenCalledWith(sampleRecruitments[0]);
   });
+
+  it('renders In Progress badge for in_progress recruitment sessions', () => {
+    render(
+      <DateRecruitmentsSection
+        selectedRecruitments={[
+          {
+            ...sampleRecruitments[0],
+            transactionId: 'tx-in-progress',
+            status: 'in_progress',
+          },
+        ]}
+        onSelectRecruitment={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('1 session')).toBeInTheDocument();
+    expect(screen.getByText('In Progress')).toBeInTheDocument();
+  });
 });
