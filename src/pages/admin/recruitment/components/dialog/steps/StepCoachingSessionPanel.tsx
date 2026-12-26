@@ -29,6 +29,7 @@ interface StepCoachingSessionPanelProps {
   stepNotes: RecruiterNote[];
   isCompletedStep: boolean;
   isFutureStep: boolean;
+  canManage?: boolean;
   isPending: boolean;
   canOverrideGate: boolean;
   isDGroupEndorsed: boolean;
@@ -67,6 +68,7 @@ export function StepCoachingSessionPanel({
   stepNotes,
   isCompletedStep,
   isFutureStep,
+  canManage = true,
   canOverrideGate,
   isDGroupEndorsed,
   isPending,
@@ -154,6 +156,8 @@ export function StepCoachingSessionPanel({
 
   const canComplete = missingDetails.length === 0;
 
+  const isReadOnly = isCompletedStep || !canManage;
+
   return (
     <div className="space-y-4">
       <CoachingStatusBanners
@@ -234,7 +238,7 @@ export function StepCoachingSessionPanel({
             id="assignedReviewer"
             label="Assigned To"
             required={false}
-            disabled={isCompletedStep}
+            disabled={isReadOnly}
             value={reviewerId}
             reviewerName={reviewerName}
             onChange={(id, user) => {
@@ -247,15 +251,15 @@ export function StepCoachingSessionPanel({
           <SundayDateTimePicker
             id="sessionDateTime"
             label={isCompletedStep ? 'Session / Completion Date & Time' : 'Session Date & Time'}
-            required={!isCompletedStep}
-            disabled={isCompletedStep}
-            readOnly={isCompletedStep}
+            required={!isReadOnly}
+            disabled={isReadOnly}
+            readOnly={isReadOnly}
             value={scheduledAtLocal}
             onChange={(value) => setScheduledAtLocal(value)}
             maxPastDays={null}
           />
 
-          {!isCompletedStep && (
+          {!isReadOnly && (
             <CoachingScheduleActionBar
               latestStepTransaction={latestStepTransaction}
               isSessionScheduled={isSessionScheduled}
@@ -275,16 +279,16 @@ export function StepCoachingSessionPanel({
           <div className="border-t border-border/80 pt-3 space-y-1.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
               <span className="text-xs font-semibold text-text">
-                Confirmed Ministry Role{isCompletedStep ? '' : ' *'}
+                Confirmed Ministry Role{isReadOnly ? '' : ' *'}
               </span>
-              {!isCompletedStep && (
+              {!isReadOnly && (
                 <span className="text-[11px] text-muted">
                   Desired role from application:{' '}
                   <strong className="text-text">{application.desired_role}</strong>
                 </span>
               )}
             </div>
-            {isCompletedStep ? (
+            {isReadOnly ? (
               <div>
                 <Badge variant="default" className="font-semibold text-xs">
                   {application.confirmed_role || confirmedRole}
@@ -314,7 +318,7 @@ export function StepCoachingSessionPanel({
         )}
       </div>
 
-      {!isCompletedStep && (
+      {!isReadOnly && (
         <CoachingStageOutcomeSection
           stepNumber={stepNumber}
           isSessionScheduled={isSessionScheduled}

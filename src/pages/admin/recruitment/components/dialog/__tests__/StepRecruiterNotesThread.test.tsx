@@ -8,6 +8,12 @@ import { StepRecruiterNotesThread } from '../StepRecruiterNotesThread';
 
 const mockMutate = vi.fn();
 
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: () => ({
+    can: (perm: string) => perm === 'canManageRecruitment',
+  }),
+}));
+
 vi.mock('@/hooks/domain/recruitment', async () => {
   const actual = await vi.importActual('@/hooks/domain/recruitment');
   return {

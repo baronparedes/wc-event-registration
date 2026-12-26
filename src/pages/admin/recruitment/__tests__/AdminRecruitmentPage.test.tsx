@@ -279,4 +279,21 @@ describe('AdminRecruitmentPage', () => {
     await user.click(screen.getByRole('button', { name: /^actions$/i }));
     await user.click(screen.getByRole('button', { name: /recruitment settings/i }));
   });
+
+  it('auto-opens applicant detail dialog when applicationId query param is present', () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/admin/recruitment?applicationId=app-uuid-1']}>
+          <AdminRecruitmentPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getAllByText(/Test Maria Santos/i).length).toBeGreaterThanOrEqual(1);
+  });
 });

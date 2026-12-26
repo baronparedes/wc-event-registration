@@ -86,7 +86,9 @@ function mockFetch(options?: { failUpdate?: boolean; role?: string }) {
     if (url.pathname === '/rest/v1/admin_role_permissions') {
       const role = options?.role ?? 'admin';
       const canWrite = role === 'admin' || role === 'super_admin';
-      return Promise.resolve(Response.json(canWrite ? [{ permission: 'canWriteAdminData' }] : []));
+      return Promise.resolve(
+        Response.json(canWrite ? [{ permission: 'canManageRecruitment' }] : []),
+      );
     }
     if (url.pathname === '/rest/v1/app_settings') {
       if (method === 'GET') {

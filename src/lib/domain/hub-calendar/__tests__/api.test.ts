@@ -5,18 +5,28 @@ import type {
   RecommendStandInResponse,
   SendUpcomingSundayForecastResponse,
 } from '../api';
-import { recommendStandIn, sendUpcomingSundayForecast } from '../api';
+import {
+  fetchHubCalendarScheduledRecruitments,
+  recommendStandIn,
+  sendUpcomingSundayForecast,
+} from '../api';
 
-const { mockCallRecommendStandIn, mockCallUpcomingSundayForecast } = vi.hoisted(() => ({
-  mockCallRecommendStandIn: vi.fn(),
-  mockCallUpcomingSundayForecast: vi.fn(),
-}));
+const { mockCallRecommendStandIn, mockCallUpcomingSundayForecast, mockSupabaseFrom } = vi.hoisted(
+  () => ({
+    mockCallRecommendStandIn: vi.fn(),
+    mockCallUpcomingSundayForecast: vi.fn(),
+    mockSupabaseFrom: vi.fn(),
+  }),
+);
 
 vi.mock('@/lib/infrastructure', () => ({
   createEdgeFunctionCaller: (functionName: string) =>
     functionName === 'cron-upcoming-sunday-forecast'
       ? mockCallUpcomingSundayForecast
       : mockCallRecommendStandIn,
+  supabase: {
+    from: mockSupabaseFrom,
+  },
 }));
 
 describe('hub-calendar api', () => {
@@ -162,6 +172,160 @@ describe('hub-calendar api', () => {
 
       await expect(sendUpcomingSundayForecast()).rejects.toThrow(
         'Failed to send upcoming Sunday forecast notification',
+      );
+    });
+  });
+
+  describe('fetchHubCalendarScheduledRecruitments', () => {
+    function createChain(result: { data: unknown; error: { message: string } | null }) {
+      const chain = {
+        select: vi.fn(),
+        in: vi.fn(),
+        not: vi.fn(),
+        gte: vi.fn(),
+        lt: vi.fn(),
+        order: vi.fn().mockResolvedValue(result),
+      };
+      chain.select.mockReturnValue(chain);
+      chain.in.mockReturnValue(chain);
+      chain.not.mockReturnValue(chain);
+      chain.gte.mockReturnValue(chain);
+      chain.lt.mockReturnValue(chain);
+      return chain;
+    }
+
+    it('fetches, maps, and filters scheduled recruitments to the target Asia/Manila month', async () => {
+      const chain = createChain({
+        data: [
+          {
+            id: 'tx-1',
+            application_id: 'app-1',
+            step_number: 2,
+            step_key: 'interview',
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-12-01T01:00:00+08:00',
+            assigned_reviewer_name: 'Test Reviewer',
+            created_at: '2026-11-28T08:00:00+08:00',
+            recruitment_applications: {
+              id: 'app-1',
+              full_name: 'Test Applicant One',
+              nickname: 'Test One',
+              avatar_object_key: 'avatars/1.jpg',
+              desired_role: 'Usher',
+              confirmed_role: null,
+              status: 'active',
+            },
+          },
+          {
+            id: 'tx-2',
+            application_id: 'app-2',
+            step_number: 3,
+            step_key: 'orientation',
+            attempt_number: 1,
+            status: 'completed',
+            scheduled_at: '2026-12-15T10:00:00+08:00',
+            assigned_reviewer_name: null,
+            created_at: '2026-12-01T08:00:00+08:00',
+            recruitment_applications: [
+              {
+                id: 'app-2',
+                full_name: 'Test Applicant Two',
+                nickname: 'Test Two',
+                avatar_object_key: null,
+                desired_role: 'Prayer Coach',
+                confirmed_role: 'Backroom Support',
+                status: 'deployed',
+              },
+            ],
+          },
+          {
+            // Outside December 2026 in Asia/Manila (Nov 30 23:30 +08:00)
+            id: 'tx-prev-month',
+            application_id: 'app-3',
+            step_number: 2,
+            step_key: 'interview',
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-11-30T23:30:00+08:00',
+            assigned_reviewer_name: null,
+            created_at: '2026-11-20T08:00:00+08:00',
+            recruitment_applications: {
+              id: 'app-3',
+              full_name: 'Test Previous Month',
+              nickname: 'Test Prev',
+              avatar_object_key: null,
+              desired_role: 'Usher',
+              confirmed_role: null,
+              status: 'active',
+            },
+          },
+          {
+            // Missing scheduled_at or non-visible status or missing application should be skipped
+            id: 'tx-skip-1',
+            application_id: 'app-4',
+            step_number: 2,
+            step_key: 'interview',
+            attempt_number: 1,
+            status: 'pending',
+            scheduled_at: '2026-12-10T09:00:00+08:00',
+            assigned_reviewer_name: null,
+            created_at: '2026-12-01T08:00:00+08:00',
+            recruitment_applications: null,
+          },
+          {
+            id: 'tx-skip-2',
+            application_id: 'app-5',
+            step_number: 2,
+            step_key: 'interview',
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-12-11T09:00:00+08:00',
+            assigned_reviewer_name: null,
+            created_at: '2026-12-01T08:00:00+08:00',
+            recruitment_applications: null,
+          },
+        ],
+        error: null,
+      });
+
+      mockSupabaseFrom.mockReturnValueOnce(chain);
+
+      const entries = await fetchHubCalendarScheduledRecruitments(2026, 11);
+
+      expect(mockSupabaseFrom).toHaveBeenCalledWith('recruitment_pipeline_transactions');
+      expect(entries).toHaveLength(2);
+      expect(entries[0]).toMatchObject({
+        transactionId: 'tx-1',
+        applicationId: 'app-1',
+        isoDate: '2026-12-01',
+        fullName: 'Test Applicant One',
+        status: 'scheduled',
+      });
+      expect(entries[1]).toMatchObject({
+        transactionId: 'tx-2',
+        applicationId: 'app-2',
+        isoDate: '2026-12-15',
+        fullName: 'Test Applicant Two',
+        confirmedRole: 'Backroom Support',
+        status: 'completed',
+      });
+    });
+
+    it('returns an empty array when Supabase returns null data', async () => {
+      const chain = createChain({ data: null, error: null });
+      mockSupabaseFrom.mockReturnValueOnce(chain);
+
+      const entries = await fetchHubCalendarScheduledRecruitments(2026, 11);
+      expect(entries).toEqual([]);
+    });
+
+    it('throws when Supabase returns an error', async () => {
+      const chain = createChain({ data: null, error: { message: 'RLS denied' } });
+      mockSupabaseFrom.mockReturnValueOnce(chain);
+
+      await expect(fetchHubCalendarScheduledRecruitments(2026, 11)).rejects.toThrow(
+        'Failed to fetch scheduled recruitments: RLS denied',
       );
     });
   });

@@ -85,7 +85,7 @@ export function DGroupEndorsementPanel({
   const { can } = useAdminAuthQuery();
   const updateStageMutation = useUpdateRecruitmentStageMutation();
 
-  const canManageEndorsement = can('canReviewRecruitment');
+  const canManageEndorsement = can('canManageRecruitment');
 
   const isApproved =
     endorsement?.status === 'approved' ||
@@ -93,7 +93,7 @@ export function DGroupEndorsementPanel({
   const isDeclined = endorsement?.status === 'rejected';
   const isDeployed = application.status === 'deployed';
   const isPending = !isApproved && !isDeclined && !isDeployed;
-  const canResend = isPending && application.status === 'active';
+  const canResend = canManageEndorsement && isPending && application.status === 'active';
 
   const handleResendMagicLink = async () => {
     setIsResending(true);

@@ -1,3 +1,5 @@
+import { UserPlus } from 'lucide-react';
+
 import { Button } from '@/components/ui';
 import {
   type ExcusedMemberMap,
@@ -68,6 +70,8 @@ export function MobileScheduleCalendar({
 
           const hasSchedules = cell.isSunday && cell.scheduleEntries.length > 0;
           const hasMilestones = cell.milestoneEntries.length > 0;
+          const recruitmentsForDay = cell.recruitmentEntries ?? [];
+          const hasRecruitments = recruitmentsForDay.length > 0;
           const birthdays = cell.milestoneEntries.filter((m) => m.type === 'birthday');
           const anniversaries = cell.milestoneEntries.filter(
             (m) => m.type === 'wedding_anniversary',
@@ -120,10 +124,19 @@ export function MobileScheduleCalendar({
                     })}
                   </p>
 
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center justify-end gap-1">
                     {hasSchedules && (
                       <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
                         {cell.scheduleEntries.length} sched
+                      </span>
+                    )}
+                    {hasRecruitments && (
+                      <span
+                        className="inline-flex items-center gap-0.5 rounded-full bg-indigo-500/10 px-2 py-0.5 text-[11px] font-medium text-indigo-700 dark:text-indigo-300"
+                        title={`${recruitmentsForDay.length} scheduled recruitment${recruitmentsForDay.length === 1 ? '' : 's'}`}
+                      >
+                        <UserPlus className="h-3 w-3" aria-hidden="true" />
+                        {recruitmentsForDay.length} recruit
                       </span>
                     )}
                     {birthdays.length > 0 && (
@@ -192,7 +205,7 @@ export function MobileScheduleCalendar({
                   </div>
                 )}
 
-                {!hasSchedules && !hasMilestones && (
+                {!hasSchedules && !hasMilestones && !hasRecruitments && (
                   <p className="mt-1 text-xs text-muted">
                     {cell.isSunday ? 'No schedules' : 'No milestones'}
                   </p>

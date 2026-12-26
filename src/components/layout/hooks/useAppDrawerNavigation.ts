@@ -113,6 +113,10 @@ export function useAppDrawerNavigation({
 
   const canWrite = canAdminPerform(permissions, 'canWriteAdminData');
   const canRead = canAdminPerform(permissions, 'canReadAdminData');
+  const canAccessRecruitment = canAdminPerform(permissions, [
+    'canReviewRecruitment',
+    'canManageRecruitment',
+  ]);
   const canReadMembers = canAdminPerform(permissions, 'canReadAdminMemberData');
   const canAccessCheckIn = canAdminPerform(permissions, 'canAccessAttendanceCheckIn');
   const canReadDashboard = canAdminPerform(permissions, 'canReadDashboard');
@@ -192,6 +196,9 @@ export function useAppDrawerNavigation({
         icon: CheckSquare,
         badgeCount: pendingAdminApprovalsCount > 0 ? pendingAdminApprovalsCount : undefined,
       });
+    }
+
+    if (canAccessRecruitment) {
       items.push({
         to: ROUTE_PATHS.adminRecruitment,
         label: 'Recruitment',
@@ -253,6 +260,7 @@ export function useAppDrawerNavigation({
     canReadDashboard,
     canRead,
     canWrite,
+    canAccessRecruitment,
     canAccessCheckIn,
     canReadMembers,
     canManageServices,

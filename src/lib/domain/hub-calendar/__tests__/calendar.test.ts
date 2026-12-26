@@ -6,14 +6,21 @@ import {
   buildCalendarCells,
   buildExcusedMap,
   buildMobileWeekCells,
+  buildScheduledRecruitmentsMap,
   getMemberExcusedDetails,
   getMonthWeekRanges,
   isMemberExcused,
   parseServiceSlots,
   toIsoDateKey,
+  toManilaIsoDateKey,
   toMonthDayKey,
 } from '../calendar';
-import type { ExcusedMemberMap, ExcusedSlotData, MilestoneEntry } from '../types';
+import type {
+  ExcusedMemberMap,
+  ExcusedSlotData,
+  MilestoneEntry,
+  ScheduledRecruitmentEntry,
+} from '../types';
 
 describe('hub-calendar calendar utils', () => {
   it('formats month and day keys with padding', () => {
@@ -357,6 +364,95 @@ describe('hub-calendar calendar utils', () => {
         status: 'pending',
         isLongLeave: true,
       });
+    });
+  });
+
+  describe('toManilaIsoDateKey', () => {
+    it('converts UTC timestamps near midnight into Asia/Manila calendar dates', () => {
+      // 2026-09-05T16:30:00Z is 2026-09-06T00:30:00+08:00 in Asia/Manila
+      expect(toManilaIsoDateKey('2026-09-05T16:30:00.000Z')).toBe('2026-09-06');
+      expect(toManilaIsoDateKey('2026-09-06T09:00:00+08:00')).toBe('2026-09-06');
+      expect(toManilaIsoDateKey('not-a-date')).toBeNull();
+    });
+  });
+
+  describe('buildScheduledRecruitmentsMap', () => {
+    const baseEntry: ScheduledRecruitmentEntry = {
+      transactionId: 'tx-1',
+      applicationId: 'app-1',
+      stepNumber: 2,
+      stepKey: 'interview',
+      attemptNumber: 1,
+      status: 'scheduled',
+      scheduledAt: '2026-09-06T11:00:00+08:00',
+      isoDate: '2026-09-06',
+      assignedReviewerName: 'Reviewer A',
+      fullName: 'Test Applicant One',
+      nickname: 'Test One',
+      avatarObjectKey: null,
+      desiredRole: 'Usher',
+      confirmedRole: null,
+      applicationStatus: 'active',
+      createdAt: '2026-09-01T08:00:00+08:00',
+    };
+
+    it('deduplicates rescheduled attempts keeping the newest transaction and sorts chronologically', () => {
+      const entries: ScheduledRecruitmentEntry[] = [
+        baseEntry,
+        {
+          ...baseEntry,
+          transactionId: 'tx-1-rescheduled',
+          scheduledAt: '2026-09-13T10:00:00+08:00',
+          isoDate: '2026-09-13',
+          createdAt: '2026-09-02T08:00:00+08:00',
+        },
+        {
+          ...baseEntry,
+          transactionId: 'tx-2',
+          applicationId: 'app-2',
+          stepNumber: 3,
+          stepKey: 'orientation',
+          status: 'completed',
+          scheduledAt: '2026-09-13T09:00:00+08:00',
+          isoDate: '2026-09-13',
+          fullName: 'Test Applicant Two',
+          createdAt: '2026-09-01T09:00:00+08:00',
+        },
+        {
+          ...baseEntry,
+          transactionId: 'tx-other-month',
+          applicationId: 'app-3',
+          scheduledAt: '2026-10-04T09:00:00+08:00',
+          isoDate: '2026-10-04',
+        },
+      ];
+
+      const map = buildScheduledRecruitmentsMap(entries, 2026, 8); // Sep 2026
+      expect(map.has('2026-09-06')).toBe(false);
+      expect(map.has('2026-10-04')).toBe(false);
+
+      const sep13 = map.get('2026-09-13');
+      expect(sep13).toHaveLength(2);
+      expect(sep13?.[0].transactionId).toBe('tx-2');
+      expect(sep13?.[0].status).toBe('completed');
+      expect(sep13?.[1].transactionId).toBe('tx-1-rescheduled');
+    });
+
+    it('attaches recruitmentEntries in buildMobileWeekCells when recruitmentMap is provided', () => {
+      const weeks = getMonthWeekRanges(2026, 8);
+      const recruitmentMap = buildScheduledRecruitmentsMap([baseEntry], 2026, 8);
+      const mobileCells = buildMobileWeekCells(
+        weeks[0],
+        2026,
+        8,
+        new Map(),
+        new Map(),
+        recruitmentMap,
+      );
+
+      const sep6 = mobileCells.find((cell) => cell.isoDate === '2026-09-06');
+      expect(sep6?.recruitmentEntries).toHaveLength(1);
+      expect(sep6?.recruitmentEntries?.[0].fullName).toBe('Test Applicant One');
     });
   });
 });

@@ -8,15 +8,20 @@ import {
 import {
   type ExcusedMemberMap,
   type MilestoneEntry,
+  type ScheduledRecruitmentEntry,
   buildCalendarCells,
   buildExcusedMap,
   buildMilestoneEntries,
   buildMobileWeekCells,
+  buildScheduledRecruitmentsMap,
   getMonthDayKeyFromMember,
   getMonthWeekRanges,
+  toIsoDateKey,
   toMonthDayKey,
 } from '@/lib/domain/hub-calendar';
 import { type AdminMember } from '@/lib/domain/members';
+
+const EMPTY_RECRUITMENTS: ScheduledRecruitmentEntry[] = [];
 
 export function useHubCalendarData(
   scheduleEntries: MemberScheduleEntry[],
@@ -24,6 +29,7 @@ export function useHubCalendarData(
   viewYear: number,
   viewMonthIndex: number,
   selectedDayNumber: number,
+  scheduledRecruitments: ScheduledRecruitmentEntry[] = EMPTY_RECRUITMENTS,
 ) {
   const { data: excusedMembersArray = [] } = useGetExcusedMembers(viewYear, viewMonthIndex);
 
@@ -84,10 +90,22 @@ export function useHubCalendarData(
     [currentMonthMilestoneEntries],
   );
 
-  const selectedMonthDayKey = toMonthDayKey(
-    viewMonthIndex + 1,
-    Math.min(selectedDayNumber, daysInMonth),
+  const selectedClampedDay = Math.min(selectedDayNumber, daysInMonth);
+  const selectedMonthDayKey = toMonthDayKey(viewMonthIndex + 1, selectedClampedDay);
+  const selectedIsoDateKey = toIsoDateKey(viewYear, viewMonthIndex + 1, selectedClampedDay);
+
+  const recruitmentMap = useMemo(
+    () => buildScheduledRecruitmentsMap(scheduledRecruitments, viewYear, viewMonthIndex),
+    [scheduledRecruitments, viewYear, viewMonthIndex],
   );
+
+  const recruitmentCount = useMemo(() => {
+    let total = 0;
+    for (const dayEntries of recruitmentMap.values()) {
+      total += dayEntries.length;
+    }
+    return total;
+  }, [recruitmentMap]);
 
   const selectedEntries = useMemo(
     () => scheduleMap.get(selectedMonthDayKey) ?? [],
@@ -96,6 +114,10 @@ export function useHubCalendarData(
   const selectedMilestones = useMemo(
     () => milestoneMap.get(selectedMonthDayKey) ?? [],
     [milestoneMap, selectedMonthDayKey],
+  );
+  const selectedRecruitments = useMemo(
+    () => recruitmentMap.get(selectedIsoDateKey) ?? [],
+    [recruitmentMap, selectedIsoDateKey],
   );
 
   const isCurrentSelectedSunday = calendarCells.some(
@@ -144,8 +166,15 @@ export function useHubCalendarData(
 
   const mobileWeekCells = useMemo(() => {
     if (!activeWeek) return [];
-    return buildMobileWeekCells(activeWeek, viewYear, viewMonthIndex, scheduleMap, milestoneMap);
-  }, [activeWeek, viewYear, viewMonthIndex, scheduleMap, milestoneMap]);
+    return buildMobileWeekCells(
+      activeWeek,
+      viewYear,
+      viewMonthIndex,
+      scheduleMap,
+      milestoneMap,
+      recruitmentMap,
+    );
+  }, [activeWeek, viewYear, viewMonthIndex, scheduleMap, milestoneMap, recruitmentMap]);
 
   return {
     calendarCells,
@@ -153,11 +182,14 @@ export function useHubCalendarData(
     excusedMap,
     milestoneEntries,
     milestoneMap,
+    recruitmentMap,
+    recruitmentCount,
     currentMonthMilestoneEntries,
     birthdayCount,
     anniversaryCount,
     selectedEntries,
     selectedMilestones,
+    selectedRecruitments,
     isCurrentSelectedSunday,
     entriesByTimeSlot,
     monthWeeks,

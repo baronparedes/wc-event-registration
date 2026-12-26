@@ -145,6 +145,8 @@ describe('useAppDrawerNavigation', () => {
             'canAccessAttendanceCheckIn',
             'canReadDashboard',
             'canManageServices',
+            'canReviewRecruitment',
+            'canManageRecruitment',
           ],
         }),
       {
@@ -224,6 +226,7 @@ describe('useAppDrawerNavigation', () => {
             'canReadAdminMemberData',
             'canReadDashboard',
             'canManageServices',
+            'canReviewRecruitment',
           ],
         }),
       {

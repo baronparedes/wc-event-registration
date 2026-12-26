@@ -131,8 +131,14 @@ export function mockFetch(
       const role = options.adminRole;
       const perms: Array<{ permission: string }> = [];
       if (role === 'admin' || role === 'super_admin') {
-        perms.push({ permission: 'canReviewRecruitment' }, { permission: 'canWriteAdminData' });
-      } else if (role === 'slod' || role === 'vmt') {
+        perms.push(
+          { permission: 'canReviewRecruitment' },
+          { permission: 'canManageRecruitment' },
+          { permission: 'canWriteAdminData' },
+        );
+      } else if (role === 'vmt') {
+        perms.push({ permission: 'canReviewRecruitment' }, { permission: 'canManageRecruitment' });
+      } else if (role === 'slod') {
         perms.push({ permission: 'canReviewRecruitment' });
       }
       return Promise.resolve(Response.json(perms));

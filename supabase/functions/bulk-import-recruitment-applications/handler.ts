@@ -11,7 +11,7 @@ export async function handleBulkImportRecruitmentApplications(req: Request): Pro
     functionName: 'bulk-import-recruitment-applications',
     method: 'POST',
     requireAdmin: true,
-    requiredPermission: 'canWriteAdminData',
+    requiredPermission: 'canManageRecruitment',
     rateLimit: {
       scope: 'bulk-import-recruitment-applications',
       windowMs: RATE_LIMIT_PRESETS.defaultAdmin.windowMs,

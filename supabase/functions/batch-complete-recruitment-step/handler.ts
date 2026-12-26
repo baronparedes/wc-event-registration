@@ -74,7 +74,7 @@ export async function handleBatchCompleteRecruitmentStep(req: Request): Promise<
     functionName: 'batch-complete-recruitment-step',
     method: 'POST',
     requireAdmin: true,
-    requiredPermission: 'canReviewRecruitment',
+    requiredPermission: 'canManageRecruitment',
     rateLimit: {
       scope: 'batch-complete-recruitment-step',
       windowMs: RATE_LIMIT_PRESETS.defaultAdmin.windowMs,
@@ -109,10 +109,14 @@ export async function handleBatchCompleteRecruitmentStep(req: Request): Promise<
       const canOverrideGate = await doesAdminRoleHavePermission(
         supabase,
         adminRole,
-        'canWriteAdminData',
+        'canManageRecruitment',
       );
       if (!canOverrideGate) {
-        return errorResponse(corsHeaders, 403, 'Only admins can override the endorsement gate');
+        return errorResponse(
+          corsHeaders,
+          403,
+          'Only recruitment managers can override the endorsement gate',
+        );
       }
     }
 

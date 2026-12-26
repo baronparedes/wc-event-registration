@@ -23,10 +23,12 @@ import {
 import {
   type ExcusedMemberMap,
   type MilestoneEntry,
+  type ScheduledRecruitmentEntry,
   isMemberExcused,
   toIsoDateKey,
 } from '@/lib/domain/hub-calendar';
 import type { AdminMember, MemberAttendanceStats } from '@/lib/domain/members';
+import { RecruitmentApplicantDetailDialog } from '@/pages/admin/recruitment/components';
 
 import type { ConfidenceThresholds, ConfidenceTier, VolunteerTargetsBySlot } from '../utils';
 import { ExportSundaySchedulesButton } from './ExportSundaySchedulesButton';
@@ -35,6 +37,7 @@ import { ShareSundayScheduleDialog } from './ShareSundayScheduleDialog';
 import { StandInRecommenderModal } from './StandInRecommenderModal';
 import { VolunteerStaffingModeler } from './VolunteerStaffingModeler';
 import { DateMilestonesSection } from './selected-date-details/DateMilestonesSection';
+import { DateRecruitmentsSection } from './selected-date-details/DateRecruitmentsSection';
 import { ServiceMemberDirectory } from './selected-date-details/ServiceMemberDirectory';
 
 function formatSelectedDate(year: number, monthIndex: number, day: number): string {
@@ -68,6 +71,8 @@ type SelectedDateDetailsProps = {
   viewMonthIndex: number;
   selectedDayNumber: number;
   selectedMilestones: MilestoneEntry[];
+  selectedRecruitments?: ScheduledRecruitmentEntry[];
+  showRecruitmentsSection?: boolean;
   selectedEntries: MemberScheduleEntry[];
   entriesByTimeSlot: Record<TimeSlot, MemberScheduleEntry[]>;
   isCurrentSelectedSunday: boolean;
@@ -90,6 +95,8 @@ export function SelectedDateDetails({
   viewMonthIndex,
   selectedDayNumber,
   selectedMilestones,
+  selectedRecruitments = [],
+  showRecruitmentsSection = false,
   selectedEntries,
   entriesByTimeSlot,
   isCurrentSelectedSunday,
@@ -118,6 +125,9 @@ export function SelectedDateDetails({
   const [selectedMemberForQuickView, setSelectedMemberForQuickView] = useState<AdminMember | null>(
     null,
   );
+  const [selectedRecruitmentApplicationId, setSelectedRecruitmentApplicationId] = useState<
+    string | null
+  >(null);
   const { can } = useAdminAuthQuery();
   const canWriteAdminData = can('canWriteAdminData');
   const sendForecastMutation = useSendUpcomingSundayForecastMutation();
@@ -270,6 +280,15 @@ export function SelectedDateDetails({
             onSelectMember={setSelectedMemberForQuickView}
           />
 
+          {showRecruitmentsSection && (
+            <DateRecruitmentsSection
+              selectedRecruitments={selectedRecruitments}
+              onSelectRecruitment={(entry) =>
+                setSelectedRecruitmentApplicationId(entry.applicationId)
+              }
+            />
+          )}
+
           <div className="pt-2">
             <div className="flex flex-col gap-3 border-b border-border pb-3 mb-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -374,6 +393,14 @@ export function SelectedDateDetails({
         }
         thresholds={confidenceThresholds}
       />
+
+      {selectedRecruitmentApplicationId !== null && (
+        <RecruitmentApplicantDetailDialog
+          applicationId={selectedRecruitmentApplicationId}
+          isOpen
+          onClose={() => setSelectedRecruitmentApplicationId(null)}
+        />
+      )}
 
       <StandInRecommenderModal
         isOpen={standInTarget !== null}

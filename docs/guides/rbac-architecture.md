@@ -74,6 +74,7 @@ Custom roles created by Super Admins have `is_system = false` and `is_assignable
 | `canAccessAttendanceCheckIn`          |      Yes      |   Yes   |   No   |  No   |  No   |   Yes   |
 | `canManageAppAccess`                  |      Yes      |   Yes   |   No   |  Yes  |  No   |   No    |
 | `canReviewRecruitment`                |      Yes      |   Yes   |  Yes   |  Yes  |  No   |   No    |
+| `canManageRecruitment`                |      Yes      |   Yes   |   No   |  Yes  |  No   |   No    |
 | `canDeployRecruitment`                |      Yes      |   Yes   |  Yes   |  No   |  No   |   No    |
 | `canSubmitRecruitmentApplication`     |      Yes      |   Yes   |   No   |  Yes  |  No   |   Yes   |
 
@@ -89,6 +90,7 @@ Defined in:
 - `supabase/migrations/20261101183100_add_rbac_permission_helpers_and_rpc.sql`
 - `supabase/migrations/20261220080035_create_admin_roles_table.sql`
 - `supabase/migrations/20261220080104_add_rbac_roles_rpc_and_update_recruitment_helper.sql`
+- `supabase/migrations/20261226050755_add_can_manage_recruitment_permission.sql`
 
 ### Key Constraints & Policies
 
@@ -110,7 +112,7 @@ Defined in:
   - `public.is_admin_viewer()` -> `public.has_admin_permission('canReadAdminData')`
   - `public.is_admin_member_viewer()` -> `public.has_admin_permission('canReadAdminMemberData')`
   - `public.is_check_in_operator()` -> `public.has_admin_permission('canAccessAttendanceCheckIn')`
-  - `public.is_recruitment_reviewer()` -> `public.has_admin_permission('canReviewRecruitment')`
+  - `public.is_recruitment_reviewer()` -> `public.has_admin_permission('canReviewRecruitment') or public.has_admin_permission('canManageRecruitment')`
   - `public.is_kiosk()` -> checks `role = 'kiosk'` on `public.admins` (used for kiosk-specific RLS policies).
 - **Catalog RPC (`public.list_rbac_roles()`)**:
   Security-definer RPC callable by authenticated admins and `service_role`. Returns all rows from `public.admin_roles` joined with aggregated `permissions text[]` and `assigned_user_count bigint`.

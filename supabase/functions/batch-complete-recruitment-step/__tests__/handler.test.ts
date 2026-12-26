@@ -76,7 +76,7 @@ function mockFetch(options: {
     }
 
     if (url.pathname === '/rest/v1/admin_role_permissions') {
-      const perms = options.permissions ?? ['canReviewRecruitment', 'canWriteAdminData'];
+      const perms = options.permissions ?? ['canReviewRecruitment', 'canManageRecruitment'];
       const permFilter = url.searchParams.get('permission');
       let filtered = perms;
       if (permFilter?.startsWith('eq.')) {
@@ -151,7 +151,7 @@ Deno.test('batch-complete-recruitment-step rejects unsupported step numbers', as
 });
 
 Deno.test(
-  'batch-complete-recruitment-step rejects override_endorsement_gate for non-admin reviewers',
+  'batch-complete-recruitment-step rejects callers with only read-only canReviewRecruitment',
   async () => {
     await withEnv(async () => {
       const mock = mockFetch({
@@ -166,7 +166,7 @@ Deno.test(
             override_endorsement_gate: true,
           }),
         );
-        assertEquals(res.status, 403);
+        assertEquals(res.status, 401);
       } finally {
         mock.restore();
       }

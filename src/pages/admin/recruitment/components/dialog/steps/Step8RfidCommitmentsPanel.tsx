@@ -23,6 +23,7 @@ interface Step8RfidCommitmentsPanelProps {
   application: RecruitmentApplication;
   isCompletedStep: boolean;
   isFutureStep: boolean;
+  canManage?: boolean;
   isPending: boolean;
   onJumpToActive: () => void;
   onRequestComplete: (details: {
@@ -35,6 +36,7 @@ export function Step8RfidCommitmentsPanel({
   application,
   isCompletedStep,
   isFutureStep,
+  canManage = true,
   isPending,
   onJumpToActive,
   onRequestComplete,
@@ -85,6 +87,8 @@ export function Step8RfidCommitmentsPanel({
   if (!effectiveRfid.trim()) missingDetails.push('Assigned Physical RFID Tag');
   if (!hasSelectedCommitmentSlot) missingDetails.push('At least one committed Sunday service slot');
 
+  const isReadOnly = isCompletedStep || !canManage;
+
   return (
     <div className="space-y-3">
       {isCompletedStep && <CompletedStepCard stepNumber={8} />}
@@ -107,14 +111,14 @@ export function Step8RfidCommitmentsPanel({
           <SundayAvailabilityTable
             value={serviceCommitmentsLocal}
             onChange={
-              isCompletedStep
+              isReadOnly
                 ? undefined
                 : (sundayKey, timeSlot, checked) => {
                     handleToggleSundaySlot(sundayKey, timeSlot, checked);
                   }
             }
-            disabled={isCompletedStep}
-            readOnly={isCompletedStep}
+            disabled={isReadOnly}
+            readOnly={isReadOnly}
           />
         </div>
       </div>
@@ -122,23 +126,21 @@ export function Step8RfidCommitmentsPanel({
       <FormInputField
         id="rfid-tag"
         label={
-          isCompletedStep
+          isReadOnly
             ? 'Assigned Physical RFID Tag (Member ID)'
             : 'Assigned Physical RFID Tag (Member ID) *'
         }
         placeholder="e.g. 1000123"
-        disabled={isCompletedStep}
-        readOnly={isCompletedStep}
+        disabled={isReadOnly}
+        readOnly={isReadOnly}
         value={effectiveRfid}
         onChange={(event) => setRfidTag(event.target.value)}
         helperText={
-          isCompletedStep
-            ? undefined
-            : 'Physical RFID tag number scanned or assigned to this volunteer.'
+          isReadOnly ? undefined : 'Physical RFID tag number scanned or assigned to this volunteer.'
         }
       />
 
-      {!isCompletedStep && !canComplete && (
+      {!isReadOnly && !canComplete && (
         <FormErrorSummary
           errorCount={missingDetails.length}
           title="Required before completing Step 8:"
@@ -155,7 +157,7 @@ export function Step8RfidCommitmentsPanel({
         </FormErrorSummary>
       )}
 
-      {!isCompletedStep && (
+      {!isReadOnly && (
         <div className="border-t border-border pt-3.5">
           <Button
             type="button"

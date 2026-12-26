@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FormTextareaField } from '@/components/ui/FormTextareaField';
 import { Spinner } from '@/components/ui/Spinner';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useAddRecruiterNoteMutation } from '@/hooks/domain/recruitment';
 import type { RecruiterNote } from '@/lib/domain/recruitment';
 
@@ -48,6 +49,8 @@ export function StepRecruiterNotesThread({
   hideBorder = false,
   autoFocusComposer = false,
 }: StepRecruiterNotesThreadProps) {
+  const { can } = useAdminAuthQuery();
+  const canManageRecruitment = can('canManageRecruitment');
   const [content, setContent] = useState('');
   const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
   const addNoteMutation = useAddRecruiterNoteMutation();
@@ -133,41 +136,43 @@ export function StepRecruiterNotesThread({
       )}
 
       {/* Add Note Composer */}
-      <form onSubmit={handleAddNote} className="space-y-1.5 pt-1">
-        <FormTextareaField
-          id="addRecruiterNote"
-          textareaRef={composerTextareaRef}
-          label="Add Recruiter Note"
-          placeholder={`Type internal feedback, candidate observations, or notes for Step ${stepNumber}...`}
-          rows={2}
-          className="space-y-1"
-          textareaClassName="resize-none text-xs min-h-[56px] py-2 px-3"
-          value={content}
-          onChange={(event) => setContent(event.target.value)}
-          disabled={addNoteMutation.isPending}
-        />
-        <div className="flex justify-end">
-          <Button
-            type="submit"
-            variant="default"
-            size="sm"
-            className="h-7 px-2.5 text-xs"
-            disabled={addNoteMutation.isPending || !content.trim()}
-          >
-            {addNoteMutation.isPending ? (
-              <>
-                <Spinner className="mr-1.5 h-3 w-3 text-white" />
-                Posting Note...
-              </>
-            ) : (
-              <>
-                <Plus className="mr-1.5 h-3 w-3" />
-                Add Note
-              </>
-            )}
-          </Button>
-        </div>
-      </form>
+      {canManageRecruitment && (
+        <form onSubmit={handleAddNote} className="space-y-1.5 pt-1">
+          <FormTextareaField
+            id="addRecruiterNote"
+            textareaRef={composerTextareaRef}
+            label="Add Recruiter Note"
+            placeholder={`Type internal feedback, candidate observations, or notes for Step ${stepNumber}...`}
+            rows={2}
+            className="space-y-1"
+            textareaClassName="resize-none text-xs min-h-[56px] py-2 px-3"
+            value={content}
+            onChange={(event) => setContent(event.target.value)}
+            disabled={addNoteMutation.isPending}
+          />
+          <div className="flex justify-end">
+            <Button
+              type="submit"
+              variant="default"
+              size="sm"
+              className="h-7 px-2.5 text-xs"
+              disabled={addNoteMutation.isPending || !content.trim()}
+            >
+              {addNoteMutation.isPending ? (
+                <>
+                  <Spinner className="mr-1.5 h-3 w-3 text-white" />
+                  Posting Note...
+                </>
+              ) : (
+                <>
+                  <Plus className="mr-1.5 h-3 w-3" />
+                  Add Note
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      )}
     </div>
   );
 }

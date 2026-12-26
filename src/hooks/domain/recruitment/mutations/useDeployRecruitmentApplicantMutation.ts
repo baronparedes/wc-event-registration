@@ -17,6 +17,7 @@ export function useDeployRecruitmentApplicantMutation() {
         }),
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myRecruitmentApplication() }),
         queryClient.invalidateQueries({ queryKey: ADMIN_MEMBERS_QUERY_KEY() }),
+        queryClient.invalidateQueries({ queryKey: ['hub-calendar', 'scheduled-recruitments'] }),
       ]);
     },
   });

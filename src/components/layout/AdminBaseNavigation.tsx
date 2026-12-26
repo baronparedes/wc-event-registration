@@ -9,6 +9,7 @@ export function AdminBaseNavigation() {
   const canManageServices = can('canManageServices');
   const canWriteAdminData = can('canWriteAdminData');
   const canReadAdminData = can('canReadAdminData');
+  const canAccessRecruitment = can(['canReviewRecruitment', 'canManageRecruitment']);
 
   return (
     <AdminPageShell.SubNav>
@@ -17,7 +18,7 @@ export function AdminBaseNavigation() {
       {canReadAdminData && (
         <AdminSubNavLink to={ROUTE_PATHS.adminApprovals}>Approvals</AdminSubNavLink>
       )}
-      {canReadAdminData && (
+      {canAccessRecruitment && (
         <AdminSubNavLink to={ROUTE_PATHS.adminRecruitment}>Recruitment</AdminSubNavLink>
       )}
       {canReadAdminMemberData && (

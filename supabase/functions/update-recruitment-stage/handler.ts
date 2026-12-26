@@ -73,8 +73,8 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
         if (row.permission) adminPermissions.add(row.permission);
       }
     }
-    const isReviewer = adminPermissions.has('canReviewRecruitment');
-    const canOverrideEndorsementGate = adminPermissions.has('canWriteAdminData');
+    const isReviewer = adminPermissions.has('canManageRecruitment');
+    const canOverrideEndorsementGate = adminPermissions.has('canManageRecruitment');
 
     const { data: application, error: applicationError } = await supabase
       .from('recruitment_applications')

@@ -37,15 +37,20 @@ export function ApplicantProfilePanel({ application, endorsement }: ApplicantPro
   const updateStageMutation = useUpdateRecruitmentStageMutation();
   const age = calculateAge(application.date_of_birth);
 
-  const canWrite = can('canWriteAdminData');
-  const canManageEndorsement = can('canReviewRecruitment');
+  const canWrite = can('canManageRecruitment');
+  const canManageEndorsement = can('canManageRecruitment');
 
   const isEndorsed =
     endorsement?.status === 'approved' ||
     Boolean(application.dgroup_approval_id && endorsement?.attestation_answers);
   const isDeclined = endorsement?.status === 'rejected';
   const isDeployed = application.status === 'deployed';
-  const canResend = !isEndorsed && !isDeclined && !isDeployed && application.status === 'active';
+  const canResend =
+    canManageEndorsement &&
+    !isEndorsed &&
+    !isDeclined &&
+    !isDeployed &&
+    application.status === 'active';
 
   const handleCopyTrackingLink = async () => {
     if (!application.access_token) return;

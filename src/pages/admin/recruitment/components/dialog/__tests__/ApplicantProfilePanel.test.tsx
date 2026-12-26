@@ -117,7 +117,10 @@ describe('ApplicantProfilePanel', () => {
     vi.clearAllMocks();
     useAdminAuthQueryMock.mockReturnValue({
       data: { adminRole: 'admin' },
-      can: (perm: string) => perm === 'canWriteAdminData' || perm === 'canReviewRecruitment',
+      can: (perm: string) =>
+        perm === 'canWriteAdminData' ||
+        perm === 'canReviewRecruitment' ||
+        perm === 'canManageRecruitment',
     });
   });
 
@@ -270,5 +273,24 @@ describe('ApplicantProfilePanel', () => {
       'href',
       'mailto:leader@example.com',
     );
+  });
+
+  it('hides Resend Endorsement Email and Change Leader for read-only reviewers', () => {
+    useAdminAuthQueryMock.mockReturnValue({
+      data: { adminRole: 'slod' },
+      can: (perm: string) => perm === 'canReviewRecruitment',
+    });
+
+    render(
+      <ApplicantProfilePanel
+        application={mockApplication}
+        endorsement={{ approval_id: 'approval-1', status: 'pending' }}
+      />,
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Resend Endorsement Email/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change Leader/i })).not.toBeInTheDocument();
   });
 });

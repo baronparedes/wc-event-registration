@@ -82,7 +82,7 @@ function hasAssignedSessionReviewer(applicant: BatchCompletableApplicant): boole
 
 export function BatchCompleteStepDialog({ isOpen, onClose }: BatchCompleteStepDialogProps) {
   const { can } = useAdminAuthQuery();
-  const canOverrideEndorsementGate = can('canWriteAdminData');
+  const canOverrideEndorsementGate = can('canManageRecruitment');
 
   const [stage, setStage] = useState<DialogStage>('select');
   const [stepNumber, setStepNumber] = useState<BatchCompletableStepNumber>(3);

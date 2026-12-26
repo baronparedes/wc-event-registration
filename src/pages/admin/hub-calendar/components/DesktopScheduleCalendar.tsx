@@ -1,8 +1,11 @@
+import { UserPlus } from 'lucide-react';
+
 import type { MemberScheduleEntry } from '@/hooks/domain/members';
 import {
   type CalendarCell,
   type ExcusedMemberMap,
   type MilestoneEntry,
+  type ScheduledRecruitmentEntry,
   getMemberExcusedDetails,
 } from '@/lib/domain/hub-calendar';
 
@@ -12,6 +15,7 @@ type DesktopScheduleCalendarProps = {
   calendarCells: CalendarCell[];
   scheduleMap: Map<string, MemberScheduleEntry[]>;
   milestoneMap: Map<string, MilestoneEntry[]>;
+  recruitmentMap?: Map<string, ScheduledRecruitmentEntry[]>;
   excusedMap?: ExcusedMemberMap;
   selectedDayNumber: number;
   onSelectDay: (dayNumber: number) => void;
@@ -21,6 +25,7 @@ export function DesktopScheduleCalendar({
   calendarCells,
   scheduleMap,
   milestoneMap,
+  recruitmentMap,
   excusedMap,
   selectedDayNumber,
   onSelectDay,
@@ -50,8 +55,11 @@ export function DesktopScheduleCalendar({
 
               const entriesForDay = scheduleMap.get(cell.monthDayKey) ?? [];
               const milestonesForDay = milestoneMap.get(cell.monthDayKey) ?? [];
+              const recruitmentsForDay =
+                (cell.isoDate ? recruitmentMap?.get(cell.isoDate) : undefined) ?? [];
               const hasSchedules = cell.isSunday && entriesForDay.length > 0;
               const hasMilestones = milestonesForDay.length > 0;
+              const hasRecruitments = recruitmentsForDay.length > 0;
               const isSelected = cell.dayNumber === selectedDayNumber;
 
               const birthdays = milestonesForDay.filter((m) => m.type === 'birthday');
@@ -95,6 +103,15 @@ export function DesktopScheduleCalendar({
                           title={`${entriesForDay.length} scheduled`}
                         >
                           {entriesForDay.length} sched
+                        </span>
+                      )}
+                      {hasRecruitments && (
+                        <span
+                          className="inline-flex items-center gap-0.5 rounded-full bg-indigo-500/10 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:text-indigo-300"
+                          title={`${recruitmentsForDay.length} scheduled recruitment${recruitmentsForDay.length === 1 ? '' : 's'}`}
+                        >
+                          <UserPlus className="h-2.5 w-2.5" aria-hidden="true" />
+                          {recruitmentsForDay.length} recruit
                         </span>
                       )}
                       {birthdays.length > 0 && (
@@ -168,7 +185,7 @@ export function DesktopScheduleCalendar({
                       </div>
                     )}
 
-                    {!hasSchedules && !hasMilestones && cell.isSunday && (
+                    {!hasSchedules && !hasMilestones && !hasRecruitments && cell.isSunday && (
                       <p className="mt-2 text-[11px] text-muted">No schedules</p>
                     )}
                   </div>

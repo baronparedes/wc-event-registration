@@ -83,7 +83,7 @@ function mockFetch(options: {
     }
 
     if (url.pathname === '/rest/v1/admin_role_permissions') {
-      const perms = options.permissions ?? ['canReviewRecruitment', 'canWriteAdminData'];
+      const perms = options.permissions ?? ['canReviewRecruitment', 'canManageRecruitment'];
       const permFilter = url.searchParams.get('permission');
       let filtered = perms;
       if (permFilter?.startsWith('eq.')) {
@@ -168,7 +168,7 @@ Deno.test('batch-schedule-orientation rejects non-Sunday scheduled_at dates', as
   });
 });
 
-Deno.test('batch-schedule-orientation rejects callers without canReviewRecruitment', async () => {
+Deno.test('batch-schedule-orientation rejects callers without canManageRecruitment', async () => {
   await withEnv(async () => {
     const mock = mockFetch({
       adminRole: 'kiosk',
