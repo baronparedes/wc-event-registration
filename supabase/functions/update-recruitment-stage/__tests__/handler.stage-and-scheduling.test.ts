@@ -15,7 +15,7 @@ Deno.test(
   async () => {
     await withEnv(async () => {
       const mock = mockFetch({
-        adminRole: 'slod',
+        adminRole: 'vmt',
         application: { ...applicationRecord, current_step: 2 },
       });
       try {
@@ -51,7 +51,7 @@ Deno.test(
   async () => {
     await withEnv(async () => {
       const mock = mockFetch({
-        adminRole: 'slod',
+        adminRole: 'vmt',
         approvalStatus: 'approved',
         application: { ...applicationRecord, current_step: 5 },
       });
@@ -706,6 +706,50 @@ Deno.test(
         const body = await response.json();
         assertEquals(body.success, true);
         assertEquals(body.current_step, 9);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'update-recruitment-stage preserves existing scheduled_at when completing without resending scheduled_at',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        adminRole: 'admin',
+        application: { ...applicationRecord, current_step: 3 },
+        transactions: [
+          {
+            id: 'tx-preserve-sched-1',
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-11-22T09:00:00+08:00',
+            assigned_reviewer_id: USER_ID,
+            assigned_reviewer_name: 'Admin Reviewer',
+          },
+        ],
+      });
+      try {
+        const response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 3,
+            status: 'completed',
+          }),
+        );
+
+        assertEquals(response.status, 200);
+        const txPatchCall = mock.calls.find(
+          (call) =>
+            call.path === '/rest/v1/recruitment_pipeline_transactions' && call.method === 'PATCH',
+        );
+        assertEquals(
+          (txPatchCall?.body as Record<string, unknown> | null)?.scheduled_at,
+          '2026-11-22T09:00:00+08:00',
+        );
       } finally {
         mock.restore();
       }

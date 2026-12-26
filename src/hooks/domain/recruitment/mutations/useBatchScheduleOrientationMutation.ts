@@ -24,6 +24,7 @@ export function useBatchScheduleOrientationMutation() {
           queryKey: QUERY_KEYS.adminRecruitmentEligibleOrientationApplicants(),
         }),
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myRecruitmentApplication() }),
+        queryClient.invalidateQueries({ queryKey: ['hub-calendar', 'scheduled-recruitments'] }),
         ...detailInvalidations,
       ]);
     },

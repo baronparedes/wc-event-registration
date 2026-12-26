@@ -9,7 +9,7 @@ import {
   Upload,
   Users,
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { AdminBaseNavigation, AdminPageShell } from '@/components/layout';
 import {
@@ -27,7 +27,10 @@ import {
 } from '@/components/ui';
 import { ROUTE_PATHS } from '@/config/constants';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
-import { useAdminRecruitmentApplicationsInfiniteQuery } from '@/hooks/domain/recruitment';
+import {
+  useAdminRecruitmentApplicationDetailQuery,
+  useAdminRecruitmentApplicationsInfiniteQuery,
+} from '@/hooks/domain/recruitment';
 import { useDebounceSearch, useInfiniteScrollTrigger, useIsMobileViewport } from '@/hooks/utils';
 import {
   RECRUITMENT_ROLES,
@@ -73,10 +76,12 @@ const ROLE_OPTIONS = [
 
 export function AdminRecruitmentPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { can } = useAdminAuthQuery();
-  const canWrite = can('canWriteAdminData');
-  const canReviewRecruitment = can('canReviewRecruitment');
+  const canManageRecruitment = can('canManageRecruitment');
   const isMobile = useIsMobileViewport();
+
+  const deepLinkApplicationId = searchParams.get('applicationId')?.trim() || undefined;
 
   const [statusFilter, setStatusFilter] = useState<StatusFilterOption>('active');
   const [stepFilter, setStepFilter] = useState<string>('');
@@ -113,6 +118,30 @@ export function AdminRecruitmentPage() {
     return data?.pages.flatMap((page) => page.items) ?? [];
   }, [data]);
 
+  const deepLinkedFromList = deepLinkApplicationId
+    ? (applications.find((app) => app.id === deepLinkApplicationId) ?? null)
+    : null;
+
+  const deepLinkDetailQuery = useAdminRecruitmentApplicationDetailQuery(
+    deepLinkApplicationId,
+    Boolean(deepLinkApplicationId && !selectedApplication && !deepLinkedFromList),
+  );
+
+  const deepLinkedFromDetail = deepLinkApplicationId
+    ? (deepLinkDetailQuery.data?.application ?? null)
+    : null;
+
+  const activeApplication = selectedApplication ?? deepLinkedFromList ?? deepLinkedFromDetail;
+
+  const handleCloseDetailDialog = () => {
+    setSelectedApplication(null);
+    if (deepLinkApplicationId) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('applicationId');
+      setSearchParams(nextParams, { replace: true });
+    }
+  };
+
   const totalCount = data?.pages[0]?.totalCount ?? 0;
 
   return (
@@ -127,7 +156,7 @@ export function AdminRecruitmentPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {canReviewRecruitment && (
+            {canManageRecruitment && (
               <Button
                 variant="default"
                 onClick={() => setIsScheduleOrientationOpen(true)}
@@ -137,7 +166,7 @@ export function AdminRecruitmentPage() {
                 Schedule Orientation
               </Button>
             )}
-            {canReviewRecruitment && (
+            {canManageRecruitment && (
               <Button
                 variant="primaryOutline"
                 onClick={() => setIsBatchCompleteOpen(true)}
@@ -189,7 +218,7 @@ export function AdminRecruitmentPage() {
                   <span>{isExportingCsv ? 'Exporting CSV...' : 'Export CSV'}</span>
                 </span>
               </DropdownMenuItem>
-              {canWrite && (
+              {canManageRecruitment && (
                 <DropdownMenuItem
                   onClick={() => {
                     setIsActionsMenuOpen(false);
@@ -202,7 +231,7 @@ export function AdminRecruitmentPage() {
                   </span>
                 </DropdownMenuItem>
               )}
-              {canWrite && (
+              {canManageRecruitment && (
                 <DropdownMenuItem
                   onClick={() => {
                     setIsActionsMenuOpen(false);
@@ -322,9 +351,9 @@ export function AdminRecruitmentPage() {
       </AdminPageShell.Content>
 
       <RecruitmentApplicantDetailDialog
-        application={selectedApplication}
-        isOpen={!!selectedApplication}
-        onClose={() => setSelectedApplication(null)}
+        application={activeApplication}
+        isOpen={!!activeApplication}
+        onClose={handleCloseDetailDialog}
       />
 
       <ScheduleOrientationDialog

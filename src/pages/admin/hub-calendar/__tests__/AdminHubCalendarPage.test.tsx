@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { MemberScheduleEntry } from '@/hooks/domain/members';
-import { getMonthWeekRanges } from '@/lib/domain/hub-calendar';
+import { type ScheduledRecruitmentEntry, getMonthWeekRanges } from '@/lib/domain/hub-calendar';
 import type { AdminMember } from '@/lib/domain/members';
 
 import { AdminHubCalendarPage } from '../index';
@@ -14,13 +14,30 @@ const {
   mockUseAdminMembersSchedulesQuery,
   mockUseAdminMembersMilestonesQuery,
   mockUseMembersAttendanceScoresQuery,
+  mockUseHubCalendarRecruitmentsQuery,
+  mockUseAdminAuthQuery,
   mockUseIsMobileViewport,
 } = vi.hoisted(() => ({
   mockUseAdminMembersSchedulesQuery: vi.fn(),
   mockUseAdminMembersMilestonesQuery: vi.fn(),
   mockUseMembersAttendanceScoresQuery: vi.fn(),
+  mockUseHubCalendarRecruitmentsQuery: vi.fn(),
+  mockUseAdminAuthQuery: vi.fn(),
   mockUseIsMobileViewport: vi.fn(),
 }));
+
+vi.mock('@/hooks/domain/auth', () => ({
+  useAdminAuthQuery: () => mockUseAdminAuthQuery(),
+}));
+
+vi.mock('@/hooks/domain/hub-calendar', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/hooks/domain/hub-calendar')>();
+  return {
+    ...actual,
+    useHubCalendarRecruitmentsQuery: (...args: unknown[]) =>
+      mockUseHubCalendarRecruitmentsQuery(...args),
+  };
+});
 
 vi.mock('@/hooks/domain/members', () => ({
   useAdminMembersSchedulesQuery: () => mockUseAdminMembersSchedulesQuery(),
@@ -92,6 +109,18 @@ describe('AdminHubCalendarPage', () => {
     localStorage.clear();
     sessionStorage.clear();
     mockUseIsMobileViewport.mockReturnValue(false);
+    mockUseAdminAuthQuery.mockReturnValue({
+      can: (permission: string | readonly string[]) =>
+        Array.isArray(permission)
+          ? permission.includes('canReviewRecruitment') ||
+            permission.includes('canManageRecruitment')
+          : permission === 'canReviewRecruitment' || permission === 'canManageRecruitment',
+    });
+    mockUseHubCalendarRecruitmentsQuery.mockReturnValue({
+      data: [],
+      isLoading: false,
+      error: null,
+    });
     mockUseMembersAttendanceScoresQuery.mockReturnValue({
       data: new Map(),
       isLoading: false,
@@ -376,6 +405,83 @@ describe('AdminHubCalendarPage', () => {
     const avatarElements = screen.getAllByTitle(sampleMember.full_name);
     const hasRingEmerald = avatarElements.some((el) => el.classList.contains('ring-emerald-500'));
     expect(hasRingEmerald).toBe(true);
+  });
+  it('displays scheduled recruitments in calendar cells, stats bar, and selected date details for recruitment reviewers', () => {
+    const todayIso = `${now.getFullYear()}-${currentMonthStr}-${String(now.getDate()).padStart(2, '0')}`;
+    const sampleRecruitment: ScheduledRecruitmentEntry = {
+      transactionId: 'tx-rec-1',
+      applicationId: 'app-rec-1',
+      stepNumber: 3,
+      stepKey: 'orientation',
+      attemptNumber: 1,
+      status: 'scheduled',
+      scheduledAt: `${todayIso}T10:00:00+08:00`,
+      isoDate: todayIso,
+      assignedReviewerName: 'Coach Ana',
+      fullName: 'Test Applicant Pedro',
+      nickname: 'Test Pedro',
+      avatarObjectKey: null,
+      desiredRole: 'Usher',
+      confirmedRole: null,
+      applicationStatus: 'active',
+      createdAt: `${todayIso}T08:00:00+08:00`,
+    };
+
+    mockUseAdminMembersSchedulesQuery.mockReturnValue({
+      data: [sampleSchedule],
+      isLoading: false,
+      error: null,
+    });
+    mockUseAdminMembersMilestonesQuery.mockReturnValue({
+      data: [sampleMember],
+      isLoading: false,
+      error: null,
+    });
+    mockUseHubCalendarRecruitmentsQuery.mockReturnValue({
+      data: [sampleRecruitment],
+      isLoading: false,
+      error: null,
+    });
+
+    renderComponent();
+
+    expect(mockUseHubCalendarRecruitmentsQuery).toHaveBeenCalledWith(
+      now.getFullYear(),
+      now.getMonth(),
+      { enabled: true },
+    );
+    expect(screen.getByText('1 recruit')).toBeInTheDocument();
+    expect(screen.getAllByText('Scheduled Recruitments').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Test Applicant Pedro')).toBeInTheDocument();
+    expect(screen.getByText('Step 3: Orientation')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Test Applicant Pedro/i }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('hides recruitment UI and disables recruitment query when user lacks canReviewRecruitment', () => {
+    mockUseAdminAuthQuery.mockReturnValue({
+      can: () => false,
+    });
+    mockUseAdminMembersSchedulesQuery.mockReturnValue({
+      data: [sampleSchedule],
+      isLoading: false,
+      error: null,
+    });
+    mockUseAdminMembersMilestonesQuery.mockReturnValue({
+      data: [sampleMember],
+      isLoading: false,
+      error: null,
+    });
+
+    renderComponent();
+
+    expect(mockUseHubCalendarRecruitmentsQuery).toHaveBeenCalledWith(
+      now.getFullYear(),
+      now.getMonth(),
+      { enabled: false },
+    );
+    expect(screen.queryByText('Scheduled Recruitments')).not.toBeInTheDocument();
   });
 });
 

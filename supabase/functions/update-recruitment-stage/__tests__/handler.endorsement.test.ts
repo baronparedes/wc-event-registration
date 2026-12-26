@@ -30,11 +30,11 @@ Deno.test('update-recruitment-stage handles a missing endorsement link on resend
 });
 
 Deno.test(
-  'update-recruitment-stage blocks SLOD from entering observation before endorsement',
+  'update-recruitment-stage blocks recruitment manager from entering observation before endorsement without override',
   async () => {
     await withEnv(async () => {
       const mock = mockFetch({
-        adminRole: 'slod',
+        adminRole: 'vmt',
         approvalStatus: 'pending',
         application: { ...applicationRecord, current_step: 4 },
       });
@@ -59,6 +59,34 @@ Deno.test(
           ),
           false,
         );
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'update-recruitment-stage rejects read-only SLOD reviewer from mutating pipeline stages',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        adminRole: 'slod',
+        approvalStatus: 'approved',
+        application: { ...applicationRecord, current_step: 4 },
+      });
+      try {
+        const response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 4,
+            status: 'scheduled',
+            scheduled_at: '2026-11-08T09:00:00.000Z',
+          }),
+        );
+
+        assertEquals(response.status, 403);
       } finally {
         mock.restore();
       }

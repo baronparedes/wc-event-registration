@@ -14,6 +14,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
   useAdminRecruitmentApplicationDetailQuery,
   useUpdateRecruitmentStageMutation,
@@ -28,7 +29,8 @@ import { PipelineHistoryPanel } from './PipelineHistoryPanel';
 import { PipelineStepsPanel } from './PipelineStepsPanel';
 
 interface RecruitmentApplicantDetailDialogProps {
-  application: RecruitmentApplication | null;
+  application?: RecruitmentApplication | null;
+  applicationId?: string | null;
   isOpen: boolean;
   onClose: () => void;
 }
@@ -48,7 +50,8 @@ function getErrorMessage(err: unknown, fallback: string): string {
 }
 
 export function RecruitmentApplicantDetailDialog({
-  application,
+  application = null,
+  applicationId = null,
   isOpen,
   onClose,
 }: RecruitmentApplicantDetailDialogProps) {
@@ -56,17 +59,47 @@ export function RecruitmentApplicantDetailDialog({
   const [isArchiveDialogOpen, setIsArchiveDialogOpen] = useState(false);
   const [archiveMode, setArchiveMode] = useState<'archive' | 'restore'>('archive');
 
+  const { can } = useAdminAuthQuery();
+  const canManageRecruitment = can('canManageRecruitment');
   const updateStageMutation = useUpdateRecruitmentStageMutation();
 
-  const { data: detailData, isLoading } = useAdminRecruitmentApplicationDetailQuery(
-    application?.id ?? '',
-    isOpen && !!application?.id,
-  );
+  const targetApplicationId = application?.id ?? applicationId ?? '';
 
-  if (!application) return null;
+  const { data: detailData, isLoading } = useAdminRecruitmentApplicationDetailQuery(
+    targetApplicationId,
+    isOpen && !!targetApplicationId,
+  );
 
   // Use fresh detail data when available, otherwise initial application prop
   const currentApp = detailData?.application ?? application;
+
+  if (!targetApplicationId) return null;
+
+  if (!currentApp) {
+    if (!isOpen) return null;
+
+    return (
+      <Dialog
+        isOpen={isOpen}
+        onClose={onClose}
+        size="4xl"
+        className="flex h-full flex-col sm:h-auto sm:max-h-[90vh]"
+        containerClassName="overflow-hidden sm:overflow-y-auto"
+      >
+        <Dialog.Header showCloseButton onClose={onClose} className="shrink-0">
+          <Dialog.Title>Recruitment Applicant</Dialog.Title>
+        </Dialog.Header>
+        <Dialog.Body className="flex min-h-[240px] items-center justify-center">
+          {isLoading ? (
+            <Spinner size="lg" />
+          ) : (
+            <p className="text-sm text-muted">Unable to load recruitment applicant details.</p>
+          )}
+        </Dialog.Body>
+      </Dialog>
+    );
+  }
+
   const transactions = detailData?.transactions ?? [];
   const stepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === currentApp.current_step);
   const role = currentApp.confirmed_role ?? currentApp.desired_role;
@@ -212,7 +245,7 @@ export function RecruitmentApplicantDetailDialog({
         </Dialog.Body>
 
         <Dialog.Footer className="sm:justify-between shrink-0 mt-4">
-          {isArchived && (
+          {canManageRecruitment && isArchived && (
             <Button
               type="button"
               variant="primaryOutline"
@@ -224,7 +257,7 @@ export function RecruitmentApplicantDetailDialog({
               <span>Restore to Active</span>
             </Button>
           )}
-          {!isArchived && !isDeployed && (
+          {canManageRecruitment && !isArchived && !isDeployed && (
             <Button
               type="button"
               variant="outline"
@@ -236,7 +269,7 @@ export function RecruitmentApplicantDetailDialog({
               <span>Archive</span>
             </Button>
           )}
-          {!isArchived && isDeployed && <div />}
+          {(!canManageRecruitment || (!isArchived && isDeployed)) && <div />}
 
           <Button
             type="button"

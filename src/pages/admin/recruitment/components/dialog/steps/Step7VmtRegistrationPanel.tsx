@@ -14,6 +14,7 @@ interface Step7VmtRegistrationPanelProps {
   application: RecruitmentApplication;
   isCompletedStep: boolean;
   isFutureStep: boolean;
+  canManage?: boolean;
   isPending: boolean;
   onJumpToActive: () => void;
   onRequestComplete: (details: { ccfVmtId: string; ccfVmtDate: string }) => void;
@@ -23,6 +24,7 @@ export function Step7VmtRegistrationPanel({
   application,
   isCompletedStep,
   isFutureStep,
+  canManage = true,
   isPending,
   onJumpToActive,
   onRequestComplete,
@@ -49,6 +51,8 @@ export function Step7VmtRegistrationPanel({
   if (!effectiveVmtId.trim()) missingDetails.push('CCF VMT ID');
   if (!effectiveVmtDate.trim()) missingDetails.push('CCF VMT Registration Date');
 
+  const isReadOnly = isCompletedStep || !canManage;
+
   return (
     <div className="space-y-3">
       {isCompletedStep && <CompletedStepCard stepNumber={7} />}
@@ -69,26 +73,26 @@ export function Step7VmtRegistrationPanel({
       <div className="grid gap-3 sm:grid-cols-2">
         <FormInputField
           id="ccfVmtId"
-          label={isCompletedStep ? 'CCF VMT ID' : 'CCF VMT ID *'}
+          label={isReadOnly ? 'CCF VMT ID' : 'CCF VMT ID *'}
           placeholder="e.g. VMT-12345"
-          disabled={isCompletedStep}
-          readOnly={isCompletedStep}
+          disabled={isReadOnly}
+          readOnly={isReadOnly}
           value={effectiveVmtId}
           onChange={(event) => setCcfVmtId(event.target.value)}
         />
 
         <FormInputField
           id="ccfVmtDate"
-          label={isCompletedStep ? 'CCF VMT Registration Date' : 'CCF VMT Registration Date *'}
+          label={isReadOnly ? 'CCF VMT Registration Date' : 'CCF VMT Registration Date *'}
           type="date"
-          disabled={isCompletedStep}
-          readOnly={isCompletedStep}
+          disabled={isReadOnly}
+          readOnly={isReadOnly}
           value={effectiveVmtDate}
           onChange={(event) => setCcfVmtDate(event.target.value)}
         />
       </div>
 
-      {!isCompletedStep && !canComplete && (
+      {!isReadOnly && !canComplete && (
         <FormErrorSummary
           errorCount={missingDetails.length}
           title="Required before completing Step 7:"
@@ -106,7 +110,7 @@ export function Step7VmtRegistrationPanel({
         </FormErrorSummary>
       )}
 
-      {!isCompletedStep && (
+      {!isReadOnly && (
         <div className="border-t border-border pt-3.5">
           <Button
             type="button"

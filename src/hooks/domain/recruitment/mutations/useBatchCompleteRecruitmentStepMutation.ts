@@ -27,6 +27,7 @@ export function useBatchCompleteRecruitmentStepMutation() {
           queryKey: QUERY_KEYS.adminRecruitmentBatchCompletableApplicants(),
         }),
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myRecruitmentApplication() }),
+        queryClient.invalidateQueries({ queryKey: ['hub-calendar', 'scheduled-recruitments'] }),
         ...detailInvalidations,
       ]);
     },

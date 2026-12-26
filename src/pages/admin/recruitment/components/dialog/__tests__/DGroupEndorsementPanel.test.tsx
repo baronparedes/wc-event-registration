@@ -8,15 +8,16 @@ import type { RecruitmentApplication } from '@/lib/domain/recruitment';
 import { DGroupEndorsementPanel } from '../DGroupEndorsementPanel';
 
 const mockMutateAsync = vi.fn().mockResolvedValue({ success: true });
+const mockCan = vi.fn(() => true);
 
 vi.mock('@/hooks/domain/auth', () => ({
   useAdminAuthQuery: () => ({
     data: {
       adminRole: 'admin',
       isAuthenticated: true,
-      permissions: ['canWriteAdminData'],
+      permissions: ['canManageRecruitment'],
     },
-    can: () => true,
+    can: mockCan,
   }),
 }));
 
@@ -269,5 +270,20 @@ describe('DGroupEndorsementPanel', () => {
       'href',
       'mailto:barnabas@example.com',
     );
+  });
+
+  it('hides Resend Endorsement Link and Change DGroup Leader for read-only reviewers', () => {
+    mockCan.mockReturnValueOnce(false);
+    renderPanel(
+      <DGroupEndorsementPanel
+        application={mockApplication}
+        endorsement={{ approval_id: 'approval-1', status: 'pending' }}
+      />,
+    );
+
+    expect(
+      screen.queryByRole('button', { name: /Resend Endorsement Link/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change DGroup Leader/i })).not.toBeInTheDocument();
   });
 });

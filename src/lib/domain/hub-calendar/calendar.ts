@@ -5,9 +5,75 @@ import type {
   ExcusedMemberMap,
   ExcusedSlotData,
   MilestoneEntry,
+  ScheduledRecruitmentEntry,
   WeekCell,
   WeekRange,
 } from './types';
+
+export const HUB_CALENDAR_TIMEZONE = 'Asia/Manila';
+
+export function toManilaIsoDateKey(isoTimestamp: string): string | null {
+  const date = new Date(isoTimestamp);
+  if (Number.isNaN(date.getTime())) return null;
+
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: HUB_CALENDAR_TIMEZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+
+  const year = parts.find((p) => p.type === 'year')?.value;
+  const month = parts.find((p) => p.type === 'month')?.value;
+  const day = parts.find((p) => p.type === 'day')?.value;
+
+  if (!year || !month || !day) return null;
+  return `${year}-${month}-${day}`;
+}
+
+export function buildScheduledRecruitmentsMap(
+  entries: readonly ScheduledRecruitmentEntry[],
+  viewYear: number,
+  viewMonthIndex: number,
+): Map<string, ScheduledRecruitmentEntry[]> {
+  const monthPrefix = `${viewYear}-${String(viewMonthIndex + 1).padStart(2, '0')}-`;
+
+  // Deduplicate by (applicationId, stepNumber, attemptNumber), keeping the newest transaction
+  const latestByAttempt = new Map<string, ScheduledRecruitmentEntry>();
+  for (const entry of entries) {
+    const attemptKey = `${entry.applicationId}:${entry.stepNumber}:${entry.attemptNumber}`;
+    const existing = latestByAttempt.get(attemptKey);
+    if (!existing) {
+      latestByAttempt.set(attemptKey, entry);
+      continue;
+    }
+    const existingTime = new Date(existing.createdAt).getTime();
+    const entryTime = new Date(entry.createdAt).getTime();
+    if (entryTime >= existingTime) {
+      latestByAttempt.set(attemptKey, entry);
+    }
+  }
+
+  const grouped = new Map<string, ScheduledRecruitmentEntry[]>();
+  for (const entry of latestByAttempt.values()) {
+    const isoDate = entry.isoDate || toManilaIsoDateKey(entry.scheduledAt);
+    if (!isoDate || !isoDate.startsWith(monthPrefix)) continue;
+
+    const bucket = grouped.get(isoDate) ?? [];
+    bucket.push({ ...entry, isoDate });
+    grouped.set(isoDate, bucket);
+  }
+
+  for (const bucket of grouped.values()) {
+    bucket.sort((a, b) => {
+      const timeDiff = new Date(a.scheduledAt).getTime() - new Date(b.scheduledAt).getTime();
+      if (timeDiff !== 0) return timeDiff;
+      return a.fullName.localeCompare(b.fullName);
+    });
+  }
+
+  return grouped;
+}
 
 export const SUNDAY_KEYS: SundayKey[] = [
   'first_sunday',
@@ -193,12 +259,14 @@ export function buildMobileWeekCells(
   viewMonthIndex: number,
   scheduleMap: Map<string, MemberScheduleEntry[]>,
   milestoneMap: Map<string, MilestoneEntry[]>,
+  recruitmentMap?: Map<string, ScheduledRecruitmentEntry[]>,
 ): WeekCell[] {
   return weekRange.days
     .filter((date) => date.getFullYear() === viewYear && date.getMonth() === viewMonthIndex)
     .map((date) => {
       const isSunday = date.getDay() === 0;
       const monthDayKey = toMonthDayKey(date.getMonth() + 1, date.getDate());
+      const isoDate = toIsoDateKey(date.getFullYear(), date.getMonth() + 1, date.getDate());
 
       let sundayKey: SundayKey | null = null;
       if (isSunday) {
@@ -208,13 +276,15 @@ export function buildMobileWeekCells(
 
       const scheduleEntries = scheduleMap.get(monthDayKey) ?? [];
       const milestoneEntries = milestoneMap.get(monthDayKey) ?? [];
+      const recruitmentEntries = recruitmentMap?.get(isoDate) ?? [];
 
       return {
         date,
         monthDayKey,
-        isoDate: toIsoDateKey(date.getFullYear(), date.getMonth() + 1, date.getDate()),
+        isoDate,
         scheduleEntries,
         milestoneEntries,
+        ...(recruitmentMap ? { recruitmentEntries } : {}),
         isSunday,
         sundayKey,
       };

@@ -85,7 +85,8 @@ export function PipelineStepsPanel({
     application.status !== 'deployed' && (isCurrentActiveStep || isAllowedParallelStep);
   const isFutureStep = !isCompletedStep && !isActionableStep;
 
-  const canOverrideGate = can('canWriteAdminData');
+  const canManageRecruitment = can('canManageRecruitment');
+  const canOverrideGate = canManageRecruitment;
   const isDGroupEndorsed =
     endorsement?.status === 'approved' ||
     Boolean(application.dgroup_approval_id && endorsement?.attestation_answers);
@@ -271,6 +272,7 @@ export function PipelineStepsPanel({
             stepNotes={stepNotes}
             isCompletedStep={isCompletedStep}
             isFutureStep={isFutureStep}
+            canManage={canManageRecruitment}
             canOverrideGate={canOverrideGate}
             isDGroupEndorsed={isDGroupEndorsed}
             isPending={updateStageMutation.isPending}
@@ -318,6 +320,7 @@ export function PipelineStepsPanel({
             application={application}
             isCompletedStep={isCompletedStep}
             isFutureStep={isFutureStep}
+            canManage={canManageRecruitment}
             isPending={updateStageMutation.isPending}
             onJumpToActive={() => handleStepSelect(application.current_step)}
             onRequestComplete={({ ccfVmtId, ccfVmtDate }) => {
@@ -332,6 +335,7 @@ export function PipelineStepsPanel({
             application={application}
             isCompletedStep={isCompletedStep}
             isFutureStep={isFutureStep}
+            canManage={canManageRecruitment}
             isPending={updateStageMutation.isPending}
             onJumpToActive={() => handleStepSelect(application.current_step)}
             onRequestComplete={({ rfidTag, serviceCommitments }) => {

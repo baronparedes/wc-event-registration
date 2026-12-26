@@ -1,4 +1,11 @@
 import type { AdminMember, MemberScheduleEntry, SundayKey, TimeSlot } from '@/lib/domain/members';
+import type {
+  RecruitmentApplicationStatus,
+  RecruitmentRole,
+  RecruitmentStageStatus,
+  RecruitmentStepKey,
+  RecruitmentStepNumber,
+} from '@/lib/domain/recruitment';
 
 export type ExcusedSlotData = {
   slots: Set<TimeSlot>;
@@ -15,6 +22,25 @@ export type MilestoneEntry = {
   id: string;
   type: MilestoneType;
   member: AdminMember;
+};
+
+export type ScheduledRecruitmentEntry = {
+  transactionId: string;
+  applicationId: string;
+  stepNumber: RecruitmentStepNumber;
+  stepKey: RecruitmentStepKey;
+  attemptNumber: number;
+  status: Extract<RecruitmentStageStatus, 'scheduled' | 'in_progress' | 'completed'>;
+  scheduledAt: string;
+  isoDate: string;
+  assignedReviewerName: string | null;
+  fullName: string;
+  nickname: string;
+  avatarObjectKey: string | null;
+  desiredRole: RecruitmentRole;
+  confirmedRole: RecruitmentRole | null;
+  applicationStatus: RecruitmentApplicationStatus;
+  createdAt: string;
 };
 
 export type CalendarCell = {
@@ -39,6 +65,7 @@ export type WeekCell = {
   isoDate?: string;
   scheduleEntries: MemberScheduleEntry[];
   milestoneEntries: MilestoneEntry[];
+  recruitmentEntries?: ScheduledRecruitmentEntry[];
   isSunday: boolean;
   sundayKey: SundayKey | null;
 };

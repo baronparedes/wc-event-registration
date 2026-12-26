@@ -83,9 +83,15 @@ export const PERMISSION_CATALOG_GROUPS: readonly PermissionCatalogGroup[] = [
     items: [
       {
         key: 'canReviewRecruitment',
-        label: 'Review Recruitment Pipeline',
+        label: 'View Recruitment Pipeline',
         description:
-          'View applicants, schedule coaching steps, edit profiles, manage endorsements, and add notes.',
+          'Read-only access to view recruitment applicants, pipeline history, notes, and scheduled recruitments on the Hub Calendar.',
+      },
+      {
+        key: 'canManageRecruitment',
+        label: 'Manage Recruitment Pipeline & Settings',
+        description:
+          'Schedule and complete coaching steps, add notes, manage and override endorsements, edit profiles, import CSVs, and configure recruitment settings.',
       },
       {
         key: 'canDeployRecruitment',
@@ -124,7 +130,8 @@ export const PERMISSION_LABEL_MAP: Record<AdminPermissionKey, string> = {
   canReadDashboard: 'View Dashboards & Analytics',
   canManageServices: 'Manage Sunday Services & Schedules',
   canManageAppAccess: 'Manage Connected Apps & Access',
-  canReviewRecruitment: 'Review Recruitment Pipeline',
+  canReviewRecruitment: 'View Recruitment Pipeline',
+  canManageRecruitment: 'Manage Recruitment Pipeline & Settings',
   canDeployRecruitment: 'Deploy Applicants',
   canSubmitRecruitmentApplication: 'Submit Walk-In Applications',
 };

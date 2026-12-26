@@ -35,7 +35,7 @@ export async function handleBatchScheduleOrientation(req: Request): Promise<Resp
     functionName: 'batch-schedule-orientation',
     method: 'POST',
     requireAdmin: true,
-    requiredPermission: 'canReviewRecruitment',
+    requiredPermission: 'canManageRecruitment',
     rateLimit: {
       scope: 'batch-schedule-orientation',
       windowMs: RATE_LIMIT_PRESETS.defaultAdmin.windowMs,

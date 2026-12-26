@@ -153,7 +153,7 @@ Deno.test('bulk-import-recruitment successfully executes RPC and returns summary
       }
 
       if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
-        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+        return jsonResponse([{ permission: 'canManageRecruitment' }]);
       }
 
       if (requestUrl.pathname === '/rest/v1/rpc/apply_bulk_recruitment_import') {
@@ -204,7 +204,7 @@ Deno.test('bulk-import-recruitment returns 500 when RPC fails', async () => {
       }
 
       if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
-        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+        return jsonResponse([{ permission: 'canManageRecruitment' }]);
       }
 
       if (requestUrl.pathname === '/rest/v1/rpc/apply_bulk_recruitment_import') {

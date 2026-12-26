@@ -44,6 +44,6 @@ describe('useBatchCompleteRecruitmentStepMutation', () => {
       step_number: 3,
       application_ids: ['app-1', 'app-2'],
     });
-    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledTimes(6));
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledTimes(7));
   });
 });

@@ -45,6 +45,6 @@ describe('useBatchScheduleOrientationMutation', () => {
       application_ids: ['app-1', 'app-2'],
       scheduled_at: '2026-12-27T11:00:00+08:00',
     });
-    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledTimes(5));
+    await waitFor(() => expect(invalidateSpy).toHaveBeenCalledTimes(6));
   });
 });

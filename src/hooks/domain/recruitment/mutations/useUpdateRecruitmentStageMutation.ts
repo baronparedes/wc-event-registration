@@ -16,6 +16,7 @@ export function useUpdateRecruitmentStageMutation() {
           queryKey: QUERY_KEYS.adminRecruitmentApplication(variables.application_id),
         }),
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myRecruitmentApplication() }),
+        queryClient.invalidateQueries({ queryKey: ['hub-calendar', 'scheduled-recruitments'] }),
       ]);
     },
   });

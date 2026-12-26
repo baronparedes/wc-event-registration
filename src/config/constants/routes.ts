@@ -170,19 +170,19 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     key: 'adminRecruitment',
     path: ROUTE_PATHS.adminRecruitment,
     layout: 'shell',
-    requiredPermission: 'canReviewRecruitment',
+    requiredPermission: ['canReviewRecruitment', 'canManageRecruitment'],
   },
   {
     key: 'adminRecruitmentImport',
     path: ROUTE_PATHS.adminRecruitmentImport,
     layout: 'shell',
-    requiredPermission: 'canWriteAdminData',
+    requiredPermission: 'canManageRecruitment',
   },
   {
     key: 'adminSettingsRecruitment',
     path: ROUTE_PATHS.adminSettingsRecruitment,
     layout: 'shell',
-    requiredPermission: 'canWriteAdminData',
+    requiredPermission: 'canManageRecruitment',
   },
   {
     key: 'adminSettingsSystem',

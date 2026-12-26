@@ -29,7 +29,11 @@ type SettingFeatureItem = {
   tag?: string;
   tagVariant?: 'default' | 'secondary' | 'accent' | 'outline';
   actionLabel?: string;
-  requiredPermission?: 'canManageAdminRoles' | 'canWriteAdminData' | 'canManageAppAccess';
+  requiredPermission?:
+    | 'canManageAdminRoles'
+    | 'canWriteAdminData'
+    | 'canManageAppAccess'
+    | 'canManageRecruitment';
 };
 
 const SETTINGS_FEATURES: SettingFeatureItem[] = [
@@ -129,7 +133,7 @@ const SETTINGS_FEATURES: SettingFeatureItem[] = [
     icon: UserCheck,
     tag: 'Pipeline & Questions',
     actionLabel: 'Configure Pipeline',
-    requiredPermission: 'canWriteAdminData',
+    requiredPermission: 'canManageRecruitment',
   },
 ];
 

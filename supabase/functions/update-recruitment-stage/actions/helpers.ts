@@ -113,7 +113,12 @@ export async function saveTransaction(
   const isOpenAttempt =
     latest.data && !['completed', 'skipped', 'declined'].includes(latest.data.status);
   const attemptNumber = latest.data ? latest.data.attempt_number + (isOpenAttempt ? 0 : 1) : 1;
-  const scheduledAt = fields.scheduledAt ?? null;
+  let scheduledAt: string | null = null;
+  if (fields.scheduledAt !== undefined) {
+    scheduledAt = fields.scheduledAt;
+  } else if (status === 'completed') {
+    scheduledAt = latest.data?.scheduled_at ?? null;
+  }
 
   let resolvedReviewerId: string | null = null;
   if (fields.assignedReviewerId !== undefined) {

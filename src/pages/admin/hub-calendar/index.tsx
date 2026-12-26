@@ -2,6 +2,8 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { AdminPageShell } from '@/components/layout';
 import { AlertBanner, Button, SectionCard } from '@/components/ui';
+import { useAdminAuthQuery } from '@/hooks/domain/auth';
+import { useHubCalendarRecruitmentsQuery } from '@/hooks/domain/hub-calendar';
 import {
   type MemberScheduleEntry,
   useAdminMembersMilestonesQuery,
@@ -9,6 +11,7 @@ import {
   useMembersAttendanceScoresQuery,
 } from '@/hooks/domain/members';
 import { useIsMobileViewport } from '@/hooks/utils';
+import type { ScheduledRecruitmentEntry } from '@/lib/domain/hub-calendar';
 import type { AdminMember } from '@/lib/domain/members';
 
 import {
@@ -22,21 +25,16 @@ import { useHubCalendarState } from './hooks/useHubCalendarState';
 
 const EMPTY_SCHEDULE_ENTRIES: MemberScheduleEntry[] = [];
 const EMPTY_MEMBERS: AdminMember[] = [];
+const EMPTY_RECRUITMENTS: ScheduledRecruitmentEntry[] = [];
 
 export function AdminHubCalendarPage() {
   const isMobileViewport = useIsMobileViewport();
+  const { can } = useAdminAuthQuery();
+  const canReviewRecruitment = can(['canReviewRecruitment', 'canManageRecruitment']);
 
   const schedulesQuery = useAdminMembersSchedulesQuery();
   const milestonesQuery = useAdminMembersMilestonesQuery();
   const attendanceScoresQuery = useMembersAttendanceScoresQuery();
-
-  const scheduleEntries = schedulesQuery.data ?? EMPTY_SCHEDULE_ENTRIES;
-  const members = milestonesQuery.data ?? EMPTY_MEMBERS;
-  const attendanceScoreMap = attendanceScoresQuery.data;
-
-  const isLoading =
-    schedulesQuery.isLoading || milestonesQuery.isLoading || attendanceScoresQuery.isLoading;
-  const error = schedulesQuery.error || milestonesQuery.error || attendanceScoresQuery.error;
 
   const {
     viewDate,
@@ -62,23 +60,48 @@ export function AdminHubCalendarPage() {
     handleSelectDay,
   } = useHubCalendarState();
 
+  const recruitmentsQuery = useHubCalendarRecruitmentsQuery(viewYear, viewMonthIndex, {
+    enabled: canReviewRecruitment,
+  });
+
+  const scheduleEntries = schedulesQuery.data ?? EMPTY_SCHEDULE_ENTRIES;
+  const members = milestonesQuery.data ?? EMPTY_MEMBERS;
+  const attendanceScoreMap = attendanceScoresQuery.data;
+  const scheduledRecruitments = canReviewRecruitment
+    ? (recruitmentsQuery.data ?? EMPTY_RECRUITMENTS)
+    : EMPTY_RECRUITMENTS;
+
+  const isLoading =
+    schedulesQuery.isLoading || milestonesQuery.isLoading || attendanceScoresQuery.isLoading;
+  const error = schedulesQuery.error || milestonesQuery.error || attendanceScoresQuery.error;
+
   const {
     calendarCells,
     scheduleMap,
     excusedMap,
     milestoneMap,
+    recruitmentMap,
+    recruitmentCount,
     currentMonthMilestoneEntries,
     birthdayCount,
     anniversaryCount,
     selectedEntries,
     selectedMilestones,
+    selectedRecruitments,
     isCurrentSelectedSunday,
     entriesByTimeSlot,
     monthWeeks,
     currentWeekNumber,
     weekOptions,
     mobileWeekCells,
-  } = useHubCalendarData(scheduleEntries, members, viewYear, viewMonthIndex, selectedDayNumber);
+  } = useHubCalendarData(
+    scheduleEntries,
+    members,
+    viewYear,
+    viewMonthIndex,
+    selectedDayNumber,
+    scheduledRecruitments,
+  );
 
   const renderContent = () => {
     if (error) {
@@ -158,6 +181,7 @@ export function AdminHubCalendarPage() {
                 scheduleMap={scheduleMap}
                 excusedMap={excusedMap}
                 milestoneMap={milestoneMap}
+                recruitmentMap={canReviewRecruitment ? recruitmentMap : undefined}
                 selectedDayNumber={selectedDayNumber}
                 onSelectDay={handleSelectDay}
               />
@@ -167,6 +191,8 @@ export function AdminHubCalendarPage() {
         <MilestoneStatsBar
           birthdayCount={birthdayCount}
           anniversaryCount={anniversaryCount}
+          recruitmentCount={recruitmentCount}
+          showRecruitmentStat={canReviewRecruitment}
           currentMonthMilestoneEntries={currentMonthMilestoneEntries}
           viewYear={viewYear}
           viewMonthIndex={viewMonthIndex}
@@ -176,6 +202,8 @@ export function AdminHubCalendarPage() {
           viewMonthIndex={viewMonthIndex}
           selectedDayNumber={selectedDayNumber}
           selectedMilestones={selectedMilestones}
+          selectedRecruitments={selectedRecruitments}
+          showRecruitmentsSection={canReviewRecruitment}
           selectedEntries={selectedEntries}
           entriesByTimeSlot={entriesByTimeSlot}
           excusedMap={excusedMap}

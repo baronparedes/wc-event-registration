@@ -18,6 +18,7 @@ describe('canAdminPerform (strict backend permissions)', () => {
       'canManageServices',
       'canManageAppAccess',
       'canReviewRecruitment',
+      'canManageRecruitment',
       'canDeployRecruitment',
       'canSubmitRecruitmentApplication',
     ]);
