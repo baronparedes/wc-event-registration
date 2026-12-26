@@ -1,6 +1,6 @@
 ---
 name: react-ui-patterns
-description: 'Repository UI design system patterns, component composition, and layout conventions. Covers: AdminPageShell, ListTable, MobileCard, ButtonGroup, SearchInputField, Avatar, Badge, Dialog, and strict theme token enforcement.'
+description: 'Repository UI design system patterns, component composition, and layout conventions. Covers: AdminPageShell, ListTable, MobileCard, ButtonGroup, Tabs, UnderlineTabs, SearchInputField, Avatar, Badge, Dialog, and strict theme token enforcement.'
 ---
 
 # React and UI Patterns
@@ -103,7 +103,8 @@ const isMobile = useIsMobileViewport();
 
 ## 4. Filter Toolbars & Controls
 
-- **Filter Pills / Tabs**: Use `ButtonGroup` with `size="sm"` or `size="md"` for status filters (e.g., `All`, `Pending`, `Approved`, `Rejected`).
+- **Segmented Filters & Mode Toggles**: Use `ButtonGroup` (`xs`, `sm`, or `md`) for status filters (e.g., `All`, `Pending`, `Approved`, `Rejected`) and inline view/mode switchers (e.g., `Write`/`Preview`, `Grid`/`Table`).
+- **Page/Dialog Tabs vs. Section Underline Tabs**: Use `Tabs` for centered pill-style page/dialog tabs, and `UnderlineTabs` for bottom-bordered, section-level underline tab bars (e.g., time-slot selectors with optional count badges).
 - **Search Inputs**: Use `SearchInputField` with debounced search state.
 - **Select / Dropdown Filters**: Use `FormSelectField` or standard styled selects with `bg-surface border-border text-text`.
 
@@ -168,7 +169,7 @@ Whenever rendering users, volunteers, requesters, or attendees in lists, tables,
 - **Form Component Label Props**: Always pass `label="..."` directly to shared form primitives (`FormSelectField`, `FormInputField`, `FormTextareaField`) rather than creating detached custom `<label>` tags.
 - **Dropdown Placeholder Discipline**: When a required `FormSelectField` has a default valid selection, pass `placeholder=""` to avoid rendering an unwanted `"Select..."` choice that resets required state.
 - **Avoid External UI Libraries:** Avoid pulling in external headless UI libraries for simple components (e.g. tabs). Implement them with custom React state and standard HTML `<button>` elements styled with Tailwind CSS.
-- **Utilize Existing Primitives:** Make use of the existing shared UI primitives in `src/components/ui/` (`Button`, `Dialog`, `FormInputField`, `SearchInputField`, `ButtonGroup`, `Avatar`, `Badge`) rather than rebuilding them.
+- **Utilize Existing Primitives:** Make use of the existing shared UI primitives in `src/components/ui/` (`Button`, `Dialog`, `FormInputField`, `SearchInputField`, `ButtonGroup`, `Tabs`, `UnderlineTabs`, `Avatar`, `Badge`) rather than rebuilding them.
 - **Global Toast Notifications:** Use the `sonner` library for global toast notifications. The primary `<Toaster />` provider component is configured and managed in `src/App.tsx`.
 - **Login CTA:** The login page (`/src/pages/login`) strongly prioritizes Google Sign-In as the primary Call-To-Action. Traditional email/password admin login is hidden behind a toggle button.
 

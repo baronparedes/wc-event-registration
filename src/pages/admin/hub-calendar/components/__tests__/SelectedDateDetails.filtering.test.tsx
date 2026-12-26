@@ -454,10 +454,10 @@ describe('SelectedDateDetails', () => {
       </MemoryRouter>,
     );
 
-    const allSundayBtn = screen.getByRole('button', { name: /All Sunday/i });
+    const allSundayBtn = screen.getByRole('tab', { name: /All Sunday/i });
     expect(allSundayBtn).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /9:00 AM/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /9:00 AM/i }));
     expect(handleTabChange).toHaveBeenCalledWith('9AM');
 
     // Both entry1 and entry2 are visible in ALL tab

@@ -32,7 +32,8 @@ This file contains the core principles, architecture rules, and domain logic con
     - **Desktop**: `ListTable` primitives (`ListTableHead`, `ListTableHeaderRow`, `ListTableHeaderCell`, `ListTableBody`, `ListTableRow`, `ListTableCell`).
     - **Mobile**: `MobileCard` primitives (`MobileCardHeader`, `MobileCardBody`, `MobileCardContent`, `MobileCardActions`).
   - **Filter Toolbars & Controls**:
-    - Status/tab filter switches MUST use `ButtonGroup` or `Tabs`.
+    - Segmented status filters, mode toggles, and view switches MUST use `ButtonGroup`.
+    - Page/dialog pill tabs MUST use `Tabs`; inline section-level underline tab bars MUST use `UnderlineTabs`.
     - Search bars MUST use `SearchInputField`.
     - Dropdowns MUST use `FormSelectField`.
   - **Status Badges**: Use `Badge` with semantic variants (`default`, `secondary`, `accent`, `destructive`, `outline`) rather than custom raw-color pill containers.

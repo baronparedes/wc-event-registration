@@ -146,6 +146,28 @@ vi.mock('@/hooks/domain/recruitment', () => ({
     },
     isLoading: false,
   }),
+  useEligibleOrientationApplicantsQuery: () => ({
+    data: [],
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useBatchScheduleOrientationMutation: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
+  useBatchCompletableApplicantsQuery: () => ({
+    data: [],
+    isLoading: false,
+    isError: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+  useBatchCompleteRecruitmentStepMutation: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }));
 
 vi.mock('@/hooks/domain/auth', () => ({
@@ -215,5 +237,46 @@ describe('AdminRecruitmentPage', () => {
     await user.click(deployedTab);
     expect(deployedTab).toHaveAttribute('aria-selected', 'true');
     expect(activeTab).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('opens Schedule Orientation dialog when Schedule Orientation button is clicked', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AdminRecruitmentPage />);
+
+    const scheduleButton = screen.getByRole('button', { name: /schedule orientation/i });
+    await user.click(scheduleButton);
+
+    expect(screen.getByRole('heading', { name: 'Schedule Orientation' })).toBeInTheDocument();
+  });
+
+  it('shows secondary utilities inside the Actions dropdown menu', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AdminRecruitmentPage />);
+
+    await user.click(screen.getByRole('button', { name: /^actions$/i }));
+
+    expect(screen.getByRole('button', { name: /export csv/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /import legacy csv/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /recruitment settings/i })).toBeInTheDocument();
+  });
+
+  it('opens Batch Mark Complete dialog when Batch Complete button is clicked', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AdminRecruitmentPage />);
+
+    await user.click(screen.getByRole('button', { name: /batch complete/i }));
+
+    expect(screen.getByRole('heading', { name: 'Batch Mark Complete' })).toBeInTheDocument();
+  });
+
+  it('triggers Actions menu items for Import Legacy CSV and Recruitment Settings', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AdminRecruitmentPage />);
+
+    await user.click(screen.getByRole('button', { name: /^actions$/i }));
+    await user.click(screen.getByRole('button', { name: /import legacy csv/i }));
+
+    await user.click(screen.getByRole('button', { name: /^actions$/i }));
+    await user.click(screen.getByRole('button', { name: /recruitment settings/i }));
   });
 });

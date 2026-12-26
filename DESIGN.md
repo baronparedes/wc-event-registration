@@ -305,17 +305,24 @@ All shared primitives are exported from `@/components/ui` (`src/components/ui/in
 
 #### `ButtonGroup` ([`ButtonGroup.tsx`](src/components/ui/ButtonGroup.tsx))
 
-Segmented filter control for status switches (e.g., `All`, `Pending`, `Approved`, `Declined`).
+Segmented filter/mode control for inline toggles, view switches, and status filters (e.g., `All`, `Pending`, `Approved`, `Declined`, `Write`/`Preview`, `Grid`/`Table`).
 
 - **Sizes:** `xs`, `sm` (default), `md`.
-- Supports declarative `options` prop or compound `<ButtonGroup.Item value="...">` children. Selected item renders `bg-primary text-white shadow-xs font-bold`.
+- Supports declarative `options` prop or compound `<ButtonGroup.Item value="...">` children, optional `icon`, `fullWidth`, and `disabled`. Selected item renders `bg-primary text-white shadow-xs font-bold`.
 
 #### `Tabs` ([`Tabs.tsx`](src/components/ui/Tabs.tsx))
 
-Custom accessible pill tabs (no external headless UI library).
+Custom accessible pill tabs for top-level page or dialog views (no external headless UI library).
 
 - Compound parts: `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent`.
 - `TabsList` renders a centered `rounded-full border border-border bg-surface p-1 shadow-xs` track with automatic horizontal overflow detection, floating left/right scroll chevrons, auto-centering of the active tab, and full keyboard navigation (`ArrowLeft`/`ArrowRight`/`Home`/`End`).
+
+#### `UnderlineTabs` ([`UnderlineTabs.tsx`](src/components/ui/UnderlineTabs.tsx))
+
+Section-level underline tab bar for inline content switching (e.g., Sunday time-slot selectors, attendance dashboard slot tabs).
+
+- Supports declarative `options` prop (`UnderlineTabOption<T>[]`) or compound `<UnderlineTabs.Item value="...">` children, optional `badge` count pill and `icon`, and `listClassName` customization.
+- Renders a bottom-bordered (`border-b border-border`), horizontally scrollable `role="tablist"` with active `border-primary font-semibold text-primary` indicator and full keyboard navigation (`ArrowLeft`/`ArrowRight`/`Home`/`End`).
 
 #### `Switch` ([`Switch.tsx`](src/components/ui/Switch.tsx))
 
@@ -468,7 +475,7 @@ Configured in [`src/index.css`](src/index.css) (`@page { margin: 12mm; }`):
 | Use semantic tokens (`bg-surface`, `bg-surface-hover`, `bg-surface-subtle`, `bg-background`, `text-text`, `text-muted`, `border-border`, `bg-primary`). | Hardcode `bg-white` or raw `gray-*`/`neutral-*`/`slate-*` for page surfaces and text, or add `dark:` overrides when a semantic token already exists. |
 | Compose admin pages with `AdminPageShell`, `ListTable` (desktop), and `MobileCard` (mobile via `useIsMobileViewport`).                                  | Build custom ad-hoc table wrappers or hide mobile layouts with fragile CSS-only hacks.                                                               |
 | Include `<Avatar avatarObjectKey={...} name={...} />` wherever a person is listed.                                                                      | Render plain text names without avatars in member, volunteer, or attendee lists.                                                                     |
-| Use `Badge` / `StatusBadge` variants for status chips and `ButtonGroup` / `Tabs` for filter switches.                                                   | Hand-roll arbitrary colored `<div>` pills or install external headless UI libraries for simple tabs.                                                 |
+| Use `Badge` / `StatusBadge` variants for status chips and `ButtonGroup` / `Tabs` / `UnderlineTabs` for switches and tabs.                               | Hand-roll arbitrary colored `<div>` pills, custom underline tab bars, or install external headless UI libraries for simple tabs.                     |
 | Keep `Dialog.Body` natural and put `overflow-y-auto` only on inner dynamic lists.                                                                       | Wrap `Dialog.Body` in fixed `max-h` + `overflow-y-auto` that clips `FormSelectField` dropdowns.                                                      |
 | Place `Dialog.Footer` buttons as direct children (or in `<>...</>`) and order primary inputs above dropdowns.                                           | Wrap footer buttons in extra `<div>`s (breaks mobile full-width stacking) or put dropdowns above primary textareas.                                  |
 | Pass `label="..."` to `FormInputField` / `FormSelectField` and `placeholder=""` on required selects with defaults.                                      | Invent new domain labels/options or detach raw `<label>` elements from shared form primitives.                                                       |

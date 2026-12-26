@@ -17,6 +17,7 @@ import {
 import { Controller } from 'react-hook-form';
 import type { Control, FieldValues, Path } from 'react-hook-form';
 
+import { ButtonGroup } from './ButtonGroup';
 import { MarkdownRenderer } from './MarkdownRenderer';
 
 interface FormMarkdownFieldProps<T extends FieldValues> {
@@ -216,30 +217,24 @@ export function FormMarkdownField<T extends FieldValues>({
                     })}
                   </div>
 
-                  <div className="inline-flex items-center rounded-lg border border-border bg-background p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setMode('write')}
-                      aria-pressed={mode === 'write'}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
-                        mode === 'write' ? 'bg-primary text-white' : 'text-muted hover:text-text'
-                      }`}
-                    >
-                      <Pencil className="h-3 w-3" aria-hidden="true" />
-                      Write
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setMode('preview')}
-                      aria-pressed={mode === 'preview'}
-                      className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium transition-colors ${
-                        mode === 'preview' ? 'bg-primary text-white' : 'text-muted hover:text-text'
-                      }`}
-                    >
-                      <Eye className="h-3 w-3" aria-hidden="true" />
-                      Preview
-                    </button>
-                  </div>
+                  <ButtonGroup<'write' | 'preview'>
+                    value={mode}
+                    onChange={setMode}
+                    size="xs"
+                    ariaLabel="Editor mode"
+                    options={[
+                      {
+                        value: 'write',
+                        label: 'Write',
+                        icon: <Pencil className="h-3 w-3" aria-hidden="true" />,
+                      },
+                      {
+                        value: 'preview',
+                        label: 'Preview',
+                        icon: <Eye className="h-3 w-3" aria-hidden="true" />,
+                      },
+                    ]}
+                  />
                 </div>
 
                 {mode === 'write' ? (

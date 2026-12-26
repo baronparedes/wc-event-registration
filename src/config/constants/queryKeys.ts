@@ -12,6 +12,12 @@ export const QUERY_KEYS = {
   adminRecruitmentApplications: () => ['admin-recruitment-applications'] as const,
   adminRecruitmentApplication: (applicationId: string | undefined) =>
     ['admin-recruitment-application', applicationId] as const,
+  adminRecruitmentEligibleOrientationApplicants: () =>
+    ['admin-recruitment-eligible-orientation-applicants'] as const,
+  adminRecruitmentBatchCompletableApplicants: (stepNumber?: number) =>
+    stepNumber !== undefined
+      ? (['admin-recruitment-batch-completable-applicants', stepNumber] as const)
+      : (['admin-recruitment-batch-completable-applicants'] as const),
   reviewerUsers: (searchTerm?: string) => ['reviewer-users', searchTerm ?? ''] as const,
   reviewerUserById: (id?: string) => ['reviewer-user', id ?? ''] as const,
   publicEventBySlug: (slug: string | null | undefined) => ['public-event-by-slug', slug] as const,

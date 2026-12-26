@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 
 import { Grid2X2, List, Users } from 'lucide-react';
 
-import { CollapsibleSectionCard, EmptyState } from '@/components/ui';
+import { ButtonGroup, CollapsibleSectionCard, EmptyState } from '@/components/ui';
 import { useIsMobileViewport } from '@/hooks/utils/useIsMobileViewport';
 import type {
   AttendanceAnswer,
@@ -129,27 +129,24 @@ export function AttendanceDataEntryList({
     <>
       {!isMobileViewport && (
         <div className="mb-2 flex justify-end print:hidden">
-          <button
-            type="button"
-            role="switch"
-            aria-checked={desktopViewMode === 'table'}
-            aria-label={`Switch to ${desktopViewMode === 'grid' ? 'table' : 'grid'} view`}
-            title={`${desktopViewMode === 'grid' ? 'Grid' : 'Table'} view; click to switch`}
-            onClick={() => handleViewModeChange(desktopViewMode === 'grid' ? 'table' : 'grid')}
-            className="relative inline-flex h-7 w-20 items-center rounded-full bg-primary p-0.5 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-          >
-            <span
-              className={`inline-flex h-7 w-7 items-center justify-center rounded-full bg-surface text-primary shadow-sm transition-transform ${
-                desktopViewMode === 'table' ? 'translate-x-11' : 'translate-x-1'
-              }`}
-            >
-              {desktopViewMode === 'table' ? (
-                <List className="h-3 w-3" aria-hidden="true" />
-              ) : (
-                <Grid2X2 className="h-3 w-3" aria-hidden="true" />
-              )}
-            </span>
-          </button>
+          <ButtonGroup<'grid' | 'table'>
+            value={desktopViewMode}
+            onChange={handleViewModeChange}
+            size="sm"
+            ariaLabel="Desktop view mode"
+            options={[
+              {
+                value: 'grid',
+                label: 'Grid',
+                icon: <Grid2X2 className="h-3.5 w-3.5" aria-hidden="true" />,
+              },
+              {
+                value: 'table',
+                label: 'Table',
+                icon: <List className="h-3.5 w-3.5" aria-hidden="true" />,
+              },
+            ]}
+          />
         </div>
       )}
       <div className="space-y-3">

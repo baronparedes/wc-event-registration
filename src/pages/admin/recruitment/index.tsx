@@ -1,12 +1,22 @@
 import { useMemo, useState } from 'react';
 
-import { Settings, Users } from 'lucide-react';
+import {
+  CalendarPlus,
+  CheckCheck,
+  ChevronDown,
+  Download,
+  Settings,
+  Upload,
+  Users,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 import { AdminBaseNavigation, AdminPageShell } from '@/components/layout';
 import {
   Badge,
   Button,
+  DropdownMenu,
+  DropdownMenuItem,
   EmptyState,
   FormSelectField,
   SearchInputField,
@@ -27,11 +37,12 @@ import {
 } from '@/lib/domain/recruitment';
 
 import {
-  ExportRecruitmentCsvButton,
-  ImportRecruitmentCsvButton,
+  BatchCompleteStepDialog,
   RecruitmentApplicantDetailDialog,
   RecruitmentMobileList,
   RecruitmentTable,
+  ScheduleOrientationDialog,
+  exportRecruitmentCsv,
 } from './components';
 
 type StatusFilterOption = RecruitmentApplicationStatus | 'all';
@@ -64,6 +75,7 @@ export function AdminRecruitmentPage() {
   const navigate = useNavigate();
   const { can } = useAdminAuthQuery();
   const canWrite = can('canWriteAdminData');
+  const canReviewRecruitment = can('canReviewRecruitment');
   const isMobile = useIsMobileViewport();
 
   const [statusFilter, setStatusFilter] = useState<StatusFilterOption>('active');
@@ -72,6 +84,10 @@ export function AdminRecruitmentPage() {
   const [selectedApplication, setSelectedApplication] = useState<RecruitmentApplication | null>(
     null,
   );
+  const [isScheduleOrientationOpen, setIsScheduleOrientationOpen] = useState(false);
+  const [isBatchCompleteOpen, setIsBatchCompleteOpen] = useState(false);
+  const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
 
   const { searchTerm, setSearchTerm, normalizedSearchTerm, clearSearch } = useDebounceSearch();
 
@@ -111,23 +127,95 @@ export function AdminRecruitmentPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <ExportRecruitmentCsvButton
-              searchTerm={normalizedSearchTerm}
-              status={statusParam}
-              currentStep={currentStep}
-              role={roleParam}
-            />
-            {canWrite && <ImportRecruitmentCsvButton />}
-            {canWrite && (
+            {canReviewRecruitment && (
               <Button
-                variant="primaryOutline"
-                onClick={() => navigate(ROUTE_PATHS.adminSettingsRecruitment)}
+                variant="default"
+                onClick={() => setIsScheduleOrientationOpen(true)}
                 className="w-full sm:w-auto"
               >
-                <Settings className="mr-2 h-4 w-4" aria-hidden="true" />
-                Recruitment Settings
+                <CalendarPlus className="mr-2 h-4 w-4" aria-hidden="true" />
+                Schedule Orientation
               </Button>
             )}
+            {canReviewRecruitment && (
+              <Button
+                variant="primaryOutline"
+                onClick={() => setIsBatchCompleteOpen(true)}
+                className="w-full sm:w-auto"
+              >
+                <CheckCheck className="mr-2 h-4 w-4" aria-hidden="true" />
+                Batch Complete
+              </Button>
+            )}
+            <DropdownMenu
+              open={isActionsMenuOpen}
+              onOpenChange={setIsActionsMenuOpen}
+              className="w-full sm:w-auto"
+              menuClassName="w-52"
+              trigger={
+                <Button
+                  type="button"
+                  variant="primaryOutline"
+                  onClick={() => setIsActionsMenuOpen((prev) => !prev)}
+                  className="relative w-full sm:w-auto"
+                >
+                  <span>Actions</span>
+                  <ChevronDown
+                    className="absolute right-4 h-4 w-4 shrink-0 sm:static"
+                    aria-hidden="true"
+                  />
+                </Button>
+              }
+            >
+              <DropdownMenuItem
+                onClick={() => {
+                  if (isExportingCsv) return;
+                  setIsActionsMenuOpen(false);
+                  setIsExportingCsv(true);
+                  void exportRecruitmentCsv({
+                    searchTerm: normalizedSearchTerm,
+                    status: statusParam,
+                    currentStep,
+                    role: roleParam,
+                  }).finally(() => setIsExportingCsv(false));
+                }}
+              >
+                <span className="flex items-center gap-2.5 whitespace-nowrap">
+                  {isExportingCsv ? (
+                    <Spinner size="sm" aria-hidden="true" />
+                  ) : (
+                    <Download className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                  )}
+                  <span>{isExportingCsv ? 'Exporting CSV...' : 'Export CSV'}</span>
+                </span>
+              </DropdownMenuItem>
+              {canWrite && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setIsActionsMenuOpen(false);
+                    navigate(ROUTE_PATHS.adminRecruitmentImport);
+                  }}
+                >
+                  <span className="flex items-center gap-2.5 whitespace-nowrap">
+                    <Upload className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    <span>Import Legacy CSV</span>
+                  </span>
+                </DropdownMenuItem>
+              )}
+              {canWrite && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setIsActionsMenuOpen(false);
+                    navigate(ROUTE_PATHS.adminSettingsRecruitment);
+                  }}
+                >
+                  <span className="flex items-center gap-2.5 whitespace-nowrap">
+                    <Settings className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    <span>Recruitment Settings</span>
+                  </span>
+                </DropdownMenuItem>
+              )}
+            </DropdownMenu>
           </div>
         }
         breadcrumbs={[{ label: 'Recruitment' }]}
@@ -237,6 +325,16 @@ export function AdminRecruitmentPage() {
         application={selectedApplication}
         isOpen={!!selectedApplication}
         onClose={() => setSelectedApplication(null)}
+      />
+
+      <ScheduleOrientationDialog
+        isOpen={isScheduleOrientationOpen}
+        onClose={() => setIsScheduleOrientationOpen(false)}
+      />
+
+      <BatchCompleteStepDialog
+        isOpen={isBatchCompleteOpen}
+        onClose={() => setIsBatchCompleteOpen(false)}
       />
     </AdminPageShell>
   );

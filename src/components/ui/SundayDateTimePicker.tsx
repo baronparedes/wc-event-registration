@@ -4,6 +4,7 @@ import { Calendar, ChevronDown, Clock, X } from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
 import 'react-day-picker/style.css';
 
+import { ButtonGroup } from './ButtonGroup';
 import {
   formatDisplayDateTime,
   parse12HourTimeString,
@@ -387,32 +388,18 @@ export function SundayDateTimePicker({
                     />
                   </div>
 
-                  <div className="flex items-center rounded-lg border border-border bg-background p-0.5 text-xs font-semibold shrink-0">
-                    <button
-                      type="button"
-                      disabled={isInactive || !datePart}
-                      onClick={() => handlePeriodToggle('AM')}
-                      className={`rounded px-2 py-1 text-[11px] font-semibold transition-all ${
-                        period === 'AM' && datePart
-                          ? 'bg-primary text-white shadow-xs'
-                          : 'text-muted hover:text-text disabled:opacity-40 disabled:cursor-not-allowed'
-                      }`}
-                    >
-                      AM
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isInactive || !datePart}
-                      onClick={() => handlePeriodToggle('PM')}
-                      className={`rounded px-2 py-1 text-[11px] font-semibold transition-all ${
-                        period === 'PM' && datePart
-                          ? 'bg-primary text-white shadow-xs'
-                          : 'text-muted hover:text-text disabled:opacity-40 disabled:cursor-not-allowed'
-                      }`}
-                    >
-                      PM
-                    </button>
-                  </div>
+                  <ButtonGroup<'AM' | 'PM'>
+                    value={datePart ? period : undefined}
+                    onChange={handlePeriodToggle}
+                    disabled={isInactive || !datePart}
+                    size="xs"
+                    ariaLabel="AM or PM"
+                    className="shrink-0"
+                    options={[
+                      { value: 'AM', label: 'AM' },
+                      { value: 'PM', label: 'PM' },
+                    ]}
+                  />
                 </div>
               </div>
 

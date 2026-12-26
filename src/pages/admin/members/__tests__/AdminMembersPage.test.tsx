@@ -142,8 +142,10 @@ describe('AdminMembersPage', () => {
     expect(screen.getByText(email)).toBeInTheDocument();
     expect(screen.getByText('Showing all 1 member')).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: 'Actions' }));
     expect(screen.getByRole('button', { name: 'Upload CSV' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Export CSV' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sync Google Sheet' })).toBeInTheDocument();
     expect(screen.getByText('Update Member ID Dialog')).toBeInTheDocument();
   });
 
@@ -389,6 +391,7 @@ describe('AdminMembersPage', () => {
       </MemoryRouter>,
     );
 
+    expect(screen.queryByRole('button', { name: 'Actions' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Upload CSV' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Export CSV' })).not.toBeInTheDocument();
     expect(screen.queryByText('Add Member Dialog')).not.toBeInTheDocument();

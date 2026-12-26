@@ -463,9 +463,10 @@ describe('AttendanceDataEntryList', () => {
       />,
     );
 
-    const switchBtn = screen.getByRole('switch');
-    expect(switchBtn).toBeInTheDocument();
-    fireEvent.click(switchBtn);
+    const viewGroup = screen.getByRole('group', { name: 'Desktop view mode' });
+    expect(viewGroup).toBeInTheDocument();
+    const tableBtn = screen.getByRole('button', { name: 'Table' });
+    fireEvent.click(tableBtn);
     expect(localStorage.getItem('wc:attendance-data:desktop-view-mode')).toBe('table');
   });
 

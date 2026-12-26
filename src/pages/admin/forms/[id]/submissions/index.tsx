@@ -8,6 +8,7 @@ import {
   AdminInfiniteScrollFooter,
   AlertBanner,
   Button,
+  ButtonGroup,
   FormSelectField,
   SearchInputField,
 } from '@/components/ui';
@@ -208,41 +209,17 @@ export function AdminFormSubmissionsPage() {
           </div>
 
           {/* Source Tabs */}
-          <div className="flex items-center rounded-xl border border-border bg-background p-1">
-            <button
-              type="button"
-              onClick={() => setSourceFilter('all')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                sourceFilter === 'all'
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              All ({totalCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setSourceFilter('member')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                sourceFilter === 'member'
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              Members
-            </button>
-            <button
-              type="button"
-              onClick={() => setSourceFilter('guest')}
-              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-                sourceFilter === 'guest'
-                  ? 'bg-primary text-primary-foreground shadow-xs'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              Guests
-            </button>
-          </div>
+          <ButtonGroup<SourceFilter>
+            value={sourceFilter}
+            onChange={setSourceFilter}
+            size="sm"
+            ariaLabel="Submission source filter"
+            options={[
+              { value: 'all', label: `All (${totalCount})` },
+              { value: 'member', label: 'Members' },
+              { value: 'guest', label: 'Guests' },
+            ]}
+          />
 
           <Button
             type="button"

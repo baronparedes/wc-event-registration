@@ -4,7 +4,14 @@ import { CalendarDays, Send, Share2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 
-import { Badge, Button, ConfirmDialog, EmptyState, SectionCard } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  EmptyState,
+  SectionCard,
+  UnderlineTabs,
+} from '@/components/ui';
 import { useAppSettingsQuery } from '@/hooks/domain/app-settings';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useSendUpcomingSundayForecastMutation } from '@/hooks/domain/hub-calendar';
@@ -192,43 +199,20 @@ export function SelectedDateDetails({
     return (
       <div className="space-y-5">
         <div>
-          <div className="border-b border-border mb-4">
-            <div
-              className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden overscroll-x-contain"
-              style={{ touchAction: 'pan-x' }}
-            >
-              <div className="-mb-px flex gap-6 min-w-max">
-                {TIME_SLOT_TABS.map(({ slot, label }) => {
-                  const count =
-                    slot === 'ALL' ? totalSlotAssignments : entriesByTimeSlot[slot].length;
-                  const isActive = activeTab === slot;
-                  return (
-                    <button
-                      key={slot}
-                      type="button"
-                      onClick={() => onTabChange(slot)}
-                      className={`whitespace-nowrap border-b-2 px-1 pb-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:rounded-sm flex items-center gap-1.5 shrink-0 ${
-                        isActive
-                          ? 'border-primary text-primary font-semibold'
-                          : 'border-transparent text-muted hover:border-border hover:text-text'
-                      }`}
-                    >
-                      {label}
-                      {count > 0 && (
-                        <span
-                          className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
-                            isActive ? 'bg-primary text-white' : 'bg-muted/20 text-muted'
-                          }`}
-                        >
-                          {count}
-                        </span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
+          <UnderlineTabs<TimeSlot | 'ALL'>
+            value={activeTab}
+            onChange={onTabChange}
+            ariaLabel="Service time slots"
+            className="mb-4"
+            options={TIME_SLOT_TABS.map(({ slot, label }) => {
+              const count = slot === 'ALL' ? totalSlotAssignments : entriesByTimeSlot[slot].length;
+              return {
+                value: slot,
+                label,
+                badge: count > 0 ? count : undefined,
+              };
+            })}
+          />
 
           <div className="space-y-4">
             <VolunteerStaffingModeler
