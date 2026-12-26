@@ -268,4 +268,15 @@ describe('AdminRecruitmentPage', () => {
 
     expect(screen.getByRole('heading', { name: 'Batch Mark Complete' })).toBeInTheDocument();
   });
+
+  it('triggers Actions menu items for Import Legacy CSV and Recruitment Settings', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AdminRecruitmentPage />);
+
+    await user.click(screen.getByRole('button', { name: /^actions$/i }));
+    await user.click(screen.getByRole('button', { name: /import legacy csv/i }));
+
+    await user.click(screen.getByRole('button', { name: /^actions$/i }));
+    await user.click(screen.getByRole('button', { name: /recruitment settings/i }));
+  });
 });

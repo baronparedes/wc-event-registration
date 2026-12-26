@@ -3,10 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addRecruiterNote,
   archiveRecruitmentApplicant,
+  batchCompleteRecruitmentStep,
+  batchScheduleOrientation,
   deployRecruitmentApplicant,
   fetchAdminRecruitmentApplicationDetail,
   fetchAdminRecruitmentApplicationsForExport,
   fetchAdminRecruitmentApplicationsPage,
+  fetchBatchCompletableApplicants,
+  fetchEligibleOrientationApplicants,
   fetchMyRecruitmentApplication,
   fetchPublicRecruitmentConfig,
   fetchRecruitmentSettings,
@@ -672,5 +676,207 @@ describe('recruitment API', () => {
   ])('returns null for unavailable reviewer: %j', async ({ data, error }) => {
     mocks.from.mockReturnValue(queryFor(data, error));
     await expect(fetchReviewerUserById(reviewer.id)).resolves.toBeNull();
+  });
+});
+
+describe('batch orientation and batch completion recruitment api', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('fetches eligible orientation applicants, excludes completed, and attaches existing schedules', async () => {
+    const appRow1 = {
+      id: 'app-1',
+      full_name: 'Test Step Two',
+      nickname: 'Test Two',
+      email: 'two@example.com',
+      phone: '09171111111',
+      avatar_object_key: null,
+      current_step: 2,
+      desired_role: 'Usher',
+      confirmed_role: null,
+      application_type: 'new',
+    };
+    const appRow2 = {
+      ...appRow1,
+      id: 'app-2',
+      full_name: 'Test Step Three Scheduled',
+      current_step: 3,
+      confirmed_role: 'Prayer Coach',
+    };
+    const appRow3 = {
+      ...appRow1,
+      id: 'app-3',
+      full_name: 'Test Step Two Completed Orientation',
+    };
+
+    mocks.from.mockReturnValueOnce(queryFor([appRow1, appRow2, appRow3])).mockReturnValueOnce(
+      queryFor([
+        {
+          application_id: 'app-2',
+          attempt_number: 2,
+          status: 'scheduled',
+          scheduled_at: '2026-12-27T11:00:00+08:00',
+          assigned_reviewer_id: 'rev-1',
+          assigned_reviewer_name: 'Test Coach',
+        },
+        {
+          application_id: 'app-2',
+          attempt_number: 1,
+          status: 'pending',
+          scheduled_at: null,
+          assigned_reviewer_id: null,
+          assigned_reviewer_name: null,
+        },
+        {
+          application_id: 'app-3',
+          attempt_number: 1,
+          status: 'completed',
+          scheduled_at: '2026-12-20T11:00:00+08:00',
+          assigned_reviewer_id: 'rev-1',
+          assigned_reviewer_name: 'Test Coach',
+        },
+      ]),
+    );
+
+    const result = await fetchEligibleOrientationApplicants();
+    expect(result).toHaveLength(2);
+    expect(result[0].id).toBe('app-1');
+    expect(result[0].existingOrientationSchedule).toBeNull();
+    expect(result[1].id).toBe('app-2');
+    expect(result[1].existingOrientationSchedule).toEqual({
+      scheduledAt: '2026-12-27T11:00:00+08:00',
+      assignedReviewerId: 'rev-1',
+      assignedReviewerName: 'Test Coach',
+    });
+  });
+
+  it('returns empty list when no active Step 2/3 applicants exist for orientation', async () => {
+    mocks.from.mockReturnValueOnce(queryFor([]));
+    await expect(fetchEligibleOrientationApplicants()).resolves.toEqual([]);
+  });
+
+  it('propagates errors from fetchEligibleOrientationApplicants', async () => {
+    mocks.from.mockReturnValueOnce(queryFor(null, { message: 'DB error' }));
+    await expect(fetchEligibleOrientationApplicants()).rejects.toThrow(
+      'Failed to fetch eligible orientation applicants: DB error',
+    );
+
+    mocks.from
+      .mockReturnValueOnce(queryFor([{ id: 'app-1' }]))
+      .mockReturnValueOnce(queryFor(null, { message: 'Tx error' }));
+    await expect(fetchEligibleOrientationApplicants()).rejects.toThrow(
+      'Failed to fetch orientation schedules: Tx error',
+    );
+  });
+
+  it('calls batch-schedule-orientation edge function and handles failures', async () => {
+    const payload = {
+      application_ids: ['app-1'],
+      scheduled_at: '2026-12-27T11:00:00+08:00',
+    };
+    mocks.edge.mockResolvedValueOnce({
+      success: true,
+      scheduled_count: 1,
+      rescheduled_count: 0,
+      scheduled_application_ids: ['app-1'],
+      failed: [],
+    });
+    await expect(batchScheduleOrientation(payload)).resolves.toMatchObject({
+      success: true,
+      scheduled_count: 1,
+    });
+    expect(mocks.edge).toHaveBeenCalledWith('batch-schedule-orientation', payload);
+
+    mocks.edge.mockResolvedValueOnce({ success: false, error: 'Must be Sunday' });
+    await expect(batchScheduleOrientation(payload)).rejects.toThrow('Must be Sunday');
+  });
+
+  it('fetches batch-completable applicants including Step 4 endorsement status', async () => {
+    const appRow1 = {
+      id: 'app-1',
+      full_name: 'Test Step Four',
+      nickname: 'Test Four',
+      email: 'four@example.com',
+      phone: '09171111111',
+      avatar_object_key: null,
+      current_step: 4,
+      desired_role: 'Usher',
+      confirmed_role: 'Usher',
+      application_type: 'new',
+      dgroup_approval_id: 'appr-1',
+    };
+    const appRow2 = {
+      ...appRow1,
+      id: 'app-2',
+      dgroup_approval_id: null,
+    };
+
+    mocks.from
+      .mockReturnValueOnce(queryFor([appRow1, appRow2]))
+      .mockReturnValueOnce(
+        queryFor([
+          {
+            id: 'tx-1',
+            application_id: 'app-1',
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-12-27T11:00:00+08:00',
+            assigned_reviewer_id: 'rev-1',
+            assigned_reviewer_name: 'Test Coach',
+          },
+          {
+            id: 'tx-2',
+            application_id: 'app-2',
+            attempt_number: 1,
+            status: 'pending',
+            scheduled_at: null,
+            assigned_reviewer_id: null,
+            assigned_reviewer_name: null,
+          },
+        ]),
+      )
+      .mockReturnValueOnce(queryFor([{ id: 'appr-1', status: 'approved' }]));
+
+    const result = await fetchBatchCompletableApplicants(4);
+    expect(result).toHaveLength(1);
+    expect(result[0].id).toBe('app-1');
+    expect(result[0].dgroup_approval_status).toBe('approved');
+    expect(result[0].scheduledSession.transactionId).toBe('tx-1');
+  });
+
+  it('returns empty list and propagates errors for fetchBatchCompletableApplicants', async () => {
+    mocks.from.mockReturnValueOnce(queryFor([]));
+    await expect(fetchBatchCompletableApplicants(3)).resolves.toEqual([]);
+
+    mocks.from.mockReturnValueOnce(queryFor(null, { message: 'Apps failed' }));
+    await expect(fetchBatchCompletableApplicants(2)).rejects.toThrow(
+      'Failed to fetch scheduled applicants for Step 2: Apps failed',
+    );
+
+    mocks.from
+      .mockReturnValueOnce(queryFor([{ id: 'app-1', dgroup_approval_id: null }]))
+      .mockReturnValueOnce(queryFor(null, { message: 'Sessions failed' }));
+    await expect(fetchBatchCompletableApplicants(2)).rejects.toThrow(
+      'Failed to fetch scheduled sessions: Sessions failed',
+    );
+  });
+
+  it('calls batch-complete-recruitment-step edge function and handles failures', async () => {
+    const payload = { step_number: 3 as const, application_ids: ['app-1'] };
+    mocks.edge.mockResolvedValueOnce({
+      success: true,
+      completed_count: 1,
+      completed_application_ids: ['app-1'],
+      failed: [],
+    });
+    await expect(batchCompleteRecruitmentStep(payload)).resolves.toMatchObject({
+      success: true,
+      completed_count: 1,
+    });
+    expect(mocks.edge).toHaveBeenCalledWith('batch-complete-recruitment-step', payload);
+
+    mocks.edge.mockResolvedValueOnce({ success: false, error: 'Endorsement required' });
+    await expect(batchCompleteRecruitmentStep(payload)).rejects.toThrow('Endorsement required');
   });
 });

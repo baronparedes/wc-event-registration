@@ -12,7 +12,7 @@ export function useBatchScheduleOrientationMutation() {
   return useMutation({
     mutationFn: (input: BatchScheduleOrientationInput) => batchScheduleOrientation(input),
     onSuccess: async (result) => {
-      const detailInvalidations = (result.scheduled_application_ids ?? []).map((applicationId) =>
+      const detailInvalidations = result.scheduled_application_ids.map((applicationId) =>
         queryClient.invalidateQueries({
           queryKey: QUERY_KEYS.adminRecruitmentApplication(applicationId),
         }),

@@ -7,7 +7,10 @@ import type { EligibleOrientationApplicant } from '@/lib/domain/recruitment';
 
 import { ScheduleOrientationDialog } from '../ScheduleOrientationDialog';
 
-const mockMutateAsync = vi.fn();
+const { mockMutateAsync, mockUseEligibleQuery } = vi.hoisted(() => ({
+  mockMutateAsync: vi.fn(),
+  mockUseEligibleQuery: vi.fn(),
+}));
 
 const mockEligibleApplicants: EligibleOrientationApplicant[] = [
   {
@@ -41,13 +44,7 @@ const mockEligibleApplicants: EligibleOrientationApplicant[] = [
 ];
 
 vi.mock('@/hooks/domain/recruitment', () => ({
-  useEligibleOrientationApplicantsQuery: () => ({
-    data: mockEligibleApplicants,
-    isLoading: false,
-    isError: false,
-    error: null,
-    refetch: vi.fn(),
-  }),
+  useEligibleOrientationApplicantsQuery: (...args: unknown[]) => mockUseEligibleQuery(...args),
   useBatchScheduleOrientationMutation: () => ({
     mutateAsync: mockMutateAsync,
     isPending: false,
@@ -118,6 +115,13 @@ function renderDialog(onClose = vi.fn()) {
 describe('ScheduleOrientationDialog', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseEligibleQuery.mockReturnValue({
+      data: mockEligibleApplicants,
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: vi.fn(),
+    });
     mockMutateAsync.mockResolvedValue({
       success: true,
       scheduled_count: 1,
@@ -137,7 +141,7 @@ describe('ScheduleOrientationDialog', () => {
     expect(screen.getByText('Already scheduled')).toBeInTheDocument();
   });
 
-  it('filters eligible applicants by Unscheduled and search query', async () => {
+  it('filters eligible applicants by Unscheduled, Already Scheduled, and search query', async () => {
     const user = userEvent.setup();
     renderDialog();
 
@@ -145,35 +149,51 @@ describe('ScheduleOrientationDialog', () => {
     expect(screen.getByText('Test Alice Interview')).toBeInTheDocument();
     expect(screen.queryByText('Test Bob Orientation')).not.toBeInTheDocument();
 
+    await user.click(screen.getByRole('button', { name: 'Already Scheduled' }));
+    expect(screen.queryByText('Test Alice Interview')).not.toBeInTheDocument();
+    expect(screen.getByText('Test Bob Orientation')).toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: 'All Eligible' }));
     const searchInput = screen.getByPlaceholderText(/search eligible applicants/i);
     await user.type(searchInput, 'bob');
 
     expect(screen.queryByText('Test Alice Interview')).not.toBeInTheDocument();
     expect(screen.getByText('Test Bob Orientation')).toBeInTheDocument();
+
+    await user.clear(searchInput);
+    expect(screen.getByText('Test Alice Interview')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /^cancel$/i }));
   });
 
-  it('supports Select All, review confirmation step, and batch scheduling submission', async () => {
+  it('supports Select All, Deselect All, reviewer selection, Back button, and batch submission', async () => {
     const user = userEvent.setup();
     const { onClose } = renderDialog();
 
-    // Enter a Sunday datetime
     const dateInput = screen.getByLabelText('Orientation Date & Time');
     await user.type(dateInput, '2026-12-27T11:00');
 
-    // Select all eligible applicants
+    // Pick optional reviewer
+    await user.click(screen.getByLabelText(/assigned to/i));
+    await user.click(screen.getByText('Test Pastor John'));
+
+    // Select all then deselect all then select individually + select all
+    await user.click(screen.getByRole('button', { name: /select all \(2\)/i }));
+    await user.click(screen.getByRole('button', { name: /deselect all \(2\)/i }));
+    await user.click(screen.getByText('Test Alice Interview'));
+    await user.click(screen.getByText('Test Alice Interview'));
     await user.click(screen.getByRole('button', { name: /select all \(2\)/i }));
 
-    // Proceed to confirmation step
-    const reviewButton = screen.getByRole('button', { name: /review & schedule \(2\)/i });
-    expect(reviewButton).toBeEnabled();
-    await user.click(reviewButton);
-
+    // Proceed to confirmation step, go Back, then proceed again
+    await user.click(screen.getByRole('button', { name: /review & schedule \(2\)/i }));
     expect(
       screen.getByRole('heading', { name: 'Confirm Batch Orientation Schedule' }),
     ).toBeInTheDocument();
     expect(screen.getByText('1 new')).toBeInTheDocument();
     expect(screen.getByText('1 reschedule')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /back/i }));
+    await user.click(screen.getByRole('button', { name: /review & schedule \(2\)/i }));
 
     // Confirm and submit
     await user.click(screen.getByRole('button', { name: /confirm & schedule \(2\)/i }));
@@ -184,9 +204,83 @@ describe('ScheduleOrientationDialog', () => {
         '22222222-2222-4222-8222-222222222222',
       ],
       scheduled_at: '2026-12-27T11:00:00+08:00',
-      assigned_reviewer_id: null,
-      assigned_reviewer_name: null,
+      assigned_reviewer_id: '33333333-3333-4333-8333-333333333333',
+      assigned_reviewer_name: 'Test Pastor John',
     });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders loading, error with retry, empty states, and handles mutation error/partial failures', async () => {
+    const user = userEvent.setup();
+    const refetch = vi.fn();
+
+    mockUseEligibleQuery.mockReturnValueOnce({
+      data: undefined,
+      isLoading: true,
+      isError: false,
+      error: null,
+      refetch,
+    });
+    const { rerender } = renderDialog();
+    expect(screen.queryByText('Test Alice Interview')).not.toBeInTheDocument();
+
+    mockUseEligibleQuery.mockReturnValueOnce({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      error: new Error('Network error'),
+      refetch,
+    });
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <ScheduleOrientationDialog isOpen onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Network error')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /retry/i }));
+    expect(refetch).toHaveBeenCalledTimes(1);
+
+    mockUseEligibleQuery.mockReturnValueOnce({
+      data: [],
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch,
+    });
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <ScheduleOrientationDialog isOpen onClose={vi.fn()} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('No eligible applicants')).toBeInTheDocument();
+  });
+
+  it('handles mutation failure and partial failure results cleanly', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    mockMutateAsync.mockRejectedValueOnce(new Error('Server unavailable')).mockResolvedValueOnce({
+      success: true,
+      scheduled_count: 1,
+      rescheduled_count: 0,
+      scheduled_application_ids: ['11111111-1111-4111-8111-111111111111'],
+      failed: [
+        {
+          application_id: '22222222-2222-4222-8222-222222222222',
+          full_name: null,
+          error: 'Failed',
+        },
+      ],
+    });
+
+    renderDialog(onClose);
+    await user.type(screen.getByLabelText('Orientation Date & Time'), '2026-12-27T11:00');
+    await user.click(screen.getByText('Test Alice Interview'));
+    await user.click(screen.getByRole('button', { name: /review & schedule \(1\)/i }));
+
+    await user.click(screen.getByRole('button', { name: /confirm & schedule \(1\)/i }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /confirm & schedule \(1\)/i }));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
