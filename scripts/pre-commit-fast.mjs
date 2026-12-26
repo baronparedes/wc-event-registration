@@ -47,6 +47,21 @@ const targetReactFiles = changedFiles.filter(
   (f) => (f.startsWith('src/') || f.startsWith('api/')) && /\.(ts|tsx)$/.test(f),
 );
 
+const coverageExcludedPatterns = [
+  /\/__tests__\//,
+  /\.test\.(ts|tsx)$/,
+  /\.d\.ts$/,
+  /(^|\/)types\.ts$/,
+  /^src\/main\.tsx$/,
+  /^src\/App\.tsx$/,
+  /^src\/config\//,
+  /^src\/assets\//,
+];
+
+const targetCoverageFiles = targetReactFiles.filter(
+  (f) => !coverageExcludedPatterns.some((pattern) => pattern.test(f)),
+);
+
 const mobileChanged = changedFiles.some((f) => f.startsWith('apps/mobile/'));
 const hasMobileNodeModules = existsSync('apps/mobile/node_modules');
 
@@ -188,10 +203,20 @@ if (!(await runTasksInParallel(parallelTasks))) {
   process.exit(1);
 }
 
-// 4. Run related Vitest tests for modified React/TS files
+// 4. Run related Vitest tests (with scoped coverage thresholds) for modified React/TS files
 if (targetReactFiles.length > 0) {
   const fileArgs = targetReactFiles.map((f) => JSON.stringify(f)).join(' ');
-  runTask('Related Vitest Tests', `npx vitest related ${fileArgs} --run --reporter=agent`);
+  if (targetCoverageFiles.length > 0) {
+    const coverageArgs = targetCoverageFiles
+      .map((f) => `--coverage.include=${JSON.stringify(f)}`)
+      .join(' ');
+    runTask(
+      'Related Vitest Tests & Coverage',
+      `npx vitest related ${fileArgs} --run --reporter=agent --coverage --coverage.reporter=text ${coverageArgs}`,
+    );
+  } else {
+    runTask('Related Vitest Tests', `npx vitest related ${fileArgs} --run --reporter=agent`);
+  }
 }
 
 // 5. Run Edge Functions check if any edge function files changed
