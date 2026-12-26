@@ -62,6 +62,13 @@ export {
   type TabsContentProps,
 } from './Tabs';
 export {
+  UnderlineTabs,
+  UnderlineTabsItem,
+  type UnderlineTabsProps,
+  type UnderlineTabsItemProps,
+  type UnderlineTabOption,
+} from './UnderlineTabs';
+export {
   MobileCard,
   MobileCardHeader,
   MobileCardBody,

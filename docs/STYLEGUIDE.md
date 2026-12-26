@@ -80,7 +80,7 @@ This document outlines the coding standards, patterns, and conventions for the f
   - Form Inputs: On iOS, native `<input type="date">` requires `min-w-0 appearance-none` to prevent horizontal layout overflow.
 - **Admin UI Components & Standards:**
   - Use `AdminPageShell` and `AdminBaseNavigation` for administrative pages.
-  - Use `ButtonGroup` or `Tabs` for status filters, `SearchInputField` for search bars.
+  - Use `ButtonGroup` for segmented status filters and inline mode/view toggles, `Tabs` for pill-style page/dialog tabs, `UnderlineTabs` for section-level underline tab bars, and `SearchInputField` for search bars.
   - Always render `Avatar` for people (requesters, attendees, volunteers, members).
   - Use `Badge` with semantic variants (`default`, `secondary`, `accent`, `destructive`, `outline`) for status chips.
   - Do not use external headless UI libraries for simple components like tabs; implement them with custom React state and standard `<button>` elements styled with Tailwind.

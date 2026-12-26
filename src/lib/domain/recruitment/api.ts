@@ -16,8 +16,15 @@ import {
 import type {
   ActiveMemberReactivationSummary,
   ApplicantRecruitmentView,
+  BatchCompletableApplicant,
+  BatchCompletableStepNumber,
+  BatchCompleteRecruitmentStepInput,
+  BatchCompleteRecruitmentStepResponse,
+  BatchScheduleOrientationInput,
+  BatchScheduleOrientationResponse,
   BulkImportRecruitmentResponse,
   DeployRecruitmentApplicantResponse,
+  EligibleOrientationApplicant,
   EndorsementRecord,
   PublicRecruitmentConfig,
   RecruiterNote,
@@ -34,11 +41,28 @@ import type {
 
 export type {
   ActiveMemberReactivationSummary,
+  BatchCompletableApplicant,
+  BatchCompletableStepNumber,
+  BatchCompleteRecruitmentStepInput,
+  BatchCompleteRecruitmentStepResponse,
+  BatchScheduleOrientationInput,
+  BatchScheduleOrientationResponse,
   BulkImportRecruitmentResponse,
   DeployRecruitmentApplicantResponse,
+  EligibleOrientationApplicant,
   StartMemberReactivationPayload,
   StartMemberReactivationResponse,
 };
+
+const callBatchCompleteRecruitmentStep = createEdgeFunctionCaller<
+  BatchCompleteRecruitmentStepInput,
+  BatchCompleteRecruitmentStepResponse
+>('batch-complete-recruitment-step');
+
+const callBatchScheduleOrientation = createEdgeFunctionCaller<
+  BatchScheduleOrientationInput,
+  BatchScheduleOrientationResponse
+>('batch-schedule-orientation');
 
 const callStartMemberReactivation = createEdgeFunctionCaller<
   StartMemberReactivationPayload,
@@ -633,4 +657,217 @@ export async function fetchActiveReactivationForMember(
   }
 
   return (data ?? null) as ActiveMemberReactivationSummary | null;
+}
+
+export async function fetchEligibleOrientationApplicants(): Promise<
+  EligibleOrientationApplicant[]
+> {
+  const { data: applications, error: applicationsError } = await supabase
+    .from('recruitment_applications')
+    .select(
+      'id, full_name, nickname, email, phone, avatar_object_key, current_step, desired_role, confirmed_role, application_type',
+    )
+    .eq('status', 'active')
+    .in('current_step', [2, 3])
+    .order('created_at', { ascending: false });
+
+  if (applicationsError) {
+    throw new Error(
+      `Failed to fetch eligible orientation applicants: ${applicationsError.message}`,
+    );
+  }
+
+  const rows = applications ?? [];
+  if (rows.length === 0) return [];
+
+  const applicationIds = rows.map((row) => row.id);
+  const { data: step3Transactions, error: txError } = await supabase
+    .from('recruitment_pipeline_transactions')
+    .select(
+      'application_id, attempt_number, status, scheduled_at, assigned_reviewer_id, assigned_reviewer_name',
+    )
+    .in('application_id', applicationIds)
+    .eq('step_number', 3)
+    .order('attempt_number', { ascending: false });
+
+  if (txError) {
+    throw new Error(`Failed to fetch orientation schedules: ${txError.message}`);
+  }
+
+  const latestStep3Map = new Map<
+    string,
+    {
+      status: string;
+      scheduled_at: string | null;
+      assigned_reviewer_id: string | null;
+      assigned_reviewer_name: string | null;
+    }
+  >();
+
+  for (const tx of step3Transactions ?? []) {
+    if (!latestStep3Map.has(tx.application_id)) {
+      latestStep3Map.set(tx.application_id, tx);
+    }
+  }
+
+  const eligible: EligibleOrientationApplicant[] = [];
+  for (const row of rows) {
+    const latestStep3 = latestStep3Map.get(row.id);
+    if (latestStep3?.status === 'completed') {
+      continue;
+    }
+
+    const existingOrientationSchedule =
+      latestStep3?.status === 'scheduled' && latestStep3.scheduled_at
+        ? {
+            scheduledAt: latestStep3.scheduled_at,
+            assignedReviewerId: latestStep3.assigned_reviewer_id ?? null,
+            assignedReviewerName: latestStep3.assigned_reviewer_name ?? null,
+          }
+        : null;
+
+    eligible.push({
+      id: row.id,
+      full_name: row.full_name,
+      nickname: row.nickname,
+      email: row.email,
+      phone: row.phone,
+      avatar_object_key: row.avatar_object_key,
+      current_step: row.current_step as RecruitmentStepNumber,
+      desired_role: row.desired_role as EligibleOrientationApplicant['desired_role'],
+      confirmed_role: (row.confirmed_role ??
+        null) as EligibleOrientationApplicant['confirmed_role'],
+      application_type: (row.application_type ??
+        undefined) as EligibleOrientationApplicant['application_type'],
+      existingOrientationSchedule,
+    });
+  }
+
+  return eligible;
+}
+
+export async function batchScheduleOrientation(
+  input: BatchScheduleOrientationInput,
+): Promise<BatchScheduleOrientationResponse> {
+  const response = await callBatchScheduleOrientation(input);
+  if (!response.success) {
+    throw new Error(response.error || 'Failed to schedule orientation');
+  }
+  return response;
+}
+
+export async function fetchBatchCompletableApplicants(
+  stepNumber: BatchCompletableStepNumber,
+): Promise<BatchCompletableApplicant[]> {
+  const eligibleCurrentSteps = stepNumber === 3 ? [2, 3] : [stepNumber];
+
+  const { data: applications, error: applicationsError } = await supabase
+    .from('recruitment_applications')
+    .select(
+      'id, full_name, nickname, email, phone, avatar_object_key, current_step, desired_role, confirmed_role, application_type, dgroup_approval_id',
+    )
+    .eq('status', 'active')
+    .in('current_step', eligibleCurrentSteps)
+    .order('created_at', { ascending: false });
+
+  if (applicationsError) {
+    throw new Error(
+      `Failed to fetch scheduled applicants for Step ${stepNumber}: ${applicationsError.message}`,
+    );
+  }
+
+  const rows = applications ?? [];
+  if (rows.length === 0) return [];
+
+  const applicationIds = rows.map((row) => row.id);
+  const { data: stepTransactions, error: txError } = await supabase
+    .from('recruitment_pipeline_transactions')
+    .select(
+      'id, application_id, attempt_number, status, scheduled_at, assigned_reviewer_id, assigned_reviewer_name',
+    )
+    .in('application_id', applicationIds)
+    .eq('step_number', stepNumber)
+    .order('attempt_number', { ascending: false });
+
+  if (txError) {
+    throw new Error(`Failed to fetch scheduled sessions: ${txError.message}`);
+  }
+
+  const latestStepTxMap = new Map<
+    string,
+    {
+      id: string;
+      attempt_number: number;
+      status: string;
+      scheduled_at: string | null;
+      assigned_reviewer_id: string | null;
+      assigned_reviewer_name: string | null;
+    }
+  >();
+
+  for (const tx of stepTransactions ?? []) {
+    if (!latestStepTxMap.has(tx.application_id)) {
+      latestStepTxMap.set(tx.application_id, tx);
+    }
+  }
+
+  const approvalStatusMap = new Map<string, string>();
+  if (stepNumber === 4) {
+    const approvalIds = rows
+      .map((row) => row.dgroup_approval_id)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    if (approvalIds.length > 0) {
+      const { data: approvals } = await supabase
+        .from('approval_requests')
+        .select('id, status')
+        .in('id', approvalIds);
+      for (const appr of approvals ?? []) {
+        approvalStatusMap.set(appr.id, appr.status);
+      }
+    }
+  }
+
+  const completable: BatchCompletableApplicant[] = [];
+  for (const row of rows) {
+    const latestTx = latestStepTxMap.get(row.id);
+    if (!latestTx || latestTx.status !== 'scheduled') {
+      continue;
+    }
+
+    completable.push({
+      id: row.id,
+      full_name: row.full_name,
+      nickname: row.nickname,
+      email: row.email,
+      phone: row.phone,
+      avatar_object_key: row.avatar_object_key,
+      current_step: row.current_step as RecruitmentStepNumber,
+      desired_role: row.desired_role as BatchCompletableApplicant['desired_role'],
+      confirmed_role: (row.confirmed_role ?? null) as BatchCompletableApplicant['confirmed_role'],
+      application_type: (row.application_type ??
+        undefined) as BatchCompletableApplicant['application_type'],
+      dgroup_approval_status: row.dgroup_approval_id
+        ? (approvalStatusMap.get(row.dgroup_approval_id) ?? null)
+        : null,
+      scheduledSession: {
+        transactionId: latestTx.id,
+        attemptNumber: latestTx.attempt_number,
+        scheduledAt: latestTx.scheduled_at,
+        assignedReviewerId: latestTx.assigned_reviewer_id ?? null,
+        assignedReviewerName: latestTx.assigned_reviewer_name ?? null,
+      },
+    });
+  }
+
+  return completable;
+}
+
+export async function batchCompleteRecruitmentStep(
+  input: BatchCompleteRecruitmentStepInput,
+): Promise<BatchCompleteRecruitmentStepResponse> {
+  const response = await callBatchCompleteRecruitmentStep(input);
+  if (!response.success) {
+    throw new Error(response.error || 'Failed to mark step complete');
+  }
+  return response;
 }

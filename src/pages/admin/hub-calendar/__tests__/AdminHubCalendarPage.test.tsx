@@ -220,15 +220,15 @@ describe('AdminHubCalendarPage', () => {
     expect(screen.getByRole('button', { name: 'Export Schedules CSV' })).toBeInTheDocument();
 
     // Select tab 12NN
-    const tab12nn = screen.getByRole('button', { name: /12:00 NN/i });
+    const tab12nn = screen.getByRole('tab', { name: /12:00 NN/i });
     fireEvent.click(tab12nn);
 
     // Select tab 3PM
-    const tab3pm = screen.getByRole('button', { name: /3:00 PM/i });
+    const tab3pm = screen.getByRole('tab', { name: /3:00 PM/i });
     fireEvent.click(tab3pm);
 
     // Switch back to 9AM
-    const tab9am = screen.getByRole('button', { name: /9:00 AM/i });
+    const tab9am = screen.getByRole('tab', { name: /9:00 AM/i });
     fireEvent.click(tab9am);
 
     // Role filter

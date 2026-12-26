@@ -3,7 +3,6 @@ import { useState } from 'react';
 import { Calendar, CheckCircle2, Filter, History, User } from 'lucide-react';
 
 import { Badge } from '@/components/ui/Badge';
-import { Button } from '@/components/ui/Button';
 import { ButtonGroup, type ButtonGroupOption } from '@/components/ui/ButtonGroup';
 import type {
   RecruitmentApplication,
@@ -145,36 +144,26 @@ export function PipelineHistoryPanel({ transactions }: PipelineHistoryPanelProps
         </div>
 
         {/* Filter Pills */}
-        <div className="flex flex-wrap items-center gap-1.5 pt-1">
-          <span className="text-xs font-semibold text-muted flex items-center gap-1 mr-1">
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="text-xs font-semibold text-muted flex items-center gap-1">
             <Filter className="h-3 w-3" />
             Filter:
           </span>
-          <Button
-            type="button"
-            size="sm"
-            variant={selectedStepFilter === 'all' ? 'default' : 'outline'}
-            className="h-7 text-xs px-2.5 py-0"
-            onClick={() => setSelectedStepFilter('all')}
-          >
-            All Steps ({transactions.length})
-          </Button>
-          {RECRUITMENT_STEPS.map((s) => {
-            const count = transactions.filter((tx) => tx.step_number === s.stepNumber).length;
-            if (count === 0) return null;
-            return (
-              <Button
-                key={s.stepNumber}
-                type="button"
-                size="sm"
-                variant={selectedStepFilter === s.stepNumber ? 'default' : 'outline'}
-                className="h-7 text-xs px-2.5 py-0"
-                onClick={() => setSelectedStepFilter(s.stepNumber)}
-              >
-                Step {s.stepNumber} ({count})
-              </Button>
-            );
-          })}
+          <ButtonGroup<number | 'all'>
+            value={selectedStepFilter}
+            onChange={setSelectedStepFilter}
+            size="xs"
+            ariaLabel="Filter history by pipeline step"
+            className="flex-wrap"
+            options={[
+              { value: 'all', label: `All Steps (${transactions.length})` },
+              ...RECRUITMENT_STEPS.flatMap((s) => {
+                const count = transactions.filter((tx) => tx.step_number === s.stepNumber).length;
+                if (count === 0) return [];
+                return [{ value: s.stepNumber, label: `Step ${s.stepNumber} (${count})` }];
+              }),
+            ]}
+          />
         </div>
       </div>
 

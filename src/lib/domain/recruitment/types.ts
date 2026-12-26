@@ -345,3 +345,95 @@ export type ActiveMemberReactivationSummary = {
   status: RecruitmentApplication['status'];
   created_at: string;
 };
+
+export type EligibleOrientationSchedule = {
+  scheduledAt: string;
+  assignedReviewerId: string | null;
+  assignedReviewerName: string | null;
+};
+
+export type EligibleOrientationApplicant = {
+  id: string;
+  full_name: string;
+  nickname: string;
+  email: string;
+  phone: string;
+  avatar_object_key: string | null;
+  current_step: RecruitmentStepNumber;
+  desired_role: RecruitmentRole;
+  confirmed_role: RecruitmentRole | null;
+  application_type?: RecruitmentApplicationType;
+  existingOrientationSchedule: EligibleOrientationSchedule | null;
+};
+
+export type BatchScheduleOrientationInput = {
+  application_ids: string[];
+  scheduled_at: string;
+  assigned_reviewer_id?: string | null;
+  assigned_reviewer_name?: string | null;
+};
+
+export type BatchScheduleOrientationFailedItem = {
+  application_id: string;
+  full_name: string | null;
+  error: string;
+};
+
+export type BatchScheduleOrientationResponse = {
+  success: boolean;
+  scheduled_count: number;
+  rescheduled_count: number;
+  scheduled_application_ids: string[];
+  failed: BatchScheduleOrientationFailedItem[];
+  error?: string;
+};
+
+export type BatchCompletableStepNumber = 2 | 3 | 4 | 5 | 6;
+
+export type BatchCompletableApplicant = {
+  id: string;
+  full_name: string;
+  nickname: string;
+  email: string;
+  phone: string;
+  avatar_object_key: string | null;
+  current_step: RecruitmentStepNumber;
+  desired_role: RecruitmentRole;
+  confirmed_role: RecruitmentRole | null;
+  application_type?: RecruitmentApplicationType;
+  dgroup_approval_status: string | null;
+  scheduledSession: {
+    transactionId: string;
+    attemptNumber: number;
+    scheduledAt: string | null;
+    assignedReviewerId: string | null;
+    assignedReviewerName: string | null;
+  };
+};
+
+export type BatchCompleteReviewerAssignment = {
+  reviewer_id: string | null;
+  reviewer_name: string | null;
+};
+
+export type BatchCompleteRecruitmentStepInput = {
+  step_number: BatchCompletableStepNumber;
+  application_ids: string[];
+  reviewer_assignments?: Record<string, BatchCompleteReviewerAssignment>;
+  notes?: string | null;
+  override_endorsement_gate?: boolean;
+};
+
+export type BatchCompleteRecruitmentStepFailedItem = {
+  application_id: string;
+  full_name: string | null;
+  error: string;
+};
+
+export type BatchCompleteRecruitmentStepResponse = {
+  success: boolean;
+  completed_count: number;
+  completed_application_ids: string[];
+  failed: BatchCompleteRecruitmentStepFailedItem[];
+  error?: string;
+};

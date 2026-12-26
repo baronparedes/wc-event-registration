@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { Badge, Button, Dialog, Spinner } from '@/components/ui';
+import { Badge, Button, ButtonGroup, Dialog, Spinner } from '@/components/ui';
 
 interface CoverPhotoCropDialogProps {
   isOpen: boolean;
@@ -258,32 +258,24 @@ function CoverPhotoCropContent({
             </Dialog.Description>
           </div>
           {/* Mode Switcher */}
-          <div className="flex items-center gap-1 rounded-lg bg-surface-hover p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => setActiveTab('crop')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium transition-colors ${
-                activeTab === 'crop'
-                  ? 'bg-primary text-white shadow-xs'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              <Crop className="h-3.5 w-3.5" aria-hidden="true" />
-              Crop & Position
-            </button>
-            <button
-              type="button"
-              onClick={() => setActiveTab('preview')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 font-medium transition-colors ${
-                activeTab === 'preview'
-                  ? 'bg-primary text-white shadow-xs'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-              Live Preview
-            </button>
-          </div>
+          <ButtonGroup<'crop' | 'preview'>
+            value={activeTab}
+            onChange={setActiveTab}
+            size="sm"
+            ariaLabel="Crop editor mode"
+            options={[
+              {
+                value: 'crop',
+                label: 'Crop & Position',
+                icon: <Crop className="h-3.5 w-3.5" aria-hidden="true" />,
+              },
+              {
+                value: 'preview',
+                label: 'Live Preview',
+                icon: <Eye className="h-3.5 w-3.5" aria-hidden="true" />,
+              },
+            ]}
+          />
         </div>
       </Dialog.Header>
 

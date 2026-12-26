@@ -1,4 +1,6 @@
 export * from './mutations/useAddRecruiterNoteMutation';
+export * from './mutations/useBatchCompleteRecruitmentStepMutation';
+export * from './mutations/useBatchScheduleOrientationMutation';
 export * from './mutations/useBulkImportRecruitmentMutation';
 export * from './mutations/useDeployRecruitmentApplicantMutation';
 export * from './mutations/useParseRecruitmentCsvMutation';
@@ -9,6 +11,8 @@ export * from './mutations/useUpdateRecruitmentStageMutation';
 export * from './mutations/useUploadRecruitmentAvatarMutation';
 export * from './queries/useAdminRecruitmentApplicationDetailQuery';
 export * from './queries/useAdminRecruitmentApplicationsInfiniteQuery';
+export * from './queries/useBatchCompletableApplicantsQuery';
+export * from './queries/useEligibleOrientationApplicantsQuery';
 export * from './queries/useMemberActiveReactivationQuery';
 export * from './queries/useMyRecruitmentApplicationQuery';
 export * from './queries/usePublicRecruitmentConfigQuery';

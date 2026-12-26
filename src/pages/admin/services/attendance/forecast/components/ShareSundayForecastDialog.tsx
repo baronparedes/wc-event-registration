@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { Dialog, ImageCanvas } from '@/components/ui';
+import { ButtonGroup, Dialog, ImageCanvas } from '@/components/ui';
 import { isMobileDevice } from '@/lib/infrastructure';
 
 import type { SundayForecastData } from '../hooks/useAttendanceForecastData';
@@ -76,26 +76,24 @@ export function ShareSundayForecastDialog({
           <div className="flex flex-col gap-4">
             {/* Sunday Selection Tabs (if multiple Sundays exist) */}
             {sundays.length > 1 && (
-              <div className="flex flex-wrap items-center gap-1.5 border-b border-border pb-3">
-                <span className="text-xs font-semibold text-muted mr-1.5">Select Sunday:</span>
-                {sundays.map((sunday) => {
-                  const isSelected = sunday.isoDateKey === selectedSunday.isoDateKey;
-                  return (
-                    <button
-                      key={sunday.isoDateKey}
-                      type="button"
-                      onClick={() => setOverrideKey(sunday.isoDateKey)}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
-                        isSelected
-                          ? 'bg-primary text-white font-semibold shadow-xs'
-                          : 'bg-surface-hover/50 text-muted hover:bg-surface-hover hover:text-text'
-                      }`}
-                    >
-                      <span>{sunday.ordinalLabel}</span>
-                      <span className="text-[11px] opacity-80">({sunday.dayNumber})</span>
-                    </button>
-                  );
-                })}
+              <div className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
+                <span className="text-xs font-semibold text-muted">Select Sunday:</span>
+                <ButtonGroup
+                  value={selectedSunday.isoDateKey}
+                  onChange={setOverrideKey}
+                  size="sm"
+                  ariaLabel="Select Sunday"
+                  className="flex-wrap"
+                  options={sundays.map((sunday) => ({
+                    value: sunday.isoDateKey,
+                    label: (
+                      <span className="inline-flex items-center gap-1">
+                        <span>{sunday.ordinalLabel}</span>
+                        <span className="text-[11px] opacity-80">({sunday.dayNumber})</span>
+                      </span>
+                    ),
+                  }))}
+                />
               </div>
             )}
 

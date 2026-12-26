@@ -1,6 +1,16 @@
 import { useMemo, useState } from 'react';
 
-import { BadgeCheck, Download, Edit, KeyRound, RefreshCw, Upload, User, Users } from 'lucide-react';
+import {
+  BadgeCheck,
+  ChevronDown,
+  Download,
+  Edit,
+  KeyRound,
+  RefreshCw,
+  Upload,
+  User,
+  Users,
+} from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -10,8 +20,11 @@ import {
   AlertBanner,
   Button,
   ContactButtons,
+  DropdownMenu,
+  DropdownMenuItem,
   EmptyState,
   SearchInputField,
+  Spinner,
 } from '@/components/ui';
 import { ActionLink } from '@/components/ui/ActionLink';
 import { Avatar } from '@/components/ui/Avatar';
@@ -151,6 +164,7 @@ export function AdminMembersPage() {
   const hasMembers = !hasError && members.length > 0;
 
   const [bulkAppAccessOpen, setBulkAppAccessOpen] = useState(false);
+  const [isActionsMenuOpen, setIsActionsMenuOpen] = useState(false);
 
   const { sentinelRef } = useInfiniteScrollTrigger({
     hasNextPage,
@@ -195,52 +209,89 @@ export function AdminMembersPage() {
         title="Manage Members"
         description={getHeaderDescription(canWrite)}
         actions={
-          <>
-            {canManageAppAccess && (
-              <Button
-                className="w-full sm:w-auto sm:inline-flex"
-                type="button"
-                variant="primaryOutline"
-                onClick={() => setBulkAppAccessOpen(true)}
+          canWrite || canManageAppAccess ? (
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+              {canWrite && <AddMemberDialog className="w-full sm:w-auto sm:inline-flex" />}
+              <DropdownMenu
+                open={isActionsMenuOpen}
+                onOpenChange={setIsActionsMenuOpen}
+                className="w-full sm:w-auto"
+                menuClassName="w-52"
+                trigger={
+                  <Button
+                    type="button"
+                    variant="primaryOutline"
+                    onClick={() => setIsActionsMenuOpen((prev) => !prev)}
+                    className="relative w-full sm:w-auto"
+                  >
+                    <span>Actions</span>
+                    <ChevronDown
+                      className="absolute right-4 h-4 w-4 shrink-0 sm:static"
+                      aria-hidden="true"
+                    />
+                  </Button>
+                }
               >
-                <KeyRound className="mr-2 h-4 w-4" aria-hidden="true" />
-                Set App Access
-              </Button>
-            )}
-            {canWrite && (
-              <>
-                <Button
-                  className="w-full sm:w-auto sm:inline-flex"
-                  type="button"
-                  variant="primaryOutline"
-                  onClick={handleExportMembers}
-                  disabled={exportMembersMutation.isPending}
-                >
-                  <Download className="mr-2 h-4 w-4" />
-                  {exportMembersMutation.isPending ? 'Exporting...' : 'Export CSV'}
-                </Button>
-                <Button
-                  className="w-full sm:w-auto sm:inline-flex"
-                  type="button"
-                  variant="primaryOutline"
-                  onClick={() => navigate(ROUTE_PATHS.adminMembersImport)}
-                >
-                  <Upload className="mr-2 h-4 w-4" />
-                  Upload CSV
-                </Button>
-                <Button
-                  className="w-full sm:w-auto sm:inline-flex"
-                  type="button"
-                  variant="primaryOutline"
-                  onClick={() => navigate(`${ROUTE_PATHS.adminMembersImport}?source=google-sheet`)}
-                >
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  Sync Google Sheet
-                </Button>
-                <AddMemberDialog className="w-full sm:w-auto sm:inline-flex" />
-              </>
-            )}
-          </>
+                {canManageAppAccess && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      setBulkAppAccessOpen(true);
+                    }}
+                  >
+                    <span className="flex items-center gap-2.5 whitespace-nowrap">
+                      <KeyRound className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span>Set App Access</span>
+                    </span>
+                  </DropdownMenuItem>
+                )}
+                {canWrite && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      if (exportMembersMutation.isPending) return;
+                      setIsActionsMenuOpen(false);
+                      void handleExportMembers();
+                    }}
+                  >
+                    <span className="flex items-center gap-2.5 whitespace-nowrap">
+                      {exportMembersMutation.isPending ? (
+                        <Spinner size="sm" aria-hidden="true" />
+                      ) : (
+                        <Download className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                      )}
+                      <span>{exportMembersMutation.isPending ? 'Exporting...' : 'Export CSV'}</span>
+                    </span>
+                  </DropdownMenuItem>
+                )}
+                {canWrite && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      navigate(ROUTE_PATHS.adminMembersImport);
+                    }}
+                  >
+                    <span className="flex items-center gap-2.5 whitespace-nowrap">
+                      <Upload className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span>Upload CSV</span>
+                    </span>
+                  </DropdownMenuItem>
+                )}
+                {canWrite && (
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setIsActionsMenuOpen(false);
+                      navigate(`${ROUTE_PATHS.adminMembersImport}?source=google-sheet`);
+                    }}
+                  >
+                    <span className="flex items-center gap-2.5 whitespace-nowrap">
+                      <RefreshCw className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                      <span>Sync Google Sheet</span>
+                    </span>
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenu>
+            </div>
+          ) : undefined
         }
       />
 

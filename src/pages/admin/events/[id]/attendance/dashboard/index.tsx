@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { AdminPageShell } from '@/components/layout';
-import { SectionCard } from '@/components/ui';
+import { SectionCard, UnderlineTabs } from '@/components/ui';
 import { ROUTE_PATHS, toRoute } from '@/config/constants';
 import { useAttendanceSettingsQuery, useAttendeesLocalCacheQuery } from '@/hooks/domain/attendance';
 import { useAttendanceFieldsQuery } from '@/hooks/domain/attendance-fields';
@@ -329,40 +329,18 @@ export function AdminAttendanceDashboardPage() {
           </SectionCard>
           <SectionCard wrapperClassName="rounded-2xl border border-border bg-surface p-1">
             {/* Tab bar */}
-            <div className="flex items-center justify-between gap-2 border-b border-border pr-4">
-              <div className="overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
-                <nav className="-mb-px flex gap-0 px-4" role="tablist">
-                  {tabs.map((tab) => {
-                    const isActive = tab.id === activeTab;
-                    return (
-                      <button
-                        key={tab.id}
-                        role="tab"
-                        aria-selected={isActive}
-                        type="button"
-                        onClick={() => setActiveTab(tab.id)}
-                        className={[
-                          'flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-sm font-medium transition-colors',
-                          isActive
-                            ? 'border-primary text-primary'
-                            : 'border-transparent text-muted hover:text-text',
-                        ].join(' ')}
-                      >
-                        {tab.label}
-                        <span
-                          className={[
-                            'rounded-full px-1.5 py-0.5 text-xs font-semibold',
-                            isActive ? 'bg-primary text-white' : 'bg-border text-muted',
-                          ].join(' ')}
-                        >
-                          {tab.count}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </nav>
-              </div>
-            </div>
+            <UnderlineTabs
+              value={activeTab}
+              onChange={setActiveTab}
+              ariaLabel="Attendance timeslot tabs"
+              listClassName="gap-0 px-4"
+              options={tabs.map((tab) => ({
+                value: tab.id,
+                label: tab.label,
+                badge: tab.count,
+                className: 'px-3 py-3',
+              }))}
+            />
 
             {/* Tab panel */}
             <div className="overflow-x-auto p-4">
