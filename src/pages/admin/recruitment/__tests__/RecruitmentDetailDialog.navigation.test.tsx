@@ -511,4 +511,22 @@ describe('RecruitmentDetailDialog - Navigation & Profile Tabs', () => {
     expect(screen.queryByRole('button', { name: /restore to active/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^close$/i })).toBeInTheDocument();
   });
+
+  it('opens ShareApplicantInfoDialog when clicking Share / Print in the dialog footer', async () => {
+    const user = userEvent.setup();
+    renderDialog(
+      <RecruitmentApplicantDetailDialog
+        application={mockApplication}
+        isOpen={true}
+        onClose={onClose}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /share \/ print/i }));
+
+    expect(
+      screen.getByRole('heading', { name: /share \/ print applicant info/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /print \/ save as pdf/i })).toBeInTheDocument();
+  });
 });

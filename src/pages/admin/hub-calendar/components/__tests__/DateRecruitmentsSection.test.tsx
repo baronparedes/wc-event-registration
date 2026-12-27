@@ -131,4 +131,34 @@ describe('DateRecruitmentsSection', () => {
 
     expect(screen.queryByRole('button', { name: /send reminders/i })).not.toBeInTheDocument();
   });
+
+  it('shows Print All button when onPrintAll is provided and invokes callback on click', () => {
+    const onPrintAll = vi.fn();
+
+    render(
+      <DateRecruitmentsSection
+        selectedRecruitments={sampleRecruitments}
+        onSelectRecruitment={vi.fn()}
+        onPrintAll={onPrintAll}
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: /print all/i });
+    fireEvent.click(button);
+    expect(onPrintAll).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables Print All button and shows Preparing label while printing', () => {
+    render(
+      <DateRecruitmentsSection
+        selectedRecruitments={sampleRecruitments}
+        onSelectRecruitment={vi.fn()}
+        onPrintAll={vi.fn()}
+        isPrintingAll
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: /preparing/i });
+    expect(button).toBeDisabled();
+  });
 });

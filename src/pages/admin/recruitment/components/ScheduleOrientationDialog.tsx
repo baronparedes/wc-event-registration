@@ -445,7 +445,7 @@ export function ScheduleOrientationDialog({ isOpen, onClose }: ScheduleOrientati
                         className="shrink-0"
                       />
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-text truncate">
+                        <p className="text-sm font-semibold text-text break-words">
                           {applicant.full_name}
                         </p>
                         <p className="text-xs text-muted truncate">{applicant.email}</p>
@@ -569,7 +569,7 @@ function EligibleApplicantRow({ applicant, isSelected, onToggle }: EligibleAppli
 
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-sm font-semibold text-text truncate">{applicant.full_name}</span>
+          <span className="text-sm font-semibold text-text break-words">{applicant.full_name}</span>
           <Badge variant="secondary" className="text-[10px]">
             Step {applicant.current_step}:{' '}
             {applicant.current_step === 2 ? 'Interview' : 'Orientation'}

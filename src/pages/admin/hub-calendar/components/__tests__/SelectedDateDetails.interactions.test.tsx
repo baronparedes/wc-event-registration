@@ -10,8 +10,33 @@ import type { MemberScheduleEntry, TimeSlot } from '@/hooks/domain/members';
 import { DEFAULT_APP_SETTINGS } from '@/lib/domain/app-settings';
 import type { ExcusedMemberMap, MilestoneEntry } from '@/lib/domain/hub-calendar';
 import type { AdminMember } from '@/lib/domain/members';
+import {
+  mockApplication,
+  mockTransaction,
+} from '@/pages/admin/recruitment/__tests__/testDetailDialogHelpers';
 
 import { SelectedDateDetails } from '../SelectedDateDetails';
+
+const mockFetchRecruitmentSettings = vi.fn();
+const mockFetchAdminRecruitmentApplicationDetail = vi.fn();
+
+vi.mock('@/lib/domain/recruitment', async () => {
+  const actual = await vi.importActual<Record<string, unknown>>('@/lib/domain/recruitment');
+  return {
+    ...actual,
+    fetchRecruitmentSettings: (...args: unknown[]) => mockFetchRecruitmentSettings(...args),
+    fetchAdminRecruitmentApplicationDetail: (...args: unknown[]) =>
+      mockFetchAdminRecruitmentApplicationDetail(...args),
+  };
+});
+
+vi.mock('@/lib/infrastructure', async () => {
+  const actual = await vi.importActual<Record<string, unknown>>('@/lib/infrastructure');
+  return {
+    ...actual,
+    ensureResourcesReady: vi.fn(() => Promise.resolve()),
+  };
+});
 
 vi.mock('sonner', () => ({
   toast: {
@@ -785,5 +810,105 @@ describe('SelectedDateDetails interactions & forecast', () => {
     await waitFor(() => {
       expect(mockSendRecruitmentRemindersMutateAsync).toHaveBeenCalledTimes(3);
     });
+  });
+
+  it('deduplicates applicants, prints all sheets, and handles fetch errors on Print All', async () => {
+    const originalPrint = window.print;
+    const printSpy = vi.fn();
+    window.print = printSpy;
+
+    mockFetchRecruitmentSettings.mockResolvedValue({ survey_questions: [] });
+    mockFetchAdminRecruitmentApplicationDetail.mockResolvedValue({
+      application: mockApplication,
+      transactions: [mockTransaction],
+      step_notes: [],
+    });
+
+    const entry1: MemberScheduleEntry = {
+      member: mockMember1,
+      sundayKey: 'third_sunday',
+      timeSlots: ['9AM'],
+    };
+
+    try {
+      render(
+        <MemoryRouter>
+          <SelectedDateDetails
+            viewYear={2026}
+            viewMonthIndex={8}
+            selectedDayNumber={20}
+            selectedMilestones={[]}
+            showRecruitmentsSection
+            selectedRecruitments={[
+              {
+                transactionId: 'tx-1',
+                applicationId: 'app-1',
+                stepNumber: 2,
+                stepKey: 'interview',
+                attemptNumber: 1,
+                status: 'scheduled',
+                scheduledAt: '2026-09-20T09:00:00+08:00',
+                isoDate: '2026-09-20',
+                assignedReviewerName: 'Test Coach',
+                fullName: 'Test Applicant',
+                nickname: 'Test App',
+                avatarObjectKey: null,
+                desiredRole: 'Usher',
+                confirmedRole: null,
+                applicationStatus: 'active',
+                createdAt: '2026-09-15T08:00:00+08:00',
+              },
+              {
+                transactionId: 'tx-2',
+                applicationId: 'app-1',
+                stepNumber: 3,
+                stepKey: 'orientation',
+                attemptNumber: 1,
+                status: 'scheduled',
+                scheduledAt: '2026-09-20T11:00:00+08:00',
+                isoDate: '2026-09-20',
+                assignedReviewerName: 'Test Coach',
+                fullName: 'Test Applicant',
+                nickname: 'Test App',
+                avatarObjectKey: null,
+                desiredRole: 'Usher',
+                confirmedRole: null,
+                applicationStatus: 'active',
+                createdAt: '2026-09-15T08:00:00+08:00',
+              },
+            ]}
+            selectedEntries={[entry1]}
+            entriesByTimeSlot={{ '9AM': [entry1], '12NN': [], '3PM': [] }}
+            isCurrentSelectedSunday={true}
+            activeTab="9AM"
+            selectedRole={null}
+            searchQuery=""
+            onTabChange={vi.fn()}
+            onRoleChange={vi.fn()}
+            onSearchQueryChange={vi.fn()}
+          />
+        </MemoryRouter>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: /print all/i }));
+
+      await waitFor(() => {
+        expect(mockFetchAdminRecruitmentApplicationDetail).toHaveBeenCalledTimes(1);
+        expect(mockFetchAdminRecruitmentApplicationDetail).toHaveBeenCalledWith('app-1');
+        expect(printSpy).toHaveBeenCalledTimes(1);
+      });
+
+      window.dispatchEvent(new Event('afterprint'));
+
+      // Error handling
+      mockFetchRecruitmentSettings.mockRejectedValueOnce(new Error('Network error'));
+      fireEvent.click(screen.getByRole('button', { name: /print all/i }));
+
+      await waitFor(() => {
+        expect(toast.error).toHaveBeenCalledWith('Network error');
+      });
+    } finally {
+      window.print = originalPrint;
+    }
   });
 });

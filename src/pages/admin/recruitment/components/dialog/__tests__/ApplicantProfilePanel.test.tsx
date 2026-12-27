@@ -293,4 +293,20 @@ describe('ApplicantProfilePanel', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Change Leader/i })).not.toBeInTheDocument();
   });
+
+  it('wraps applicant name without truncation and renders full-width header action buttons on mobile', () => {
+    render(<ApplicantProfilePanel application={mockApplication} />);
+
+    const heading = screen.getByRole('heading', {
+      level: 3,
+      name: new RegExp(mockApplication.full_name, 'i'),
+    });
+    expect(heading).toHaveClass('break-words');
+    expect(heading).not.toHaveClass('truncate');
+
+    const copyBtn = screen.getByRole('button', { name: /copy tracking link/i });
+    const editBtn = screen.getByRole('button', { name: /edit details/i });
+    expect(copyBtn).toHaveClass('w-full', 'sm:w-auto');
+    expect(editBtn).toHaveClass('w-full', 'sm:w-auto');
+  });
 });

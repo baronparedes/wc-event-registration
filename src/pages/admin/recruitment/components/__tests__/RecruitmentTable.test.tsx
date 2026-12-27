@@ -224,4 +224,25 @@ describe('RecruitmentTable', () => {
     expect(screen.getByText('Reactivation · Full')).toBeInTheDocument();
     expect(screen.getByText('Not Required')).toBeInTheDocument();
   });
+
+  it('wraps long applicant names instead of truncating them', () => {
+    renderWithClient(
+      <RecruitmentTable
+        applications={[
+          createMockApplication({
+            id: 'app-long-name',
+            full_name: 'Test Long Applicant Name De Los Santos-Villanueva',
+            nickname: 'Test Nickname',
+          }),
+        ]}
+        onSelectApplication={vi.fn()}
+      />,
+    );
+
+    const nameEl = screen.getByText(
+      'Test Long Applicant Name De Los Santos-Villanueva (Test Nickname)',
+    );
+    expect(nameEl).toHaveClass('break-words');
+    expect(nameEl).not.toHaveClass('truncate');
+  });
 });

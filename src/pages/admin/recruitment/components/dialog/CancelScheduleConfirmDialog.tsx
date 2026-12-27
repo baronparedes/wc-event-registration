@@ -74,7 +74,7 @@ export function CancelScheduleConfirmDialog({
           />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h4 className="font-heading text-sm font-bold text-text truncate">
+              <h4 className="font-heading text-sm font-bold text-text break-words">
                 {applicant.name}
               </h4>
               <Badge variant="secondary">Step {stepNumber}</Badge>

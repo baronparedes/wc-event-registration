@@ -75,7 +75,7 @@ export function RecruitmentMobileList({
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={app.full_name} avatarObjectKey={app.avatar_object_key} size="md" />
                 <div className="min-w-0">
-                  <h4 className="truncate text-sm font-bold text-text">
+                  <h4 className="break-words text-sm font-bold text-text">
                     {app.full_name} {app.nickname ? `(${app.nickname})` : ''}
                   </h4>
                   {app.email && (

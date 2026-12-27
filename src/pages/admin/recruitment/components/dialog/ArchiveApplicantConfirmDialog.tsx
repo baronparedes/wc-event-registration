@@ -73,7 +73,7 @@ export function ArchiveApplicantConfirmDialog({
           />
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h4 className="font-heading text-base font-bold text-text truncate">
+              <h4 className="font-heading text-base font-bold text-text break-words">
                 {applicant.name}
               </h4>
               {applicant.role && <Badge variant="outline">{applicant.role}</Badge>}

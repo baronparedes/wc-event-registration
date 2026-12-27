@@ -100,7 +100,7 @@ export function RecruitmentTable({ applications, onSelectApplication }: Recruitm
                     />
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-sm font-semibold text-text">
+                        <p className="break-words text-sm font-semibold text-text">
                           {app.full_name} {app.nickname ? `(${app.nickname})` : ''}
                         </p>
                         {getReactivationBadge(app)}
