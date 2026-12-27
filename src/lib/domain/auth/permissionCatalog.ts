@@ -120,6 +120,7 @@ export const PERMISSION_CATALOG_GROUPS: readonly PermissionCatalogGroup[] = [
 
 export const PERMISSION_LABEL_MAP: Record<AdminPermissionKey, string> = {
   canManageAdminRoles: 'Manage RBAC Roles & Assignments (Super Admin Only)',
+  canViewAuditLogs: 'View Audit Logs (Super Admin Only)',
   canWriteAdminData: 'Manage Admin Data & Settings',
   canReadAdminData: 'View Admin Workspace',
   canReadAdminMemberData: 'View Member Directory',

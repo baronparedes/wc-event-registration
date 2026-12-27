@@ -95,6 +95,7 @@ Deno.test('bulk-upsert-members sends resolved role and category to the upsert RP
   await withFunctionEnv(async () => {
     const originalFetch = globalThis.fetch;
     let rpcRows: unknown;
+    let auditBody: Record<string, unknown> | undefined;
 
     globalThis.fetch = (input, init) => {
       const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
@@ -118,6 +119,11 @@ Deno.test('bulk-upsert-members sends resolved role and category to the upsert RP
         const body = JSON.parse(String(init?.body)) as { p_rows: unknown[] };
         rpcRows = body.p_rows;
         return jsonResponse([{ inserted_count: 1, updated_count: 0 }]);
+      }
+
+      if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+        auditBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return Promise.resolve(new Response(null, { status: 201 }));
       }
 
       return Promise.resolve(new Response('Unexpected request', { status: 500 }));
@@ -167,6 +173,257 @@ Deno.test('bulk-upsert-members sends resolved role and category to the upsert RP
           metadata: { sr_pwd: false },
         },
       ]);
+      assertEquals(auditBody?.action, 'bulk_upsert_members');
+      assertEquals(auditBody?.resource_type, 'member');
+      assertEquals((auditBody?.metadata as Record<string, unknown>)?.imported_count, 1);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
+
+Deno.test('bulk-upsert-members reports existing-member query failures', async () => {
+  await withFunctionEnv(async () => {
+    const originalFetch = globalThis.fetch;
+
+    globalThis.fetch = (input) => {
+      const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
+      if (requestUrl.pathname === '/auth/v1/user') {
+        return jsonResponse({ id: 'admin-user' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admins') {
+        return jsonResponse({ id: 'admin-record', role: 'admin' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+      }
+      if (requestUrl.pathname === '/rest/v1/users') {
+        return Promise.resolve(
+          new Response(JSON.stringify({ message: 'members unavailable' }), {
+            status: 500,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }
+      return Promise.resolve(new Response('Unexpected request', { status: 500 }));
+    };
+
+    try {
+      const response = await handleBulkUpsertMembers(
+        new Request('https://example.functions/bulk-upsert-members', {
+          method: 'POST',
+          headers: {
+            origin: TEST_ORIGIN,
+            'content-type': 'application/json',
+            authorization: 'Bearer admin-access-token',
+          },
+          body: JSON.stringify({ rows: [validRow()] }),
+        }),
+      );
+
+      assertEquals(response.status, 500);
+      assertEquals(await response.json(), {
+        success: false,
+        error: 'Failed to load existing members',
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
+
+Deno.test('bulk-upsert-members reports CSV validation errors', async () => {
+  await withFunctionEnv(async () => {
+    const originalFetch = globalThis.fetch;
+
+    globalThis.fetch = (input) => {
+      const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
+      if (requestUrl.pathname === '/auth/v1/user') {
+        return jsonResponse({ id: 'admin-user' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admins') {
+        return jsonResponse({ id: 'admin-record', role: 'admin' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+      }
+      if (requestUrl.pathname === '/rest/v1/users') {
+        return jsonResponse([]);
+      }
+      return Promise.resolve(new Response('Unexpected request', { status: 500 }));
+    };
+
+    try {
+      const response = await handleBulkUpsertMembers(
+        new Request('https://example.functions/bulk-upsert-members', {
+          method: 'POST',
+          headers: {
+            origin: TEST_ORIGIN,
+            'content-type': 'application/json',
+            authorization: 'Bearer admin-access-token',
+          },
+          body: JSON.stringify({
+            rows: [validRow(), { ...validRow(), row_number: 3 }],
+          }),
+        }),
+      );
+
+      assertEquals(response.status, 400);
+      const body = await response.json();
+      assertEquals(body.success, false);
+      assertEquals(body.error, 'CSV validation failed. Import aborted.');
+      assertEquals(body.details instanceof Array, true);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
+
+Deno.test('bulk-upsert-members reports RPC failures', async () => {
+  await withFunctionEnv(async () => {
+    const originalFetch = globalThis.fetch;
+
+    globalThis.fetch = (input) => {
+      const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
+      if (requestUrl.pathname === '/auth/v1/user') {
+        return jsonResponse({ id: 'admin-user' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admins') {
+        return jsonResponse({ id: 'admin-record', role: 'admin' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+      }
+      if (requestUrl.pathname === '/rest/v1/users') {
+        return jsonResponse([]);
+      }
+      if (requestUrl.pathname === '/rest/v1/rpc/apply_bulk_member_upsert') {
+        return Promise.resolve(
+          new Response(JSON.stringify({ message: 'upsert unavailable' }), {
+            status: 500,
+            headers: { 'content-type': 'application/json' },
+          }),
+        );
+      }
+      return Promise.resolve(new Response('Unexpected request', { status: 500 }));
+    };
+
+    try {
+      const response = await handleBulkUpsertMembers(
+        new Request('https://example.functions/bulk-upsert-members', {
+          method: 'POST',
+          headers: {
+            origin: TEST_ORIGIN,
+            'content-type': 'application/json',
+            authorization: 'Bearer admin-access-token',
+          },
+          body: JSON.stringify({ rows: [validRow()] }),
+        }),
+      );
+
+      assertEquals(response.status, 500);
+      assertEquals(await response.json(), {
+        success: false,
+        error: 'upsert unavailable',
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
+
+Deno.test('bulk-upsert-members accepts object-shaped RPC summaries', async () => {
+  await withFunctionEnv(async () => {
+    const originalFetch = globalThis.fetch;
+
+    globalThis.fetch = (input) => {
+      const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
+      if (requestUrl.pathname === '/auth/v1/user') {
+        return jsonResponse({ id: 'admin-user' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admins') {
+        return jsonResponse({ id: 'admin-record', role: 'admin' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+      }
+      if (requestUrl.pathname === '/rest/v1/users') {
+        return jsonResponse([]);
+      }
+      if (requestUrl.pathname === '/rest/v1/rpc/apply_bulk_member_upsert') {
+        return jsonResponse({ inserted_count: 0, updated_count: 1 });
+      }
+      if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+        return Promise.resolve(new Response(null, { status: 201 }));
+      }
+      return Promise.resolve(new Response('Unexpected request', { status: 500 }));
+    };
+
+    try {
+      const response = await handleBulkUpsertMembers(
+        new Request('https://example.functions/bulk-upsert-members', {
+          method: 'POST',
+          headers: {
+            origin: TEST_ORIGIN,
+            'content-type': 'application/json',
+            authorization: 'Bearer admin-access-token',
+          },
+          body: JSON.stringify({ rows: [validRow()] }),
+        }),
+      );
+
+      assertEquals(response.status, 200);
+      assertEquals(await response.json(), {
+        success: true,
+        inserted_count: 0,
+        updated_count: 1,
+        imported_count: 1,
+      });
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
+
+Deno.test('bulk-upsert-members reports unexpected fetch exceptions', async () => {
+  await withFunctionEnv(async () => {
+    const originalFetch = globalThis.fetch;
+
+    globalThis.fetch = (input) => {
+      const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
+      if (requestUrl.pathname === '/auth/v1/user') {
+        return jsonResponse({ id: 'admin-user' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admins') {
+        return jsonResponse({ id: 'admin-record', role: 'admin' });
+      }
+      if (requestUrl.pathname === '/rest/v1/admin_role_permissions') {
+        return jsonResponse([{ permission: 'canWriteAdminData' }]);
+      }
+      if (requestUrl.pathname === '/rest/v1/users') {
+        return Promise.reject(new Error('network unavailable'));
+      }
+      return Promise.resolve(new Response('Unexpected request', { status: 500 }));
+    };
+
+    try {
+      const response = await handleBulkUpsertMembers(
+        new Request('https://example.functions/bulk-upsert-members', {
+          method: 'POST',
+          headers: {
+            origin: TEST_ORIGIN,
+            'content-type': 'application/json',
+            authorization: 'Bearer admin-access-token',
+          },
+          body: JSON.stringify({ rows: [validRow()] }),
+        }),
+      );
+
+      assertEquals(response.status, 500);
+      assertEquals(await response.json(), {
+        success: false,
+        error: 'Failed to load existing members',
+      });
     } finally {
       globalThis.fetch = originalFetch;
     }

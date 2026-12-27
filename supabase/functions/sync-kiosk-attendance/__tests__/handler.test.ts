@@ -120,6 +120,7 @@ Deno.test('sync-kiosk-attendance resolves members, seats, and applies bulk upser
   await withFunctionEnv(async () => {
     const originalFetch = globalThis.fetch;
     const rpcCalls: Array<{ path: string; body: Record<string, unknown> }> = [];
+    let auditBody: Record<string, unknown> | undefined;
 
     globalThis.fetch = (input, init) => {
       const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
@@ -173,6 +174,11 @@ Deno.test('sync-kiosk-attendance resolves members, seats, and applies bulk upser
         const parsedBody = JSON.parse(String(init?.body ?? '{}'));
         rpcCalls.push({ path: pathname, body: parsedBody });
         return jsonResponse([{ inserted_count: 2, updated_count: 0, total_count: 2 }]);
+      }
+
+      if (pathname === '/rest/v1/admin_audit_logs') {
+        auditBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+        return Promise.resolve(new Response(null, { status: 201 }));
       }
 
       return jsonResponse({ error: 'Not found' }, 404);
@@ -248,6 +254,9 @@ Deno.test('sync-kiosk-attendance resolves members, seats, and applies bulk upser
       assertEquals(rows[1].user_id, USER_2_ID);
       assertEquals(rows[1].service_seat_id, SEAT_USHER_ID);
       assertEquals(rows[1].is_walk_in, true);
+      assertEquals(auditBody?.action, 'sync_kiosk_attendance');
+      assertEquals(auditBody?.source, 'system');
+      assertEquals(auditBody?.resource_id, '2026-10-18');
     } finally {
       globalThis.fetch = originalFetch;
     }

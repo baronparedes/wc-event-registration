@@ -17,6 +17,7 @@ export const ALL_ADMIN_PERMISSION_KEYS = [
   'canAccessAttendanceCheckIn',
   'canViewMemberHistory',
   'canManageAdminRoles',
+  'canViewAuditLogs',
   'canReadDashboard',
   'canManageServices',
   'canManageAppAccess',
@@ -28,12 +29,17 @@ export const ALL_ADMIN_PERMISSION_KEYS = [
 
 export type AdminPermissionKey = (typeof ALL_ADMIN_PERMISSION_KEYS)[number];
 
-export type AssignableAdminPermissionKey = Exclude<AdminPermissionKey, 'canManageAdminRoles'>;
+export type ProtectedSuperAdminPermissionKey = 'canManageAdminRoles' | 'canViewAuditLogs';
+
+export type AssignableAdminPermissionKey = Exclude<
+  AdminPermissionKey,
+  ProtectedSuperAdminPermissionKey
+>;
 
 export const ASSIGNABLE_ADMIN_PERMISSION_KEYS: readonly AssignableAdminPermissionKey[] =
   ALL_ADMIN_PERMISSION_KEYS.filter(
     (permission): permission is AssignableAdminPermissionKey =>
-      permission !== 'canManageAdminRoles',
+      permission !== 'canManageAdminRoles' && permission !== 'canViewAuditLogs',
   );
 
 export type RbacRoleItem = {

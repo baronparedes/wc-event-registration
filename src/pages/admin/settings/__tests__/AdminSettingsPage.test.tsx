@@ -86,6 +86,10 @@ describe('AdminSettingsPage', () => {
       'href',
       ROUTE_PATHS.adminUserRoles,
     );
+    expect(screen.getByRole('link', { name: /audit logs/i })).toHaveAttribute(
+      'href',
+      ROUTE_PATHS.adminSettingsAuditLogs,
+    );
   });
 
   it('hides super_admin restricted tools from standard admin', () => {
@@ -108,6 +112,7 @@ describe('AdminSettingsPage', () => {
     expect(
       screen.queryByRole('link', { name: /user roles & permissions/i }),
     ).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /audit logs/i })).not.toBeInTheDocument();
   });
 
   it('does not render disabled settings search controls', () => {

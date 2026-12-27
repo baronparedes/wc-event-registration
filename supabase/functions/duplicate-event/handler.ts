@@ -1,6 +1,7 @@
 import { RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, jsonResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 const duplicateEventSchema = z.object({
@@ -77,6 +78,21 @@ export async function handleDuplicateEvent(req: Request): Promise<Response> {
     if (!newEventId) {
       return errorResponse(corsHeaders, 500, 'Failed to create new event');
     }
+
+    await logAdminAction({
+      adminClient,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      action: 'duplicate_event',
+      resourceType: 'event',
+      resourceId: String(newEventId),
+      metadata: {
+        source_event_id: payload.source_event_id,
+        new_event_id: newEventId,
+        title: payload.new_title,
+        slug: payload.new_slug,
+      },
+    });
 
     return jsonResponse(
       corsHeaders,

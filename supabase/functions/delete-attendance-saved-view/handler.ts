@@ -1,5 +1,6 @@
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 const deleteViewRequestSchema = z.object({
@@ -34,6 +35,15 @@ export async function handleDeleteAttendanceSavedView(req: Request): Promise<Res
     if (error) {
       return errorResponse(corsHeaders, 500, 'Failed to delete view');
     }
+
+    await logAdminAction({
+      adminClient: supabase,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      action: 'delete_attendance_saved_view',
+      resourceType: 'attendance_saved_view',
+      resourceId: id,
+    });
 
     return successResponse(corsHeaders, { success: true }, 200);
   } catch (err) {

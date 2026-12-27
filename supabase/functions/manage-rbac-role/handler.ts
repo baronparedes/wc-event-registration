@@ -4,11 +4,12 @@ import { errorResponse, jsonResponse } from '@/shared/http.ts';
 import {
   ASSIGNABLE_ADMIN_PERMISSION_KEYS,
   type AdminPermissionKey,
+  type ProtectedSuperAdminPermissionKey,
   logAdminAction,
 } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
-type AssignablePermissionKey = Exclude<AdminPermissionKey, 'canManageAdminRoles'>;
+type AssignablePermissionKey = Exclude<AdminPermissionKey, ProtectedSuperAdminPermissionKey>;
 
 const assignablePermissionSet = new Set<string>(ASSIGNABLE_ADMIN_PERMISSION_KEYS);
 
@@ -161,6 +162,7 @@ export async function handleManageRbacRole(req: Request): Promise<Response> {
       await logAdminAction({
         adminClient,
         adminUserId: guard.userId,
+        requestId: guard.requestId,
         action: 'rbac_role_created',
         resourceType: 'admin_role',
         resourceId: payload.key,
@@ -247,6 +249,7 @@ export async function handleManageRbacRole(req: Request): Promise<Response> {
       await logAdminAction({
         adminClient,
         adminUserId: guard.userId,
+        requestId: guard.requestId,
         action: 'rbac_role_updated',
         resourceType: 'admin_role',
         resourceId: payload.key,
@@ -324,6 +327,7 @@ export async function handleManageRbacRole(req: Request): Promise<Response> {
     await logAdminAction({
       adminClient,
       adminUserId: guard.userId,
+      requestId: guard.requestId,
       action: 'rbac_role_deleted',
       resourceType: 'admin_role',
       resourceId: payload.key,

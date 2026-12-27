@@ -37,6 +37,7 @@ function mockFetch(options: {
 }) {
   const originalFetch = globalThis.fetch;
   const updates: Array<{ body: unknown; url: URL }> = [];
+  const auditRows: Array<Record<string, unknown>> = [];
   globalThis.fetch = (input, init) => {
     const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
     if (requestUrl.pathname === '/auth/v1/user') {
@@ -58,10 +59,15 @@ function mockFetch(options: {
         : { id: USER_ID, member_id: '1747949638' };
       return Promise.resolve(Response.json(member));
     }
+    if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+      auditRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
     return Promise.resolve(new Response('Unexpected request', { status: 500 }));
   };
   return {
     updates,
+    auditRows,
     restore: () => {
       globalThis.fetch = originalFetch;
     },
@@ -94,6 +100,10 @@ Deno.test('update-member-id trims and converts an RFID hex input', async () => {
       });
       assertEquals(fetchMock.updates[0].body, { member_id: '1763798086' });
       assertEquals(fetchMock.updates[0].url.searchParams.get('id'), `eq.${USER_ID}`);
+      assertEquals(fetchMock.auditRows.length, 1);
+      assertEquals(fetchMock.auditRows[0].action, 'update_member_id');
+      assertEquals(fetchMock.auditRows[0].resource_type, 'member');
+      assertEquals(fetchMock.auditRows[0].resource_id, USER_ID);
     } finally {
       fetchMock.restore();
     }

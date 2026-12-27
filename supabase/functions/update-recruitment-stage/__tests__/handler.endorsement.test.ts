@@ -183,6 +183,17 @@ Deno.test(
           (call) => call.path === '/rest/v1/recruitment_step_notes' && call.method === 'POST',
         );
         assertEquals(Boolean(noteCall), true);
+
+        // Verify central admin_audit_logs entry was recorded
+        const auditCall = mock.calls.find(
+          (call) => call.path === '/rest/v1/admin_audit_logs' && call.method === 'POST',
+        );
+        assertEquals(Boolean(auditCall), true);
+        const auditBody = auditCall?.body as Record<string, unknown>;
+        assertEquals(auditBody.action, 'change_recruitment_dgroup_leader');
+        assertEquals(auditBody.resource_type, 'recruitment_application');
+        assertEquals(auditBody.resource_id, APPLICATION_ID);
+        assertEquals(typeof auditBody.request_id, 'string');
       } finally {
         mock.restore();
       }

@@ -367,8 +367,137 @@ Deno.test('logAdminAction resolves the admin record and writes the audit payload
     resource_type: 'test_resource',
     resource_id: null,
     metadata: { count: 2 },
+    source: 'edge_function',
   });
 });
+
+Deno.test(
+  'logAdminAction forwards requestId and supports cron/system actor-less entries',
+  async () => {
+    const payloads: unknown[] = [];
+
+    await withMockFetch(
+      (input, init) => {
+        const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
+        if (requestUrl.pathname === '/rest/v1/admins') {
+          return jsonResponse({ id: 'admin-record-2' });
+        }
+        if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+          payloads.push(JSON.parse(String(init?.body)));
+          return Promise.resolve(new Response(null, { status: 201 }));
+        }
+        return Promise.resolve(new Response('Unexpected request', { status: 500 }));
+      },
+      async () => {
+        const adminClient = createClient<Database>('https://example.supabase.co', 'service-key');
+        await logAdminAction({
+          adminClient,
+          adminUserId: 'admin-user',
+          requestId: 'req-123',
+          action: 'correlated_action',
+          resourceType: 'event',
+          resourceId: 'evt-1',
+        });
+
+        await logAdminAction({
+          adminClient,
+          adminUserId: null,
+          requestId: 'req-cron-456',
+          source: 'cron',
+          action: 'export_excused_members_email',
+          resourceType: 'export',
+          resourceId: '2026-12-27',
+          metadata: { row_count: 4 },
+        });
+      },
+    );
+
+    assertEquals(payloads, [
+      {
+        admin_id: 'admin-record-2',
+        action: 'correlated_action',
+        resource_type: 'event',
+        resource_id: 'evt-1',
+        metadata: {},
+        source: 'edge_function',
+        request_id: 'req-123',
+      },
+      {
+        admin_id: null,
+        action: 'export_excused_members_email',
+        resource_type: 'export',
+        resource_id: '2026-12-27',
+        metadata: { row_count: 4 },
+        source: 'cron',
+        request_id: 'req-cron-456',
+      },
+    ]);
+  },
+);
+
+Deno.test(
+  'logAdminAction forwards requestId and supports cron/system actor-less entries',
+  async () => {
+    const payloads: unknown[] = [];
+
+    await withMockFetch(
+      (input, init) => {
+        const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
+        if (requestUrl.pathname === '/rest/v1/admins') {
+          return jsonResponse({ id: 'admin-record-2' });
+        }
+        if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+          payloads.push(JSON.parse(String(init?.body)));
+          return Promise.resolve(new Response(null, { status: 201 }));
+        }
+        return Promise.resolve(new Response('Unexpected request', { status: 500 }));
+      },
+      async () => {
+        const adminClient = createClient<Database>('https://example.supabase.co', 'service-key');
+        await logAdminAction({
+          adminClient,
+          adminUserId: 'admin-user',
+          requestId: 'req-123',
+          action: 'correlated_action',
+          resourceType: 'event',
+          resourceId: 'evt-1',
+        });
+
+        await logAdminAction({
+          adminClient,
+          adminUserId: null,
+          requestId: 'req-cron-456',
+          source: 'cron',
+          action: 'export_excused_members_email',
+          resourceType: 'export',
+          resourceId: '2026-12-27',
+          metadata: { row_count: 4 },
+        });
+      },
+    );
+
+    assertEquals(payloads, [
+      {
+        admin_id: 'admin-record-2',
+        action: 'correlated_action',
+        resource_type: 'event',
+        resource_id: 'evt-1',
+        metadata: {},
+        source: 'edge_function',
+        request_id: 'req-123',
+      },
+      {
+        admin_id: null,
+        action: 'export_excused_members_email',
+        resource_type: 'export',
+        resource_id: '2026-12-27',
+        metadata: { row_count: 4 },
+        source: 'cron',
+        request_id: 'req-cron-456',
+      },
+    ]);
+  },
+);
 
 Deno.test('logAdminAction skips database access when there is no admin user ID', async () => {
   const originalFetch = globalThis.fetch;

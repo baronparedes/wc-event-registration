@@ -14,6 +14,7 @@ describe('canAdminPerform (strict backend permissions)', () => {
       'canAccessAttendanceCheckIn',
       'canViewMemberHistory',
       'canManageAdminRoles',
+      'canViewAuditLogs',
       'canReadDashboard',
       'canManageServices',
       'canManageAppAccess',

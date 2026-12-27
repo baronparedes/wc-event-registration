@@ -52,11 +52,16 @@ function buildRequest(authorized = true, cronAuthorized = false) {
 function mockFetch(options: { excuses?: Array<Record<string, unknown>>; resendStatus?: number }) {
   const originalFetch = globalThis.fetch;
   const sentEmails: Array<Record<string, unknown>> = [];
+  const auditRows: Array<Record<string, unknown>> = [];
 
   globalThis.fetch = (input, init) => {
     const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
     if (requestUrl.pathname === '/rest/v1/service_excuse_requests') {
       return Promise.resolve(Response.json(options.excuses ?? []));
+    }
+    if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+      auditRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Promise.resolve(new Response(null, { status: 201 }));
     }
     if (requestUrl.hostname === 'api.resend.com') {
       sentEmails.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
@@ -67,6 +72,7 @@ function mockFetch(options: { excuses?: Array<Record<string, unknown>>; resendSt
 
   return {
     sentEmails,
+    auditRows,
     restore: () => {
       globalThis.fetch = originalFetch;
     },
@@ -158,6 +164,11 @@ Deno.test(
             email: 'jamie@example.com',
           },
         ]);
+        assertEquals(fetchMock.auditRows.length, 1);
+        assertEquals(fetchMock.auditRows[0].action, 'export_excused_members_email');
+        assertEquals(fetchMock.auditRows[0].source, 'cron');
+        assertEquals(fetchMock.auditRows[0].resource_id, TARGET_DATE);
+        assertEquals((fetchMock.auditRows[0].metadata as Record<string, unknown>).row_count, 1);
       } finally {
         fetchMock.restore();
       }

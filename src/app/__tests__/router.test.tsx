@@ -394,6 +394,57 @@ describe('src/app/router.tsx', () => {
       expect(screen.getByText('404 Redirected')).toBeInTheDocument();
     });
 
+    it('enforces canViewAuditLogs on /admin/settings/audit-logs (blocks standard admin, allows super_admin)', () => {
+      mockUseAdminAuthQuery.mockReturnValue({
+        data: {
+          isAuthenticated: true,
+          session: { user: { id: 'u-admin' } },
+          adminRole: 'admin' as AdminRole,
+          permissions: ['canReadAdminData', 'canWriteAdminData'],
+        },
+        isLoading: false,
+      });
+
+      const { unmount } = render(
+        <MemoryRouter initialEntries={[ROUTE_PATHS.adminSettingsAuditLogs]}>
+          <Routes>
+            <Route
+              path={ROUTE_PATHS.adminSettingsAuditLogs}
+              element={
+                <RequireAdminAuth requiredPermission="canViewAuditLogs">
+                  <div>Audit Logs Protected View</div>
+                </RequireAdminAuth>
+              }
+            />
+            <Route path={ROUTE_PATHS.notFound} element={<div>404 Redirected</div>} />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByText('404 Redirected')).toBeInTheDocument();
+      unmount();
+
+      mockUseAdminAuthQuery.mockReturnValue({
+        data: {
+          isAuthenticated: true,
+          session: { user: { id: 'u-super' } },
+          adminRole: 'super_admin' as AdminRole,
+          permissions: ['canViewAuditLogs'],
+        },
+        isLoading: false,
+      });
+
+      render(
+        <MemoryRouter initialEntries={[ROUTE_PATHS.adminSettingsAuditLogs]}>
+          <RequireAdminAuth requiredPermission="canViewAuditLogs">
+            <div>Audit Logs Protected View</div>
+          </RequireAdminAuth>
+        </MemoryRouter>,
+      );
+
+      expect(screen.getByText('Audit Logs Protected View')).toBeInTheDocument();
+    });
+
     it('renders children when requiredPermission is granted', () => {
       mockUseAdminAuthQuery.mockReturnValue({
         data: {

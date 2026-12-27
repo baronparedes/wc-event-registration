@@ -2,6 +2,7 @@ import { HTTP_STATUS } from '@/shared/constants.ts';
 import type { Json } from '@/shared/database.types.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 export const USHER_BACKROOM_TABLE = 'Usher / Backroom / IMT / VMT';
@@ -274,6 +275,25 @@ export async function handleSyncKioskAttendance(req: Request): Promise<Response>
       insertedCount = Number(summary?.inserted_count ?? 0);
       updatedCount = Number(summary?.updated_count ?? 0);
     }
+
+    await logAdminAction({
+      adminClient,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      source: 'system',
+      action: 'sync_kiosk_attendance',
+      resourceType: 'service_attendance',
+      resourceId: date,
+      metadata: {
+        date,
+        layout_id: effectiveLayoutId,
+        total_received: records.length,
+        valid_count: validRows.length,
+        inserted_count: insertedCount,
+        updated_count: updatedCount,
+        unmatched_count: unmatched.length,
+      },
+    });
 
     return successResponse(corsHeaders, {
       message: `Processed ${records.length} records (${insertedCount} inserted, ${updatedCount} updated, ${unmatched.length} unmatched).`,

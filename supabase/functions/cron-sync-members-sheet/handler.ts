@@ -2,6 +2,7 @@ import { HTTP_STATUS, RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
 import type { Json } from '@/shared/database.types.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 
 import { type GoogleSheetsConfig, fetchSheetValues } from './googleSheets.ts';
 import {
@@ -158,6 +159,7 @@ async function runMembersSheetSync(params: {
   config: GoogleSheetsConfig;
   requestId: string;
   callerType: string | null;
+  userId?: string | null;
   dryRun?: boolean;
   batchSize?: number;
   onProgress?: (event: SyncMembersProgressEvent) => void;
@@ -167,6 +169,7 @@ async function runMembersSheetSync(params: {
     config,
     requestId,
     callerType,
+    userId = null,
     dryRun = false,
     batchSize = UPSERT_BATCH_SIZE,
     onProgress,
@@ -386,6 +389,22 @@ async function runMembersSheetSync(params: {
     errorSample: formattedErrors.slice(0, 10),
   });
 
+  await logAdminAction({
+    adminClient: client,
+    adminUserId: userId,
+    requestId,
+    source: callerType === 'admin' ? 'edge_function' : 'cron',
+    action: 'sync_members_sheet',
+    resourceType: 'member',
+    metadata: {
+      total_sheet_rows: totalDataRows,
+      inserted_count: insertedCount,
+      updated_count: updatedCount,
+      skipped_count: allSkipped.length,
+      error_count: formattedErrors.length,
+    },
+  });
+
   return {
     inserted_count: insertedCount,
     updated_count: updatedCount,
@@ -444,6 +463,7 @@ export async function handleCronSyncMembersSheet(req: Request): Promise<Response
             config: configResult.config,
             requestId: guard.requestId,
             callerType: guard.callerType,
+            userId: guard.userId,
             dryRun,
             onProgress: emit,
           });
@@ -481,6 +501,7 @@ export async function handleCronSyncMembersSheet(req: Request): Promise<Response
       config: configResult.config,
       requestId: guard.requestId,
       callerType: guard.callerType,
+      userId: guard.userId,
       dryRun,
     });
 

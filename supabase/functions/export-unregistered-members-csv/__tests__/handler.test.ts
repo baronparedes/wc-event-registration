@@ -35,8 +35,9 @@ function buildRequest(body: unknown, authenticated = true) {
 function mockFetch(options: { registrationsError?: boolean }) {
   const originalFetch = globalThis.fetch;
   const requestedUrls: URL[] = [];
+  const auditRows: Array<Record<string, unknown>> = [];
 
-  globalThis.fetch = (input) => {
+  globalThis.fetch = (input, init) => {
     const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
     requestedUrls.push(requestUrl);
     if (requestUrl.pathname === '/auth/v1/user') {
@@ -79,11 +80,16 @@ function mockFetch(options: { registrationsError?: boolean }) {
         ]),
       );
     }
+    if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+      auditRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
     return Promise.resolve(new Response('Unexpected request', { status: 500 }));
   };
 
   return {
     requestedUrls,
+    auditRows,
     restore: () => {
       globalThis.fetch = originalFetch;
     },
@@ -124,6 +130,11 @@ Deno.test(
         assertEquals(csv.split('\n')[1], 'M-002,M-002,guest@example.com,volunteer,');
         const usersUrl = fetchMock.requestedUrls.find((url) => url.pathname === '/rest/v1/users');
         assertEquals(usersUrl?.searchParams.get('id'), 'not.in.("registered-user")');
+        assertEquals(fetchMock.auditRows.length, 1);
+        assertEquals(fetchMock.auditRows[0].action, 'export_unregistered_members_csv');
+        assertEquals(fetchMock.auditRows[0].resource_id, EVENT_ID);
+        assertEquals(typeof fetchMock.auditRows[0].request_id, 'string');
+        assertEquals((fetchMock.auditRows[0].metadata as Record<string, unknown>).row_count, 1);
       } finally {
         fetchMock.restore();
       }

@@ -37,6 +37,7 @@ function mockFetch(options: { rpcData?: unknown; rpcError?: { message: string; c
   const originalFetch = globalThis.fetch;
   const adminUserId = crypto.randomUUID();
   const rpcCalls: Array<{ functionName: string; body: unknown }> = [];
+  const auditRows: Array<Record<string, unknown>> = [];
 
   globalThis.fetch = (input, init) => {
     const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
@@ -57,12 +58,17 @@ function mockFetch(options: { rpcData?: unknown; rpcError?: { message: string; c
       const result = Object.hasOwn(options, 'rpcData') ? options.rpcData : NEW_EVENT_ID;
       return Promise.resolve(Response.json(result));
     }
+    if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+      auditRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
     return Promise.resolve(new Response('Unexpected request', { status: 500 }));
   };
 
   return {
     adminUserId,
     rpcCalls,
+    auditRows,
     restore: () => {
       globalThis.fetch = originalFetch;
     },
@@ -104,6 +110,11 @@ Deno.test('duplicate-event calls the RPC and returns the new event ID', async ()
           },
         },
       ]);
+      assertEquals(fetchMock.auditRows.length, 1);
+      assertEquals(fetchMock.auditRows[0].action, 'duplicate_event');
+      assertEquals(fetchMock.auditRows[0].resource_type, 'event');
+      assertEquals(fetchMock.auditRows[0].resource_id, NEW_EVENT_ID);
+      assertEquals(typeof fetchMock.auditRows[0].request_id, 'string');
     } finally {
       fetchMock.restore();
     }

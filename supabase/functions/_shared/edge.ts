@@ -455,7 +455,9 @@ export async function useEdgeHook<TSchema extends z.ZodTypeAny>(
     userId = authAccess.userId;
   }
 
-  const clientHeaders: Record<string, string> = {};
+  const clientHeaders: Record<string, string> = {
+    'x-request-id': requestId,
+  };
   if (userId) {
     clientHeaders['x-admin-id'] = userId;
   }
@@ -463,6 +465,8 @@ export async function useEdgeHook<TSchema extends z.ZodTypeAny>(
     clientHeaders['x-caller-type'] = 'cron';
   } else if (callerType === 'service_role') {
     clientHeaders['x-caller-type'] = 'service_role';
+  } else if (callerType === 'sync') {
+    clientHeaders['x-caller-type'] = 'sync';
   }
 
   const client = createClient(env.supabaseUrl, env.supabaseServiceKey, {

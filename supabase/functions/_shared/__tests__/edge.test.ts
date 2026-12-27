@@ -245,6 +245,80 @@ Deno.test('useEdgeHook accepts the configured cron key from the dedicated header
   });
 });
 
+Deno.test(
+  'useEdgeHook forwards x-request-id and x-caller-type headers on service client',
+  async () => {
+    await withFunctionEnv(async () => {
+      const result = await useEdgeHook({
+        req: buildRequest('POST', { headers: { 'x-cron-key': 'test-cron-role-key' } }),
+        functionName: 'test-correlation-headers',
+        allowedOrigins: TEST_ALLOWED_ORIGINS,
+        requireCron: true,
+      });
+
+      assert(result.valid);
+
+      const originalFetch = globalThis.fetch;
+      let capturedRequestId: string | null = null;
+      let capturedCallerType: string | null = null;
+      globalThis.fetch = (input, init) => {
+        const headers = new Headers(
+          input instanceof Request ? input.headers : (init?.headers ?? undefined),
+        );
+        capturedRequestId = headers.get('x-request-id');
+        capturedCallerType = headers.get('x-caller-type');
+        return Promise.resolve(Response.json([]));
+      };
+
+      try {
+        await result.client.from('events').select('id').limit(1);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+
+      assertEquals(capturedRequestId, result.requestId);
+      assertEquals(capturedCallerType, 'cron');
+    });
+  },
+);
+
+Deno.test(
+  'useEdgeHook forwards x-request-id and x-caller-type headers on service client',
+  async () => {
+    await withFunctionEnv(async () => {
+      const result = await useEdgeHook({
+        req: buildRequest('POST', { headers: { 'x-cron-key': 'test-cron-role-key' } }),
+        functionName: 'test-correlation-headers',
+        allowedOrigins: TEST_ALLOWED_ORIGINS,
+        requireCron: true,
+      });
+
+      assert(result.valid);
+
+      const originalFetch = globalThis.fetch;
+      let capturedRequestId: string | null = null;
+      let capturedCallerType: string | null = null;
+      globalThis.fetch = (input, init) => {
+        const headers = new Headers(
+          input instanceof Request ? input.headers : (init?.headers ?? undefined),
+        );
+        capturedRequestId = headers.get('x-request-id');
+        capturedCallerType = headers.get('x-caller-type');
+        return Promise.resolve(Response.json([]));
+      };
+
+      try {
+        await result.client.from('events').select('id').limit(1);
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+
+      assertEquals(capturedRequestId, result.requestId);
+      assertEquals(capturedCallerType, 'cron');
+    });
+  },
+);
+
 Deno.test('useEdgeHook rejects an invalid required cron key', async () => {
   await withFunctionEnv(async () => {
     const result = await useEdgeHook({

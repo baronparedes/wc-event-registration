@@ -82,6 +82,7 @@ Trace every changed entity or feature end-to-end and verify no downstream layer 
   - **RPCs:** Existing parameter names/order preserved; authorization checks (`has_admin_permission(...)`, `service_role`) intact.
 - **Edge Functions & CodeQL Safety:**
   - Admin Edge Functions enforce `requiredPermission` (or `requireAdmin: true`) via `useEdgeHook`.
+  - **Auditability Check:** Every new or modified privileged Edge Function (mutating data, overriding gates, or exporting PII/CSV) must either rely on a covered DB audit trigger (correlated via `useEdgeHook`'s `x-request-id` / `x-admin-id` headers) or call `logAdminAction({ ..., requestId: guard.requestId })`. Every new sensitive config or security table must evaluate whether a DB audit trigger (`SET search_path = public`, skipping empty `jsonb_diff`, excluding secret/token columns) is required.
   - Fetch mock URL assertions parse `new URL(...)` and check `url.hostname` / `url.pathname` strictly (avoid substring `.includes()` on full URLs to prevent CodeQL `js/incomplete-url-substring-sanitization`).
 - **Frontend Code Quality:**
   - Zero `any` types and zero `@typescript-eslint/no-explicit-any` overrides.

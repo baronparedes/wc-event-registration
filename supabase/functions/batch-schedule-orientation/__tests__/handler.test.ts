@@ -79,7 +79,7 @@ function mockFetch(options: {
 
     if (url.pathname === '/rest/v1/admins') {
       const role = options.adminRole === undefined ? 'admin' : options.adminRole;
-      return Promise.resolve(Response.json(role ? { role } : null));
+      return Promise.resolve(Response.json(role ? { id: 'admin-row-1', role } : null));
     }
 
     if (url.pathname === '/rest/v1/admin_role_permissions') {
@@ -284,6 +284,17 @@ Deno.test(
           (insertCall?.body as Record<string, unknown>)?.assigned_reviewer_id,
           ASSIGNED_REVIEWER_ID,
         );
+
+        const auditCall = mock.calls.find(
+          (call) => call.path === '/rest/v1/admin_audit_logs' && call.method === 'POST',
+        );
+        assertEquals(Boolean(auditCall), true);
+        const auditBody = auditCall?.body as Record<string, unknown>;
+        assertEquals(auditBody.action, 'batch_schedule_orientation');
+        assertEquals(auditBody.resource_type, 'recruitment');
+        assertEquals(auditBody.resource_id, 'step_3');
+        assertEquals((auditBody.metadata as Record<string, unknown>).scheduled_count, 1);
+        assertEquals((auditBody.metadata as Record<string, unknown>).rescheduled_count, 1);
       } finally {
         mock.restore();
       }

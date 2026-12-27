@@ -2,6 +2,7 @@ import { RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
 import type { Json } from '@/shared/database.types.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 
 import { type ExistingMember, resolveRows } from './logic.ts';
 import { type RequestPayload, requestSchema } from './schemas.ts';
@@ -65,6 +66,20 @@ export async function handleBulkUpsertMembers(req: Request): Promise<Response> {
     const summary = Array.isArray(upsertResult) ? upsertResult[0] : upsertResult;
     const insertedCount = Number(summary?.inserted_count ?? 0);
     const updatedCount = Number(summary?.updated_count ?? 0);
+
+    await logAdminAction({
+      adminClient,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      action: 'bulk_upsert_members',
+      resourceType: 'member',
+      metadata: {
+        inserted_count: insertedCount,
+        updated_count: updatedCount,
+        imported_count: insertedCount + updatedCount,
+        total_rows: rows.length,
+      },
+    });
 
     return successResponse(corsHeaders, {
       inserted_count: insertedCount,

@@ -150,6 +150,16 @@ Deno.test(
           }),
         );
         assertEquals(res.status, 400);
+
+        const auditPermRes = await handleManageRbacRole(
+          buildRequest({
+            action: 'create',
+            key: 'audit_viewer',
+            label: 'Audit Viewer',
+            permissions: ['canViewAuditLogs'],
+          }),
+        );
+        assertEquals(auditPermRes.status, 400);
       } finally {
         protectedPermMock.restore();
       }

@@ -1,5 +1,6 @@
 import { RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
+import { logAdminAction } from '../_shared/security.ts';
 import { response } from './actions/helpers.ts';
 import { actionRoutes } from './actions/index.ts';
 import { updateRecruitmentStageSchema } from './schemas.ts';
@@ -130,7 +131,7 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
       );
     }
 
-    return route.handle({
+    const actionResponse = await route.handle({
       supabase,
       request: guard.data,
       application,
@@ -142,6 +143,52 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
       canOverrideEndorsementGate,
       corsHeaders: guard.corsHeaders,
     });
+
+    if (actionResponse.ok && isReviewer && adminRole) {
+      let auditAction: string | null = null;
+      const auditMeta: Record<string, string | number | boolean | null> = {
+        applicant_name: application.full_name,
+        email: application.email,
+      };
+
+      if (action === 'update_stage' && guard.data.override_endorsement_gate) {
+        auditAction = 'override_recruitment_endorsement';
+        auditMeta.step_number = guard.data.step_number ?? null;
+        auditMeta.status = guard.data.status ?? null;
+      } else if (action === 'request_endorsement') {
+        auditAction = 'change_recruitment_dgroup_leader';
+        auditMeta.leader_name = guard.data.leader_name ?? null;
+        auditMeta.leader_email = guard.data.leader_email ?? null;
+      } else if (action === 'resend_endorsement') {
+        auditAction = 'resend_recruitment_endorsement';
+      } else if (
+        action === 'repeat_step' ||
+        action === 'return_to_observation' ||
+        action === 'return_to_interview'
+      ) {
+        auditAction = 'repeat_recruitment_stage';
+        auditMeta.stage_action = action;
+        auditMeta.step_number = guard.data.step_number ?? null;
+      } else if (action === 'cancel_schedule') {
+        auditAction = 'cancel_recruitment_schedule';
+        auditMeta.step_number = guard.data.step_number ?? null;
+        auditMeta.notes_summary = guard.data.notes ? guard.data.notes.trim().slice(0, 200) : null;
+      }
+
+      if (auditAction) {
+        await logAdminAction({
+          adminClient: supabase,
+          adminUserId: userId,
+          requestId: guard.requestId,
+          action: auditAction,
+          resourceType: 'recruitment_application',
+          resourceId: application.id,
+          metadata: auditMeta,
+        });
+      }
+    }
+
+    return actionResponse;
   }
 
   // Token-authenticated flow for applicant self-service

@@ -42,7 +42,8 @@ function mockFetch(options: {
   checkInError?: boolean;
 }) {
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = (input) => {
+  const auditRows: Array<Record<string, unknown>> = [];
+  globalThis.fetch = (input, init) => {
     const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
     if (requestUrl.pathname === '/auth/v1/user') {
       return Promise.resolve(Response.json({ id: crypto.randomUUID() }));
@@ -147,10 +148,15 @@ function mockFetch(options: {
         ]),
       );
     }
+    if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+      auditRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
     return Promise.resolve(new Response('Unexpected request', { status: 500 }));
   };
 
   return {
+    auditRows,
     restore: () => {
       globalThis.fetch = originalFetch;
     },
@@ -193,6 +199,12 @@ Deno.test('export-attendance-csv exports registered and public attendance rows',
         rows[2],
         'public,,public-reg,,Sam Guest,sam@example.com,not_checked_in,,3',
       );
+      assertEquals(fetchMock.auditRows.length, 1);
+      assertEquals(fetchMock.auditRows[0].action, 'export_attendance_csv');
+      assertEquals(fetchMock.auditRows[0].resource_type, 'export');
+      assertEquals(fetchMock.auditRows[0].resource_id, EVENT_ID);
+      assertEquals(typeof fetchMock.auditRows[0].request_id, 'string');
+      assertEquals((fetchMock.auditRows[0].metadata as Record<string, unknown>).row_count, 2);
     } finally {
       fetchMock.restore();
     }

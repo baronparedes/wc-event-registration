@@ -132,6 +132,15 @@ Deno.test('update-recruitment-stage supports repeat_step on step 2 (Interview)',
       const body = await response.json();
       assertEquals(body.success, true);
       assertEquals(body.current_step, 2);
+
+      const repeatAuditCall = mock.calls.find(
+        (call) => call.path === '/rest/v1/admin_audit_logs' && call.method === 'POST',
+      );
+      assertEquals(Boolean(repeatAuditCall), true);
+      assertEquals(
+        (repeatAuditCall?.body as Record<string, unknown>).action,
+        'repeat_recruitment_stage',
+      );
     } finally {
       mock.restore();
     }
@@ -402,6 +411,15 @@ Deno.test(
             : (noteInsertCall?.body as Record<string, unknown>) || {};
         assertEquals(noteBody.content, 'Schedule cancelled: Candidate has a family emergency');
         assertEquals(noteBody.step_number, 2);
+
+        const cancelAuditCall = mock.calls.find(
+          (call) => call.path === '/rest/v1/admin_audit_logs' && call.method === 'POST',
+        );
+        assertEquals(Boolean(cancelAuditCall), true);
+        assertEquals(
+          (cancelAuditCall?.body as Record<string, unknown>).action,
+          'cancel_recruitment_schedule',
+        );
       } finally {
         mock.restore();
       }

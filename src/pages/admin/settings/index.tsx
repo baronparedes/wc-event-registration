@@ -6,6 +6,7 @@ import {
   Calendar,
   KeyRound,
   Mail,
+  ScrollText,
   Shield,
   Sliders,
   UserCheck,
@@ -31,6 +32,7 @@ type SettingFeatureItem = {
   actionLabel?: string;
   requiredPermission?:
     | 'canManageAdminRoles'
+    | 'canViewAuditLogs'
     | 'canWriteAdminData'
     | 'canManageAppAccess'
     | 'canManageRecruitment';
@@ -110,6 +112,19 @@ const SETTINGS_FEATURES: SettingFeatureItem[] = [
     tagVariant: 'secondary',
     actionLabel: 'Manage Connected Apps',
     requiredPermission: 'canManageAppAccess',
+  },
+  {
+    id: 'audit-logs',
+    category: 'Access & Security',
+    title: 'Audit Logs',
+    description:
+      'Inspect immutable security and administrative audit trails, field-level change diffs, request correlations, and CSV data exports.',
+    to: ROUTE_PATHS.adminSettingsAuditLogs,
+    icon: ScrollText,
+    tag: 'Super Admin',
+    tagVariant: 'secondary',
+    actionLabel: 'Inspect Audit Logs',
+    requiredPermission: 'canViewAuditLogs',
   },
   {
     id: 'system-service-settings',

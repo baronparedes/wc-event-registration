@@ -7,6 +7,7 @@ import {
 } from '@/shared/csv.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 const requestSchema = z.object({
@@ -312,6 +313,22 @@ export async function handleDownloadAttendanceCsv(req: Request): Promise<Respons
       : 'event';
     const timestamp = buildUtcTimestampForFilename(new Date());
     const filename = `${eventTitle || 'event'}-attendance-data-${timestamp}.csv`;
+
+    await logAdminAction({
+      adminClient,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      action: 'download_attendance_csv',
+      resourceType: 'export',
+      resourceId: event_id,
+      metadata: {
+        event_id,
+        title: eventContext.title ?? null,
+        row_count: rows.length,
+        format: 'csv',
+        filename,
+      },
+    });
 
     return new Response(csvRows, {
       status: 200,

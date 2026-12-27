@@ -6,6 +6,7 @@ import {
 } from '@/shared/csv.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 const requestSchema = z.object({
@@ -137,6 +138,22 @@ export async function handleExportUnregisteredMembersCsv(req: Request): Promise<
     const timestamp = buildUtcTimestampForFilename(new Date());
     const filenamePrefix = eventName || `event-${fallbackEventName}`;
     const filename = `${filenamePrefix}-unregistered-members-${timestamp}.csv`;
+
+    await logAdminAction({
+      adminClient,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      action: 'export_unregistered_members_csv',
+      resourceType: 'export',
+      resourceId: event_id,
+      metadata: {
+        event_id,
+        title: eventData?.title ?? null,
+        row_count: rows.length,
+        format: 'csv',
+        filename,
+      },
+    });
 
     return new Response(csvContent, {
       status: 200,

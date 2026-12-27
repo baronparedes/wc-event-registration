@@ -1,6 +1,7 @@
 import { RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 
 import { type AttendanceFieldRow, validateAndNormalizeAnswer } from './answerNormalizer.ts';
 import { type RequestPayload, findUnsupportedAnswerKeys, requestSchema } from './utils.ts';
@@ -247,6 +248,21 @@ export async function handleBulkUpsertAttendanceAnswers(req: Request): Promise<R
         upsertError.message || 'Failed to apply attendance answer import',
       );
     }
+
+    await logAdminAction({
+      adminClient,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      action: 'bulk_upsert_attendance_answers',
+      resourceType: 'attendance',
+      resourceId: event_id,
+      metadata: {
+        event_id,
+        imported_count: rows.length,
+        answer_count: preparedAnswerRows.length,
+        field_count: targetFields.length,
+      },
+    });
 
     return successResponse(corsHeaders, {
       imported_count: rows.length,

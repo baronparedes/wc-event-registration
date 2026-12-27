@@ -76,7 +76,9 @@ export function RoleFormDialog({ isOpen, onClose, editingRole }: RoleFormDialogP
         label: editingRole.label,
         key: editingRole.key,
         description: editingRole.description ?? '',
-        permissions: editingRole.permissions.filter((p) => p !== 'canManageAdminRoles'),
+        permissions: editingRole.permissions.filter(
+          (p) => p !== 'canManageAdminRoles' && p !== 'canViewAuditLogs',
+        ),
       });
     } else {
       reset({
@@ -206,7 +208,8 @@ export function RoleFormDialog({ isOpen, onClose, editingRole }: RoleFormDialogP
             </div>
             <p className="text-xs text-muted">
               Super Admin role management (<code className="font-mono">canManageAdminRoles</code>)
-              is exclusive to the built-in Super Admin role.
+              and audit log viewing (<code className="font-mono">canViewAuditLogs</code>) are
+              exclusive to the built-in Super Admin role.
             </p>
 
             <div className="max-h-[45vh] space-y-4 overflow-y-auto rounded-xl border border-border bg-surface-subtle p-4 pr-2.5">

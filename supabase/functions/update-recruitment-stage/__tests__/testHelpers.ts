@@ -124,7 +124,9 @@ export function mockFetch(
     }
     if (url.pathname === '/rest/v1/admins') {
       return Promise.resolve(
-        options.adminRole ? Response.json({ role: options.adminRole }) : Response.json(null),
+        options.adminRole
+          ? Response.json({ id: 'admin-row-1', role: options.adminRole })
+          : Response.json(null),
       );
     }
     if (url.pathname === '/rest/v1/admin_role_permissions') {

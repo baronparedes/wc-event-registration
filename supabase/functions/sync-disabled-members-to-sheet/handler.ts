@@ -8,6 +8,7 @@ import {
   readGoogleSheetsConfig,
 } from '@/shared/googleSheets.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 
 import { type DisabledHubMember, buildReverseSyncPlan } from './logic.ts';
 
@@ -124,6 +125,22 @@ export async function handleSyncDisabledMembersToSheet(req: Request): Promise<Re
       requestId: guard.requestId,
       updatedCount,
       summary: plan.summary,
+    });
+
+    await logAdminAction({
+      adminClient: guard.client,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      source: guard.callerType === 'admin' ? 'edge_function' : 'cron',
+      action: 'sync_disabled_members_to_sheet',
+      resourceType: 'member',
+      metadata: {
+        sheet_title: plan.sheet_title,
+        updated_count: updatedCount,
+        already_marked_count: plan.summary.already_marked_count,
+        not_found_count: plan.summary.not_found_count,
+        total_disabled_members: plan.summary.total_disabled_members,
+      },
     });
 
     return successResponse(
