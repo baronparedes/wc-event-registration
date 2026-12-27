@@ -26,6 +26,8 @@ import type {
   DeployRecruitmentApplicantResponse,
   EligibleOrientationApplicant,
   EndorsementRecord,
+  MyRecruitmentAssignment,
+  MyRecruitmentAssignmentDetail,
   PublicRecruitmentConfig,
   RecruiterNote,
   RecruitmentApplication,
@@ -37,6 +39,7 @@ import type {
   ReviewerUserItem,
   StartMemberReactivationPayload,
   StartMemberReactivationResponse,
+  SurveyQuestionItem,
 } from './types';
 
 export type {
@@ -870,4 +873,81 @@ export async function batchCompleteRecruitmentStep(
     throw new Error(response.error || 'Failed to mark step complete');
   }
   return response;
+}
+
+export async function fetchMyRecruitmentAssignments(): Promise<MyRecruitmentAssignment[]> {
+  const { data, error } = await supabase.rpc('list_my_recruitment_assignments');
+  if (error) {
+    throw new Error(`Failed to fetch your assignments: ${error.message}`);
+  }
+  return (Array.isArray(data) ? data : []) as unknown as MyRecruitmentAssignment[];
+}
+
+export async function fetchMyRecruitmentAssignmentDetail(
+  applicationId: string,
+): Promise<MyRecruitmentAssignmentDetail> {
+  const { data, error } = await supabase.rpc('get_my_recruitment_assignment_detail', {
+    p_application_id: applicationId,
+  });
+  if (error) {
+    throw new Error(`Failed to fetch assignment details: ${error.message}`);
+  }
+  if (!data || typeof data !== 'object') {
+    throw new Error('Assignment detail response is invalid');
+  }
+
+  const raw = data as Record<string, unknown>;
+  const applicationParsed = recruitmentApplicationRecordSchema.safeParse(raw.application);
+  if (!applicationParsed.success) {
+    throw new Error('Recruitment application response is invalid');
+  }
+
+  const rawTransactions = Array.isArray(raw.transactions) ? raw.transactions : [];
+  const transactions = rawTransactions.map((tx) => {
+    const parsed = recruitmentPipelineTransactionSchema.safeParse(tx);
+    if (!parsed.success) {
+      throw new Error('Recruitment history response is invalid');
+    }
+    return parsed.data;
+  });
+
+  const rawNotes = Array.isArray(raw.step_notes) ? raw.step_notes : [];
+  const stepNotes: RecruiterNote[] = rawNotes.map((item) => {
+    const row = item as Record<string, unknown>;
+    return {
+      id: String(row.id),
+      application_id: String(row.application_id),
+      step_number: Number(row.step_number) as RecruitmentStepNumber,
+      attempt_number: Number(row.attempt_number ?? 1),
+      transaction_id: typeof row.transaction_id === 'string' ? row.transaction_id : null,
+      author_id: typeof row.author_id === 'string' ? row.author_id : null,
+      author_name: String(row.author_name ?? 'Recruitment Reviewer'),
+      author_role: typeof row.author_role === 'string' ? row.author_role : null,
+      avatar_object_key: typeof row.avatar_object_key === 'string' ? row.avatar_object_key : null,
+      content: String(row.content ?? ''),
+      created_at: String(row.created_at ?? ''),
+    };
+  });
+
+  const surveyQuestions = (
+    Array.isArray(raw.survey_questions) ? raw.survey_questions : []
+  ) as SurveyQuestionItem[];
+
+  const dgroupEndorsement =
+    raw.dgroup_endorsement && typeof raw.dgroup_endorsement === 'object'
+      ? (raw.dgroup_endorsement as EndorsementRecord)
+      : null;
+
+  const assignedSteps = (Array.isArray(raw.assigned_steps) ? raw.assigned_steps : [])
+    .map((step) => Number(step))
+    .filter((step) => Number.isInteger(step) && step >= 1 && step <= 9) as RecruitmentStepNumber[];
+
+  return {
+    application: applicationParsed.data,
+    transactions,
+    step_notes: stepNotes,
+    dgroup_endorsement: dgroupEndorsement,
+    survey_questions: surveyQuestions,
+    assigned_steps: assignedSteps,
+  };
 }

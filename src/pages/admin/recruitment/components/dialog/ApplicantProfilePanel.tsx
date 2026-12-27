@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Copy, Pencil, RefreshCw, ShieldCheck, User, UserCog } from 'lucide-react';
 import { toast } from 'sonner';
 
-import { Badge, Button, ConfirmDialog, ContactButtons, Spinner } from '@/components/ui';
+import { Avatar, Badge, Button, ConfirmDialog, ContactButtons, Spinner } from '@/components/ui';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import { useUpdateRecruitmentStageMutation } from '@/hooks/domain/recruitment';
 import type {
@@ -19,6 +19,7 @@ import { EndorsementActionDialog } from './EndorsementActionDialog';
 interface ApplicantProfilePanelProps {
   application: RecruitmentApplication;
   endorsement?: RecruitmentApplicationDetail['dgroup_endorsement'];
+  readOnly?: boolean;
 }
 
 const getEndorsementBadge = (isEndorsed: boolean, isDeclined: boolean) => {
@@ -27,7 +28,11 @@ const getEndorsementBadge = (isEndorsed: boolean, isDeclined: boolean) => {
   return { variant: 'secondary' as const, label: 'Pending Leader Review' };
 };
 
-export function ApplicantProfilePanel({ application, endorsement }: ApplicantProfilePanelProps) {
+export function ApplicantProfilePanel({
+  application,
+  endorsement,
+  readOnly = false,
+}: ApplicantProfilePanelProps) {
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [actionDialogMode, setActionDialogMode] = useState<'change_leader' | 're_request' | null>(
@@ -37,8 +42,8 @@ export function ApplicantProfilePanel({ application, endorsement }: ApplicantPro
   const updateStageMutation = useUpdateRecruitmentStageMutation();
   const age = calculateAge(application.date_of_birth);
 
-  const canWrite = can('canManageRecruitment');
-  const canManageEndorsement = can('canManageRecruitment');
+  const canWrite = !readOnly && can('canManageRecruitment');
+  const canManageEndorsement = !readOnly && can('canManageRecruitment');
 
   const isEndorsed =
     endorsement?.status === 'approved' ||
@@ -89,11 +94,19 @@ export function ApplicantProfilePanel({ application, endorsement }: ApplicantPro
       {/* Identity Header */}
       <div className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-4">
-          <EditableApplicantAvatar
-            applicationId={application.id}
-            name={application.full_name}
-            avatarObjectKey={application.avatar_object_key}
-          />
+          {readOnly ? (
+            <Avatar
+              name={application.full_name}
+              avatarObjectKey={application.avatar_object_key}
+              size="xl"
+            />
+          ) : (
+            <EditableApplicantAvatar
+              applicationId={application.id}
+              name={application.full_name}
+              avatarObjectKey={application.avatar_object_key}
+            />
+          )}
           <div className="min-w-0">
             <h3 className="break-words font-heading text-base font-bold text-text">
               {application.full_name} {application.nickname ? `(${application.nickname})` : ''}
@@ -119,32 +132,34 @@ export function ApplicantProfilePanel({ application, endorsement }: ApplicantPro
             )}
           </div>
         </div>
-        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:ml-auto shrink-0">
-          {application.access_token && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleCopyTrackingLink}
-              className="gap-1.5 w-full sm:w-auto justify-center"
-            >
-              <Copy className="h-3.5 w-3.5" />
-              <span>Copy Tracking Link</span>
-            </Button>
-          )}
-          {canWrite && !isDeployed && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setIsEditDialogOpen(true)}
-              className="gap-1.5 w-full sm:w-auto justify-center"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-              <span>Edit Details</span>
-            </Button>
-          )}
-        </div>
+        {!readOnly && (application.access_token || (canWrite && !isDeployed)) && (
+          <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:ml-auto shrink-0">
+            {application.access_token && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCopyTrackingLink}
+                className="gap-1.5 w-full sm:w-auto justify-center"
+              >
+                <Copy className="h-3.5 w-3.5" />
+                <span>Copy Tracking Link</span>
+              </Button>
+            )}
+            {canWrite && !isDeployed && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditDialogOpen(true)}
+                className="gap-1.5 w-full sm:w-auto justify-center"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Edit Details</span>
+              </Button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Demographics & Personal Details */}

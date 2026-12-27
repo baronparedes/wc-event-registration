@@ -38,6 +38,10 @@ vi.mock('@/hooks/domain/approvals', () => ({
   useMyAssignedApprovalsQuery: () => ({ data: [], isLoading: false, isError: false }),
 }));
 
+vi.mock('@/hooks/domain/recruitment', () => ({
+  useMyRecruitmentAssignmentsQuery: () => ({ data: [], isLoading: false, isError: false }),
+}));
+
 vi.mock('@/hooks/domain/events', () => ({
   useAdminEventQuery: (...args: unknown[]) => mockUseAdminEventQuery(...args),
 }));

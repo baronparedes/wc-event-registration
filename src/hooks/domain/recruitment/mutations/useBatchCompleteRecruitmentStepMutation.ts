@@ -12,11 +12,14 @@ export function useBatchCompleteRecruitmentStepMutation() {
   return useMutation({
     mutationFn: (input: BatchCompleteRecruitmentStepInput) => batchCompleteRecruitmentStep(input),
     onSuccess: async (result) => {
-      const detailInvalidations = result.completed_application_ids.map((applicationId) =>
+      const detailInvalidations = result.completed_application_ids.flatMap((applicationId) => [
         queryClient.invalidateQueries({
           queryKey: QUERY_KEYS.adminRecruitmentApplication(applicationId),
         }),
-      );
+        queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.myRecruitmentAssignmentDetail(applicationId),
+        }),
+      ]);
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminRecruitmentApplications() }),
@@ -27,6 +30,7 @@ export function useBatchCompleteRecruitmentStepMutation() {
           queryKey: QUERY_KEYS.adminRecruitmentBatchCompletableApplicants(),
         }),
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myRecruitmentApplication() }),
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myRecruitmentAssignments() }),
         queryClient.invalidateQueries({ queryKey: ['hub-calendar', 'scheduled-recruitments'] }),
         ...detailInvalidations,
       ]);

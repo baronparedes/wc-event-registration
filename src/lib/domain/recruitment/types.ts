@@ -437,3 +437,36 @@ export type BatchCompleteRecruitmentStepResponse = {
   failed: BatchCompleteRecruitmentStepFailedItem[];
   error?: string;
 };
+
+export type MyRecruitmentAssignmentBucket = 'upcoming' | 'completed';
+
+export type MyRecruitmentAssignment = {
+  transaction_id: string;
+  application_id: string;
+  step_number: BatchCompletableStepNumber;
+  step_key: RecruitmentStepKey;
+  attempt_number: number;
+  transaction_status: RecruitmentStageStatus;
+  assignment_bucket: MyRecruitmentAssignmentBucket;
+  scheduled_at: string | null;
+  completed_at: string | null;
+  assigned_reviewer_name: string | null;
+  applicant_full_name: string;
+  applicant_nickname: string;
+  applicant_email: string;
+  applicant_phone: string;
+  applicant_avatar_object_key: string | null;
+  desired_role: RecruitmentRole;
+  confirmed_role: RecruitmentRole | null;
+  application_status: RecruitmentApplicationStatus;
+  current_step: RecruitmentStepNumber;
+  application_type: RecruitmentApplicationType | null;
+  survey_score: number;
+  survey_total: number;
+  notes_count: number;
+};
+
+export type MyRecruitmentAssignmentDetail = RecruitmentApplicationDetail & {
+  survey_questions: SurveyQuestionItem[];
+  assigned_steps: RecruitmentStepNumber[];
+};

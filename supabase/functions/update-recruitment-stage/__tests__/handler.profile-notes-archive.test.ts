@@ -272,6 +272,106 @@ Deno.test('update-recruitment-stage rejects add_note from non-reviewers', async 
   });
 });
 
+Deno.test(
+  'update-recruitment-stage allows assigned non-admin member (matched via public.users.id) to add_note on their assigned step',
+  async () => {
+    await withEnv(async () => {
+      const memberUserId = '99999999-9999-4999-8999-999999999999';
+      const mock = mockFetch({
+        adminRole: null,
+        memberUserId,
+        application: {
+          ...applicationRecord,
+          auth_user_id: '88888888-8888-4888-8888-888888888888',
+          email: 'other.applicant@example.com',
+          current_step: 2,
+        },
+        transactions: [
+          {
+            id: 'tx-assigned-1',
+            step_number: 2,
+            attempt_number: 1,
+            status: 'scheduled',
+            assigned_reviewer_id: memberUserId,
+            notes: null,
+            created_at: '2026-12-27T08:00:00Z',
+          },
+        ],
+      });
+      try {
+        const response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'add_note',
+            application_id: APPLICATION_ID,
+            step_number: 2,
+            notes: 'Great interview conversation and clear testimony.',
+          }),
+        );
+
+        assertEquals(response.status, 200);
+        const body = await response.json();
+        assertEquals(body.success, true);
+
+        const noteCall = mock.calls.find(
+          (call) => call.path === '/rest/v1/recruitment_step_notes' && call.method === 'POST',
+        );
+        assertEquals(Boolean(noteCall), true);
+        assertEquals(
+          (noteCall?.body as Record<string, unknown>).content,
+          'Great interview conversation and clear testimony.',
+        );
+        assertEquals((noteCall?.body as Record<string, unknown>).step_number, 2);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'update-recruitment-stage rejects stage transition from assigned non-admin member',
+  async () => {
+    await withEnv(async () => {
+      const memberUserId = '99999999-9999-4999-8999-999999999999';
+      const mock = mockFetch({
+        adminRole: null,
+        memberUserId,
+        application: {
+          ...applicationRecord,
+          auth_user_id: '88888888-8888-4888-8888-888888888888',
+          email: 'other.applicant@example.com',
+          current_step: 2,
+        },
+        transactions: [
+          {
+            id: 'tx-assigned-1',
+            step_number: 2,
+            attempt_number: 1,
+            status: 'scheduled',
+            assigned_reviewer_id: memberUserId,
+            notes: null,
+            created_at: '2026-12-27T08:00:00Z',
+          },
+        ],
+      });
+      try {
+        const response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 2,
+            status: 'completed',
+          }),
+        );
+
+        assertEquals(response.status, 404);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
 Deno.test('update-recruitment-stage allows a reviewer to upload applicant avatar', async () => {
   await withEnv(async () => {
     const mock = mockFetch({ adminRole: 'admin' });

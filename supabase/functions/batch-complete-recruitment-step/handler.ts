@@ -138,7 +138,8 @@ export async function handleBatchCompleteRecruitmentStep(req: Request): Promise<
         )
         .in('application_id', uniqueApplicationIds)
         .in('step_number', stepNumbersToFetch)
-        .order('attempt_number', { ascending: false }),
+        .order('attempt_number', { ascending: false })
+        .order('created_at', { ascending: false }),
     ]);
 
     if (applicationsResult.error) {

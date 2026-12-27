@@ -64,6 +64,7 @@ interface PipelineStepperNavProps {
   application: RecruitmentApplication;
   selectedStep: RecruitmentStepNumber;
   isAllowedParallelStep: boolean;
+  isStep3CompletedInParallel?: boolean;
   onSelectStep: (stepNum: RecruitmentStepNumber) => void;
 }
 
@@ -71,6 +72,7 @@ export function PipelineStepperNav({
   application,
   selectedStep,
   isAllowedParallelStep,
+  isStep3CompletedInParallel = false,
   onSelectStep,
 }: PipelineStepperNavProps) {
   const stepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === selectedStep);
@@ -85,7 +87,9 @@ export function PipelineStepperNav({
           {RECRUITMENT_STEPS.map((s) => {
             const isStepCurrent = application.current_step === s.stepNumber;
             const isStepCompleted =
-              application.current_step > s.stepNumber || application.status === 'deployed';
+              application.current_step > s.stepNumber ||
+              application.status === 'deployed' ||
+              (s.stepNumber === 3 && isStep3CompletedInParallel);
             const isStepSelected = selectedStep === s.stepNumber;
             const isAllowedParallel = application.current_step === 2 && s.stepNumber === 3;
             const isStepLocked = !isStepCompleted && !isStepCurrent && !isAllowedParallel;

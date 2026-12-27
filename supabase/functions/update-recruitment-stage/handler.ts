@@ -77,6 +77,49 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
     const isReviewer = adminPermissions.has('canManageRecruitment');
     const canOverrideEndorsementGate = adminPermissions.has('canManageRecruitment');
 
+    let isAssignedStepNoteAuthor = false;
+    if (
+      !isReviewer &&
+      action === 'add_note' &&
+      guard.data.step_number !== undefined &&
+      guard.data.step_number >= 2 &&
+      guard.data.step_number <= 6
+    ) {
+      const reviewerIds = new Set<string>([userId]);
+      const { data: memberRows } = await supabase
+        .from('users')
+        .select('id')
+        .or(`auth_user_id.eq.${userId},email.ilike.${normalizedEmail}`);
+      for (const memberRow of memberRows ?? []) {
+        if (memberRow?.id) reviewerIds.add(memberRow.id);
+      }
+
+      const { data: txRows } = await supabase
+        .from('recruitment_pipeline_transactions')
+        .select('attempt_number, status, assigned_reviewer_id, created_at')
+        .eq('application_id', applicationId)
+        .eq('step_number', guard.data.step_number)
+        .order('attempt_number', { ascending: false })
+        .order('created_at', { ascending: false });
+
+      const seenAttempts = new Set<number>();
+      for (const tx of txRows ?? []) {
+        if (seenAttempts.has(tx.attempt_number)) continue;
+        seenAttempts.add(tx.attempt_number);
+        if (
+          tx.assigned_reviewer_id &&
+          reviewerIds.has(tx.assigned_reviewer_id) &&
+          (tx.status === 'scheduled' ||
+            tx.status === 'in_progress' ||
+            tx.status === 'pending' ||
+            tx.status === 'completed')
+        ) {
+          isAssignedStepNoteAuthor = true;
+          break;
+        }
+      }
+    }
+
     const { data: application, error: applicationError } = await supabase
       .from('recruitment_applications')
       .select('*')
@@ -92,7 +135,7 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
     }
 
     if (
-      (!isReviewer || isApplicantSelfService) &&
+      ((!isReviewer && !isAssignedStepNoteAuthor) || isApplicantSelfService) &&
       application.auth_user_id !== userId &&
       application.email.toLowerCase() !== normalizedEmail
     ) {
@@ -103,7 +146,12 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
       );
     }
 
-    if (!isReviewer && application.auth_user_id === null && action !== 'complete_vmt') {
+    if (
+      !isReviewer &&
+      !isAssignedStepNoteAuthor &&
+      application.auth_user_id === null &&
+      action !== 'complete_vmt'
+    ) {
       const { error } = await supabase
         .from('recruitment_applications')
         .update({ auth_user_id: userId })
@@ -123,7 +171,7 @@ export async function handleUpdateRecruitmentStage(req: Request): Promise<Respon
       return response(400, { success: false, error: 'Invalid action' }, guard.corsHeaders);
     }
 
-    if (route.requiresReviewer && !isReviewer) {
+    if (route.requiresReviewer && !isReviewer && !isAssignedStepNoteAuthor) {
       return response(
         403,
         { success: false, error: 'Reviewer access required' },

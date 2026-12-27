@@ -166,7 +166,7 @@ describe('FiledExcusesModal', () => {
         id: 'excuse-upcoming',
         user_id: 'user-1',
         member_id: 'MEM-001',
-        request_date: '2026-12-27',
+        request_date: '2099-12-27',
         services: ['9AM'],
         reason: 'Family event',
         status: 'approved',

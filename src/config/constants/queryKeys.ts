@@ -7,6 +7,9 @@ export const QUERY_KEYS = {
     authUserId
       ? (['my-recruitment-application', authUserId] as const)
       : (['my-recruitment-application'] as const),
+  myRecruitmentAssignments: () => ['my-recruitment-assignments'] as const,
+  myRecruitmentAssignmentDetail: (applicationId: string | undefined) =>
+    ['my-recruitment-assignment-detail', applicationId] as const,
   recruitmentApplicationByToken: (token: string | null | undefined) =>
     ['recruitment-application-by-token', token ?? ''] as const,
   adminRecruitmentApplications: () => ['admin-recruitment-applications'] as const,

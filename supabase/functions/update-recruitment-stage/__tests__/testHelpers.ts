@@ -90,6 +90,7 @@ export function mockFetch(
     authUserEmail?: string | null;
     failVmtRpc?: boolean;
     transactions?: unknown;
+    memberUserId?: string;
   } = {},
 ) {
   const originalFetch = globalThis.fetch;
@@ -230,14 +231,19 @@ export function mockFetch(
       );
     }
     if (url.pathname === '/rest/v1/users') {
-      return Promise.resolve(
-        Response.json({
-          id: USER_ID,
-          full_name: 'Test Reviewer',
-          nickname: 'Reviewer',
-          avatar_object_key: null,
-        }),
-      );
+      const userObj = {
+        id: options.memberUserId ?? USER_ID,
+        full_name: 'Test Reviewer',
+        nickname: 'Reviewer',
+        avatar_object_key: null,
+      };
+      const acceptHeader =
+        (init?.headers as Record<string, string> | undefined)?.['accept'] ||
+        (init?.headers as Record<string, string> | undefined)?.['Accept'];
+      if (acceptHeader?.includes('application/vnd.pgrst.object+json')) {
+        return Promise.resolve(Response.json(userObj));
+      }
+      return Promise.resolve(Response.json([userObj]));
     }
     return Promise.resolve(Response.json([]));
   };

@@ -12,11 +12,14 @@ export function useBatchScheduleOrientationMutation() {
   return useMutation({
     mutationFn: (input: BatchScheduleOrientationInput) => batchScheduleOrientation(input),
     onSuccess: async (result) => {
-      const detailInvalidations = result.scheduled_application_ids.map((applicationId) =>
+      const detailInvalidations = result.scheduled_application_ids.flatMap((applicationId) => [
         queryClient.invalidateQueries({
           queryKey: QUERY_KEYS.adminRecruitmentApplication(applicationId),
         }),
-      );
+        queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.myRecruitmentAssignmentDetail(applicationId),
+        }),
+      ]);
 
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.adminRecruitmentApplications() }),
@@ -24,6 +27,7 @@ export function useBatchScheduleOrientationMutation() {
           queryKey: QUERY_KEYS.adminRecruitmentEligibleOrientationApplicants(),
         }),
         queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myRecruitmentApplication() }),
+        queryClient.invalidateQueries({ queryKey: QUERY_KEYS.myRecruitmentAssignments() }),
         queryClient.invalidateQueries({ queryKey: ['hub-calendar', 'scheduled-recruitments'] }),
         ...detailInvalidations,
       ]);

@@ -15,6 +15,8 @@ export * from './queries/useBatchCompletableApplicantsQuery';
 export * from './queries/useEligibleOrientationApplicantsQuery';
 export * from './queries/useMemberActiveReactivationQuery';
 export * from './queries/useMyRecruitmentApplicationQuery';
+export * from './queries/useMyRecruitmentAssignmentDetailQuery';
+export * from './queries/useMyRecruitmentAssignmentsQuery';
 export * from './queries/usePublicRecruitmentConfigQuery';
 export * from './queries/useRecruitmentApplicationByTokenQuery';
 export * from './queries/useRecruitmentSettingsQuery';

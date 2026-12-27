@@ -5,6 +5,7 @@ import {
   Calendar,
   CalendarDays,
   CheckSquare,
+  ClipboardCheck,
   ClipboardList,
   FormInput,
   Globe,
@@ -28,6 +29,7 @@ import { useApprovalRequestsQuery, useMyAssignedApprovalsQuery } from '@/hooks/d
 import { useAdminEventQuery } from '@/hooks/domain/events';
 import { useAdminFormQuery } from '@/hooks/domain/forms';
 import { useAdminMemberQuery, useCurrentProfileQuery } from '@/hooks/domain/members';
+import { useMyRecruitmentAssignmentsQuery } from '@/hooks/domain/recruitment';
 import { type AdminPermissionKey, type AdminRole, canAdminPerform } from '@/lib/domain/auth';
 
 export type DrawerNavItem = {
@@ -128,6 +130,11 @@ export function useAppDrawerNavigation({
   const { data: myAssignedApprovals = [] } = useMyAssignedApprovalsQuery(showMyApprovalsLink);
   const pendingMyApprovalsCount = myAssignedApprovals.filter((r) => r.status === 'pending').length;
 
+  const { data: myAssignments = [] } = useMyRecruitmentAssignmentsQuery(hasSession);
+  const upcomingMyAssignmentsCount = myAssignments.filter(
+    (item) => item.assignment_bucket === 'upcoming',
+  ).length;
+
   const { data: pendingAdminApprovals = [] } = useApprovalRequestsQuery(
     { status: 'pending' },
     { enabled: hasAdminApprovalsAccess },
@@ -156,6 +163,15 @@ export function useAppDrawerNavigation({
       });
     }
 
+    if (hasSession) {
+      items.push({
+        to: ROUTE_PATHS.assignments,
+        label: 'My Assignments',
+        icon: ClipboardCheck,
+        badgeCount: upcomingMyAssignmentsCount > 0 ? upcomingMyAssignmentsCount : undefined,
+      });
+    }
+
     if (showMyApprovalsLink) {
       items.push({
         to: ROUTE_PATHS.approvals,
@@ -174,7 +190,13 @@ export function useAppDrawerNavigation({
     }
 
     return items;
-  }, [hasProfileAccess, hasSession, showMyApprovalsLink, pendingMyApprovalsCount]);
+  }, [
+    hasProfileAccess,
+    hasSession,
+    showMyApprovalsLink,
+    pendingMyApprovalsCount,
+    upcomingMyAssignmentsCount,
+  ]);
 
   const adminNavItems = useMemo<DrawerNavItem[]>(() => {
     if (!isAuthenticated) return [];
