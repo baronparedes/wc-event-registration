@@ -5,9 +5,12 @@ import {
   buildApprovalOutcomeEmail,
   buildApprovalReviewEmail,
   buildLongLeaveNotificationEmail,
+  buildRecruitmentActivityReminderEmail,
+  buildRecruitmentCoachReminderEmail,
   buildRecruitmentDeploymentEmail,
   buildRecruitmentReceivedEmail,
   buildRecruitmentStageUpdateEmail,
+  buildRecruitmentUpcomingDigestEmail,
   buildUpcomingSundayForecastEmail,
   formatUpcomingDeficitSummaryHtml,
   renderBaseEmailLayout,
@@ -397,3 +400,99 @@ Deno.test(
     }
   },
 );
+
+Deno.test('buildRecruitmentActivityReminderEmail renders session details and CTA', () => {
+  const result = buildRecruitmentActivityReminderEmail({
+    applicantName: 'Juan Dela Cruz',
+    stepLabel: 'Interview',
+    activityDate: 'Sunday, January 3, 2027',
+    activityTime: '9:00 AM',
+    role: 'Prayer Coach',
+    coachName: 'Pastor Joel',
+    trackingUrl: 'https://welcomehub.app/recruitment',
+  });
+
+  assertEquals(result.subject, 'Reminder: Upcoming Interview on Sunday, January 3, 2027');
+  assertEquals(result.html.includes('Juan Dela Cruz'), true);
+  assertEquals(result.html.includes('Interview'), true);
+  assertEquals(result.html.includes('9:00 AM'), true);
+  assertEquals(result.html.includes('Pastor Joel'), true);
+  assertEquals(
+    result.text.includes('Track your application: https://welcomehub.app/recruitment'),
+    true,
+  );
+});
+
+Deno.test('buildRecruitmentCoachReminderEmail consolidates multiple assigned sessions', () => {
+  const result = buildRecruitmentCoachReminderEmail({
+    coachName: 'Pastor Joel',
+    sundayDate: '2027-01-03',
+    sundayLabel: 'Sunday, January 3, 2027',
+    sessions: [
+      {
+        stepLabel: 'Interview',
+        timeLabel: '9:00 AM',
+        applicantName: 'Juan Dela Cruz',
+        role: 'Prayer Coach',
+      },
+      {
+        stepLabel: 'Orientation',
+        timeLabel: '11:00 AM',
+        applicantName: 'Maria Clara',
+        role: 'Usher',
+      },
+    ],
+    actionUrl: 'https://welcomehub.app/',
+  });
+
+  assertEquals(result.subject, 'Reminder: 2 Recruitment Sessions on Sunday, January 3, 2027');
+  assertEquals(result.html.includes('Pastor Joel'), true);
+  assertEquals(result.html.includes('Juan Dela Cruz'), true);
+  assertEquals(result.html.includes('Maria Clara'), true);
+  assertEquals(result.html.includes('Open Welcome Hub'), true);
+  assertEquals(result.text.includes('9:00 AM | Interview | Juan Dela Cruz (Prayer Coach)'), true);
+  assertEquals(result.text.includes('Open Welcome Hub: https://welcomehub.app/'), true);
+});
+
+Deno.test('buildRecruitmentUpcomingDigestEmail renders summary counts and unassigned alert', () => {
+  const result = buildRecruitmentUpcomingDigestEmail({
+    sundayDate: '2027-01-03',
+    sundayLabel: 'Sunday, January 3, 2027',
+    sessions: [
+      {
+        stepNumber: 2,
+        stepLabel: 'Interview',
+        timeLabel: '9:00 AM',
+        applicantName: 'Juan Dela Cruz',
+        role: 'Prayer Coach',
+        coachName: 'Pastor Joel',
+      },
+      {
+        stepNumber: 4,
+        stepLabel: 'Observation',
+        timeLabel: '12:00 PM',
+        applicantName: 'Pedro Penduko',
+        role: 'Backroom Support',
+        coachName: null,
+      },
+    ],
+    stepCounts: [
+      { stepLabel: 'Interview', count: 1 },
+      { stepLabel: 'Observation', count: 1 },
+    ],
+    unassignedCount: 1,
+    actionUrl: 'https://welcomehub.app/admin/hub-calendar?date=2027-01-03',
+  });
+
+  assertEquals(result.subject, 'Upcoming Recruitment Activities (Sunday, January 3, 2027)');
+  assertEquals(result.html.includes('Action needed:'), true);
+  assertEquals(result.html.includes('Unassigned'), true);
+  assertEquals(result.html.includes('Interview: 1'), true);
+  assertEquals(result.html.includes('1 session</span>'), true);
+  assertEquals(result.text.includes('Interview (1):'), true);
+  assertEquals(result.text.includes('Observation (1):'), true);
+  assertEquals(
+    result.text.includes('Action needed: 1 session(s) have no assigned coach yet.'),
+    true,
+  );
+});

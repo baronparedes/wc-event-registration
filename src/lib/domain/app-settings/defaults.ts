@@ -6,6 +6,7 @@ import type {
   PublicAppSettingsMap,
   ServiceStaffingTargetsSetting,
   ServiceTimeSlotSetting,
+  UpcomingRecruitmentRemindersConfigSetting,
   UpcomingSundayForecastConfigSetting,
   VolunteerRoleSetting,
   WeeklyDebriefConfigSetting,
@@ -121,6 +122,12 @@ export const DEFAULT_UPCOMING_SUNDAY_FORECAST_CONFIG: UpcomingSundayForecastConf
   recipient_roles: ['OIC'],
 };
 
+export const DEFAULT_UPCOMING_RECRUITMENT_REMINDERS_CONFIG: UpcomingRecruitmentRemindersConfigSetting =
+  {
+    enabled: true,
+    recipient_roles: ['vmt', 'admin', 'super_admin'],
+  };
+
 export const DEFAULT_APP_SETTINGS: AppSettingsMap = {
   service_staffing_targets: DEFAULT_SERVICE_STAFFING_TARGETS,
   forecast_confidence_thresholds: DEFAULT_FORECAST_CONFIDENCE_THRESHOLDS,
@@ -130,6 +137,7 @@ export const DEFAULT_APP_SETTINGS: AppSettingsMap = {
   volunteer_roles: DEFAULT_VOLUNTEER_ROLES,
   weekly_debrief_config: DEFAULT_WEEKLY_DEBRIEF_CONFIG,
   upcoming_sunday_forecast_config: DEFAULT_UPCOMING_SUNDAY_FORECAST_CONFIG,
+  upcoming_recruitment_reminders_config: DEFAULT_UPCOMING_RECRUITMENT_REMINDERS_CONFIG,
 };
 
 export const DEFAULT_PUBLIC_APP_SETTINGS: PublicAppSettingsMap = {

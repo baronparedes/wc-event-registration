@@ -3,27 +3,38 @@ import { describe, expect, it, vi } from 'vitest';
 import type {
   RecommendStandInPayload,
   RecommendStandInResponse,
+  SendUpcomingRecruitmentRemindersResponse,
   SendUpcomingSundayForecastResponse,
 } from '../api';
 import {
   fetchHubCalendarScheduledRecruitments,
   recommendStandIn,
+  sendUpcomingRecruitmentReminders,
   sendUpcomingSundayForecast,
 } from '../api';
 
-const { mockCallRecommendStandIn, mockCallUpcomingSundayForecast, mockSupabaseFrom } = vi.hoisted(
-  () => ({
-    mockCallRecommendStandIn: vi.fn(),
-    mockCallUpcomingSundayForecast: vi.fn(),
-    mockSupabaseFrom: vi.fn(),
-  }),
-);
+const {
+  mockCallRecommendStandIn,
+  mockCallUpcomingRecruitmentReminders,
+  mockCallUpcomingSundayForecast,
+  mockSupabaseFrom,
+} = vi.hoisted(() => ({
+  mockCallRecommendStandIn: vi.fn(),
+  mockCallUpcomingRecruitmentReminders: vi.fn(),
+  mockCallUpcomingSundayForecast: vi.fn(),
+  mockSupabaseFrom: vi.fn(),
+}));
 
 vi.mock('@/lib/infrastructure', () => ({
-  createEdgeFunctionCaller: (functionName: string) =>
-    functionName === 'cron-upcoming-sunday-forecast'
-      ? mockCallUpcomingSundayForecast
-      : mockCallRecommendStandIn,
+  createEdgeFunctionCaller: (functionName: string) => {
+    if (functionName === 'cron-upcoming-sunday-forecast') {
+      return mockCallUpcomingSundayForecast;
+    }
+    if (functionName === 'cron-upcoming-recruitment-reminders') {
+      return mockCallUpcomingRecruitmentReminders;
+    }
+    return mockCallRecommendStandIn;
+  },
   supabase: {
     from: mockSupabaseFrom,
   },
@@ -172,6 +183,55 @@ describe('hub-calendar api', () => {
 
       await expect(sendUpcomingSundayForecast()).rejects.toThrow(
         'Failed to send upcoming Sunday forecast notification',
+      );
+    });
+  });
+
+  describe('sendUpcomingRecruitmentReminders', () => {
+    const mockRemindersResponse: SendUpcomingRecruitmentRemindersResponse = {
+      success: true,
+      skipped: false,
+      sundayDate: '2027-01-03',
+      sundayLabel: 'Sunday, January 3, 2027',
+      totalActivities: 2,
+      unassignedCount: 0,
+      recipientRoles: ['vmt', 'admin'],
+      applicantEmails: 2,
+      coachEmails: 1,
+      digestEmails: 2,
+      emailDeliveries: 5,
+      pushDeliveries: 2,
+      digestBroadcastId: 'notif-rec-1',
+    };
+
+    it('sends recruitment reminders with default and explicit payloads', async () => {
+      mockCallUpcomingRecruitmentReminders.mockResolvedValueOnce(mockRemindersResponse);
+      const defaultRes = await sendUpcomingRecruitmentReminders();
+      expect(mockCallUpcomingRecruitmentReminders).toHaveBeenCalledWith({});
+      expect(defaultRes).toEqual(mockRemindersResponse);
+
+      mockCallUpcomingRecruitmentReminders.mockResolvedValueOnce(mockRemindersResponse);
+      const explicitRes = await sendUpcomingRecruitmentReminders({
+        sunday_date: '2027-01-03',
+        force: true,
+      });
+      expect(mockCallUpcomingRecruitmentReminders).toHaveBeenCalledWith({
+        sunday_date: '2027-01-03',
+        force: true,
+      });
+      expect(explicitRes).toEqual(mockRemindersResponse);
+    });
+
+    it('throws edge function error or fallback when recruitment reminders fail', async () => {
+      mockCallUpcomingRecruitmentReminders.mockResolvedValueOnce({
+        success: false,
+        error: 'Rate limit exceeded',
+      });
+      await expect(sendUpcomingRecruitmentReminders()).rejects.toThrow('Rate limit exceeded');
+
+      mockCallUpcomingRecruitmentReminders.mockResolvedValueOnce(null);
+      await expect(sendUpcomingRecruitmentReminders()).rejects.toThrow(
+        'Failed to send upcoming recruitment activity reminders',
       );
     });
   });

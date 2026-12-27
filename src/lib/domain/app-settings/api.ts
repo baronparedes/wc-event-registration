@@ -11,6 +11,7 @@ import {
   longLeavePolicySchema,
   serviceStaffingTargetsSchema,
   serviceTimeSlotsSettingSchema,
+  upcomingRecruitmentRemindersConfigSchema,
   upcomingSundayForecastConfigSchema,
   volunteerRolesSettingSchema,
   weeklyDebriefConfigSchema,
@@ -53,6 +54,7 @@ export async function fetchAppSettings(): Promise<AppSettingsMap> {
       'volunteer_roles',
       'weekly_debrief_config',
       'upcoming_sunday_forecast_config',
+      'upcoming_recruitment_reminders_config',
     ]);
 
   if (error) {
@@ -104,6 +106,11 @@ export async function fetchAppSettings(): Promise<AppSettingsMap> {
       byKey.get('upcoming_sunday_forecast_config'),
       upcomingSundayForecastConfigSchema,
       DEFAULT_APP_SETTINGS.upcoming_sunday_forecast_config,
+    ),
+    upcoming_recruitment_reminders_config: parseOrDefault(
+      byKey.get('upcoming_recruitment_reminders_config'),
+      upcomingRecruitmentRemindersConfigSchema,
+      DEFAULT_APP_SETTINGS.upcoming_recruitment_reminders_config,
     ),
   };
 }

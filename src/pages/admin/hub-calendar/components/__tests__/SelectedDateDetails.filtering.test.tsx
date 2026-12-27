@@ -51,6 +51,10 @@ vi.mock('@/hooks/domain/hub-calendar', () => ({
     mutateAsync: mockSendForecastMutateAsync,
     isPending: false,
   })),
+  useSendUpcomingRecruitmentRemindersMutation: vi.fn(() => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  })),
 }));
 
 const firstName1 = faker.person.firstName();

@@ -39,6 +39,7 @@ vi.mock('@/hooks/domain/auth', () => ({
 }));
 
 const mockSendForecastMutateAsync = vi.fn();
+const mockSendRecruitmentRemindersMutateAsync = vi.fn();
 
 vi.mock('@/hooks/domain/hub-calendar', () => ({
   useRecommendStandInQuery: vi.fn(() => ({
@@ -50,6 +51,10 @@ vi.mock('@/hooks/domain/hub-calendar', () => ({
   })),
   useSendUpcomingSundayForecastMutation: vi.fn(() => ({
     mutateAsync: mockSendForecastMutateAsync,
+    isPending: false,
+  })),
+  useSendUpcomingRecruitmentRemindersMutation: vi.fn(() => ({
+    mutateAsync: mockSendRecruitmentRemindersMutateAsync,
     isPending: false,
   })),
 }));
@@ -661,6 +666,124 @@ describe('SelectedDateDetails interactions & forecast', () => {
       expect(
         screen.queryByRole('heading', { name: /Walk-in Recommendations/i }),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  it('sends recruitment activity reminders from Scheduled Recruitments section', async () => {
+    vi.mocked(useAdminAuthQuery).mockReturnValue({
+      role: 'admin',
+      permissions: ['canWriteAdminData', 'canManageRecruitment'],
+      can: () => true,
+    } as unknown as ReturnType<typeof useAdminAuthQuery>);
+
+    mockSendRecruitmentRemindersMutateAsync.mockResolvedValueOnce({
+      success: true,
+      skipped: false,
+      sundayDate: '2026-09-20',
+      sundayLabel: 'Sunday, September 20, 2026',
+      totalActivities: 1,
+      unassignedCount: 0,
+      recipientRoles: ['vmt'],
+      applicantEmails: 1,
+      coachEmails: 1,
+      digestEmails: 1,
+      emailDeliveries: 3,
+      pushDeliveries: 1,
+      digestBroadcastId: 'notif-rec-1',
+    });
+
+    render(
+      <MemoryRouter>
+        <SelectedDateDetails
+          viewYear={2026}
+          viewMonthIndex={8}
+          selectedDayNumber={20}
+          selectedMilestones={[]}
+          showRecruitmentsSection
+          selectedRecruitments={[
+            {
+              transactionId: 'tx-1',
+              applicationId: 'app-1',
+              stepNumber: 2,
+              stepKey: 'interview',
+              attemptNumber: 1,
+              status: 'scheduled',
+              scheduledAt: '2026-09-20T09:00:00+08:00',
+              isoDate: '2026-09-20',
+              assignedReviewerName: 'Test Coach',
+              fullName: 'Test Applicant',
+              nickname: 'Test App',
+              avatarObjectKey: null,
+              desiredRole: 'Usher',
+              confirmedRole: null,
+              applicationStatus: 'active',
+              createdAt: '2026-09-15T08:00:00+08:00',
+            },
+          ]}
+          selectedEntries={[entry1]}
+          entriesByTimeSlot={{ '9AM': [entry1], '12NN': [], '3PM': [] }}
+          isCurrentSelectedSunday={true}
+          activeTab="9AM"
+          selectedRole={null}
+          searchQuery=""
+          onTabChange={vi.fn()}
+          onRoleChange={vi.fn()}
+          onSearchQueryChange={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+
+    // Open and cancel
+    fireEvent.click(screen.getByRole('button', { name: /send reminders/i }));
+    expect(screen.getByText('Send Recruitment Activity Reminders?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /cancel/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('Send Recruitment Activity Reminders?')).not.toBeInTheDocument();
+    });
+
+    // Confirm and send
+    fireEvent.click(screen.getByRole('button', { name: /send reminders/i }));
+    const confirmBtns = screen.getAllByRole('button', { name: /^send reminders$/i });
+    fireEvent.click(confirmBtns[confirmBtns.length - 1]);
+
+    await waitFor(() => {
+      expect(mockSendRecruitmentRemindersMutateAsync).toHaveBeenCalledWith({
+        sunday_date: '2026-09-20',
+        force: true,
+      });
+    });
+
+    // Skipped response
+    mockSendRecruitmentRemindersMutateAsync.mockResolvedValueOnce({
+      success: true,
+      skipped: true,
+      reason: 'no_upcoming_activities',
+      sundayDate: '2026-09-20',
+      sundayLabel: 'Sunday, September 20, 2026',
+      totalActivities: 0,
+      unassignedCount: 0,
+      recipientRoles: ['vmt'],
+      applicantEmails: 0,
+      coachEmails: 0,
+      digestEmails: 0,
+      emailDeliveries: 0,
+      pushDeliveries: 0,
+      digestBroadcastId: null,
+    });
+    fireEvent.click(screen.getByRole('button', { name: /send reminders/i }));
+    const confirmBtns2 = screen.getAllByRole('button', { name: /^send reminders$/i });
+    fireEvent.click(confirmBtns2[confirmBtns2.length - 1]);
+    await waitFor(() => {
+      expect(mockSendRecruitmentRemindersMutateAsync).toHaveBeenCalledTimes(2);
+    });
+
+    // Error response
+    mockSendRecruitmentRemindersMutateAsync.mockRejectedValueOnce(new Error('Failed'));
+    fireEvent.click(screen.getByRole('button', { name: /send reminders/i }));
+    const confirmBtns3 = screen.getAllByRole('button', { name: /^send reminders$/i });
+    fireEvent.click(confirmBtns3[confirmBtns3.length - 1]);
+    await waitFor(() => {
+      expect(mockSendRecruitmentRemindersMutateAsync).toHaveBeenCalledTimes(3);
     });
   });
 });

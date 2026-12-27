@@ -4,6 +4,7 @@ import {
   longLeavePolicySchema,
   serviceStaffingTargetsSchema,
   serviceTimeSlotsSchema,
+  upcomingRecruitmentRemindersConfigSchema,
   upcomingSundayForecastConfigSchema,
   volunteerRolesSchema,
   weeklyDebriefConfigSchema,
@@ -51,6 +52,10 @@ const updateAppSettingRequestSchema = z.discriminatedUnion('key', [
   z.object({
     key: z.literal('upcoming_sunday_forecast_config'),
     value: upcomingSundayForecastConfigSchema,
+  }),
+  z.object({
+    key: z.literal('upcoming_recruitment_reminders_config'),
+    value: upcomingRecruitmentRemindersConfigSchema,
   }),
 ]);
 

@@ -14,7 +14,10 @@ import {
 } from '@/components/ui';
 import { useAppSettingsQuery } from '@/hooks/domain/app-settings';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
-import { useSendUpcomingSundayForecastMutation } from '@/hooks/domain/hub-calendar';
+import {
+  useSendUpcomingRecruitmentRemindersMutation,
+  useSendUpcomingSundayForecastMutation,
+} from '@/hooks/domain/hub-calendar';
 import type { MemberScheduleEntry, TimeSlot } from '@/hooks/domain/members';
 import {
   DEFAULT_FORECAST_CONFIDENCE_THRESHOLDS,
@@ -57,6 +60,17 @@ function formatForecastSentMessage(
 ): string {
   const emailLabel = emailDeliveries === 1 ? 'email' : 'emails';
   return `Forecast sent for ${sundayDate} (${emailDeliveries} ${emailLabel}, ${pushDeliveries} push)`;
+}
+
+function formatRecruitmentRemindersSentMessage(
+  sundayDate: string,
+  totalActivities: number,
+  emailDeliveries: number,
+  pushDeliveries: number,
+): string {
+  const sessionLabel = totalActivities === 1 ? 'session' : 'sessions';
+  const emailLabel = emailDeliveries === 1 ? 'email' : 'emails';
+  return `Recruitment reminders sent for ${sundayDate} (${totalActivities} ${sessionLabel}, ${emailDeliveries} ${emailLabel}, ${pushDeliveries} push)`;
 }
 
 const TIME_SLOT_TABS: { slot: TimeSlot | 'ALL'; label: string }[] = [
@@ -122,6 +136,7 @@ export function SelectedDateDetails({
 
   const [isShareOpen, setIsShareOpen] = useState(false);
   const [isSendForecastOpen, setIsSendForecastOpen] = useState(false);
+  const [isSendRecruitmentRemindersOpen, setIsSendRecruitmentRemindersOpen] = useState(false);
   const [selectedMemberForQuickView, setSelectedMemberForQuickView] = useState<AdminMember | null>(
     null,
   );
@@ -130,11 +145,15 @@ export function SelectedDateDetails({
   >(null);
   const { can } = useAdminAuthQuery();
   const canWriteAdminData = can('canWriteAdminData');
+  const canManageRecruitment = can('canManageRecruitment');
   const sendForecastMutation = useSendUpcomingSundayForecastMutation();
+  const sendRecruitmentRemindersMutation = useSendUpcomingRecruitmentRemindersMutation();
   const { data: appSettings } = useAppSettingsQuery();
   const forecastRecipientRoles = appSettings?.upcoming_sunday_forecast_config?.recipient_roles ?? [
     'OIC',
   ];
+  const recruitmentDigestRoles = appSettings?.upcoming_recruitment_reminders_config
+    ?.recipient_roles ?? ['vmt', 'admin', 'super_admin'];
   const dbTargets = appSettings?.service_staffing_targets ?? DEFAULT_SERVICE_STAFFING_TARGETS;
   const volunteerTargets: VolunteerTargetsBySlot = {
     '9AM': dbTargets['9AM'] ?? DEFAULT_SERVICE_STAFFING_TARGETS['9AM'],
@@ -181,6 +200,32 @@ export function SelectedDateDetails({
     } catch (err) {
       toast.error(
         err instanceof Error ? err.message : 'Failed to send Sunday forecast notification',
+      );
+    }
+  };
+
+  const handleConfirmSendRecruitmentReminders = async () => {
+    try {
+      const result = await sendRecruitmentRemindersMutation.mutateAsync({
+        sunday_date: isoDateKey,
+        force: true,
+      });
+      setIsSendRecruitmentRemindersOpen(false);
+      if (result.skipped) {
+        toast.info(`No upcoming scheduled recruitment sessions found for ${result.sundayDate}.`);
+        return;
+      }
+      toast.success(
+        formatRecruitmentRemindersSentMessage(
+          result.sundayDate,
+          result.totalActivities,
+          result.emailDeliveries,
+          result.pushDeliveries,
+        ),
+      );
+    } catch (err) {
+      toast.error(
+        err instanceof Error ? err.message : 'Failed to send recruitment activity reminders',
       );
     }
   };
@@ -286,6 +331,9 @@ export function SelectedDateDetails({
               onSelectRecruitment={(entry) =>
                 setSelectedRecruitmentApplicationId(entry.applicationId)
               }
+              canSendReminders={canManageRecruitment}
+              isSendingReminders={sendRecruitmentRemindersMutation.isPending}
+              onSendReminders={() => setIsSendRecruitmentRemindersOpen(true)}
             />
           )}
 
@@ -370,6 +418,17 @@ export function SelectedDateDetails({
         isPending={sendForecastMutation.isPending}
         onConfirm={handleConfirmSendForecast}
         onCancel={() => setIsSendForecastOpen(false)}
+      />
+
+      <ConfirmDialog
+        isOpen={isSendRecruitmentRemindersOpen}
+        title="Send Recruitment Activity Reminders?"
+        description={`Send email, in-app, and push reminders for scheduled recruitment sessions on ${isoDateKey} to applicants, assigned coaches, and configured digest roles (${recruitmentDigestRoles.join(', ')}).`}
+        confirmLabel="Send Reminders"
+        confirmLoadingLabel="Sending..."
+        isPending={sendRecruitmentRemindersMutation.isPending}
+        onConfirm={handleConfirmSendRecruitmentReminders}
+        onCancel={() => setIsSendRecruitmentRemindersOpen(false)}
       />
 
       <MemberQuickViewDialog
