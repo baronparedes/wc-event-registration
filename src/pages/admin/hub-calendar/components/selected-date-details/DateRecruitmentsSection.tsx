@@ -1,6 +1,6 @@
-import { Clock, Send, UserCheck } from 'lucide-react';
+import { Clock, Printer, Send, UserCheck } from 'lucide-react';
 
-import { Avatar, Badge, Button } from '@/components/ui';
+import { Avatar, Badge, Button, Spinner } from '@/components/ui';
 import { HUB_CALENDAR_TIMEZONE, type ScheduledRecruitmentEntry } from '@/lib/domain/hub-calendar';
 import { RECRUITMENT_STEPS } from '@/lib/domain/recruitment';
 
@@ -10,6 +10,8 @@ type DateRecruitmentsSectionProps = {
   canSendReminders?: boolean;
   isSendingReminders?: boolean;
   onSendReminders?: () => void;
+  isPrintingAll?: boolean;
+  onPrintAll?: () => void;
 };
 
 function getStepLabel(stepNumber: number): string {
@@ -47,6 +49,8 @@ export function DateRecruitmentsSection({
   canSendReminders = false,
   isSendingReminders = false,
   onSendReminders,
+  isPrintingAll = false,
+  onPrintAll,
 }: DateRecruitmentsSectionProps) {
   const hasUpcomingSessions = selectedRecruitments.some(
     (entry) => entry.status === 'scheduled' || entry.status === 'in_progress',
@@ -54,34 +58,57 @@ export function DateRecruitmentsSection({
 
   return (
     <div>
-      <div className="mb-4 flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-3 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="font-heading text-lg font-semibold text-text">Scheduled Recruitments</h3>
-          <p className="text-xs text-muted">
+          <div className="flex items-center gap-2">
+            <h3 className="font-heading text-lg font-semibold text-text">Scheduled Recruitments</h3>
+            {selectedRecruitments.length > 0 && (
+              <Badge variant="outline" className="text-xs">
+                {selectedRecruitments.length} session
+                {selectedRecruitments.length === 1 ? '' : 's'}
+              </Badge>
+            )}
+          </div>
+          <p className="mt-0.5 text-xs text-muted">
             Recruitment interviews, orientations, observations, evaluations, and onboarding sessions
             on this day
           </p>
         </div>
-        {selectedRecruitments.length > 0 && (
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <Badge variant="outline" className="text-xs">
-              {selectedRecruitments.length} session
-              {selectedRecruitments.length === 1 ? '' : 's'}
-            </Badge>
-            {canSendReminders && hasUpcomingSessions && onSendReminders && (
-              <Button
-                type="button"
-                size="sm"
-                variant="primaryOutline"
-                disabled={isSendingReminders}
-                onClick={onSendReminders}
-              >
-                <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                Send Reminders
-              </Button>
-            )}
-          </div>
-        )}
+        {selectedRecruitments.length > 0 &&
+          (onPrintAll || (canSendReminders && hasUpcomingSessions && onSendReminders)) && (
+            <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center sm:justify-end">
+              {onPrintAll && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="w-full justify-center sm:w-auto"
+                  disabled={isPrintingAll}
+                  onClick={onPrintAll}
+                >
+                  {isPrintingAll ? (
+                    <Spinner size="sm" className="mr-1.5" />
+                  ) : (
+                    <Printer className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  )}
+                  {isPrintingAll ? 'Preparing...' : 'Print All'}
+                </Button>
+              )}
+              {canSendReminders && hasUpcomingSessions && onSendReminders && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primaryOutline"
+                  className="w-full justify-center sm:w-auto"
+                  disabled={isSendingReminders}
+                  onClick={onSendReminders}
+                >
+                  <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                  Send Reminders
+                </Button>
+              )}
+            </div>
+          )}
       </div>
 
       {selectedRecruitments.length === 0 ? (

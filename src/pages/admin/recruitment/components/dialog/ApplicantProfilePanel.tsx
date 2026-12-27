@@ -95,7 +95,7 @@ export function ApplicantProfilePanel({ application, endorsement }: ApplicantPro
             avatarObjectKey={application.avatar_object_key}
           />
           <div className="min-w-0">
-            <h3 className="truncate font-heading text-base font-bold text-text">
+            <h3 className="break-words font-heading text-base font-bold text-text">
               {application.full_name} {application.nickname ? `(${application.nickname})` : ''}
             </h3>
             {application.email && (
@@ -119,14 +119,14 @@ export function ApplicantProfilePanel({ application, endorsement }: ApplicantPro
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 sm:ml-auto shrink-0">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:ml-auto shrink-0">
           {application.access_token && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleCopyTrackingLink}
-              className="gap-1.5 flex-1 sm:flex-initial"
+              className="gap-1.5 w-full sm:w-auto justify-center"
             >
               <Copy className="h-3.5 w-3.5" />
               <span>Copy Tracking Link</span>
@@ -138,7 +138,7 @@ export function ApplicantProfilePanel({ application, endorsement }: ApplicantPro
               variant="outline"
               size="sm"
               onClick={() => setIsEditDialogOpen(true)}
-              className="gap-1.5 flex-1 sm:flex-initial"
+              className="gap-1.5 w-full sm:w-auto justify-center"
             >
               <Pencil className="h-3.5 w-3.5" />
               <span>Edit Details</span>

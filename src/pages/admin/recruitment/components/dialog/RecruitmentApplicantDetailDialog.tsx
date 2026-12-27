@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Archive, RotateCcw } from 'lucide-react';
+import { Archive, Printer, RotateCcw } from 'lucide-react';
 import { toast } from 'sonner';
 
 import {
@@ -27,6 +27,7 @@ import { BiblicalSurveyReviewPanel } from './BiblicalSurveyReviewPanel';
 import { DGroupEndorsementPanel } from './DGroupEndorsementPanel';
 import { PipelineHistoryPanel } from './PipelineHistoryPanel';
 import { PipelineStepsPanel } from './PipelineStepsPanel';
+import { ShareApplicantInfoDialog } from './share';
 
 interface RecruitmentApplicantDetailDialogProps {
   application?: RecruitmentApplication | null;
@@ -58,6 +59,7 @@ export function RecruitmentApplicantDetailDialog({
   const [activeTab, setActiveTab] = useState<DialogTab>('pipeline');
   const [isArchiveDialogOpen, setIsArchiveDialogOpen] = useState(false);
   const [archiveMode, setArchiveMode] = useState<'archive' | 'restore'>('archive');
+  const [isShareDialogOpen, setIsShareDialogOpen] = useState(false);
 
   const { can } = useAdminAuthQuery();
   const canManageRecruitment = can('canManageRecruitment');
@@ -82,7 +84,7 @@ export function RecruitmentApplicantDetailDialog({
       <Dialog
         isOpen={isOpen}
         onClose={onClose}
-        size="4xl"
+        size="6xl"
         className="flex h-full flex-col sm:h-auto sm:max-h-[90vh]"
         containerClassName="overflow-hidden sm:overflow-y-auto"
       >
@@ -137,7 +139,7 @@ export function RecruitmentApplicantDetailDialog({
       <Dialog
         isOpen={isOpen}
         onClose={onClose}
-        size="4xl"
+        size="6xl"
         className="flex flex-col h-full sm:h-auto sm:max-h-[90vh]"
         containerClassName="overflow-hidden sm:overflow-y-auto"
       >
@@ -244,14 +246,14 @@ export function RecruitmentApplicantDetailDialog({
           </div>
         </Dialog.Body>
 
-        <Dialog.Footer className="sm:justify-between shrink-0 mt-4">
+        <Dialog.Footer className="shrink-0 mt-4">
           {canManageRecruitment && isArchived && (
             <Button
               type="button"
               variant="primaryOutline"
               size="md"
               onClick={() => handleOpenArchiveDialog('restore')}
-              className="gap-1.5 justify-center"
+              className="gap-1.5 justify-center sm:mr-auto"
             >
               <RotateCcw className="h-4 w-4" />
               <span>Restore to Active</span>
@@ -263,13 +265,23 @@ export function RecruitmentApplicantDetailDialog({
               variant="outline"
               size="md"
               onClick={() => handleOpenArchiveDialog('archive')}
-              className="gap-1.5 text-danger hover:text-danger hover:bg-danger/10 border-danger/40 justify-center"
+              className="gap-1.5 text-danger hover:text-danger hover:bg-danger/10 border-danger/40 justify-center sm:mr-auto"
             >
               <Archive className="h-4 w-4" />
               <span>Archive</span>
             </Button>
           )}
-          {(!canManageRecruitment || (!isArchived && isDeployed)) && <div />}
+
+          <Button
+            type="button"
+            variant="outline"
+            size="md"
+            onClick={() => setIsShareDialogOpen(true)}
+            className="gap-1.5 justify-center"
+          >
+            <Printer className="h-4 w-4" />
+            <span>Share / Print</span>
+          </Button>
 
           <Button
             type="button"
@@ -298,6 +310,16 @@ export function RecruitmentApplicantDetailDialog({
             currentStep: currentApp.current_step,
             avatarObjectKey: currentApp.avatar_object_key,
           }}
+        />
+      )}
+
+      {isShareDialogOpen && (
+        <ShareApplicantInfoDialog
+          isOpen={isShareDialogOpen}
+          onClose={() => setIsShareDialogOpen(false)}
+          application={currentApp}
+          transactions={transactions}
+          endorsement={detailData?.dgroup_endorsement}
         />
       )}
     </>

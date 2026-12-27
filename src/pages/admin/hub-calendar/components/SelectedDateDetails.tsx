@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { CalendarDays, Send, Share2 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
@@ -31,6 +31,10 @@ import {
   toIsoDateKey,
 } from '@/lib/domain/hub-calendar';
 import type { AdminMember, MemberAttendanceStats } from '@/lib/domain/members';
+import {
+  fetchAdminRecruitmentApplicationDetail,
+  fetchRecruitmentSettings,
+} from '@/lib/domain/recruitment';
 import { RecruitmentApplicantDetailDialog } from '@/pages/admin/recruitment/components';
 
 import type { ConfidenceThresholds, ConfidenceTier, VolunteerTargetsBySlot } from '../utils';
@@ -41,6 +45,10 @@ import { StandInRecommenderModal } from './StandInRecommenderModal';
 import { VolunteerStaffingModeler } from './VolunteerStaffingModeler';
 import { DateMilestonesSection } from './selected-date-details/DateMilestonesSection';
 import { DateRecruitmentsSection } from './selected-date-details/DateRecruitmentsSection';
+import {
+  type PrintAllRecruitmentsJob,
+  PrintAllRecruitmentsPortal,
+} from './selected-date-details/PrintAllRecruitmentsPortal';
 import { ServiceMemberDirectory } from './selected-date-details/ServiceMemberDirectory';
 
 function formatSelectedDate(year: number, monthIndex: number, day: number): string {
@@ -143,6 +151,9 @@ export function SelectedDateDetails({
   const [selectedRecruitmentApplicationId, setSelectedRecruitmentApplicationId] = useState<
     string | null
   >(null);
+  const [isPrintingAllRecruitments, setIsPrintingAllRecruitments] = useState(false);
+  const [printAllRecruitmentsJob, setPrintAllRecruitmentsJob] =
+    useState<PrintAllRecruitmentsJob | null>(null);
   const { can } = useAdminAuthQuery();
   const canWriteAdminData = can('canWriteAdminData');
   const canManageRecruitment = can('canManageRecruitment');
@@ -311,6 +322,37 @@ export function SelectedDateDetails({
     );
   };
 
+  const handlePrintAllComplete = useCallback(() => {
+    setPrintAllRecruitmentsJob(null);
+  }, []);
+
+  const handlePrintAllRecruitments = async () => {
+    const uniqueApplicationIds = Array.from(
+      new Set(selectedRecruitments.map((entry) => entry.applicationId)),
+    );
+    if (uniqueApplicationIds.length === 0) return;
+
+    setIsPrintingAllRecruitments(true);
+    try {
+      const [settings, ...details] = await Promise.all([
+        fetchRecruitmentSettings(),
+        ...uniqueApplicationIds.map((id) => fetchAdminRecruitmentApplicationDetail(id)),
+      ]);
+
+      setPrintAllRecruitmentsJob({
+        isoDateKey,
+        items: details,
+        surveyQuestions: settings?.survey_questions ?? [],
+      });
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : 'Failed to load applicant info for printing',
+      );
+    } finally {
+      setIsPrintingAllRecruitments(false);
+    }
+  };
+
   return (
     <div ref={containerRef}>
       <SectionCard
@@ -328,12 +370,15 @@ export function SelectedDateDetails({
           {showRecruitmentsSection && (
             <DateRecruitmentsSection
               selectedRecruitments={selectedRecruitments}
-              onSelectRecruitment={(entry) =>
-                setSelectedRecruitmentApplicationId(entry.applicationId)
-              }
+              onSelectRecruitment={(entry) => {
+                setPrintAllRecruitmentsJob(null);
+                setSelectedRecruitmentApplicationId(entry.applicationId);
+              }}
               canSendReminders={canManageRecruitment}
               isSendingReminders={sendRecruitmentRemindersMutation.isPending}
               onSendReminders={() => setIsSendRecruitmentRemindersOpen(true)}
+              isPrintingAll={isPrintingAllRecruitments}
+              onPrintAll={handlePrintAllRecruitments}
             />
           )}
 
@@ -460,6 +505,11 @@ export function SelectedDateDetails({
           onClose={() => setSelectedRecruitmentApplicationId(null)}
         />
       )}
+
+      <PrintAllRecruitmentsPortal
+        job={printAllRecruitmentsJob}
+        onComplete={handlePrintAllComplete}
+      />
 
       <StandInRecommenderModal
         isOpen={standInTarget !== null}

@@ -554,7 +554,7 @@ export function BatchCompleteStepDialog({ isOpen, onClose }: BatchCompleteStepDi
                         />
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold text-text truncate">
+                            <p className="text-sm font-semibold text-text break-words">
                               {applicant.full_name}
                             </p>
                             <Badge variant="default" className="text-[10px]">
@@ -726,7 +726,7 @@ function CompletableApplicantRow({
 
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-text truncate">{applicant.full_name}</span>
+          <span className="text-sm font-semibold text-text break-words">{applicant.full_name}</span>
           <Badge variant="default" className="text-[10px]">
             {role}
           </Badge>

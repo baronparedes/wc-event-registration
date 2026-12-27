@@ -45,6 +45,33 @@ type DialogContextValue = {
   descriptionId: string;
 };
 
+let activeScrollLocks = 0;
+let savedBodyOverflow: string | null = null;
+let savedBodyTouchAction: string | null = null;
+
+function acquireBodyScrollLock() {
+  if (activeScrollLocks === 0) {
+    savedBodyOverflow = document.body.style.overflow;
+    savedBodyTouchAction = document.body.style.touchAction;
+    document.body.style.overflow = 'hidden';
+    document.body.style.touchAction = 'none';
+  }
+  activeScrollLocks += 1;
+}
+
+function releaseBodyScrollLock() {
+  if (activeScrollLocks === 0) return;
+  activeScrollLocks -= 1;
+  if (activeScrollLocks === 0) {
+    document.body.style.overflow = savedBodyOverflow ?? '';
+    document.body.style.touchAction = savedBodyTouchAction ?? '';
+    savedBodyOverflow = null;
+    savedBodyTouchAction = null;
+  }
+}
+
+const openEscapeDialogStack: string[] = [];
+
 const DialogContext = createContext<DialogContextValue | null>(null);
 
 function useDialogContext() {
@@ -88,12 +115,17 @@ export function Dialog({
   const titleId = ariaLabelledBy || `dialog-title-${generatedId}`;
   const descriptionId = ariaDescribedBy || `dialog-description-${generatedId}`;
 
-  // Escape key handler
+  // Escape key handler (only closes the topmost open dialog)
   useEffect(() => {
     if (!isOpen || !closeOnEscape) return;
 
+    openEscapeDialogStack.push(generatedId);
+
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (
+        event.key === 'Escape' &&
+        openEscapeDialogStack[openEscapeDialogStack.length - 1] === generatedId
+      ) {
         onClose();
       }
     };
@@ -101,20 +133,20 @@ export function Dialog({
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
+      const index = openEscapeDialogStack.lastIndexOf(generatedId);
+      if (index !== -1) {
+        openEscapeDialogStack.splice(index, 1);
+      }
     };
-  }, [isOpen, closeOnEscape, onClose]);
+  }, [isOpen, closeOnEscape, onClose, generatedId]);
 
-  // Body scroll lock
+  // Reference-counted body scroll lock (safe for nested/stacked dialogs)
   useEffect(() => {
     if (!isOpen || !lockScroll) return;
 
-    const originalOverflow = document.body.style.overflow;
-    const originalTouchAction = document.body.style.touchAction;
-    document.body.style.overflow = 'hidden';
-    document.body.style.touchAction = 'none';
+    acquireBodyScrollLock();
     return () => {
-      document.body.style.overflow = originalOverflow;
-      document.body.style.touchAction = originalTouchAction;
+      releaseBodyScrollLock();
     };
   }, [isOpen, lockScroll]);
 
