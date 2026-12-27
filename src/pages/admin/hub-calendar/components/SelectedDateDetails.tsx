@@ -358,6 +358,7 @@ export function SelectedDateDetails({
       <SectionCard
         title="Selected Date Details"
         subtitle={formatSelectedDate(viewYear, viewMonthIndex, selectedDayNumber)}
+        wrapperClassName="rounded-2xl border border-border bg-surface p-4 sm:p-6 shadow-sm"
       >
         <div className="space-y-8">
           <DateMilestonesSection

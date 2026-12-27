@@ -185,6 +185,7 @@ export function ServiceMemberDirectory({
         <FormSelectField
           id="mobile-tier-filter"
           label="Reliability Tier"
+          placeholder=""
           value={effectiveConfidence ?? 'all'}
           onChange={(val) => onConfidenceChange(val === 'all' ? null : (val as ConfidenceTier))}
           options={[
@@ -201,6 +202,7 @@ export function ServiceMemberDirectory({
           <FormSelectField
             id="mobile-role-filter"
             label="Role"
+            placeholder=""
             value={selectedRole ?? 'all'}
             onChange={(val) => onRoleChange(val === 'all' ? null : val)}
             options={[
@@ -212,64 +214,56 @@ export function ServiceMemberDirectory({
       </div>
 
       {/* Desktop Filter Tabs */}
-      <div className="hidden sm:flex flex-col gap-2.5 rounded-xl border border-border/60 bg-surface-hover/20 p-3">
-        <div className="flex flex-row items-center gap-3">
-          <div className="flex-1 min-w-0">
-            <Tabs
-              value={effectiveConfidence ?? 'all'}
-              onValueChange={(val) =>
-                onConfidenceChange(val === 'all' ? null : (val as ConfidenceTier))
-              }
-            >
-              <TabsList containerClassName="justify-start" className="w-auto">
-                <TabsTrigger value="all" className="text-xs py-1 px-3">
-                  All Tiers
-                </TabsTrigger>
-                <TabsTrigger value="solid" className="text-xs py-1 px-3">
-                  <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" />
-                  Regular
-                </TabsTrigger>
-                <TabsTrigger value="moderate" className="text-xs py-1 px-3">
-                  <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-amber-500" />
-                  Occasional
-                </TabsTrigger>
-                <TabsTrigger value="at_risk" className="text-xs py-1 px-3">
-                  <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose-500" />
-                  Infrequent
-                </TabsTrigger>
-                <TabsTrigger value="inactive" className="text-xs py-1 px-3">
-                  <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-muted" />
-                  Inactive
-                </TabsTrigger>
-                <TabsTrigger value="excused" className="text-xs py-1 px-3">
-                  <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-muted" />
-                  Excused
-                </TabsTrigger>
-              </TabsList>
-            </Tabs>
-          </div>
-        </div>
+      <div className="hidden sm:flex flex-col gap-2.5">
+        <Tabs
+          value={effectiveConfidence ?? 'all'}
+          onValueChange={(val) =>
+            onConfidenceChange(val === 'all' ? null : (val as ConfidenceTier))
+          }
+        >
+          <TabsList className="w-auto">
+            <TabsTrigger value="all" className="text-xs py-1 px-3">
+              All Tiers
+            </TabsTrigger>
+            <TabsTrigger value="solid" className="text-xs py-1 px-3">
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-emerald-500" />
+              Regular
+            </TabsTrigger>
+            <TabsTrigger value="moderate" className="text-xs py-1 px-3">
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-amber-500" />
+              Occasional
+            </TabsTrigger>
+            <TabsTrigger value="at_risk" className="text-xs py-1 px-3">
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-rose-500" />
+              Infrequent
+            </TabsTrigger>
+            <TabsTrigger value="inactive" className="text-xs py-1 px-3">
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-muted" />
+              Inactive
+            </TabsTrigger>
+            <TabsTrigger value="excused" className="text-xs py-1 px-3">
+              <span className="mr-1.5 inline-block h-2 w-2 rounded-full bg-muted" />
+              Excused
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
 
         {uniqueRoles.length > 0 && (
-          <div className="flex flex-row items-center gap-3">
-            <div className="flex-1 min-w-0">
-              <Tabs
-                value={selectedRole ?? 'all'}
-                onValueChange={(val) => onRoleChange(val === 'all' ? null : val)}
-              >
-                <TabsList containerClassName="justify-start" className="w-auto">
-                  <TabsTrigger value="all" className="text-xs py-1 px-3">
-                    All Roles
-                  </TabsTrigger>
-                  {uniqueRoles.map((role) => (
-                    <TabsTrigger key={role} value={role} className="text-xs py-1 px-3">
-                      {role}
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
-              </Tabs>
-            </div>
-          </div>
+          <Tabs
+            value={selectedRole ?? 'all'}
+            onValueChange={(val) => onRoleChange(val === 'all' ? null : val)}
+          >
+            <TabsList className="w-auto">
+              <TabsTrigger value="all" className="text-xs py-1 px-3">
+                All Roles
+              </TabsTrigger>
+              {uniqueRoles.map((role) => (
+                <TabsTrigger key={role} value={role} className="text-xs py-1 px-3">
+                  {role}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         )}
       </div>
 
