@@ -101,6 +101,7 @@ The central registry for all workflow decisions:
 | `status`              | `approval_status` | Enum: `'pending'`, `'approved'`, `'rejected'`.                                        |
 | `assigned_to_email`   | `text`            | Optional email of delegated reviewer.                                                 |
 | `assigned_to_user_id` | `uuid`            | Optional FK to `auth.users(id)`.                                                      |
+| `assigned_to_role`    | `text`            | Optional role key (admin or volunteer role) for role-based first-to-decide approvals. |
 | `decided_by_user_id`  | `uuid`            | FK to `auth.users(id)` when decided by authenticated user.                            |
 | `decided_by_email`    | `text`            | Email of the final decider.                                                           |
 | `decided_at`          | `timestamptz`     | When the decision was finalized.                                                      |

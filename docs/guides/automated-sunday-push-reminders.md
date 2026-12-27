@@ -17,15 +17,14 @@ For the companion email reminder workflow, see [Automated Sunday Email Reminders
    - [PGMQ Queue Integration](#pgmq-queue-integration)
 5. [Edge Function Processing (`cron-process-push-reminders`)](#5-edge-function-processing-cron-process-push-reminders)
    - [Batch Processing Loop](#batch-processing-loop)
-
-- [Retries And Archiving](#retries-and-archiving)
-- [Web Push Payload & Deep Linking](#web-push-payload--deep-linking)
-- [Stale Subscription Auto-Pruning](#stale-subscription-auto-pruning)
-
+   - [Retries And Archiving](#retries-and-archiving)
+   - [Web Push Payload & Deep Linking](#web-push-payload--deep-linking)
+   - [Stale Subscription Auto-Pruning](#stale-subscription-auto-pruning)
 6. [Security & Authentication Model](#6-security--authentication-model)
    - [Dedicated `CRON_ROLE_KEY` Validation](#dedicated-cron_role_key-validation)
    - [Vault Storage](#vault-storage)
 7. [Deployment & Configuration Reference](#7-deployment--configuration-reference)
+8. [Admin UI & Manual Dispatch](#8-admin-ui--manual-dispatch)
 
 ---
 

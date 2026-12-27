@@ -1,124 +1,76 @@
 Feature: Configure Event Fields
   As an admin
-  I want to add, edit, reorder, and delete registration form fields for each event
-  So that I can customize the information I collect from members during registration
+  I want to design, organize, and refine registration form fields for each event
+  So that I can collect accurate, structured information tailored to each event and audience
 
   Context: Business Rules
-    - At least 1 field must exist before event can be published
-    - Supported field types: Text, Email, Phone, Checkbox, Select (single choice), Multi-Select (multiple choices), Date, Time, Textarea, Number, URL, File upload
-    - Each field has: unique field key (immutable), label (editable), required/optional flag, type, validation rules, and options (for select types)
-    - Field key is auto-generated from label but can be customized; must be unique within the event
+    - Events do NOT require registration fields to be published (zero-field events are supported)
+    - Sixteen field types are supported: Text, Textarea, Number, Email, Phone, Select, Radio, Multi-Select, Multi-Select Toggle, Checkbox, Boolean, Date, Date & Time, Color Picker, Rating, and Required Approval
+    - Each field has a unique field key (auto-generated from the label and immutable after creation), label, field type, required/optional setting, help text, display order, and type-specific configuration (options, date constraints, validation rules)
+    - Fields support advanced configuration:
+      - Conditional visibility rules: show a field only when another field equals a specific value
+      - Registrant applicability: show a field to All Registrants, Members Only, or Public Guests Only
+      - Unique key components: mark fields as part of the compound uniqueness key for events using "Allow Multiple with Update"
+      - Date constraints: configure minimum and maximum allowed dates for Date fields
+    - Admins can use "Add Questions with AI" to generate draft registration fields from a natural-language description
+    - A "Preview" shortcut lets admins jump straight to Event Preview to test the configured form
     - Status-based restrictions:
-      - Draft: All field operations allowed (add, edit, reorder, delete)
-      - Published: Read-only; no field edits allowed (prevents schema mismatch with existing registrations)
-      - Archived: Read-only; cannot modify
-    - Changes to field config only affect new registrations; existing registrations preserve original field snapshot
-    - Field label and help text changes apply to new registrations only
-    - Reordering fields changes the form layout order visible to registrants
-    - Deleting a field removes it from new registration forms but preserves answers for past registrations
+      - Draft: Full editing allowed (add, edit, reorder, delete fields, change types and options)
+      - Published: Adding fields, deleting fields, changing field types, and adding/removing options are locked to preserve data consistency; however, admins CAN still edit field labels, help text, registrant applicability, and option capacity limits
+      - Archived: Read-only; no modifications allowed
+    - Past registration answers remain preserved even if a field is later edited or removed in Draft
 
-  Scenario: Add new registration field to draft event
-    Given I'm on an event in Draft status
+  Scenario: Add a new registration field to a draft event
+    Given I am configuring fields for an event in Draft status
     When I click "Add Field"
-    Then a field creation form appears with options:
-      - Field label (e.g., "Dietary Preferences")
-      - Field type dropdown (Text, Email, Phone, Checkbox, Select, etc.)
-      - Required/Optional toggle
-      - Validation rule options (if applicable)
-    And I select type "Select" with options "Vegetarian", "Vegan", "Pescatarian"
-    And I click "Save Field"
-    Then field is created and appears in field list
-    And field automatically gets a unique key (e.g., "dietary_preferences")
+    And I enter a label ("Dietary Preferences"), choose type "Select", add options ("Vegetarian", "Vegan", "None"), and add help text
+    And I save the field
+    Then the field is created with an auto-generated unique field key and appears in the field list
 
-  Scenario: Edit field label in draft event
-    Given a field already exists on a draft event
-    When I click "Edit" on that field
-    Then the field edit form opens showing current settings
-    And I can edit: label, help text, required/optional flag
-    And I cannot change: field type, field key (immutable)
-    And I click "Save"
-    Then field label updates immediately
+  Scenario: Configure conditional visibility on a field
+    Given a draft event has a Select field "Bringing Guests?" with options "Yes" and "No"
+    When I add a Number field "Number of Guests"
+    And I configure a conditional visibility rule so it only appears when "Bringing Guests?" equals "Yes"
+    And I save the field
+    Then the field is marked as conditionally visible
+    And registrants only see "Number of Guests" when they choose "Yes"
 
-  Scenario: Cannot edit published event fields
+  Scenario: Configure registrant applicability and date constraints
+    Given I am adding or editing a Date field on a draft event
+    When I set registrant applicability to "Members Only"
+    And I configure minimum and maximum allowed dates
+    And I save the field
+    Then only member registrants see the field
+    And date selections outside the configured range are rejected
+
+  Scenario: Mark fields as unique key components for Allow Multiple with Update
+    Given an event uses the "Allow Multiple with Update" duplicate policy
+    When I mark a field (such as "Participant Name") as a unique key component
+    And I save the field
+    Then repeat registrations with the same value update the matching record while distinct values create separate records
+
+  Scenario: Generate registration fields using Add Questions with AI
+    Given I am on the Configure Fields page for a Draft event
+    When I click "Add Questions with AI" and describe the information I need to collect
+    Then the AI suggests structured fields matching the supported field types
+    And I can review, edit, and add the generated fields to the event
+
+  Scenario: Edit allowed attributes on a published event while structural edits remain locked
     Given an event is in Published status
-    When I navigate to the Fields page
-    Then all fields appear as read-only
-    And "Add Field", "Edit", "Delete" buttons are disabled
-    And I see message: "Published events cannot have their fields modified"
+    When I navigate to Configure Fields
+    Then actions to add new fields, delete fields, change field types, or alter option lists are locked
+    And I can still update a field's label, help text, registrant applicability, and option capacity limits
+    When I save those permitted updates
+    Then the changes are saved without disrupting existing registration answers
 
-  Scenario: Select field with custom options
-    Given I'm adding a new Select field
-    When I choose field type "Select (single choice)"
-    Then an options section appears
-    And I can add multiple options with labels and values
-    And I can add options: "Option 1", "Option 2", "Option 3"
-    And I can reorder options within the field
-    And each option label is visible to registrants
+  Scenario: Reorder and delete fields on a draft event
+    Given a draft event has multiple configured fields
+    When I reorder the fields and save
+    Then the registration form displays fields in the updated order
+    When I delete an unwanted field and confirm
+    Then the field is removed from the form
 
-  Scenario: Multi-select field with multiple choices
-    Given I'm adding a new Multi-Select field
-    When I choose field type "Multi-Select"
-    Then an options section appears for multiple choices
-    And registrants can check multiple boxes or select multiple items
-    And I can limit max selections if desired
-
-  Scenario: Reorder fields in registration form
-    Given I have multiple fields configured
-    When I access the field list
-    And I drag or select a field and move it up/down
-    And I save the new order
-    Then fields appear in this new order on the registration form
-    And new registrations see fields in reordered sequence
-
-  Scenario: Delete field from draft event
-    Given I have a field on a draft event
-    When I click "Delete" on that field
-    Then a confirmation dialog appears: "Remove this field? This cannot be undone."
-    And I click "Delete" to confirm
-    Then field is removed from the form
-    And new registrations no longer see this field
-    And past registrations that included this field still have the data preserved
-
-  Scenario: Require/Optional field toggle
-    Given I'm editing a field
-    When I toggle "Required" vs "Optional"
-    And I save the field
-    Then if Required: registrants must fill this field before submission; validation error if empty
-    Then if Optional: registrants can leave blank; no validation error
-
-  Scenario: Set field validation rules
-    Given I'm creating an Email field
-    When I set up field configuration
-    Then validation appears appropriate for type: Email field must be valid email format
-    And Phone field has format validation
-    And Date field shows date picker
-    And Number field restricts to numeric input
-    And validation error shows if registrant enters invalid data
-
-  Scenario: Delete populated field and preserve past responses
-    Given a field exists and has registrations with responses
-    When I delete the field
-    And I later view a past registration
-    Then the past registration still shows the answer for this deleted field
-    And past data is not lost
-
-  Scenario: Field key immutability
-    Given a field is created with auto-generated key "event_type"
-    When I edit the field
-    Then I cannot change the field key
-    And key field appears as read-only or disabled
-    And system message: "Field key cannot be changed"
-
-  Scenario: Event with no fields cannot be published
-    Given a draft event with no fields configured
-    When I try to publish the event
-    Then publish fails with message: "Event must have at least 1 registration field before publishing"
-    And I'm offered button to "Configure Fields" instead
-
-  Scenario: Add field with help text
-    Given I'm creating a field
-    When I add a label (e.g., "Special Dietary Needs")
-    And I add help text (e.g., "Please describe any food allergies or preferences")
-    And I save the field
-    Then on the registration form, members see both label and help text
-    And help text appears below or near the field as guidance
+  Scenario: Jump to Event Preview from Configure Fields
+    Given I have configured fields for an event
+    When I click the "Preview" shortcut on the Configure Fields page
+    Then Event Preview opens so I can interactively test field order, conditional visibility, and validation

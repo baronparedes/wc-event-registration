@@ -1,121 +1,79 @@
 Feature: View All Members
   As an admin
-  I want to see a paginated list of all members in the system
-  So that I can manage member profiles, search, and find members quickly
+  I want to browse, search, and filter all members in the system
+  So that I can manage member profiles, inspect contact readiness, and quickly access member tools
 
   Context: Business Rules
-    - Members list shows all members across all events
-    - Each member shows: Member ID, Full Name, Email, Role, Category, Created Date
-    - Members are paginated with configurable page size (20, 50, or 100 per page)
-    - Admin can search members by: ID, full name, first name, last name, or email
-    - Search is debounced (waits for typing to stop before searching)
-    - Members can be sorted by: created date or member ID
-    - Members are displayed with action buttons: View Details, Edit, Update ID, Delete
-    - Page size preference is remembered in session
-    - Total member count displayed
+    - The Members workspace is organized into three tabs: Directory, Dashboard, and Excuses & Leaves
+    - The Directory lists all members across the system and loads additional records automatically via infinite scroll
+    - Admins can search members by full name, first name, last name, nickname, email address, or member ID (with debounced auto-search)
+    - Admins can filter by Status: Active, Deleted, or All
+    - Admins can filter by Contact Info: All Details, Verified Email, No Mobile Number, No Email, With Mobile Number, or With Email
+    - A Clear button resets active search terms and filters back to defaults
+    - An Actions menu provides member management tools: Set App Access, Export CSV, Upload CSV, and Sync Google Sheet
+    - On desktop viewports, members are displayed in a table with columns: Avatar, Full Name (including nickname and CCF VMT badge when applicable), Member ID, Status, Last Activity, Email (with verified indicator), Phone (with quick contact buttons), Role, Category, Joined, and Actions
+    - On mobile viewports, members are displayed as responsive cards showing key identity, status, contact, role, and quick actions
+    - Total matching member count is displayed
 
-  Scenario: View all members in system
-    Given I'm logged in as an admin
+  Scenario: View members directory on desktop
+    Given I am logged in as an admin on a desktop device
     When I navigate to the Members page
-    Then I see a paginated list of all members
-    And each member row shows: ID, Full Name, Email, Role, Category, Created Date
-    And I see action buttons for each member
+    Then I see the Directory, Dashboard, and Excuses & Leaves tabs with Directory active
+    And I see a table of members displaying Avatar, Full Name (with nickname and CCF VMT badge where applicable), Member ID, Status, Last Activity, Email (with verified indicator), Phone (with contact buttons), Role, Category, Joined, and Actions
+    And I see the total member count
 
-  Scenario: See member details in list
-    Given members are displayed
-    When I look at a member row
-    Then I can see: Member ID (identifier), full name, email address
-    And Role (if set: Attendee, Volunteer, Staff, etc.)
-    And Category (if set: Participant, Organizer, etc.)
-    And creation date (when member was added to system)
-
-  Scenario: Search members by ID
-    Given I'm on the Members page
-    When I enter a member ID in the search box (e.g., "1324250891")
-    And I wait for auto-search or press Enter
-    Then the list filters to show members matching that ID
-    And search is exact or prefix-match (partial IDs find matches)
-
-  Scenario: Search members by name
-    Given I'm on the Members page
-    When I enter a first or last name in the search box (e.g., "John" or "Smith")
-    And I wait for auto-search
-    Then the list filters to show members with matching names
-    And partial matches work (case-insensitive)
-    And both first and last name searches work
-
-  Scenario: Search members by email
-    Given I'm on the Members page
-    When I enter an email address or partial email in the search box
-    And I wait for auto-search
-    Then the list filters to members with matching email
-
-  Scenario: Clear search and see all members
-    Given I've searched for members
-    When I clear the search box or click a clear button
-    Then the search is cleared
-    And all members are displayed again
-
-  Scenario: Sort members by created date
-    Given I'm viewing the members list
-    When I click "Created Date" column header
-    Then members sort by creation date
-    And clicking again reverses order (newest/oldest)
-    And sort indicator shows current sort direction
-
-  Scenario: Sort members by ID
-    Given I'm viewing the members list
-    When I click "Member ID" column header
-    Then members sort by ID (alphanumeric)
-    And clicking again reverses sort order
-    And all members can be sorted by ID
-
-  Scenario: Navigate between pages
-    Given members list has multiple pages
-    When I click "Next" or a page number
-    Then I navigate to that page
-    And new members load
-    And pagination controls update to show current page
-
-  Scenario: Change page size
-    Given I'm viewing the members list
-    When I click page size dropdown (showing 20, 50, 100)
-    And I select 50 per page
-    Then page reloads showing 50 members
-    And pagination controls update
-    And my preference is remembered
-
-  Scenario: See total member count
-    Given I'm on the members list
-    Then I see: "Showing X of Y members"
-    And total count reflects all members or filtered results (if searching)
-
-  Scenario: View member action buttons
-    Given I'm viewing the members list
-    When I see each member row
-    Then action buttons are available:
-      - "View Details" to see full profile
-      - "Edit" to modify member info
-      - "Update ID" to change member ID
-      - Possibly "Delete" to remove member
-
-  Scenario: No members exist yet
-    Given no members have been created
+  Scenario: View members directory on mobile
+    Given I am logged in as an admin on a mobile device
     When I navigate to the Members page
-    Then I see empty state message
-    And message: "No members yet"
-    And I see button to "Add Member" or "Create Member"
+    Then I see members rendered as mobile cards instead of a desktop table
+    And each card displays the member's avatar, name, nickname, role, status, contact information, and action options
 
-  Scenario: Filter by role (if available)
-    Given members with different roles exist
-    When I click a role filter (e.g., show only "Staff")
-    Then list shows only members with that role
-    And other roles are hidden
-    And I can click "All" to see all roles again
+  Scenario: Load more members with infinite scroll
+    Given the Members Directory has more members than fit in the initial batch
+    When I scroll to the bottom of the member list
+    Then the next batch of members loads automatically without page-number controls
+    And the newly loaded members append seamlessly to the list
 
-  Scenario: Bulk actions on members (if available)
-    Given I'm viewing multiple members
-    When I select checkboxes on multiple members
-    Then I see bulk action options
-    And I can perform actions like "Delete Selected" or "Export Selected"
-    And I must confirm before applying bulk actions
+  Scenario: Search members by name, nickname, email, or Member ID
+    Given I am on the Members Directory tab
+    When I enter a member's name, nickname, email address, or Member ID in the search box
+    And I wait briefly for auto-search to run
+    Then the list filters to show matching members (case-insensitive partial match)
+    And the displayed member count reflects the filtered results
+
+  Scenario: Filter members by status and contact info
+    Given I am on the Members Directory tab
+    When I select "Deleted" from the Status filter
+    Then the list updates to display only soft-deleted members
+    When I switch Status back to "Active" and select "No Mobile Number" from the Contact Info filter
+    Then the list updates to show only active members missing a mobile number
+    And I can switch Contact Info between All Details, Verified Email, No Mobile Number, No Email, With Mobile Number, and With Email
+
+  Scenario: Clear active search and filters
+    Given I have entered a search term and applied Status and Contact Info filters
+    When I click the "Clear" button
+    Then the search query and all filters reset to their default states
+    And the default member directory list is displayed again
+
+  Scenario: Access member management tools from the Actions menu
+    Given I am on the Members Directory tab
+    When I open the "Actions" menu
+    Then I see options to:
+      - Set App Access
+      - Export CSV
+      - Upload CSV
+      - Sync Google Sheet
+    And selecting an action opens the corresponding workflow or triggers the export
+
+  Scenario: Switch between Directory, Dashboard, and Excuses & Leaves tabs
+    Given I am on the Members page
+    When I select the "Dashboard" tab
+    Then I see the Members Analytics Dashboard
+    When I select the "Excuses & Leaves" tab
+    Then I see the Members Excuses & Long Leaves directory
+
+  Scenario: Empty state when no members match filters
+    Given I apply a search query or filter combination with no matching members
+    When the list updates
+    Then I see an empty state message indicating no members matched
+    And I can clear filters or create a new member

@@ -4,19 +4,26 @@ Feature: Stand-In Recommender Modal
   So that I can quickly fill empty spots caused by excused members or shortages
 
   Context: Business Rules
-    - Recommendations are based on volunteers matching the required role, schedule availability, and their historical attendance reliability (turnup rate).
-    - Administrators can request multiple stand-ins (up to 15).
-    - Candidates are ranked, and top matches are highlighted.
-    - The system provides personalized outreach templates for Viber, SMS, and Email.
-    - Administrators can select candidates and either copy bulk recipient lists/messages or use 1-click individual outreach.
+    - The Stand-In Recommender is launched from a deficit card in the Hub Calendar Volunteer Staffing Modeler
+    - Candidate evaluation is privacy-safe, ranking eligible volunteers by role match, schedule availability, and historical attendance reliability without transmitting personal contact details during scoring
+    - Volunteers are labeled with neutral reliability tiers: Regular, Occasional, or Infrequent
+    - Recommendation results are cached for fast re-opening and include a manual "Refresh" action to recalculate fresh recommendations on demand
+    - Administrators can request multiple stand-ins (up to 15) using a stepper
+    - Candidates are ranked and top matches are highlighted
+    - The system provides personalized outreach templates for Viber, SMS, and Email
+    - Administrators can select candidates and either copy bulk recipient lists/messages or use 1-click individual outreach
 
-  Scenario: Admin views stand-in recommendations
+  Scenario: Admin views cached stand-in recommendations and refreshes on demand
     Given I am authenticated as an administrator
-    And I open the Stand-In Recommender modal for a specific date, time slot, and role
-    Then I see a list of recommended walk-in candidates
-    And each candidate displays their name, contact info, attendance reliability tier, and a reasoning for their recommendation
+    And I open the Stand-In Recommender modal from a staffing deficit card for a specific date, time slot, and role
+    Then I see a ranked list of recommended walk-in candidates evaluated in a privacy-safe manner
+    And each candidate displays their name, contact info, neutral reliability tier (Regular, Occasional, or Infrequent), and a reasoning for their recommendation
     And the top ranked candidate is marked as "Top Match"
     And I can adjust the number of needed walk-ins using a stepper
+    When I reopen the modal shortly afterward
+    Then cached recommendations load immediately without unnecessary recalculation
+    When I click "Refresh"
+    Then the system re-evaluates the candidate pool and updates the recommendations
 
   Scenario: Admin selects candidates for outreach
     Given I am viewing the Stand-In Recommender modal with a list of candidates

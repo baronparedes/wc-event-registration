@@ -200,22 +200,14 @@ Fetches all historical snapshots for a given user ID, ordered by effective date 
 export function useUserCommitmentHistoryQuery(userId: string) {
   return useQuery({
     queryKey: ['user_commitment_history', userId],
-    queryFn: async (): Promise<UserCommitmentSnapshot[]> => {
-      const { data, error } = await supabase
-        .from('user_commitment_history')
-        .select('*')
-        .eq('user_id', userId)
-        .order('effective_date', { ascending: false })
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      return (data as unknown as UserCommitmentSnapshot[]) || [];
-    },
+    queryFn: () => fetchUserCommitmentHistory(userId),
     enabled: Boolean(userId),
     staleTime: 5 * 60 * 1000,
   });
 }
 ```
+
+_(The underlying query on `public.user_commitment_history` ordered by `effective_date DESC, created_at DESC` lives in `src/lib/domain/services/api.ts` per domain API boundary rules.)_
 
 ### Snapshot Resolution (`src/lib/domain/services/service-matrix.ts`)
 

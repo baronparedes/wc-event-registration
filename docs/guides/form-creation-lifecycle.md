@@ -54,15 +54,19 @@ graph TD
 
 ### C. Configurable Properties & Settings
 
-| Property           | Type / Options                                                                   | Description                                             |
-| :----------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------ |
-| `title`            | `string` (min 1 char)                                                            | Human-readable form title.                              |
-| `slug`             | `string` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`)                                          | Unique URL slug identifier.                             |
-| `description`      | `string` (optional Markdown)                                                     | Form description displayed at top of submission view.   |
-| `status`           | `'draft'` \| `'published'` \| `'archived'`                                       | Form publication lifecycle state. Default is `'draft'`. |
-| `audience`         | `'members'` \| `'public'` \| `'members_and_public'`                              | Allowed target audience.                                |
-| `duplicate_policy` | `'block'` \| `'allow_update'` \| `'allow_multiple'` \| `'allow_multiple_update'` | Duplicate submission policy per respondent.             |
-| `metadata`         | `jsonb` (e.g. `send_email_after_completion`)                                     | Additional form behavioral flags.                       |
+| Property               | Type / Options                                                                                       | Description                                                                                        |
+| :--------------------- | :--------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------- |
+| `title`                | `string` (min 1 char)                                                                                | Human-readable form title.                                                                         |
+| `slug`                 | `string` (`^[a-z0-9]+(?:-[a-z0-9]+)*$`)                                                              | Unique URL slug identifier.                                                                        |
+| `description`          | `string` (optional Markdown)                                                                         | Form description displayed at top of submission view.                                              |
+| `status`               | `'draft'` \| `'published'` \| `'archived'`                                                           | Form publication lifecycle state. Default is `'draft'`.                                            |
+| `audience`             | `'members'` \| `'public'` \| `'members_and_public'`                                                  | Allowed target audience.                                                                           |
+| `duplicate_policy`     | `'block'` \| `'allow_update'` \| `'allow_multiple'` \| `'allow_multiple_update'`                     | Duplicate submission policy per respondent.                                                        |
+| `submission_opens_at`  | `string \| null` (optional ISO timestamp)                                                            | Optional window start; upcoming forms are hidden from Hub and blocked until open.                  |
+| `submission_closes_at` | `string \| null` (optional ISO timestamp)                                                            | Optional window end; must be after `submission_opens_at` when both are specified.                  |
+| `metadata`             | `jsonb` (`send_email_after_completion`, `member_lookup_mode`, `requires_approval`, `approver_email`) | Additional form behavioral flags, kiosk lookup mode (`both`/`rfid`/`name`), and approval settings. |
+
+Additional creation and review capabilities include **Draft with Hub AI** (`EntityBlueprintAiModal`) directly inside the form editor and **Form Preview** (`/admin/forms/:id/preview`) with validation checks and audience switching.
 
 ---
 
@@ -71,19 +75,23 @@ graph TD
 Validation is enforced in `src/lib/domain/forms/schemas.ts`:
 
 ```typescript
-export const adminFormInputSchema = z.object({
-  slug: z
-    .string()
-    .trim()
-    .min(1, 'Slug is required')
-    .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens'),
-  title: z.string().trim().min(1, 'Title is required'),
-  description: z.string().trim().nullable().optional(),
-  status: z.enum(['draft', 'published', 'archived']),
-  duplicate_policy: z.enum(['block', 'allow_update', 'allow_multiple', 'allow_multiple_update']),
-  audience: z.enum(['members', 'public', 'members_and_public']),
-  metadata: z.record(z.string(), z.unknown()).optional(),
-});
+export const adminFormInputSchema = z
+  .object({
+    slug: z
+      .string()
+      .trim()
+      .min(1, 'Slug is required')
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase alphanumeric with hyphens'),
+    title: z.string().trim().min(1, 'Title is required'),
+    description: z.string().trim().nullable().optional(),
+    status: z.enum(['draft', 'published', 'archived']),
+    duplicate_policy: z.enum(['block', 'allow_update', 'allow_multiple', 'allow_multiple_update']),
+    audience: z.enum(['members', 'public', 'members_and_public']),
+    submission_opens_at: z.string().nullable().optional(),
+    submission_closes_at: z.string().nullable().optional(),
+    metadata: z.record(z.string(), z.unknown()).optional(),
+  })
+  .superRefine(/* validates submission_closes_at > submission_opens_at */);
 ```
 
 ---
@@ -92,15 +100,17 @@ export const adminFormInputSchema = z.object({
 
 After an initial form shell is created, administrators customize the questionnaire with **Form Fields**.
 
-### A. Supported Field Types (`EventFieldType`)
+### A. Supported Field Types (`FormFieldType`)
 
-The forms subsystem supports all 13 standard field types:
+The forms subsystem supports 14 field types:
 
 - **Text & Longform**: `text`, `textarea`
 - **Numeric & Contact**: `number`, `email`, `phone`
 - **Choice / Selection**: `select`, `radio`, `checkbox`, `multi_select`
 - **Temporal**: `date`, `datetime`
-- **Specialty**: `boolean`, `color_picker`
+- **Specialty**: `boolean`, `rating` (1–10 scale), `required_approval` (multi-approver specific user or role target)
+
+_(Note: `color_picker` is supported on Events and Attendance Fields, not Forms.)_
 
 ### B. Audience Applicability (`FormFieldApplicability`)
 
@@ -123,25 +133,9 @@ Each form field can be targeted to specific audience segments:
 
 ---
 
-## 5. Persistence Layer (`useFormMutations.ts`)
+## 5. Persistence Layer (`src/lib/domain/forms/api.ts` & Mutation Hooks)
 
-Direct database operations in TanStack React Query hooks:
-
-```typescript
-// Create base form
-const { data: form, error } = await supabase
-  .from('forms')
-  .insert(data)
-  .select()
-  .single();
-
-// Create form field
-const { data: field, error } = await supabase
-  .from('form_fields')
-  .insert({ ...fieldData, form_id: formId })
-  .select()
-  .single();
-```
+Per domain API boundary rules, Supabase database and Edge Function operations live in `src/lib/domain/forms/api.ts` and are invoked by individual mutation hooks in `src/hooks/domain/forms/mutations/` (`useSaveFormMutation`, `useSaveFormFieldMutation`, `useDeleteFormFieldMutation`, `useReorderFormFieldsMutation`, `useDuplicateFormMutation`, `useSubmitFormMutation`).
 
 ### Cache Management
 

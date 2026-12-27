@@ -1,67 +1,65 @@
-Feature: Import Members via CSV
+Feature: Import and Sync Members
   As an admin
-  I want to upload a CSV of members
-  So that I can add or update many member profiles in one operation
+  I want to import members via CSV or sync with Google Sheets
+  So that I can add or update many member profiles accurately in one controlled operation
 
   Context: Business Rules
-    - Import is based on CSV column headers, not column order
-    - Required member identity fields are RFID (Member ID), Firstname, Surname, and Nickname
-    - I see a preview before committing the import
-    - Preview shows which rows will be inserted, updated, or rejected
-    - If any row has an error, the whole batch is rejected (all-or-nothing)
-    - Non-core columns are saved as member metadata
-    - Upsert rule 1: if RFID matches an existing member, that member is updated
-    - Upsert rule 2: if RFID does not match but Firstname + Surname + Nickname matches exactly one member, that member's RFID is updated and profile is updated
-    - If RFID match and name-triplet match point to different members, the row is rejected as conflict
+    - The member import workspace provides multi-source tabs: CSV Upload, Google Sheet Sync, and Google Sheet Reverse Sync
+    - Import matches columns by header name rather than column order
+    - Six fields are required for every imported member row: Member ID (RFID), First Name, Last Name, Nickname, Role, and Category
+    - A collapsible CSV format guide explains expected headers and provides a one-click copy template action
+    - Admins always review a preview before committing changes, showing which rows will be inserted, updated, have their Member ID updated, or rejected with errors
+    - Preview rows are expandable to inspect field-by-field before-and-after diffs
+    - Committing changes requires passing through a pre-commit confirmation dialog summarizing the operation
+    - Validation is all-or-nothing: if any row has a validation error or identity conflict, committing the batch is blocked until resolved
+    - Non-core columns are preserved as member metadata
+    - Upsert rule 1: if Member ID matches an existing member, that member is updated
+    - Upsert rule 2: if Member ID does not match but First Name + Last Name + Nickname matches exactly one existing member, that member's Member ID and profile are updated
+    - If a Member ID match and a name-triplet match point to different existing members, the row is flagged as a conflict
 
-  Scenario: Upload CSV and preview changes before commit
-    Given I'm on the Import Members CSV page
-    When I upload a valid CSV file
-    Then I see a preview list with each row marked as:
-      - Insert
-      - Update
-      - Update Member ID
-      - Error
-    And I see total counts for each preview outcome
-    And I can choose to cancel or commit
+  Scenario: View CSV format guide and copy template
+    Given I am on the Import Members page under the CSV Upload tab
+    When I expand the collapsible CSV format guide
+    Then I see the list of required and optional column headers
+    And I can click "Copy Template" to copy a ready-to-use header template to my clipboard
 
-  Scenario: Reordered columns are accepted
-    Given my CSV has all required headers
-    And the header order is different from the template
+  Scenario: Upload CSV, inspect expandable field diffs, and commit with confirmation
+    Given I am on the CSV Upload tab
+    When I upload a valid CSV containing all 6 required fields (Member ID, First Name, Last Name, Nickname, Role, Category)
+    Then I see a preview summarizing total counts for Insert, Update, Update Member ID, and Error rows
+    When I expand an updated row in the preview
+    Then I see a row-level field diff comparing current values to incoming values
+    When I click to commit the import
+    Then a pre-commit confirmation dialog appears summarizing the changes to be applied
+    When I confirm in the dialog
+    Then all valid changes are applied atomically and a success summary is shown
+
+  Scenario: Missing any of the 6 required fields blocks commit
+    Given my CSV has a row missing Role or Category or Nickname
     When I upload the file
-    Then the system maps data by header name
-    And preview results are shown correctly
+    Then the affected row is marked with a clear validation error in the preview
+    And the commit action is blocked until all errors are fixed
 
-  Scenario: Missing required identity field blocks import
-    Given a CSV row is missing Nickname
+  Scenario: Single row conflict rejects the entire batch
+    Given my CSV contains multiple valid rows and 1 row where Member ID matches one member while First Name + Last Name + Nickname matches a different member
     When I upload the file
-    Then the row is marked with validation error
-    And commit is blocked until errors are resolved
+    Then the conflicting row is marked as a conflict with row-level details
+    And the batch cannot be committed so no member records are partially changed
 
-  Scenario: Any single row error rejects the whole batch
-    Given my CSV has 200 rows
-    And 1 row has an identity conflict
-    When I commit the import
-    Then the import fails
-    And no member records are changed
-    And I see row-level error details
+  Scenario: Member ID updated via matching name triplet
+    Given an existing member matches on First Name, Last Name, and Nickname
+    And the uploaded row provides a new Member ID for that person
+    When I preview and confirm the import
+    Then the row is categorized as "Update Member ID"
+    And the member's Member ID and profile fields are updated upon commit
 
-  Scenario: Non-core columns are stored as metadata
-    Given my CSV includes Role, Category, SR_PWD, and Sunday columns
-    When I import successfully
-    Then core member profile fields are updated normally
-    And all non-core columns are saved as member metadata
+  Scenario: Sync members from Google Sheet
+    Given I am on the Import Members page
+    When I switch to the "Google Sheet Sync" tab
+    And I load data from the configured Google Sheet
+    Then I see the same preview, expandable row-level field diffs, validation checks, and pre-commit confirmation dialog before applying changes
 
-  Scenario: RFID changed for an existing member by name triplet
-    Given a member already exists with matching Firstname, Surname, and Nickname
-    And my CSV row has a new RFID for that same person
-    When I commit the import
-    Then the member's RFID is updated
-    And the row is counted as "Update Member ID"
-
-  Scenario: Conflict between RFID match and name-triplet match
-    Given RFID in a row matches one existing member
-    And Firstname + Surname + Nickname matches a different existing member
-    When I upload or commit the import
-    Then the row is marked as conflict
-    And the batch cannot be committed
+  Scenario: Reverse sync members to Google Sheet
+    Given I am on the Import Members page
+    When I switch to the "Google Sheet Reverse Sync" tab
+    Then I can review and push current platform member records back to the linked Google Sheet with confirmation

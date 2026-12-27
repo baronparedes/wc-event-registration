@@ -1,97 +1,65 @@
-Feature: Admin Authentication Protection
-  As the system
-  I want to require authentication before allowing access to admin pages
-  So that only authorized admins can manage events, registrations, and members
+Feature: Authentication and Permission Protection
+  As the platform
+  I want to protect administrative pages with authentication and granular role permissions
+  So that only authorized personnel can access each operational area while masking restricted routes from unauthorized users
 
   Context: Business Rules
-    - All admin routes (/admin/*) require valid authenticated session
-    - Public routes (home, event registration) are accessible without authentication
-    - Unauthenticated users attempting to access admin pages are redirected to login
-    - After login, users are redirected to their intended destination (if available)
-    - Session persists across page refreshes and browser tabs
-    - Session expires after inactivity period (default: 24 hours or configurable)
-    - Expired sessions redirect to login with message: "Session expired. Please log in again."
-    - Logout clears session and redirects to login page
-    - User role is verified on each page load (admins table is source of truth)
+    - Public routes such as the homepage, event registration, and open forms are accessible without signing in
+    - Unauthenticated users who visit a protected administrative page are redirected to the sign-in page with their intended destination preserved
+    - Authenticated users who do not hold an administrative role are redirected to the Not Found page when visiting any administrative page, masking the existence of administrative routes without showing an "Access denied" banner
+    - Authenticated administrators who lack the specific permission required for a given administrative page are also redirected to the Not Found page
+    - Every administrative area enforces its own granular permission requirement (for example, event management, member records, recruitment, approvals, role management, or audit logs)
+    - Supported event-day attendance check-in pages include an offline exception so staff already operating a check-in session are not locked out when internet connectivity drops temporarily
+    - Sessions persist across page refreshes and browser tabs, and signing out clears the session immediately
+    - Role and permission changes take effect when the user's authorization context refreshes
 
-  Scenario: Unauthenticated user redirected to login
-    Given I am not logged in
-    When I try to access /admin/events
-    Then I am redirected to /admin/login
-    And I see the login form
+  Scenario: Unauthenticated user is redirected to sign in with return destination
+    Given I am not signed in
+    When I try to visit an administrative page such as the events management list
+    Then I am redirected to the sign-in page
+    And my intended administrative destination is preserved
+    When I sign in with an authorized administrative account
+    Then I am returned directly to the events management list
 
-  Scenario: Authenticated user can access admin dashboard
-    Given I am logged in as an admin
-    When I navigate to /admin/events
-    Then the events page loads
-    And I see the events list
-    And I can access admin features
+  Scenario: Authenticated non-admin user is redirected to Not Found to mask admin routes
+    Given I am signed in as a standard member with no administrative role
+    When I try to navigate directly to an administrative page
+    Then I am redirected to the Not Found page
+    And I do not see an "Access denied" banner or confirmation that the administrative page exists
 
-  Scenario: Redirect to intended destination after login
-    Given I am not logged in
-    When I visit /admin/events
-    And I am redirected to /admin/login
-    And I log in successfully
-    Then I am redirected back to /admin/events (my intended destination)
-    And not to generic dashboard
+  Scenario: Administrator lacking a specific permission is redirected to Not Found
+    Given I am signed in with an administrative role that has permission to manage recruitment
+    And my role does not have permission to manage administrative roles or view audit logs
+    When I try to navigate directly to the User Roles or Audit Logs settings page
+    Then I am redirected to the Not Found page
+    And I cannot view or interact with that restricted area
 
-  Scenario: Session persists on page refresh
-    Given I am logged in
-    When I refresh the browser (Cmd+R or F5)
-    Then my session is maintained
-    And I remain on my current page
-    And I do not need to re-authenticate
+  Scenario: Administrator with matching granular permission accesses the page
+    Given I am signed in with an administrative role that includes the required permission for the events area
+    When I navigate to the events management page
+    Then the page loads normally
+    And I can view and use the features permitted by my role
 
-  Scenario: Session persists across browser tabs
-    Given I log in to admin dashboard in one tab
-    When I open a new tab and visit /admin/registrations
-    Then I am already authenticated
-    And I can access admin pages in the new tab
+  Scenario: Offline exception preserves access to supported attendance check-in routes
+    Given I am an authorized check-in operator actively using a supported event attendance check-in page
+    When my device temporarily loses internet connectivity
+    Then I am not redirected away to the sign-in or Not Found page
+    And I can continue working with the supported offline check-in experience until connectivity returns
 
-  Scenario: Admin logout clears session
-    Given I am logged in
-    When I click "Logout" button
+  Scenario: Revoked permissions take effect on reload
+    Given I am signed in as an administrator viewing an administrative page
+    When a Super Admin revokes my administrative role or removes the permission for that area
+    And I reload or navigate to that page
+    Then my updated permissions are verified
+    And I am redirected to the Not Found page
+
+  Scenario: Signing out clears the session and protects administrative routes
+    Given I am signed in as an administrator
+    When I click "Sign Out"
     Then my session is cleared
-    And I am redirected to /admin/login
-    And if I try to access /admin/events, I'm redirected to login
+    And if I subsequently try to visit an administrative page, I am redirected to the sign-in page
 
-  Scenario: Session expires after inactivity
-    Given I am logged in and have been idle for extended period (e.g., 24 hours)
-    When I try to access an admin page
-    Then my session has expired
-    And I am redirected to /admin/login
-    And I see message: "Your session has expired. Please log in again."
-
-  Scenario: Non-admin user cannot access admin pages
-    Given a user exists but is not in the admin list
-    When they log in (if authentication allows non-admins)
-    And they try to access /admin/events
-    Then they are redirected
-    And they see message: "Access denied. You do not have permission to access this page."
-
-  Scenario: Role verification on each page load
-    Given I am logged in
-    When I am removed from admin list by another admin
-    And I refresh an admin page
-    Then my session is checked
-    And if no longer admin, I'm logged out and redirected to login
-
-  Scenario: Protected API endpoints require authentication
-    Given I have a valid session token
-    When I make API requests to admin endpoints (e.g., GET /api/admin/events)
-    Then requests succeed with valid data
-    When I make requests without valid token
-    Then requests fail with: "Unauthorized" (401)
-    And I am not given access to admin data
-
-  Scenario: Login page not accessible when already authenticated
-    Given I am already logged in
-    When I navigate directly to /admin/login
-    Then I am automatically redirected to /admin/events (or dashboard)
-    And I do not see the login form
-
-  Scenario: Public routes accessible without authentication
-    Given I am not logged in
-    When I visit: / (home), /events/[slug]/register, etc.
-    Then these pages load normally
-    And I can browse events and register without authentication
+  Scenario: Public pages remain accessible without signing in
+    Given I am not signed in
+    When I visit the homepage, an open event registration page, or a public form
+    Then the page loads normally without prompting me to sign in

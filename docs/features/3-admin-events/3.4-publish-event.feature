@@ -1,96 +1,45 @@
 Feature: Publish Event
   As an admin
-  I want to publish a draft event to make it visible for public registration
-  So that members can register for the event
+  I want to review publish readiness and publish a draft event to the Welcome Hub
+  So that members and guests can view the event and register when registration opens
 
   Context: Business Rules
-    - Only draft events can be published; published/archived events cannot be re-published
-    - Publishing enforces strict requirements to prevent incomplete events:
-      - Event must have at least 1 registration field configured
-      - Event must have title and description
-      - Event must have valid event dates (start date in future or today)
-      - Registration closing date must be before event start date
-      - At least one of the above checks must pass for publication to succeed
-    - Published events become visible on public homepage
-    - Public registration opens according to event's registration_opens_at date
-    - Published events show a "Published" badge on events list
-    - Admin can see a requirements checklist before publishing to confirm readiness
-    - Publishing is one-way: once published, event can only be archived (not reverted to draft)
+    - Only Draft events can be published
+    - An inline publish requirements checklist on the draft event shows which required publishing details are complete and which are still missing (such as title, slug, event dates, and registration dates)
+    - Zero-field events (events with no custom registration fields) CAN be published; having registration fields is optional
+    - Event start dates do not have to be strictly in the future, and registration closing date does not have to be strictly before the event start date (supporting same-day and on-site registration)
+    - Publishing makes the event visible on the Welcome Hub and enables its Event Countdown and registration links
+    - Publishing is reversible: a Published event can be returned to Draft status using "Restore to Draft"
 
-  Scenario: Successfully publish draft event with all requirements met
-    Given I'm viewing a draft event with all requirements complete:
-      - Title and description filled
-      - At least 1 registration field configured
-      - Event dates set to future dates
-      - Registration closing date before event start
-    When I click "Publish Event"
-    Then a confirmation dialog appears showing the requirements checklist
-    And all items show green checkmarks (requirements satisfied)
-    And I can click "Confirm Publish"
-    And the event status changes to Published
-    And I see success message: "Event published successfully"
+  Scenario: Successfully publish a draft event when inline checklist requirements are met
+    Given I am viewing a Draft event
+    And all items in the inline publish requirements checklist are satisfied
+    When I click "Publish Event" and confirm
+    Then the event status changes to Published
+    And I see a success message
+    And the event becomes visible on the Welcome Hub
 
-  Scenario: See requirements checklist before publishing
-    Given I'm on a draft event details page
-    When I click "Publish Event"
-    Then a requirements dialog appears showing:
-      - ✓ Event title and description
-      - ✓ At least 1 registration field
-      - ✓ Valid event dates (start in future)
-      - ✓ Registration closes before event starts
-    And green checkmarks show satisfied requirements
-    And red X marks show unsatisfied requirements
-    And a disabled Publish button if requirements are not met
+  Scenario: Publish a zero-field event
+    Given I am viewing a Draft event with no custom registration fields configured
+    And all required event details in the inline publish checklist are complete
+    When I click "Publish Event" and confirm
+    Then the event publishes successfully without requiring any registration fields
 
-  Scenario: Fail to publish without required registration field
-    Given I'm on a draft event with no registration fields
-    When I click "Publish Event"
-    Then the requirements dialog shows:
-      - ✗ At least 1 registration field (requirement not met)
-    And the Publish button is disabled
-    And I see message: "Please add at least 1 registration field before publishing"
-    And I'm guided to Configure Fields page
+  Scenario: Publish an event with same-day or overlapping registration window
+    Given I am viewing a Draft event whose registration closes during or after the event start time for on-site check-in
+    And all required event details in the inline publish checklist are complete
+    When I click "Publish Event" and confirm
+    Then the event publishes successfully
 
-  Scenario: Fail to publish with past event dates
-    Given I'm on a draft event
-    When event start date is in the past
-    And I click "Publish Event"
-    Then requirements dialog shows:
-      - ✗ Event dates must be in future (requirement not met)
-    And Publish button is disabled
-    And message: "Event start date must be in the future"
+  Scenario: Inline publish requirements checklist highlights missing details
+    Given I am viewing a Draft event that is missing required details (such as registration dates or event dates)
+    When I view the inline publish requirements checklist
+    Then completed items are marked satisfied and missing items are clearly flagged
+    And the "Publish Event" action is disabled until the missing items are filled in
 
-  Scenario: Fail to publish with registration dates after event
-    Given I'm on a draft event
-    When registration closing date is after event end date
-    And I click "Publish Event"
-    Then requirements dialog shows:
-      - ✗ Registration must close before event starts (requirement not met)
-    And Publish button is disabled
-    And message explaining the date constraint
-
-  Scenario: Cancel publish and return to event
-    Given I see the requirements/confirmation dialog
-    When I click "Cancel" on the dialog
-    Then the dialog closes
-    And I return to the event details page
-    And event remains in Draft status (not published)
-
-  Scenario: Published event now visible to public
-    Given I've successfully published an event
-    When a public user visits the homepage
-    Then they see this event in the appropriate category (Open, Upcoming, or Past based on registration dates)
-    And they can click to register
-
-  Scenario: See success confirmation after publish
-    Given I've clicked Confirm Publish
-    When the publish completes successfully
-    Then I see: "Event published successfully"
-    And event status badge changes to "Published"
-    And I can now click buttons like Archive, View Registrations
-
-  Scenario: Published event shows publication timestamp
-    Given I've just published an event
-    When I view event details
-    Then I see a field showing when it was published: "Published on [date/time]"
-    And this timestamp is read-only
+  Scenario: Revert a published event back to Draft
+    Given an event is currently Published
+    When I choose "Restore to Draft" and confirm
+    Then the event status returns to Draft
+    And it is hidden from public visitors on the Welcome Hub
+    And I can edit and re-publish it later

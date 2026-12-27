@@ -1,19 +1,19 @@
 # Future Features Roadmap
 
-This folder contains planned features not yet implemented in the Event Registration Platform. These features represent the product roadmap and prioritization for post-launch phases.
+This folder contains planned features not yet implemented in the Event Registration Platform. These features represent the product roadmap and prioritization for upcoming phases.
 
 ## Overview
 
-**Current Status**: Phase 6 (Hardening and Extensibility) - Gates C and D in progress
+**Current Status**: Active Production Platform (v1.2+)
 
-**Time Horizon**: Planned for implementation after production readiness gates are passed and initial launch is stable.
+**Time Horizon**: Backlog of planned enhancements prioritized by business impact and architectural readiness.
 
 ## Future Features (Planned)
 
 ### 8.1 Event Scoping - Admin Limited to Their Events
 
 **Priority**: High | **Complexity**: Medium | **Effort**: 3-4 weeks  
-**Depends on**: Base admin architecture (complete)
+**Depends on**: Backend-driven RBAC architecture (complete)
 
 Admin access control for multi-tenant support. Large organizations can have multiple admins, each managing their own set of events without visibility into others' data.
 
@@ -52,7 +52,7 @@ Background job processing for CSV exports. Instead of blocking the UI, exports a
 **Priority**: High | **Complexity**: High | **Effort**: 4-5 weeks  
 **Depends on**: Data collection baseline; aggregation functions
 
-Business intelligence dashboard showing registration trends, completion rates, demographic breakdowns, and anomalies.
+Cross-platform business intelligence dashboard showing registration trends, completion rates, demographic breakdowns, custom report builder, and anomalies (beyond existing domain-specific dashboards for attendance, members, services, and notifications).
 
 **Business value**: Enables data-driven event planning and ROI analysis; identifies registration bottlenecks; early warning system for low registration.
 
@@ -67,21 +67,12 @@ Business intelligence dashboard showing registration trends, completion rates, d
 
 ---
 
-### 8.4 Member Import - Bulk CSV Upload
-
-**Status**: Implemented  
-**Reference**: See `docs/features/6-admin-members/6.5-import-members-csv.feature`
-
-This feature has moved from roadmap to implemented Admin Members capabilities.
-
----
-
 ### 8.5 Role-Based Field Visibility
 
 **Priority**: Medium | **Complexity**: Medium-High | **Effort**: 3-4 weeks  
-**Depends on**: Dynamic field system (complete); member roles (partially implemented)
+**Depends on**: Dynamic field system & conditional visibility (complete); member roles (complete)
 
-Configure registration fields to show/hide based on member role. Different member types (Attendee, Volunteer, Staff) see different forms for the same event.
+Configure registration fields to show/hide based on member role (distinct from field-to-field conditional visibility and option capacity by role). Different member types see different forms for the same event.
 
 **Business value**: Customized registration flows for different participant types; reduces cognitive load (members see only relevant fields); supports complex event scenarios.
 
@@ -98,7 +89,7 @@ Configure registration fields to show/hide based on member role. Different membe
 ### 8.7 Combined Registrations View
 
 **Priority**: Low | **Complexity**: Medium | **Effort**: 2-3 hours  
-**Depends on**: Current separate registration pages (complete)
+**Depends on**: Current separate member and public registration pages (complete)
 
 Unified registration list combining member registrations and public guest registrations on a single admin page.
 
@@ -109,87 +100,43 @@ Unified registration list combining member registrations and public guest regist
 - Admin navigates to Registrations page and sees all attendees sorted by name
 - Can search across all attendees (members and guests)
 - Clicking a row opens the appropriate detail page based on type
-- Pagination works correctly across combined dataset
+- Infinite scroll works correctly across combined dataset
 - Export includes both registration types with type indicators
 
 ---
 
-## Prioritization Framework
+## Recently Graduated to Implemented Features
 
-Priorities assigned based on:
+- **Member Import - Bulk CSV Upload** (formerly 8.4): Now documented in [6.5-import-members-csv.feature](../6-admin-members/6.5-import-members-csv.feature).
+- **Event-Day Attendance Tracking** (formerly 8.6): Now documented in [8-event-day-attendance-tracking/](../8-event-day-attendance-tracking/).
 
-1. **Impact**: How much business/user value does this add?
-2. **Dependencies**: What must be complete first?
-3. **Complexity**: How many systems/components does this touch?
-4. **Time**: Est. effort required
-
-### Tier 1 (High Priority - Q3-Q4 2026)
-
-- **Analytics Dashboard** (8.3): Enables data-driven decisions; medium risk
-- **Event Scoping** (8.1): Enables multi-tenant deployment; medium risk
-
-### Tier 2 (Medium Priority - Q4 2026 - Q1 2027)
-
-- **Async CSV Export** (8.2): Improves performance for large datasets; medium risk
-- **Role-Based Visibility** (8.5): Enables complex scenarios; higher complexity
+---
 
 ## Dependencies and Blockers
 
 ### Architectural Requirements
 
-- Async job queue system (for exports 8.2)
-- Data aggregation pipeline (for analytics 8.3)
-- Member role system hardening (for role-based visibility 8.5)
-- Admin scoping permission model (for event scoping 8.1)
+- Async job queue & storage lifecycle for large exports (8.2)
+- Cross-event data aggregation pipeline for BI analytics (8.3)
+- Event-scoped RBAC policy extensions (8.1)
 
 ### Data/Database
 
-- Audit logging framework (partially done, can be extended)
-- Aggregated metrics table (new) for analytics
-- Job queue table (new) for async exports
+- Aggregated metrics views/tables for cross-event analytics (8.3)
+- Export job tracking table (8.2)
 
-### Frontend/UX
-
-- Analytics charting library (e.g., Recharts, Chart.js)
-- Import CSV drag-drop component
-- Role management UI
-
-## Estimated Timeline
-
-**Assuming**:
-
-- 1-2 engineers working part-time on features after launch
-- Phase 6 hardening/launch takes 4-6 weeks
-- Post-launch stabilization takes 2 weeks
-
-**Roadmap**:
-
-- **Q3 2026** (July-September): Launch (Phase 6 + Gate D), stabilize
-- **Q4 2026** (October-December): Analytics (8.3) + Event Scoping (8.1)
-- **Q1 2027** (January-March): Member Import (8.4) + Async Export (8.2)
-- **Q2 2027** (April-June): Role-Based Visibility (8.5) + Q1 learnings
+_(Note: Backend-driven RBAC role management, immutable admin audit logging, and drag-and-drop CSV imports are already complete.)_
 
 ---
 
 ## How to Propose New Features
 
-1. Check existing features (docs/features/) and future list
-2. Write feature using Gherkin format (see [../README.md](../README.md) for template)
-3. Include: business value, priority justification, dependencies, estimated effort
+1. Check existing features (`docs/features/`) and the future list
+2. Write the feature using Gherkin format (see [../README.md](../README.md) for template)
+3. Include business value, priority justification, dependencies, and estimated effort
 4. Submit for review with product/stakeholder alignment
-5. Add to future/ folder once approved
+5. Add to `future/` once approved
 
 ---
 
-## Feedback and Questions
-
-For questions about planned features:
-
-- Ask product team about priority/timeline
-- Check implementation plan (docs/implementation-plan.md) for phase alignment
-- Review Gate requirements to understand blockers
-
----
-
-**Last Updated**: 2026-06-28  
-**Next Review**: After Phase 6 completion and launch
+**Last Updated**: 2026-12-27

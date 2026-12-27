@@ -1,58 +1,63 @@
-Feature: Admin User Roles Management
-  As a super administrator
-  I want to assign, view, edit, and revoke system roles for users
-  So that I can control access to different areas and capabilities of the application
+Feature: Admin User Roles and Permissions Management
+  As a Super Admin
+  I want to manage user role assignments and configure built-in and custom roles with granular permissions
+  So that I can tailor administrative access across ministry teams while safeguarding critical security controls
 
   Context: Business Rules
-    - Only users with the `super_admin` role can manage other users' roles
-    - Available roles include `super_admin`, `admin`, `slod`, `imt`, and `kiosk`
-    - A user can only have one primary administrative role assigned via this interface
-    - Super Admin roles cannot be edited or revoked through the standard interface to prevent accidental lockout
-    - Verified member profiles are indicated with a shield check icon
+    - Access to the Roles and Permissions settings page is strictly restricted to Super Admin users
+    - The interface is organized into two tabs: "User Assignments" and "Roles & Permissions"
+    - The platform includes six built-in system roles: Super Admin, Admin, SLOD, VMT, IMT, and Kiosk
+    - Super Admins can also create, edit, and delete custom roles with custom labels, descriptions, and granular permission selections
+    - Labels, descriptions, and permissions can be edited on both custom roles and non-Super Admin built-in system roles
+    - The Super Admin role itself is strictly protected from modification, editing, or revocation to prevent lockout
+    - The "Manage Admin Roles" and "View Audit Logs" permissions are strictly exclusive to Super Admin and cannot be granted to any other built-in or custom role
+    - A custom role cannot be deleted while it is currently assigned to one or more users
+    - Built-in system roles cannot be deleted
+    - Each user can hold one primary administrative role assignment, and users with a verified member profile display a shield check indicator
 
-  Scenario: View all assigned user roles
-    Given I am authenticated as a "super_admin" user
-    When I visit the "User Roles" settings page
-    Then I see a list of users with assigned roles
-    And I see each user's name, email, auth ID, assigned role badge, and assignment date
-    And I see a shield check icon next to users who have a verified member profile
+  Scenario: Super Admin views user role assignments on the User Assignments tab
+    Given I am signed in as a Super Admin
+    When I navigate to Settings → Roles & Permissions
+    Then I land on the "User Assignments" tab
+    And I see a list of users with assigned administrative roles showing each user's name, email, assigned role badge, and assignment date
+    And users who have a verified member profile display a shield check indicator
 
-  Scenario: Assign a new role to a user
-    Given I am authenticated as a "super_admin" user
-    And I am on the "User Roles" settings page
-    When I click the "Assign Role to User" button
-    Then an "Assign Role" dialog opens
-    When I select an available user from the list
-    And I select an administrative role to assign
-    And I click "Assign Role"
-    Then the dialog closes
-    And the user is added to the roles list with their new badge
-    And a success message confirms the assignment
+  Scenario: Super Admin assigns, updates, and revokes a user's administrative role
+    Given I am on the "User Assignments" tab
+    When I click "Assign Role to User", select an available user, choose a role such as "VMT", and confirm
+    Then the user appears in the assignments list with the "VMT" role badge
+    When I edit that user's assignment to a different role and save
+    Then the user's role badge updates immediately
+    When I revoke that user's role and confirm the warning dialog
+    Then the user is removed from the assignments list and reverts to standard member access
 
-  Scenario: Edit an existing user's role
-    Given I am authenticated as a "super_admin" user
-    And I am viewing the assigned user roles list
-    When I click the "Edit" action for a standard admin user
-    Then an "Edit Role" dialog opens showing their current assignment
-    When I select a different role from the dropdown
-    And I click "Save Changes"
-    Then the dialog closes
-    And the user's role badge updates in the list
-    And a success message confirms the update
+  Scenario: Super Admin creates a custom role with tailored permissions
+    Given I am signed in as a Super Admin
+    When I switch to the "Roles & Permissions" tab
+    And I click to create a new custom role
+    And I enter a role name, label, description, and select permitted capabilities such as Events and Forms management
+    And I save the role
+    Then the new custom role appears in the roles list
+    And it becomes selectable when assigning roles to users on the "User Assignments" tab
 
-  Scenario: Revoke a user's role
-    Given I am authenticated as a "super_admin" user
-    And I am viewing the assigned user roles list
-    When I click the "Revoke" action for a standard admin user
-    Then a confirmation dialog appears warning that the user will revert to standard member permissions
-    When I click "Revoke Role"
-    Then the confirmation dialog closes
-    And the user is removed from the assigned roles list
-    And a success message confirms the revocation
+  Scenario: Super Admin edits permissions and details on a non-Super Admin built-in role
+    Given I am on the "Roles & Permissions" tab
+    When I select a non-Super Admin built-in role such as "SLOD" or "VMT"
+    And I update its description or toggle an allowed permission and save
+    Then the updated role definition is saved
+    And users holding that role inherit the updated permission set
 
-  Scenario: Super Admin protection
-    Given I am authenticated as a "super_admin" user
-    And I am viewing the assigned user roles list
-    When I locate a user with the `super_admin` role
-    Then I do not see the "Edit" or "Revoke" action buttons
-    And I see a "Protected" lock icon instead
+  Scenario: Super Admin role and exclusive security permissions are strictly protected
+    Given I am on the "Roles & Permissions" tab
+    When I inspect the "Super Admin" role
+    Then it is marked as protected and cannot be edited or deleted
+    When I edit any other built-in or custom role
+    Then the "Manage Admin Roles" and "View Audit Logs" permissions are locked exclusively to Super Admin and cannot be enabled for other roles
+    And on the "User Assignments" tab, Super Admin user assignments show a protected indicator without edit or revoke actions
+
+  Scenario: Deleting a custom role is blocked while users are assigned to it
+    Given a custom role is currently assigned to at least one user
+    When I attempt to delete that custom role from the "Roles & Permissions" tab
+    Then the deletion is prevented with a clear message explaining that users must be reassigned or revoked first
+    When no users remain assigned to that custom role and I delete it
+    Then the custom role is removed from the list

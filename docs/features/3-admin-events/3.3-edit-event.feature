@@ -1,92 +1,67 @@
 Feature: Edit Event Details
   As an admin
-  I want to update event information after creation (title, dates, location, etc.)
-  So that I can correct information or adjust event timing
+  I want to update event details, settings, and status after creation
+  So that I can refine draft events, adjust live events safely, or revert published events to draft
 
   Context: Business Rules
-    - Only events in Draft or Published status can be edited; Archived events are read-only
-    - Editable fields: title, description, location, start date, end date, registration dates
-    - Immutable fields (cannot change after creation): slug, duplicate policy
-    - Published events show an info banner: "This event is published. Changes will be visible to the public."
-    - Changes take effect immediately; no additional publish step needed
-    - Existing registrations are unaffected by event detail changes
-    - Date validation rules apply: start < end; registration open < close
-    - Admin can mark changes as complete and save
+    - Draft and Published events can be edited; Archived events are read-only until restored to Draft
+    - Editable details include title, description, location, event dates, registration dates, cover photo, duplicate policy, public registration access, allow name lookup, and confirmation email preference
+    - The event slug remains immutable after creation to protect shared links
+    - Published events display a notice warning that edits will immediately affect the live event
+    - Saving edits to a Published event requires confirming via a save confirmation dialog
+    - Published events can be reverted back to Draft using "Restore to Draft"
+    - Date validation rules apply whenever dates are provided (start before end; registration open before close)
+    - Existing registrations remain intact when event details are updated
 
-  Scenario: Edit event title and description
-    Given I'm on an event details page in Draft status
-    When I click Edit
-    And I change the title from "Community Cleanup" to "Spring Community Cleanup"
-    And I update the description
+  Scenario: Edit a draft event without a confirmation dialog
+    Given I am editing an event in Draft status
+    When I update the title, description, location, or dates
     And I click "Save Changes"
-    Then changes are saved immediately
+    Then the changes are saved immediately without requiring an extra confirmation dialog
     And I see a success message
-    And the event list shows updated title
 
-  Scenario: Edit event dates
-    Given I'm editing an event in Draft status
-    When I change event start date to a later date
-    And I change end date accordingly
-    And I click "Save Changes"
-    Then the new dates are saved
-    And validation is applied (start must be before end)
-    And error shown if dates are invalid
+  Scenario: Update duplicate policy on an existing event
+    Given I am editing an existing event
+    When I change the duplicate policy (for example, from Allow Update to Allow Multiple with Update)
+    And I save my changes
+    Then the updated duplicate policy is saved and applied to future registrations
 
-  Scenario: Edit registration date range
-    Given I'm editing an event
-    When I change registration opening date (e.g., open 2 weeks instead of 3 weeks before event)
-    And I change registration closing date (e.g., close earlier than planned)
-    And I click "Save Changes"
-    Then new registration dates are saved
-    And future registrations use new date range
-    And existing registrations are unaffected
+  Scenario: Edit a published event with save confirmation dialog
+    Given I am editing an event in Published status
+    When the edit page loads
+    Then I see a warning notice that the event is live
+    When I modify event details and click "Save Changes"
+    Then a save confirmation dialog appears asking me to confirm updating a published event
+    When I confirm in the dialog
+    Then the changes are saved and reflected immediately on the live event
 
-  Scenario: See immutable fields as read-only
-    Given I'm editing an event
-    When I try to edit the event slug or duplicate policy
-    Then those fields are disabled/read-only
-    And I see a message: "Cannot change this field after creation"
-    And I cannot edit them
+  Scenario: Cancel saving changes to a published event from the confirmation dialog
+    Given I modified a published event and clicked "Save Changes"
+    And the save confirmation dialog is open
+    When I click "Cancel"
+    Then the dialog closes and my changes are not yet saved
+    And I can continue editing or discard changes
 
-  Scenario: See warning banner on published event
-    Given I'm editing an event with Published status
-    When the event details page loads
-    Then I see a banner: "This event is published. Changes will be visible to the public."
-    And all changes are still editable (not locked)
-    And I can change any editable field
+  Scenario: Restore a published event back to Draft
+    Given I am viewing or editing a Published event
+    When I click "Restore to Draft" and confirm
+    Then the event status changes back to Draft
+    And the event is removed from public visibility until published again
+
+  Scenario: Slug remains read-only when editing
+    Given I am editing an existing event
+    When I inspect the Slug field
+    Then the Slug field is read-only and cannot be changed
 
   Scenario: Fail to save with invalid date range
-    Given I'm editing event dates
-    When I set start date after end date
-    And I click "Save Changes"
-    Then I see error: "Event end date must be after start date"
-    And changes are not saved
+    Given I am editing an event
+    When I set the end date before the start date or registration close before registration open
+    And I attempt to save
+    Then I see a validation error explaining the invalid date range
+    And the changes are not saved
 
-  Scenario: Cancel editing and discard changes
-    Given I'm editing event details
-    When I change the title or other fields
-    And I click "Cancel" without saving
-    Then changes are discarded
-    And event details remain unchanged
-
-  Scenario: Confirm changes before save
-    Given I've made changes to event fields
-    And the form has unsaved changes
-    When I click "Save Changes"
-    Then I see a confirmation (if changes are significant)
-    And I can confirm or go back to edit more
-    And upon confirmation, all changes are saved
-
-  Scenario: Edit event in Draft status without restrictions
-    Given an event is in Draft status
-    When I edit any field (title, description, dates, location)
-    And I click "Save Changes"
-    Then all changes are saved without any restrictions or warnings
-    And no public visibility concerns (draft is not yet public)
-
-  Scenario: Archived event cannot be edited
+  Scenario: Archived event cannot be edited directly
     Given an event is in Archived status
-    When I navigate to event details
-    Then Edit button is disabled or not shown
-    And I see a message: "Archived events cannot be edited"
-    And all fields appear as read-only
+    When I open the event page
+    Then editing controls are disabled
+    And I must restore the event to Draft first if I need to make changes

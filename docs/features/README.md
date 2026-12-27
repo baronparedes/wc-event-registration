@@ -10,136 +10,167 @@ Each `.feature` file describes one user-facing capability of the platform in pla
 
 ## How to Navigate
 
-Features are organized into 20 epic folders:
+Features are organized into 21 epic folders:
 
-### 1. Public Registration (6 features)
+### 1. Public Registration (7 features)
 
-- **Browse Events**: Users view available events on the homepage
-- **ID-First Lookup**: Users enter their member ID before registering
-- **Register with Dynamic Fields**: Users complete event-specific registration form
-- **Registration Wizard**: Alternative step-based UI for registration
-- **Public Self-Registration**: Email-based public registration with duplicate guard and kiosk confirmation timeout
-- **Public Capacity Rules**: Public registrations follow non-role option caps while role-allotted options remain role-neutral in public flow
+- **Browse Events & Hub** (`1.1-browse-events.feature`): Users browse open events, published forms, Excuse/Long Leave shortcuts, Connected Apps, Recruitment banner, and past events on the Welcome Hub
+- **ID-First Lookup** (`1.2-member-lookup.feature`): Members look up their profile by ID (or name when enabled), with signed-in auto-lookup and kiosk guards
+- **Register with Dynamic Fields** (`1.3-register-with-fields.feature`): Members complete event-specific registration fields with conditional visibility, validation summaries, and duplicate policies
+- **Registration Wizard** (`1.4-registration-wizard.feature`): 3-step registration flow (Scan, Confirm, Complete) with kiosk auto-reset timers disabled for signed-in members
+- **Public Self-Registration** (`1.5-public-self-registration.feature`): Email-based public registration with duplicate hydration/guard, validation summary, and kiosk confirmation timeout
+- **Public Capacity Rules** (`1.6-public-capacity-rules.feature`): Public registrations follow non-role option caps while role-allotted options remain role-neutral in public flow
+- **Event Countdown** (`1.7-event-countdown.feature`): Live countdown page with cover photo, QR code, Add to Calendar, and shareable countdown image card
 
 ### 2. Admin Authentication (1 feature)
 
-- **Admin Login**: Admins authenticate to access management dashboard
+- **Admin Login** (`2.1-admin-login.feature`): Google/Yahoo OAuth and email/password authentication with backend RBAC verification and safe redirect handling
 
-### 3. Admin Events (5 features)
+### 3. Admin Events (8 features)
 
-- **View Events**: Admins see paginated list of all events
-- **Create Event**: Admins create new events with basic info
-- **Edit Event**: Admins update event details and settings
-- **Publish Event**: Admins publish events to make them public
-- **Archive Event**: Admins archive completed events
+- **View Events** (`3.1-view-events.feature`): Admins browse events via infinite scroll, search by title/slug, and launch Duplicate, Share Countdown, or Preview
+- **Create Event** (`3.2-create-event.feature`): Admins create draft events with minimal required fields, access modes, duplicate policies, or "Draft with Hub AI"
+- **Edit Event** (`3.3-edit-event.feature`): Admins update event details with save confirmation on published events and Restore to Draft
+- **Publish Event** (`3.4-publish-event.feature`): Admins publish events (including zero-field events) via an inline requirements checklist
+- **Archive Event** (`3.5-archive-event.feature`): Admins archive completed events and can restore archived events to Draft
+- **Event Cover Photo** (`3.6-event-cover-photo.feature`): Admins upload, adjust/crop, and display cover photos across Hub cards, registration headers, and countdown pages
+- **Preview Event** (`3.7-preview-event.feature`): Admins test event registration forms, conditional visibility, validation, audience modes, and simulated role capacities without saving data
+- **Duplicate Event** (`3.8-duplicate-event.feature`): Admins clone an event's settings, registration fields, attendance settings, and attendance fields into a new draft
 
 ### 4. Admin Fields (2 features)
 
-- **Configure Event Fields**: Admins design registration form fields for each event
-- **Configure Option Capacity by Role**: Admins define per-option role allotments with derived option totals
+- **Configure Event Fields** (`4.1-configure-event-fields.feature`): Admins design dynamic fields across 16 field types with conditional visibility, applicability, AI generation, and published-event guardrails
+- **Configure Option Capacity by Role** (`4.2-configure-option-capacity-by-role.feature`): Admins define per-option role allotments with derived option totals
 
-### 5. Admin Registrations (10 features)
+### 5. Admin Registrations (12 features)
 
-- **View Registrations**: Admins see paginated list of registrations for an event
-- **View Registration Detail**: Admins view complete registration record
-- **Cancel Registration**: Admins cancel a member's registration
-- **Reactivate Registration**: Admins restore a cancelled registration
-- **Export Registrations**: Admins download registration data as CSV
-- **Copy Registration Names**: Admins copy names and selected fields (including dynamic answers) to clipboard
-- **View Public Registrations**: Admins see paginated list of public self-registrations for an event
-- **View Public Registration Detail**: Admins view full details and responses for a public self-registration
-- **Cancel Public Registration**: Admins cancel an active public self-registration
-- **Reactivate Public Registration**: Admins restore a cancelled public self-registration
+- **View Registrations** (`5.1-view-registrations.feature`): Admins browse member registrations via infinite scroll with realtime auto-refresh and search by name, member ID, email, or role
+- **View Registration Detail** (`5.2-view-registration-detail.feature`): Admins view complete member registration records and formatted answers
+- **Cancel Registration** (`5.3-cancel-registration.feature`): Admins cancel a member's registration
+- **Reactivate Registration** (`5.4-reactivate-registration.feature`): Admins restore a cancelled registration
+- **Export Registrations** (`5.5-export-registrations.feature`): Admins download registration data as CSV
+- **View Public Registrations** (`5.6-view-public-registrations.feature`): Admins browse public self-registrations via infinite scroll with realtime auto-refresh
+- **View Public Registration Detail** (`5.7-view-public-registration-detail.feature`): Admins view full details and responses for a public self-registration
+- **Cancel Public Registration** (`5.8-cancel-public-registration.feature`): Admins cancel an active public self-registration
+- **Reactivate Public Registration** (`5.9-reactivate-public-registration.feature`): Admins restore a cancelled public self-registration
+- **Copy Registration Names** (`5.10-copy-registration-names.feature`): Admins copy names and selected fields to clipboard or open the standalone View Names view
+- **Bulk Upload Registrations** (`5.11-bulk-upload-registrations.feature`): Admins download templates, validate previews, and bulk upload member or public registrations via CSV
+- **View Unregistered Members** (`5.12-view-unregistered-members.feature`): Admins view and export the full event-level list of unregistered members
 
-### 6. Admin Members (5 features)
+### 6. Admin Members (8 features)
 
-- **View Members**: Admins see list of all members in the system
-- **View Member Details**: Admins view or edit individual member profiles
-- **Create Member**: Admins manually add new member to system
-- **Update Member ID**: Admins change a member's ID (RFID or identifier)
-- **Import Members via CSV**: Admins preview and atomically upsert members from CSV with fail-all validation
+- **View Members** (`6.1-view-members.feature`): Admins browse members via infinite scroll with Directory/Dashboard/Excuses tabs, status and contact filters, and bulk Actions
+- **View Member Details** (`6.2-view-member-details.feature`): Admins manage member profiles, avatars, civil status, DGroup, Sunday availability, notes, Connected Apps, and lifecycle reactivation
+- **Create Member** (`6.3-create-member.feature`): Admins manually add new members with required identity, role, and category fields
+- **Update Member ID** (`6.4-update-member-id.feature`): Admins update a member's RFID/identifier with scanner auto-focus and conflict protection
+- **Import Members via CSV & Sheets** (`6.5-import-members-csv.feature`): Admins preview diffs and atomically upsert members from CSV, Google Sheet Sync, or Google Sheet Reverse Sync
+- **Member Notes** (`6.6-member-notes.feature`): Admins record and delete concise timestamped notes on member profiles
+- **Members Dashboard & Excuses** (`6.7-members-dashboard-and-excuses.feature`): Admins inspect member analytics, commitment heatmaps, inactive/missing-VMT cohorts, and the excuses & long leaves directory
+- **Member Workspace History** (`6.8-member-workspace-history.feature`): Admins inspect an individual member's Service Attendance, Event History, and Form Submissions sub-pages
 
-### 7. System Features (5 features)
+### 7. System Features (8 features)
 
-- **Auth Protection**: System restricts admin pages to authenticated users
-- **Event Availability**: System prevents registration if event is not open
-- **Error Handling**: System shows clear error messages to users
-- **Pagination**: System handles large lists with cursor-based pagination
-- **App Notifications & Broadcasting**: Admins broadcast alerts to all users, multiple roles, or specific users with confirmation gate and real-time delivery
+- **Auth Protection** (`7.1-auth-protection.feature`): Granular RBAC route gating, Not Found masking for unauthorized users, and offline check-in support
+- **Event Availability** (`7.2-event-availability.feature`): System enforces event publication status and registration open/close windows
+- **Error Handling** (`7.3-error-handling.feature`): Standardized Form Error Summaries with jump-to-first-error, error boundaries, toasts, and rate-limit feedback
+- **Infinite Scroll Pagination** (`7.4-pagination.feature`): Automatic infinite-scroll loading across admin data lists with search/filter resets
+- **App Notifications & Broadcasting** (`7.5-app-notifications-and-broadcasting.feature`): Multi-channel Push & Email broadcasts to All, Roles, Users, or Event Registrants with live audience reach, AI drafting, confirmation gate, and analytics
+- **App Drawer Navigation** (`7.6-app-drawer-navigation.feature`): Permission-aware slide-out navigation with Main, Admin, Event, and Member workspace sections and live approval badges
+- **Security Hardening** (`7.7-security-hardening.feature`): Proof-of-human verification on public flows and distributed rate limiting across sensitive operations
+- **Theme & PWA UX** (`7.8-theme-and-pwa-ux.feature`): Light/Dark/System theme preferences and mobile standalone PWA pull-to-refresh
 
-### 8. Event-Day Attendance Tracking (7 features)
+### 8. Event-Day Attendance Tracking (8 features)
 
-- **Configure Attendance Settings**: Admins enable attendance tracking and set policies per event
-- **Manage Pre-Event Attendance Data Collection**: Admins design and fill custom attendance fields before event day for registered and public self-registered attendees
-- **Check-In Registered Attendees**: Admins check in registered attendees by name, email, or ID scan
-- **Handle Unregistered Attendees via Same-Day Registration Reopen**: Admins route unregistered attendees through registration, then use normal check-in
-- **Unregistered Members CSV Export Scope**: CSV export from the unregistered members report always includes the full event-level unregistered set, independent of current search filters and pagination state
-- **Track Timeslot Attendance**: Admins record which timeslot each attendee occupies during event
-- **Export Attendance CSV**: Admins download attendance data and status for post-event reporting
-- **Bulk Edit Attendance Data via CSV**: Admins download template, bulk edit locally, and upload to update 100s of attendees at once
+- **Configure Attendance Settings** (`8.1-configure-attendance-settings.feature`): Admins enable attendance tracking, event check-in window enforcement, and per-timeslot check-in windows
+- **Manage Pre-Event Attendance Data Collection** (`8.2-manage-pre-event-attendance-data-collection.feature`): Admins configure 15 field types with conditional visibility, Attendee Details with contact numbers, Saved Views, grouping, and column pickers
+- **Check-In Registered Attendees** (`8.3-check-in-registered-attendees.feature`): Authorized operators check in attendees by name, email, or RFID scan with local cache and realtime updates
+- **Handle Walk-In Check-In** (`8.4-handle-walk-in-check-in.feature`): Operators route unregistered attendees through same-day registration before standard check-in
+- **Track Timeslot Attendance** (`8.5-track-timeslot-attendance.feature`): Operators record timeslot check-ins with Auto-Window Mode preselecting active slots and blocking closed windows
+- **Export Attendance CSV** (`8.6-export-attendance-csv.feature`): Admins download attendance rosters and dashboard check-in reports as CSV
+- **Bulk Edit Attendance Data via CSV** (`8.7-bulk-edit-attendance-data-via-csv.feature`): Admins download templates, edit locally, and upload bulk updates for attendance fields
+- **Attendance Dashboard** (`8.8-attendance-dashboard.feature`): Admins monitor live check-in metrics, view all check-ins and per-timeslot tabs, and export check-in data
 
-### 9. Account Access (4 features)
+### 9. Account Access (2 features)
 
-- **Manage Google Access Invites**: Admins create and manage invite-based access for members and stakeholders
-- **Google Sign-In**: Invited users sign in with Google using their approved email
-- **Invite Access Protection**: The system blocks uninvited, revoked, or expired accounts from entering
-- **Role-Based Account Area**: Members and stakeholders land in the correct area with role-based visibility
+- **OAuth Sign-In** (`9.1-oauth-sign-in.feature`): Members and staff sign in via Google or Yahoo OAuth with persistent sessions and safe redirect handling
+- **Role-Based Account Area** (`9.2-role-based-account-area.feature`): Signed-in users access their email-matched Member Profile, My Approvals inbox, and RBAC-authorized admin areas
 
-### 10. Admin Services (2 features)
+### 10. Admin Services (5 features)
 
-- **Missed Commitments**: Admins view and manage members who missed their volunteer commitments
-- **Attendance Forecast**: Admins view attendance predictions for future dates
+- **Missed Commitments** (`10.1-missed-commitments.feature`): Admins inspect and export volunteers who missed scheduled Sunday service commitments (9AM, 12NN, 3PM)
+- **Attendance Forecast** (`10.2-attendance-forecast.feature`): Admins view upcoming Sunday forecasts using neutral Regular/Occasional/Infrequent/Excused tiers, configure system-wide targets & thresholds, share cards, and export CSV
+- **Services Dashboard & Debrief** (`10.3-services-dashboard-and-debrief.feature`): Admins review Sunday/Month/Annual service attendance with realtime updates, Share Dashboard cards, and AI Weekly Debriefs
+- **Commitment Dashboard & Attendance Data** (`10.4-commitment-dashboard-and-attendance-data.feature`): Admins analyze Q1–Q4/YTD volunteer fidelity scores, browse date-grouped attendance logs, and migrate historical service CSVs
+- **Sunday Reminders & OIC Forecast Notifications** (`10.5-sunday-reminders-and-oic-forecast-notifications.feature`): Admins manage automated and manual Sunday volunteer reminders and OIC staffing forecast alerts
 
-### 11. Admin Forms (4 features)
+### 11. Admin Forms (5 features)
 
-- **View Forms**: Admins see list of all dynamic forms
-- **Create/Edit Form**: Admins manage form details and settings
-- **Configure Form Fields**: Admins design dynamic fields for forms
-- **View Form Submissions**: Admins view submissions for a specific form
+- **View Forms** (`11.1-view-forms.feature`): Admins view dynamic forms with Submission Window indicators and Preview actions
+- **Create & Edit Form** (`11.2-create-edit-form.feature`): Admins configure form metadata, optional submission windows, member lookup modes, approval settings, AI drafting, and lifecycle status
+- **Configure Form Fields** (`11.3-configure-form-fields.feature`): Admins manage 14 field types (including Rating and multi-approver Required Approval fields targeting specific users or roles), conditional visibility, and status guardrails
+- **View Form Submissions** (`11.4-view-form-submissions.feature`): Admins review submissions with realtime auto-refresh, search, Status/Source filters, and filtered CSV export
+- **Preview Form** (`11.5-preview-form.feature`): Admins preview forms across Member/Guest modes, verify submission window banners, and test validation/visibility without saving
 
-### 12. Admin Hub Calendar (1 feature)
+### 12. Admin Hub Calendar (2 features)
 
-- **View Hub Calendar**: Admins view a calendar of hub activities and events
+- **View Hub Calendar** (`12.1-view-hub-calendar.feature`): Admins view monthly/daily Sunday rosters, staffing modeler deficits, neutral confidence tiers, scheduled recruitments (with Print All and Send Reminders), OIC Send Forecast triggers, and schedule exports
+- **Stand-In Recommender** (`12.2-stand-in-recommender.feature`): Coordinators get cached, privacy-safe walk-in volunteer recommendations from deficit cards and dispatch multi-channel Viber/SMS/Email outreach
 
 ### 13. Chat (1 feature)
 
-- **Admin Chat Assistant**: Admins interact with an AI assistant for hub operations
+- **Hub AI Assistant** (`13.1-admin-chat-assistant.feature`): Admins query hub operations via Hub AI with suggested prompts, privacy-safe member `@mentions`, streaming abort, copyable replies, and two-phase event/form draft creation
 
 ### 14. Excuse Request (1 feature)
 
-- **Submit Excuse Request**: Members submit a request for an excuse from volunteer commitments
+- **Submit Excuse Request** (`14.1-submit-excuse-request.feature`): Volunteers file Sunday excuse requests with commitment-aware date/slot filtering, staffing impact preview & confirmation, validation summaries, and kiosk guards
 
-### 15. Approvals (1 feature)
+### 15. Approvals (3 features)
 
-- **Unified Approval Workflow**: Admins manage unified approvals for various requests
+- **Unified Approval Workflow** (`15.1-unified-approval-workflow.feature`): End-to-end review workflow across Form Submissions, Long Leave Requests, and DGroup Leader Endorsements (including 2-step review and 3-step endorsement attestation wizards, role-based assignments, and magic links)
+- **Admin Approvals Management** (`15.2-admin-approvals-management.feature`): Admins filter, inspect, delegate to SLODs, or decide approvals with explicit Admin Override warnings and Super Admin protection guardrails
+- **My Approvals** (`15.3-my-approvals.feature`): Signed-in users review and decide approval requests assigned directly to them or to their roles in a dedicated in-app inbox
 
 ### 16. Long Leave Request (1 feature)
 
-- **Submit Long Leave Request**: Members submit a request for a long leave of absence
+- **Submit Long Leave Request** (`16.1-submit-long-leave-request.feature`): Volunteers file multi-week Sunday long leave requests with required reasons, configurable minimum duration, overlap blocking, OIC notifications, and SLOD/Admin approval
 
 ### 17. Hello Carousel (1 feature)
 
-- **View Hello Carousel**: Users view the welcoming image carousel
+- **View Hello Carousel** (`17.1-view-hello-carousel.feature`): Visitors view the 8-slide welcoming carousel with keyboard/touch navigation, 4.5s autoplay toggle, slide indicator dots, Restart, and fullscreen landscape controls
 
 ### 18. Public Forms (1 feature)
 
-- **Public Form Submission**: Users (members or guests) fill out and submit dynamic forms based on audience settings
+- **Public Form Submission** (`18.1-public-form-submission.feature`): Members and guests submit published forms respecting audience access, submission windows, member lookup modes, continuous RFID kiosk mode, duplicate policies, validation summaries, and approval confirmations
 
-### 19. Admin Settings (2 features)
+### 19. Admin Settings (7 features)
 
-- **Admin User Roles Management**: Super administrators view, assign, edit, and revoke system roles for authenticated users
-- **Admin Email Templates**: Administrators configure and preview notification email templates
+- **User Roles & RBAC Management** (`19.1-user-roles.feature`): Super admins assign roles to users and create, edit, or delete custom and non-Super Admin system roles and permissions
+- **Email Templates** (`19.2-email-templates.feature`): Admins configure, preview, and maintain standardized notification email templates with fallback layouts
+- **AI Generator** (`19.3-ai-generator.feature`): Admins generate draft event and form blueprints using Hub AI
+- **Recruitment Settings** (`19.4-recruitment-settings.feature`): Recruitment managers configure general rules, member reactivation thresholds, role copy & attestations, doctrinal survey questions, and DGroup endorsement prompts
+- **Admin Audit Logs** (`19.5-admin-audit-logs.feature`): Super admins search, filter by facets/source/date/correlation ID, inspect field-level diffs, and export immutable audit trails
+- **Connected Apps & Identity Broker** (`19.6-connected-apps-and-identity-broker.feature`): Admins register partner apps, rotate API keys with zero downtime, bulk-manage member/role access, embed "Sign in with Welcome Hub", and dispatch revocation webhooks
+- **System & Service Settings** (`19.7-system-and-service-settings.feature`): Admins navigate the permission-filtered Settings launchpad and configure staffing quotas, forecast thresholds, scoring & leave policies, roles/time slots, and automated jobs
 
-### 20. Volunteer Recruitment (1 feature)
+### 20. Volunteer Recruitment (5 features)
 
-- **Admin Recruitment Pipeline Management**: Authorized reviewers (Admin, SLOD, VMT) track, coach, advance, archive, and deploy prospective volunteers through the 9-step recruitment lifecycle
+- **Recruitment Application & Progress Portal** (`20.1-recruitment-application.feature`): Staff submit walk-in applications (including inactive member full-reactivation pre-fill) and applicants track 9-step progress via expiring magic tracking links
+- **Admin Recruitment Pipeline** (`20.2-admin-recruitment-pipeline.feature`): Reviewers, managers, and deployers manage the 9-step pipeline with batch orientation scheduling, batch step completion, reactivation badges, deep-linking, and shareable/printable applicant info sheets
+- **Legacy Recruitment CSV Import** (`20.3-legacy-recruitment-csv-import.feature`): Recruitment managers download a 42-column template, preview/validate legacy rows, and bulk-import historical applications
+- **Inactive Member Reactivation** (`20.4-inactive-member-reactivation.feature`): Admins evaluate deactivated members against configurable inactivity thresholds for direct restore, orientation-only reactivation, full recruitment, or audited admin bypass
+- **Recruitment Activity Reminders** (`20.5-recruitment-activity-reminders.feature`): Automated and manually triggered email, push, and in-app reminders for upcoming scheduled recruitment sessions
 
-### Future/Planned (4 features in `future/` subfolder)
+### 21. Member Profile (1 feature)
 
-- **Event Scoping**: Admins limited to their own events
-- **Async CSV Export**: For large registration volumes
-- **Analytics Dashboard**: Registration metrics and reporting
-- **Role-Based Field Visibility**: Show/hide fields by member role
+- **View Member Profile** (`21.1-view-member-profile.feature`): Signed-in members view their Info, Events, Forms, Commitments (with mobile current-week Sunday default, Long Leave filing, and Filed Excuses), and Connected Apps tabs
+
+### Future/Planned (5 features in `future/` subfolder)
+
+- **Event Scoping** (`future/8.1-event-scoping.feature`): Admins limited to their own assigned events
+- **Async CSV Export** (`future/8.2-async-csv-export.feature`): Background export jobs for very large registration volumes
+- **Analytics Dashboard** (`future/8.3-analytics-dashboard.feature`): Cross-platform BI analytics, custom report builder, and anomaly alerts
+- **Role-Based Field Visibility** (`future/8.5-role-based-visibility.feature`): Show/hide fields directly by member role
+- **Combined Registrations View** (`future/8.7-combined-registrations-view.feature`): Unified list combining member and public registrations
 
 ## How to Read a Feature File
 
@@ -247,7 +278,7 @@ When features change:
 1. Update the `.feature` file to reflect new behavior
 2. Add a scenario for new behavior
 3. Mark deprecated scenarios with `# DEPRECATED` if behavior changes
-4. Commit with clear message: "feat(features): Add X capability to Y feature"
+4. Commit with clear message: `"docs(features): update X capability in Y feature"`
 
 ## Future Features
 
@@ -263,6 +294,6 @@ If a feature is unclear or a scenario is ambiguous:
 
 ---
 
-**Last updated**: 2026-07-05  
+**Last updated**: 2026-12-27  
 **Created for**: Event Registration Platform  
 **Audience**: Product, QA, Development, Business Stakeholders

@@ -152,7 +152,7 @@ Edge Functions with `requireAdmin: true` authorize callers against PostgreSQL:
 ### Managed Roles Edge Functions
 
 - **`manage-rbac-role`** (requires `canManageAdminRoles`, rate-limited, audited via `logAdminAction`):
-  - `action: 'create'` — Validates `key`, `label`, `description`, and `permissions` (strictly rejecting `canManageAdminRoles`). Returns `201`, or `409 ROLE_ALREADY_EXISTS` / `409 PROTECTED_ROLE`.
+  - `action: 'create'` — Validates `key`, `label`, `description`, and `permissions` (strictly rejecting `super_admin`-exclusive permissions `canManageAdminRoles` and `canViewAuditLogs`). Returns `201`, or `409 ROLE_ALREADY_EXISTS` / `409 PROTECTED_ROLE`.
   - `action: 'update'` — Updates `label`, `description`, and replaces `admin_role_permissions` for any non-`super_admin` role (system or custom). Returns `200`, or `404 ROLE_NOT_FOUND` / `409 PROTECTED_ROLE`.
   - `action: 'delete'` — Deletes unassigned custom roles. Returns `200`, or `404 ROLE_NOT_FOUND` / `409 PROTECTED_ROLE` (for `is_system = true`) / `409 ROLE_IN_USE` (when users are assigned).
 - **`manage-admin-role`** (requires `canManageAdminRoles`):

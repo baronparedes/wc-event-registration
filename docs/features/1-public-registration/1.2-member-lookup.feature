@@ -1,104 +1,115 @@
 Feature: Member Lookup by ID or Name
-  As a public user registering for an event
-  I want to look up my member profile using either my member ID or my name
-  So that I can verify my information and complete registration accurately
+  As a member or kiosk user registering for an event
+  I want to verify my member profile automatically when signed in or manually by member ID or name
+  So that I can confirm my identity and proceed to registration accurately
 
   Context: Business Rules
-    - Member lookup is the first and mandatory step in registration (core invariant)
-    - Lookup can be performed by member ID or by member name (full or partial)
-    - Lookup shows only essential information: member name and nickname
-    - System prevents direct registration form access without lookup first
-    - Lookup checks if member has an existing registration for this event
-    - Existing registration status shows if member can register again (depends on event duplicate policy)
-    - Member lookup is normalized to avoid revealing whether an ID exists (anti-enumeration)
-    - Lookup is rate-limited per IP and per member ID to prevent abuse
-    - Member ID can be RFID badge ID, numeric identifier, or other unique identifier
-    - Name lookup performs case-insensitive partial matching
-    - If name lookup returns multiple matches, no results are displayed for security purposes; user must search again with their full registered name
+    - Member lookup is the first and mandatory step in member registration
+    - Signed-in non-kiosk members automatically trigger lookup using their account credentials, displaying a "Verifying Registration Details" loading state before advancing directly to Step 2 (Confirm)
+    - Kiosk accounts do not auto-lookup; they always require manual lookup so each attendee can scan or enter their own details
+    - Manual lookup supports member ID by default; name lookup is only available when the event has "Allow Name Lookup" enabled
+    - Lookup displays only essential identity details (such as member name and nickname) and protects against ID enumeration
+    - Proof-of-human verification is required for unauthenticated and kiosk lookup sessions, and is skipped for signed-in non-kiosk members
+    - Lookup is rate-limited to prevent abuse
+    - If a member is not found, the system does NOT offer creating a new member profile; instead, if the event allows public registration, it offers switching to guest/public registration
+    - Lookup checks for existing registrations and enforces the event's duplicate policy:
+      - Block: Prevents proceeding if an active registration already exists
+      - Allow Update: Allows proceeding to update the existing registration
+      - Allow Multiple: Allows submitting a new independent registration
+      - Allow Multiple with Update: Allows creating a new registration or updating a matching existing registration
+    - Name lookup performs case-insensitive matching; if multiple members match, no list is revealed for privacy and the user is asked to enter their full registered name
 
-  Scenario: Existing member successfully looks up profile
-    Given I am registering for an open event
+  Scenario: Signed-in member auto-lookup advances to Step 2
+    Given I am signed in as a non-kiosk member
+    And I open an open event's registration page
+    When the page loads
+    Then I see a "Verifying Registration Details" loading state instead of the manual lookup form
+    And proof-of-human verification is skipped
+    And my profile is verified automatically
+    And I advance directly to Step 2 (Confirm)
+
+  Scenario: Kiosk session requires manual member lookup
+    Given I am signed in with a kiosk account
+    And I open an open event's registration page
+    When the page loads
+    Then auto-lookup does not run
+    And I see the manual member lookup form in Step 1 (Scan)
+    And proof-of-human verification is required before lookup
+
+  Scenario: Unauthenticated member manually looks up profile by ID
+    Given I am an unauthenticated user registering for an open event
     And my member ID exists in the system
-    When I enter my member ID and click "Look Up Profile"
-    Then my profile appears with my name and nickname displayed
-    And I see a message indicating the lookup was successful
-    And I can proceed to the registration form
+    When I complete proof-of-human verification
+    And I enter my member ID and submit the lookup
+    Then my profile is verified with my name and nickname
+    And I advance to Step 2 (Confirm)
 
-  Scenario: Existing member with previous registration for this event
+  Scenario: Member with existing registration under Allow Update policy
     Given I have already registered for this event
     And the event's duplicate policy is set to Allow Update
-    When I look up my member ID
-    Then I see my profile
-    And I see a message: "You have a previous registration for this event. You can update your responses."
-    And I can proceed to update my registration
+    When my member profile is looked up
+    Then I see a notice that I have an existing registration and can update my responses
+    And I can proceed to Step 2 (Confirm) to update my registration
 
-  Scenario: Existing member with previous registration when allow-multiple is enabled
+  Scenario: Member with existing registration under Allow Multiple policy
     Given I have already registered for this event
-    And the event's duplicate policy is set to Allow Multiple Registrations
-    When I look up my member ID
-    Then I see my profile
-    And I can proceed with a new registration submission
-    And I am not forced into update mode for prior responses
+    And the event's duplicate policy is set to Allow Multiple
+    When my member profile is looked up
+    Then I can proceed to submit a new independent registration
+    And I am not forced to overwrite my previous registration
 
-  Scenario: Member not found in system
+  Scenario: Member with existing registration under Allow Multiple with Update policy
+    Given I have already registered for this event
+    And the event's duplicate policy is set to Allow Multiple with Update
+    When my member profile is looked up
+    Then I can proceed to Step 2 (Confirm) to submit a new registration or update a matching registration based on the event's uniqueness scope
+
+  Scenario: Member with existing registration under Block policy
+    Given I have already registered for this event
+    And the event's duplicate policy is set to Block
+    When my member profile is looked up
+    Then I see a message indicating I have already registered and cannot register again
+    And I cannot proceed to submit another registration
+
+  Scenario: Member not found on an event allowing public registration
     Given I enter a member ID that does not exist in the system
-    When I click "Look Up Profile"
-    Then I see a message: "Member not found"
-    And I'm offered an option to create a new member profile
-    And I cannot proceed with registration until a profile is found or created
+    And the event allows public registration
+    When I submit the lookup
+    Then I see a "Member not found" message
+    And I am NOT offered an option to create a new member profile
+    And I am offered an option to continue with guest/public registration instead
 
-  Scenario: Invalid member ID format
-    Given the system expects a specific format for member IDs
-    When I enter an ID in incorrect format
-    Then I see an error message explaining the correct format
-    And I cannot proceed until I enter a valid format
+  Scenario: Member not found on a members-only event
+    Given I enter a member ID that does not exist in the system
+    And the event is restricted to members only
+    When I submit the lookup
+    Then I see a "Member not found" message
+    And I am NOT offered an option to create a new member profile
+    And I am not offered guest/public registration
 
-  Scenario: Member with existing registration when duplicates not allowed
-    Given I have already registered for this event
-    And the event does NOT allow duplicate registrations
-    When I look up my member ID
-    Then I see my profile
-    And I see a message: "You have already registered for this event. You cannot register again."
-    And I cannot proceed with registration
-    And I'm offered to view my previous registration or close the flow
+  Scenario: Look up member by name when enabled on the event
+    Given the event has "Allow Name Lookup" enabled
+    And I do not have my member ID available
+    When I switch to name lookup
+    And I enter my registered full name and submit
+    Then my member profile is found and displayed
+    And I advance to Step 2 (Confirm)
 
-  Scenario: Lookup is rate-limited
-    Given I am looking up member IDs repeatedly within a short time
-    When I exceed the rate limit (e.g., 10 lookups per minute from my IP)
-    Then I see a message: "Too many lookup attempts. Please try again in a few moments."
-    And I must wait before I can look up another member ID
-
-  Scenario: Look up member by name
-    Given I am registering for an open event
-    And I don't have my member ID available
-    When I select the "Look up by name" option
-    And I enter my registered full name
-    And I click "Search"
-    Then my member profile appears with my name and nickname displayed
-    And I see a message confirming the lookup was successful
-    And I can proceed to the registration form
+  Scenario: Name lookup hidden when disabled on the event
+    Given the event has "Allow Name Lookup" disabled
+    When I view Step 1 (Scan)
+    Then the option to look up by name is not available
+    And I must look up using my member ID
 
   Scenario: Name lookup returns multiple matches
-    Given I am looking up by name
-    And multiple members have similar names in the system
-    When I search for a common or partial name
-    Then I see a message: "Multiple members found with that name. Please enter your full registered name to narrow results."
-    And no results are displayed
-    And I must try again with a more specific name (full registered name equivalent)
-    And I can enter my complete name to get an exact match
+    Given the event has "Allow Name Lookup" enabled
+    And multiple members share a similar name
+    When I search for a partial or common name
+    Then no member list is displayed for privacy
+    And I see a message asking me to enter my full registered name
 
-  Scenario: Name lookup returns no matches
-    Given I enter a name that does not exist in the system
-    When I click "Search"
-    Then I see a message: "No members found with that name"
-    And I'm offered an option to try a different name
-    And I'm also offered an option to create a new member profile
-    And I cannot proceed with registration until a profile is found or created
-
-  Scenario: Switch between ID and name lookup
-    Given I am on the member lookup page
-    And I started with ID lookup but don't have my ID
-    When I click "Look up by name instead"
-    Then the lookup interface switches to name search
-    And my previous ID entry is cleared
-    And I can now enter a name to search
+  Scenario: Lookup is rate-limited
+    Given I have performed repeated lookup attempts within a short period
+    When I exceed the lookup rate limit
+    Then I see a message telling me too many lookup attempts were made and to try again shortly
+    And further lookups are temporarily blocked

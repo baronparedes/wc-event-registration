@@ -1,48 +1,58 @@
 Feature: Volunteer Recruitment Settings
-  As an administrator
-  I want to configure the global rules and data points for the recruitment pipeline
-  So that I can control intake status, pre-qualification criteria, doctrinal surveys, and DGroup leader attestations
+  As an administrator or VMT manager
+  I want to configure the global rules, applicant copy, doctrinal survey bank, and DGroup leader endorsement prompts for the recruitment pipeline
+  So that volunteer intake, reactivation thresholds, role descriptions, and theological screening stay aligned with ministry standards
 
   Context: Business Rules
-    - Recruitment settings affect the global behavior of the application's intake portal (Step 1).
-    - The settings interface is organized into three tabs: "General & Status", "Doctrinal Survey Questions", and "DGroup Endorsement Prompts".
-    - Administrators can open or close the recruitment intake globally, which updates the banner on the WelcomeHub home page and kiosk applications.
-    - Pre-qualification gates enforce minimum/maximum age, minimum DGroup months, and GLC course completion during Step 1.
-    - External VMT registration URL and Step 3 Orientation instructions can be customized.
-    - The Doctrinal Survey Bank consists of True/False statements presented to candidates in Step 1, which provide a theological discussion guide for Step 2 Interviewers.
-    - The DGroup Leader Attestation consists of dynamic fields rendered in the magic-link review flow sent to the applicant's DGroup Leader.
-    - Fields in the survey and endorsement tabs can be marked as active/inactive or required/optional.
-    - The "Save Settings" button remains disabled until changes are made to the configuration.
+    - Access to Volunteer Recruitment Settings is granted to users holding Recruitment Management permission (including VMT managers alongside authorized administrators)
+    - The settings interface is organized into four tabs:
+      1. "General & Status": Controls global intake open/closed status, pre-qualification gates (age range, minimum DGroup months, GLC completion), external VMT registration link, Step 3 Orientation instructions, and Member Reactivation Rules thresholds
+      2. "Roles & Applicant Copy": Configures recruitable ministry role overviews, responsibilities, role categories, applicant privacy waiver text, and applicant attestation statements
+      3. "Doctrinal Survey Questions": Manages the True/False statements, expected answers, Biblical guides, and active status for the 20-Question Doctrinal Survey Bank
+      4. "DGroup Endorsement Prompts": Configures the dynamic questions, help text, active status, and required flags shown in the DGroup Leader endorsement review flow
+    - Opening or closing recruitment intake updates the intake visibility across the Welcome Hub homepage and walk-in kiosk
+    - Member Reactivation Rules define the thresholds governing when returning or previously inactive members follow reactivation rules during intake
+    - The "Save Settings" button remains disabled until unsaved changes are made
 
-  Scenario: Update Intake Status and General Workflows
-    Given I am authenticated as an administrator
-    And I navigate to the Volunteer Recruitment Settings page
+  Scenario: VMT manager updates Intake Status, pre-qualification gates, and Member Reactivation Rules
+    Given I am signed in as a user with Recruitment Management permission such as a VMT manager
+    And I navigate to Settings → Recruitment Settings
     When I am on the "General & Status" tab
     And I toggle the "Intake Status" switch to "Closed"
-    And I update the "Step 3 Orientation Instructions" with new guidelines
-    And I adjust the "Minimum Age" pre-qualification gate to 21
+    And I update the "Step 3 Orientation Instructions" and adjust the "Minimum Age" pre-qualification gate
+    And I update the Member Reactivation Rules thresholds
     Then the "Save Settings" button becomes enabled
     When I click "Save Settings"
-    Then the recruitment settings are successfully updated
+    Then all updated general settings and reactivation thresholds are saved
     And a success toast confirms the update
 
-  Scenario: Configure Doctrinal Survey Questions
-    Given I am authenticated as an administrator on the Volunteer Recruitment Settings page
-    When I switch to the "Doctrinal Survey Questions" tab
-    Then I see a list of True/False statements for the 20-Question Doctrinal Survey Bank
-    When I update the statement text for a specific question
-    And I toggle its "Active Question" status to inactive
-    And I update the expected answer to "False"
-    And I provide a new Biblical Guide / Scripture Reference
+  Scenario: Administrator updates Roles & Applicant Copy
+    Given I am on the Volunteer Recruitment Settings page
+    When I switch to the "Roles & Applicant Copy" tab
+    And I update a ministry role's overview, responsibilities, and category
+    And I revise the privacy waiver text and applicant attestation statements
     And I click "Save Settings"
-    Then the specific doctrinal survey question is updated and saved in the database
+    Then the updated role descriptions, privacy waiver, and attestations are saved
+    And new applicants see the updated copy during Step 1 registration
 
-  Scenario: Configure DGroup Endorsement Prompts
-    Given I am authenticated as an administrator on the Volunteer Recruitment Settings page
-    When I switch to the "DGroup Endorsement Prompts" tab
-    Then I see a list of dynamic fields for the DGroup Leader Attestation
-    When I change the "Question Prompt / Field Label" of an existing prompt
-    And I check the "Required" and "Active" checkboxes for that prompt
-    And I update the "Help Text" to provide clearer instructions
+  Scenario: Administrator configures Doctrinal Survey Questions
+    Given I am on the Volunteer Recruitment Settings page
+    When I switch to the "Doctrinal Survey Questions" tab
+    Then I see the list of True/False statements for the 20-Question Doctrinal Survey Bank
+    When I update a question's statement text, change its expected answer, revise its Biblical Guide reference, and toggle its active status
     And I click "Save Settings"
-    Then the endorsement prompt configuration is successfully saved
+    Then the doctrinal survey question updates are saved for future applicants and Step 2 interviewers
+
+  Scenario: Administrator configures DGroup Endorsement Prompts
+    Given I am on the Volunteer Recruitment Settings page
+    When I switch to the "DGroup Endorsement Prompts" tab
+    Then I see the dynamic fields used in the DGroup Leader endorsement form
+    When I edit a prompt's label and help text
+    And I mark the prompt as both Active and Required
+    And I click "Save Settings"
+    Then the updated endorsement prompt configuration is saved
+
+  Scenario: Unauthorized administrator without Recruitment Management permission cannot access Recruitment Settings
+    Given I am signed in as an administrator whose role does not include Recruitment Management permission
+    When I attempt to visit Recruitment Settings directly
+    Then I am redirected to the Not Found page

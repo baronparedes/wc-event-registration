@@ -161,8 +161,9 @@ When a signed-in member visits an event registration page (`/events/:slug/regist
 
 ### Key Code References
 
-- **Page State Hook**: [`src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts`](../../src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts#L300-L340)
-- **Form State Hook**: [`src/pages/forms/[slug]/submit/hooks/useFormSubmissionPageState.ts`](../../src/pages/forms/[slug]/submit/hooks/useFormSubmissionPageState.ts#L130-L165)
+- **Event Auto-Lookup Hook**: [`src/pages/events/[slug]/register/hooks/useSignedInAutoLookup.ts`](../../src/pages/events/[slug]/register/hooks/useSignedInAutoLookup.ts)
+- **Event Page State Hook**: [`src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts`](../../src/pages/events/[slug]/register/hooks/useEventRegistrationPageState.ts)
+- **Form State Hook**: [`src/pages/forms/[slug]/submit/hooks/useFormSubmissionPageState.ts`](../../src/pages/forms/[slug]/submit/hooks/useFormSubmissionPageState.ts)
 - **Auto-Lookup Loading Card**: Rendered during the `executing` status to avoid flickering the Step 1 input form.
 
 ### Execution Flow
@@ -175,14 +176,14 @@ sequenceDiagram
     participant DB as Supabase Member RPC
 
     Member->>Page: Navigates to /events/:slug/register
-    Page->>Page: Detects currentProfile?.member_id & autoLookupStatus === 'idle'
+    Page->>Page: Detects currentProfile?.member_id, !isKioskSession & autoLookupStatus === 'idle'
     Page->>Page: Set autoLookupStatus = 'executing'
     Page->>Member: Display dedicated Verification Loading Card (Step 1 input hidden)
     Page->>DB: runMemberLookupSubmit({ memberId })
     alt Member lookup succeeds & eligible
         DB-->>Page: Member profile & existing registration check
         Page->>Page: Set autoLookupStatus = 'completed'
-        Page->>Member: Advance directly to Step 3 (Dynamic Fields / Confirmation)
+        Page->>Member: Advance to Step 2 (Confirm Member Details) before Step 3
     else Already registered or blocked
         DB-->>Page: Lookup failure / already_registered
         Page->>Page: Set autoLookupStatus = 'completed'
@@ -193,8 +194,9 @@ sequenceDiagram
 ### Invariants & Guardrails
 
 - **No Form Flickering**: `autoLookupStatus` defaults to `'idle'` and switches to `'executing'` before any render pass can display the manual member ID search box.
-- **Kiosk Timeout Guard**: Kiosk automatic reset timers are disabled during signed-in member sessions so that personal form entries are not wiped prematurely.
-- **Confirmation Required**: For events without dynamic fields, auto-resolved members are still presented with an explicit confirmation step before registering.
+- **Kiosk Session Guard**: When `useAdminAuthQuery().isKioskSession` is `true`, member auto-lookup / auto-selection is disabled and kiosk inactivity/confirmation reset timers remain active so shared kiosk stations do not auto-select the operator's profile.
+- **Kiosk Timeout Guard**: Kiosk automatic reset timers are disabled during non-kiosk signed-in member sessions so that personal form entries are not wiped prematurely.
+- **Confirmation Required**: Event auto-lookup advances to Step 2 so members explicitly confirm their profile before Step 3; for events without dynamic fields, signed-in members must still click `"Confirm Registration"` explicitly.
 
 ---
 
@@ -202,8 +204,8 @@ sequenceDiagram
 
 Each resolver is backed by unit tests verifying boundaries, null values, and edge conditions:
 
-| Mechanism                    | Test Files                                                                                                                                                                                                                                                                                                                       | Run Command                                                                                                                                                            |
-| :--------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Timeslot Active-Window**   | [`src/lib/domain/attendance/__tests__/transforms.test.ts`](../../src/lib/domain/attendance/__tests__/transforms.test.ts)<br>[`src/pages/admin/events/[id]/attendance/check-in/utils/__tests__/timeslotCalculations.test.ts`](../../src/pages/admin/events/[id]/attendance/check-in/utils/__tests__/timeslotCalculations.test.ts) | `npx vitest run src/lib/domain/attendance/__tests__/transforms.test.ts "src/pages/admin/events/[id]/attendance/check-in/utils/__tests__/timeslotCalculations.test.ts"` |
-| **Commitment Date Resolver** | [`src/lib/domain/services/__tests__/service-matrix.test.ts`](../../src/lib/domain/services/__tests__/service-matrix.test.ts)                                                                                                                                                                                                     | `npx vitest run src/lib/domain/services/__tests__/service-matrix.test.ts`                                                                                              |
-| **Registration Auto-Lookup** | [`src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.test.ts`](../../src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.test.ts)                                                                                                                                                     | `npx vitest run "src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.test.ts"`                                                                    |
+| Mechanism                    | Test Files                                                                                                                                                                                                                                                                                                                                                                                           | Run Command                                                                                                                                                                                                |
+| :--------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Timeslot Active-Window**   | [`src/lib/domain/attendance/__tests__/transforms.test.ts`](../../src/lib/domain/attendance/__tests__/transforms.test.ts)<br>[`src/pages/admin/events/[id]/attendance/check-in/utils/__tests__/timeslotCalculations.test.ts`](../../src/pages/admin/events/[id]/attendance/check-in/utils/__tests__/timeslotCalculations.test.ts)                                                                     | `npx vitest run src/lib/domain/attendance/__tests__/transforms.test.ts "src/pages/admin/events/[id]/attendance/check-in/utils/__tests__/timeslotCalculations.test.ts"`                                     |
+| **Commitment Date Resolver** | [`src/lib/domain/services/__tests__/service-matrix.test.ts`](../../src/lib/domain/services/__tests__/service-matrix.test.ts)                                                                                                                                                                                                                                                                         | `npx vitest run src/lib/domain/services/__tests__/service-matrix.test.ts`                                                                                                                                  |
+| **Registration Auto-Lookup** | [`src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.sessions.test.ts`](../../src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.sessions.test.ts)<br>[`src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.submission.test.ts`](../../src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.submission.test.ts) | `npx vitest run "src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.sessions.test.ts" "src/pages/events/[slug]/register/__tests__/useEventRegistrationPageState.submission.test.ts"` |

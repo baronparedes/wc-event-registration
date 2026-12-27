@@ -1,62 +1,53 @@
 Feature: Event Cover Photo
   As an admin
-  I want to upload, crop, and manage an event's cover photo
-  So that the event looks appealing and consistent across the platform
+  I want to upload, adjust/crop, replace, and remove an event's cover photo
+  So that the event displays attractive, consistent imagery across the Welcome Hub, Event Countdown page, and shareable cards
 
   Context: Business Rules
-    - Cover photos are uploaded per event and are optional.
-    - Supported formats: JPEG, PNG, WebP.
-    - Maximum file size: 10MB.
-    - Uploaded images must be cropped to a 16:9 aspect ratio (1920x1080 output).
-    - Admins can drag and drop images or click to browse.
-    - A cropping dialog is presented upon successful file selection.
-    - The previous cover photo is deleted when a new one is uploaded.
-    - The cover photo is displayed on event cards, headers, and previews.
+    - Cover photos are optional per event
+    - Supported image formats: JPEG, PNG, and WebP
+    - Maximum file size: 10MB
+    - Admins can drag and drop an image or browse from their device
+    - Selecting a valid image uploads it immediately and displays it in the form preview
+    - Clicking the Adjust/Crop button on an existing cover photo opens the Crop/Adjust dialog (16:9 framing with zoom and crop controls)
+    - Uploading a new image or saving an adjusted crop replaces and cleans up the previous cover photo
+    - Cover photos appear on Welcome Hub event cards, event headers, Event Preview, the Event Countdown page, and Share Countdown image cards
 
-  Scenario: Upload a valid cover photo
+  Scenario: Upload a valid cover photo immediately upon selection
+    Given I am on the event form and see the "Cover Photo" section
+    When I select or drop a valid JPEG, PNG, or WebP image under 10MB
+    Then the image uploads immediately
+    And I see a confirmation message
+    And the uploaded cover photo appears in the form preview
+
+  Scenario: Open Crop/Adjust dialog for an existing cover photo
+    Given the event already has an uploaded cover photo
+    When I click the Adjust/Crop button on the cover photo preview
+    Then the Crop/Adjust dialog opens with the current cover photo
+    And I can zoom and adjust the 16:9 crop framing
+    When I save the adjusted crop
+    Then the newly cropped version replaces the previous image
+    And I see a confirmation message
+
+  Scenario: Reject an unsupported file type
     Given I am on the event form
-    And I see the "Cover Photo" section
-    When I select a valid JPEG image under 10MB
-    Then the image cropping dialog opens
-    And I can adjust the crop area
-    When I click "Save & Upload"
-    Then the cropped image is uploaded
-    And I see a success message "Cover photo uploaded successfully"
-    And the new cover photo is displayed in the form preview
+    When I attempt to upload a GIF or PDF file as the cover photo
+    Then the upload is rejected
+    And I see an error message explaining that only JPEG, PNG, or WebP images are supported
 
-  Scenario: Attempt to upload an invalid file type
+  Scenario: Reject an image exceeding 10MB
     Given I am on the event form
-    When I select a GIF or PDF file
-    Then I see an error message "Invalid file type. Please upload a JPEG, PNG, or WebP image."
-    And the upload is rejected
-
-  Scenario: Attempt to upload a file exceeding the size limit
-    Given I am on the event form
-    When I select an image larger than 10MB
-    Then I see an error message "File is too large. Maximum allowed size is 10MB."
-    And the upload is rejected
-
-  Scenario: Replace an existing cover photo
-    Given the event already has a cover photo
-    When I upload a new valid image
-    And I apply the crop
-    Then the new image replaces the old one
-    And the old image is deleted from storage
-    And I see a success message "Adjusted cover photo saved successfully"
+    When I attempt to upload an image larger than 10MB
+    Then the upload is rejected
+    And I see an error message stating the 10MB maximum file size limit
 
   Scenario: Remove an existing cover photo
     Given the event already has a cover photo
-    When I click the remove (trash can) icon next to the cover photo
+    When I click the remove button on the cover photo
     Then the cover photo is deleted
-    And the form preview reverts to the default or empty state
-    And I see an info message "Cover photo removed"
+    And the preview returns to the empty state
 
-  Scenario: Adjust crop of an existing cover photo
-    Given the event already has a cover photo
-    When I click the adjust (crop) icon
-    Then the image cropping dialog opens with the current image
-    And I can zoom, rotate, and adjust the crop
-    When I click "Save & Upload"
-    Then the newly cropped version is saved
-    And the previous version is deleted
-    And I see a success message "Adjusted cover photo saved successfully"
+  Scenario: Cover photo appears across public event surfaces
+    Given a published event has a cover photo configured
+    When a visitor views the Welcome Hub, the Event Countdown page, or generates a Share Countdown card
+    Then the event's cover photo is displayed consistently on each surface
