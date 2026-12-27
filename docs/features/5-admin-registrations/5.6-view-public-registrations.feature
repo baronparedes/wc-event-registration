@@ -1,37 +1,44 @@
 Feature: View Public Registrations
   As an admin
-  I want to view public self-registrations for a specific event in their own list
-  So that I can manage attendees who registered without a member ID
+  I want to view, search, and manage public self-registrations for an event in real time
+  So that I can monitor guest attendees separately from registered members
 
   Context: Business Rules
-    - Public self-registrations are shown in a dedicated page separate from member registrations
-    - The list is scoped to one event at a time
-    - The list includes source, attendee name, email, phone, status, submitted date, and actions
-    - Search supports attendee name and email
-    - Pagination behavior matches other admin lists (page size control and page navigation)
-    - Row actions include View and status-based action (Cancel for active, Reactivate for cancelled)
-    - If an event is archived, cancellation and reactivation actions are disabled
+    - Public self-registrations are displayed on a dedicated page scoped to one event
+    - Each entry shows source, attendee name, email, phone, status, submitted date, and contextual actions
+    - Infinite scroll automatically loads additional public registrations as the admin scrolls down
+    - Realtime updates automatically refresh the list when guests register or update their submissions
+    - Debounced search filters public registrations by attendee name or email
+    - Row actions include View and status-based action (Cancel for active, Reactivate for cancelled); status-changing actions are disabled when the event is archived
+    - Page actions include Upload CSV (bulk upload public registrations) and a link to switch back to Member Registrations
 
-  Scenario: Admin opens public registrations list for an event
-    Given I am on an event admin page
-    When I navigate to Public Registrations
-    Then I see only public self-registrations for that event
-    And I see columns for source, attendee details, status, submitted date, and actions
+  Scenario: View public registrations with infinite scroll
+    Given I am on an event's Public Registrations page
+    And there are more public registrations than fit in the initial batch
+    When the page loads
+    Then I see public self-registrations with source, attendee details, status, submitted date, and actions
+    When I scroll to the bottom of the list
+    Then the next batch of public registrations loads automatically
 
-  Scenario: Search public registrations by attendee details
+  Scenario: Public registrations list updates in real time
+    Given I am viewing an open event's Public Registrations page
+    When a guest submits a new public self-registration
+    Then the list refreshes automatically to display the new entry
+
+  Scenario: Search public registrations by name or email
     Given I am viewing public registrations
-    When I enter part of an attendee name or email in search
-    Then the list is filtered to matching rows
-    And I can clear search to return to the full list
+    When I enter part of an attendee's name or email in the search bar
+    Then after a brief debounce, the list filters to matching public registrations
+    And clearing the search restores the full list
 
-  Scenario: Paginate public registrations
-    Given there are more public registrations than one page
-    When I move to the next page
-    Then I see the next set of public registrations
-    And page controls show the updated page position
+  Scenario: Access Upload CSV and switch to Member Registrations
+    Given I am on the Public Registrations page
+    When I look at the page actions
+    Then I can open Upload CSV to bulk import public registrations
+    And I can click "View Member Registrations" to switch to the member registrations list
 
-  Scenario: Event is archived
-    Given the event is archived
-    When I view public registrations
-    Then I can still view all rows and details
+  Scenario: Archived event disables status changes
+    Given the event is Archived
+    When I view the Public Registrations page
+    Then I can still view all public registrations and their details
     And Cancel and Reactivate actions are disabled

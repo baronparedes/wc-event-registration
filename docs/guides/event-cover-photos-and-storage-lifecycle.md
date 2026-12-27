@@ -126,6 +126,6 @@ Event cover photos are dynamically displayed across several surfaces, each with 
 - Cover background is displayed when collapsed (`!isExpanded`) using `object-center` framing.
 - The `Registered: X` attendee count is rendered inside a high-contrast frosted capsule pill (`bg-surface border border-border shadow-sm px-3 py-1 font-semibold text-text` with `font-bold text-primary` count) to guarantee readability over bright or busy cover backgrounds.
 
-### D. Countdown Hero (`CountdownHero.tsx`)
+### D. Event Countdown Page (`src/pages/events/[slug]/countdown/index.tsx`)
 
-- Renders the cover photo as a full-bleed backdrop with dark gradient overlays (`from-background/95 via-background/80 to-background/60`) ensuring countdown timer digits and action buttons remain legible.
+- Renders the cover photo as a rounded 16:9 `aspect-video` card above the event title, and reuses it on the shareable countdown card (`ShareCountdownDialog`).

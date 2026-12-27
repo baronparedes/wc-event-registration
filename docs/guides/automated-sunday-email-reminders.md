@@ -11,10 +11,10 @@ flowchart LR
     C --> D[pgmq email_notifications]
     B --> E[One immediate dispatch]
     E --> F[cron-process-email-queue]
-    G[15-minute fallback cron] --> F
+    S[15-minute fallback cron] --> F
     D --> F
-    F --> G[volunteer-schedule template]
-    G --> H[Resend]
+    F --> T[volunteer-schedule template]
+    T --> H[Resend]
 ```
 
 ## Schedules
@@ -47,6 +47,11 @@ Successfully sent messages are archived. Unknown event types and invalid message
 Delivery is at-least-once: if Resend accepts an email but the worker encounters an error before receiving or recording the success response, a later retry may send a duplicate.
 
 The sender address is `RESEND_FROM_EMAIL`, defaulting to `noreply@welcomechurch.ph`. Delivery requires `RESEND_API_KEY`.
+
+## Admin Manual Trigger & Companion Friday Emails
+
+- **Manual Preview & Dispatch**: Administrators can preview eligible volunteers, inspect delivery status logs, and trigger or force-resend email and push reminders from `/admin/settings/notifications/sunday-reminders` (backed by `get_sunday_schedule_reminders_preview` and `dispatch_sunday_schedule_reminders`).
+- **Companion Friday Emails**: Related Friday leadership emails — the Excused Volunteers CSV export (`cron-upcoming-sunday-excused-export-email`) and the OIC Upcoming Sunday Forecast (`cron-upcoming-sunday-forecast`) — are documented in [Scheduled Jobs & Automated Crons Guide](scheduled-jobs-and-crons.md).
 
 ## Security And Operations
 

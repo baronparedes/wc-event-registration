@@ -1,133 +1,69 @@
 Feature: Create Member
   As an admin
   I want to manually create a new member profile in the system
-  So that I can add members before they register themselves
+  So that I can add volunteers and members before they register themselves
 
   Context: Business Rules
-    - Creating a member allows admins to pre-populate member database
-    - Required fields: Member ID (must be unique), Full Name
-    - Optional fields: First Name, Last Name, Nickname, Email, Phone, Date of Birth, Role, Category
-    - Member ID must be unique (no duplicates allowed)
-    - Member ID is immutable after creation
-    - Email validation applied if provided
-    - Phone validation applied if provided
-    - New member starts with no registrations (registrations created when member registers for events)
-    - Member creation does not trigger any event registration
-    - Confirmation and success message shown after creation
-    - Member appears in member list immediately after creation
+    - Required fields: Member ID (unique), First Name, Last Name, Nickname, Role, and Category
+    - Full Name is auto-derived from First Name and Last Name and displayed as read-only
+    - Optional fields include Email, Phone, Date of Birth, Civil Status, Wedding Anniversary, Discipleship Group details, and Sunday Availability
+    - Member ID must be unique across all members and is immutable through standard profile edits after creation
+    - Email and phone are validated for format when provided
+    - The Create Member submit button remains disabled until the admin makes changes to the form
+    - Creating a member does not trigger any event registration
+    - A newly created member appears immediately in the Members Directory and search results
 
-  Scenario: Create new member with required information
-    Given I'm on the Create Member form or dialog
+  Scenario: Submit button is disabled before changes are made
+    Given I open the Create Member form
+    When I have not yet entered any values
+    Then the submit button is disabled so an empty form cannot be submitted
+
+  Scenario: Create new member with all required fields
+    Given I am on the Create Member form
     When I enter:
       - Member ID: "1324250892"
-      - Full Name: "Jane Smith"
-    And I click "Create Member"
+      - First Name: "Jane"
+      - Last Name: "Smith"
+      - Nickname: "Janie"
+      - Role: "Prayer Coach"
+      - Category: "Volunteer"
+    Then Full Name is automatically derived as "Jane Smith" and shown as read-only
+    And the submit button becomes enabled
+    When I click "Create Member"
     Then the member is created successfully
-    And I see success message: "Member created successfully"
-    And member appears in the members list
+    And I see a success confirmation message
+    And the new member appears immediately in the Members Directory
 
-  Scenario: Add optional information during creation
-    Given I'm creating a new member
-    When I enter:
-      - Member ID: "1324250893"
-      - Full Name: "John Doe"
-      - Email: "john.doe@example.com"
-      - Phone: "555-1234"
-      - Nickname: "Johnny"
-      - Role: "Volunteer"
-      - Category: "Organizer"
+  Scenario: Create new member with optional information
+    Given I am on the Create Member form
+    When I fill in all required fields (Member ID, First Name, Last Name, Nickname, Role, Category)
+    And I also provide Email, Phone, Date of Birth, Civil Status, and Sunday Availability
     And I click "Create Member"
-    Then member is created with all information
-    And all fields are saved
+    Then the member is created with both required and optional information saved
 
-  Scenario: Fail to create without member ID
-    Given I'm on the Create Member form
-    When I enter Full Name but leave Member ID blank
+  Scenario: Fail to create when any required field is missing
+    Given I am on the Create Member form
+    When I enter some fields but leave Member ID, First Name, Last Name, Nickname, Role, or Category blank
     And I click "Create Member"
-    Then I see error: "Member ID is required"
-    And creation fails
+    Then I see validation errors for each missing required field
+    And member creation is blocked
 
-  Scenario: Fail to create without full name
-    Given I'm on the Create Member form
-    When I enter Member ID but leave Full Name blank
+  Scenario: Fail to create with duplicate Member ID
+    Given a member with Member ID "1324250891" already exists
+    When I enter Member ID "1324250891" along with valid required fields
     And I click "Create Member"
-    Then I see error: "Full Name is required"
-    And creation fails
+    Then I see an error indicating the Member ID already exists
+    And member creation fails until a unique Member ID is provided
 
-  Scenario: Fail to create with duplicate member ID
-    Given a member with ID "1324250891" already exists
-    When I try to create another member with same ID
+  Scenario: Validate email and phone formats during creation
+    Given I am on the Create Member form with all required fields filled
+    When I enter an invalid email address or invalid phone number format
     And I click "Create Member"
-    Then I see error: "This Member ID already exists"
-    And creation fails
-    And I'm prompted to choose a different ID
-
-  Scenario: Validate email format during creation
-    Given I'm creating a member
-    When I enter an invalid email (e.g., "not-an-email")
-    And I click "Create Member"
-    Then I see error: "Please enter a valid email address"
-    And creation fails
-
-  Scenario: Validate phone format during creation
-    Given I'm creating a member
-    When I enter an invalid phone (e.g., "abc123")
-    And I click "Create Member"
-    Then I see error about phone format
-    And creation fails
-
-  Scenario: Create member with only required fields (minimal)
-    Given I'm on the Create Member form
-    When I enter only: Member ID and Full Name
-    And I leave all optional fields blank
-    And I click "Create Member"
-    Then member is created successfully
-    And optional fields can be added later through edit
+    Then I see a format validation error
+    And member creation is blocked until corrected
 
   Scenario: Cancel member creation
-    Given I'm on the Create Member form
-    When I start filling information
-    And I click "Cancel"
-    Then the form closes
-    And no member is created
-    And I return to members list
-
-  Scenario: Created member appears in list immediately
-    Given I've just created a new member
-    When I navigate to the members list
-    Then the new member appears in the list
-    And I can see their information
-
-  Scenario: Create member with date of birth
-    Given I'm creating a member
-    When I select a Date of Birth from date picker
-    And I complete member creation
-    Then date is saved
-    And displays in readable format in member profile
-
-  Scenario: Set role during creation
-    Given I'm creating a member
-    When I select Role (e.g., "Staff", "Volunteer", "Attendee")
-    And I complete creation
-    Then role is assigned
-    And can be edited later
-
-  Scenario: Set category during creation
-    Given I'm creating a member
-    When I select Category (e.g., "Organizer", "Participant")
-    And I complete creation
-    Then category is assigned
-    And can be edited later
-
-  Scenario: Multiple admins creating members
-    Given two admins are creating members simultaneously
-    When they try to create members with same ID
-    Then first one succeeds
-    And second one gets error about duplicate ID
-    And system prevents duplicate creation
-
-  Scenario: See created member in search immediately
-    Given I've just created a new member "Sarah Jones"
-    When I use the member search box and search for "Sarah"
-    Then the new member appears in search results immediately
-    And I can click to view her profile
+    Given I am on the Create Member form and have entered partial information
+    When I click "Cancel"
+    Then the form closes without creating a member
+    And I return to the Members Directory

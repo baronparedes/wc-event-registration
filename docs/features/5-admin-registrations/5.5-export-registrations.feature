@@ -4,101 +4,44 @@ Feature: Export Registrations to CSV
   So that I can analyze data, share with stakeholders, or import into other systems
 
   Context: Business Rules
-    - Export includes all registrations (active, updated, and cancelled) with status clearly marked
-    - CSV includes: Member ID, Full Name, Email, Phone, Role, Category, Registration Status, Submitted Date, all field responses
+    - Export includes all registrations for the event (Submitted, Updated, and Cancelled) with status clearly marked
+    - Export scope is always the full event registration set, independent of active search filters or infinite scroll position
+    - CSV includes: Member ID, Full Name, Email, Phone, Role, Category, Registration Status, Submitted Date, and all configured field responses
     - Field responses are formatted as human-readable values (labels, not raw codes or JSON)
-    - Export is triggered from the registrations list page
-    - CSV filename includes event slug and export date: "event-slug_registrations_YYYY-MM-DD.csv"
-    - Export is rate-limited to prevent abuse (one export per admin per minute from same IP)
-    - Cancelled registrations included with status marked as "Cancelled"
-    - Export data matches current event configuration (field order, labels)
+    - Downloaded CSV filename follows the convention: `{event}-registrations-{timestamp}.csv`
+    - Export is rate-limited to prevent abuse
+    - Events with no registrations still export a valid CSV containing the header row
 
-  Scenario: Export registrations as CSV
-    Given I'm viewing registrations list for an event
+  Scenario: Export registrations as CSV with standardized filename
+    Given I am viewing the registrations list for an event
     When I click "Export as CSV"
-    Then a CSV file is generated
-    And the file is automatically downloaded
-    And filename format: "event-slug_registrations_2026-06-28.csv"
+    Then a CSV file is generated and downloaded automatically
+    And the filename follows the format `{event}-registrations-{timestamp}.csv`
 
-  Scenario: CSV includes all required columns
-    Given a CSV has been generated
-    When I open the file in a spreadsheet
-    Then I see columns: Member ID, Full Name, Email, Phone, Role, Category, Registration Status, Submitted Date, [all field responses]
-    And data is properly formatted for spreadsheet tools
+  Scenario: CSV includes core member columns and formatted field responses
+    Given registrations exist with member details and various dynamic field responses
+    When I export registrations to CSV and open the file
+    Then I see columns for Member ID, Full Name, Email, Phone, Role, Category, Registration Status, Submitted Date, and each event field
+    And select, multi-select, date, checkbox, and text answers are formatted cleanly for spreadsheet tools
+    And blank optional fields appear empty
 
-  Scenario: Member information in CSV
-    Given registrations exist with member data
-    When I export to CSV
-    Then each row includes:
-      - Member ID (as entered in system)
-      - Full Name
-      - Email address
-      - Phone number
-      - Role and Category (from member profile)
+  Scenario: Cancelled and updated registrations are accurately represented
+    Given an event has both Cancelled and Updated registrations
+    When I export registrations to CSV
+    Then cancelled registrations appear with Status "Cancelled" and all submitted details preserved
+    And updated registrations show Status "Updated" with their latest responses
 
-  Scenario: Field responses formatted correctly in CSV
-    Given registrations with various field types (select, multi-select, date, text, etc.)
-    When I export to CSV
-    Then each field response shows formatted label/value:
-      - Select fields show the selected option label
-      - Multi-select shows comma-separated selected options
-      - Date fields show in readable format (MM/DD/YYYY)
-      - Checkboxes show as Yes/No or True/False
-      - Text fields show as entered
-      - Empty optional fields show blank
-
-  Scenario: Cancelled registrations included in export
-    Given registrations include some cancelled status
-    When I export to CSV
-    Then cancelled registrations are included in rows
-    And Status column shows "Cancelled" for these rows
-    And all their data (member info and responses) is preserved in export
-
-  Scenario: Updated registrations show current responses
-    Given registrations where member updated their responses
-    When I export to CSV
-    Then the export shows current (most recent) responses
-    And Status column shows "Updated"
-    And only latest version of responses appear (not multiple versions)
-
-  Scenario: Export timestamp
-    Given I'm exporting registrations
-    When I view the downloaded file
-    Then filename includes today's date: "event-slug_registrations_2026-06-28.csv"
-    And export reflects registrations as of export time
-
-  Scenario: Export is rate-limited
-    Given I've just exported registrations
-    When I immediately try to export again
-    Then I see message: "Export in progress. Please wait before requesting another export."
-    And I must wait (e.g., 1 minute) before exporting again
-    And this prevents accidental duplicate requests
-
-  Scenario: Export with no registrations
-    Given an event has no registrations
+  Scenario: Export includes full event set regardless of search filter
+    Given I have filtered the registrations list using the search box
     When I click "Export as CSV"
-    Then a CSV file is still generated
-    And file contains only headers (column names)
-    And file is empty except for header row
+    Then the downloaded CSV contains all registrations for the event, not only the filtered rows
 
-  Scenario: Large export handles many registrations
-    Given an event has 1000+ registrations
+  Scenario: Export when no registrations exist
+    Given an event has zero registrations
     When I click "Export as CSV"
-    Then export completes successfully
-    And all registrations are included (not truncated)
-    And file download works for large file size
-    And file is ready within reasonable time (< 30 seconds)
+    Then a CSV file is downloaded containing only the column headers
 
-  Scenario: Cancelled registrations can be identified in export
-    Given export includes active and cancelled registrations
-    When I open the CSV in spreadsheet and sort by Status
-    Then I can easily filter/group by Status column
-    And Cancelled registrations appear as separate group
-    And I can process them separately if needed
-
-  Scenario: Export respects current filters/search
-    Given I have filtered registrations (e.g., Status = "Submitted", searched by name)
-    When I click "Export as CSV"
-    Then the export includes all registrations (not just filtered view)
-    And all registrations for the event are exported
-    And filtering is for display only, not export scope
+  Scenario: Export rate limit protection
+    Given I have just triggered an export
+    When I repeatedly trigger exports beyond the allowed rate limit
+    Then I see a rate-limit message asking me to wait before exporting again

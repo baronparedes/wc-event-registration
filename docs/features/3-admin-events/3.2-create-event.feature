@@ -1,100 +1,72 @@
 Feature: Create Event
   As an admin
-  I want to create a new event with basic information and registration settings
-  So that I can set up events for public registration
+  I want to create a new draft event manually or using Hub AI assistance
+  So that I can configure event details, access rules, duplicate policies, and branding before publishing
 
   Context: Business Rules
-    - New events start in Draft status (not visible to public)
-    - Required fields for creation: event title, description, event dates (start and end)
-    - Optional fields: location, event slug (auto-generated from title or custom)
-    - Registration dates are configured: when registration opens and closes
-    - Admin must specify duplicate policy at creation (immutable after creation):
-      - Block: Prevent duplicate registrations; show error if member tries to register twice
-      - Allow Update: Permit re-registration; member can update previous responses
-      - Allow Multiple Registrations: Permit multiple independent registrations for the same person/email
-    - Registration mode can be set: open (accepting registrations) or closed (not accepting)
-    - Event creation immediately saves to database; no additional publish step needed for save
-    - Slug is auto-generated from title but can be customized; slug must be unique
-    - After creation, admin is redirected to event details page for further configuration
+    - New events are created in Draft status and are not visible to the public until published
+    - Draft creation only requires Title and Slug; other fields (description, location, event dates, registration dates, cover photo) are optional while in Draft and can be completed before publishing
+    - Slug is auto-generated from the title, can be customized, and must be unique
+    - Four duplicate policies are supported:
+      - Block: Prevent duplicate registrations
+      - Allow Update: Permit re-registration to update existing responses
+      - Allow Multiple: Permit multiple independent registrations
+      - Allow Multiple with Update: Permit multiple registrations with updates matched by configured unique key fields
+    - Public registration access can be set to: Members, Members + Public, or Public
+    - Additional configurable event options include:
+      - Allow Name Lookup (enables member lookup by name in addition to member ID)
+      - Send Confirmation Email After Completion
+      - Optional Cover Photo upload
+    - Admins can use "Draft with Hub AI" to generate an event blueprint (details and suggested fields) from a plain-language prompt
+    - Date validation ensures end date is not before start date and registration close is not before registration open when provided
+    - After creating an event, the admin is returned to the Events list
 
-  Scenario: Successfully create event with all required information
-    Given I am logged in as an admin
-    When I navigate to Create Event
-    And I enter: title ("Community Cleanup"), description, start date, end date, location
-    And I set registration dates: opens in 3 days, closes in 30 days
-    And I select duplicate policy (Allow Update)
-    And I click "Create Event"
+  Scenario: Successfully create a draft event with minimal required fields
+    Given I am logged in as an admin on the Create Event page
+    When I enter an event Title ("Community Cleanup")
+    Then the Slug auto-populates as "community-cleanup"
+    When I leave optional details blank and click "Create Event"
     Then the event is saved in Draft status
-    And I'm redirected to the event details page
-    And I see a success message: "Event created successfully"
+    And I am returned to the Events list
+    And I see a success confirmation message
 
-  Scenario: Auto-generated event slug from title
-    Given I'm creating an event with title "Annual Holiday Party"
-    When I enter the title
-    Then the slug field auto-populates with a URL-friendly version: "annual-holiday-party"
-    And I can manually change the slug if desired
-    And slug must be unique (checked in real-time)
-
-  Scenario: Fail to create without required fields
-    Given I'm on the Create Event form
-    When I leave required fields empty (title, dates, etc.)
+  Scenario: Create an event with full settings and cover photo
+    Given I am on the Create Event page
+    When I fill in Title, Slug, Description, Location, Event Dates, and Registration Dates
+    And I choose a duplicate policy from the four available policies
+    And I set Public Registration Access to "Members + Public"
+    And I enable "Allow Name Lookup" and "Send Confirmation Email After Completion"
+    And I upload a Cover Photo
     And I click "Create Event"
-    Then I see validation error messages for each empty required field
+    Then the draft event is created with all configured settings
+    And I am returned to the Events list
+
+  Scenario: Draft an event blueprint using Hub AI
+    Given I am on the Create Event page
+    When I open "Draft with Hub AI" and describe the event I want to run
+    Then Hub AI generates a suggested event blueprint including title, description, settings, and registration fields
+    And I can review, edit, and save the drafted event
+
+  Scenario: Fail to create without Title or Slug
+    Given I am on the Create Event page
+    When I leave Title or Slug empty and click "Create Event"
+    Then validation errors indicate the missing required fields
     And the event is not created
-    And I'm prompted to fill in missing fields
 
-  Scenario: Validate event date range
-    Given I'm creating an event
-    When I set start date after end date (invalid range)
-    And I try to save
-    Then I see an error: "Event end date must be after start date"
-    And creation fails
-
-  Scenario: Validate registration dates
-    Given I'm creating an event
-    When I set registration closing date before opening date
-    And I try to save
-    Then I see an error: "Registration closing date must be after opening date"
-    And creation fails
-
-  Scenario: Set duplicate policy at creation (immutable)
-    Given I'm creating an event
-    When I view the duplicate policy options
-    Then I see three choices:
-      - "Block duplicate registrations" (members cannot register twice)
-      - "Allow members to update registrations" (members can re-register to update responses)
-      - "Allow multiple registrations" (members can submit additional independent registrations)
-    And I must select one before creation
-    And after creation, this policy cannot be changed (decision is permanent)
-
-  Scenario: Configure registration dates during creation
-    Given I'm creating an event
-    When I set: registration opens on June 30, closes on July 15
-    And event dates are July 20-21
-    Then the system accepts this (registration dates don't have to align exactly with event dates)
-    And public users can register from June 30 to July 15
-    And event itself occurs July 20-21
-
-  Scenario: Draft event not visible to public
-    Given I've created an event in Draft status
-    When a public user visits the homepage
-    Then they do not see this event in the available events list
-    And public cannot access registration for draft event
-
-  Scenario: Custom event slug validation
-    Given I'm creating an event
-    When I customize the slug to "my-custom-slug"
-    And that slug already exists (used by another event)
-    And I try to save
-    Then I see an error: "This slug is already in use. Please choose a different one."
+  Scenario: Reject duplicate event slug
+    Given another event already uses the slug "annual-retreat"
+    When I enter "annual-retreat" as the slug and submit
+    Then I see an error indicating the slug is already in use
     And creation fails until I choose a unique slug
 
-  Scenario: See confirmation of all settings after creation
-    Given I've successfully created an event
-    When I'm on the event details page
-    Then I see all entered information displayed:
-      - Title, description, location, dates
-      - Registration date range
-      - Duplicate policy selected
-      - Current status: "Draft"
-    And I see buttons to Edit, Publish, Delete, or Configure Fields
+  Scenario: Validate event and registration date ranges when provided
+    Given I am creating an event
+    When I enter an event end date earlier than the start date or a registration close date earlier than the open date
+    And I attempt to save
+    Then I see a clear date validation error
+    And the event is not created
+
+  Scenario: Draft event remains hidden from public visitors
+    Given I have created a new event in Draft status
+    When a public visitor opens the Welcome Hub homepage
+    Then the draft event does not appear in any public section

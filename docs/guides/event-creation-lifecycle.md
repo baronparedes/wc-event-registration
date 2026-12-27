@@ -89,6 +89,7 @@ export const createEventSchema = z
     public_registration_access: z.enum(['members', 'members_and_public', 'public']),
     allow_name_lookup: z.boolean().optional(),
     send_email_after_completion: z.boolean().optional(),
+    cover_image_key: z.string().nullable().optional(),
   })
   .superRefine(applyDateRangeChecks);
 ```
@@ -104,7 +105,7 @@ The `applyDateRangeChecks` helper verifies:
 
 ## 4. Timezone & Access Flag Transformation
 
-Before database persistence in `useCreateEventMutation`:
+Before database persistence via `createEvent` (`src/lib/domain/events/api.ts`), called by `useCreateEventMutation`:
 
 1. **Timezone Normalization**:
    - Dates are converted from local HTML inputs to UTC+8 ISO 8601 strings (`localDateTimeToUTC8ISO`).
@@ -118,9 +119,9 @@ Before database persistence in `useCreateEventMutation`:
 
 ---
 
-## 5. Persistence Layer (`useCreateEventMutation`)
+## 5. Persistence Layer (`src/lib/domain/events/api.ts` & `useCreateEventMutation`)
 
-In accordance with architectural guidelines, the domain hook executes the Supabase query directly without intermediary repositories:
+Per the repository's domain API boundary rules, all Supabase `.from()`, `.rpc()`, and Edge Function calls live in `src/lib/domain/events/api.ts`, and `useCreateEventMutation` delegates to `createEvent`:
 
 ```typescript
 const { data, error } = await supabase
@@ -144,12 +145,15 @@ const { data, error } = await supabase
       allow_name_lookup: input.allow_name_lookup ?? false,
       public_registration_access: input.public_registration_access,
       send_email_after_completion: input.send_email_after_completion ?? false,
+      cover_image_key: input.cover_image_key ?? null,
     },
     created_by_admin_id: createdByAdminId,
   })
   .select('id')
   .single();
 ```
+
+Additional lifecycle capabilities include **Draft with Hub AI** (`EntityBlueprintAiModal` / `generate-entity-blueprint`), **Event Preview** (`/admin/events/:id/preview` with validation checks and simulated role capacity), and **Restore to Draft** (`useRestoreEventToDraftMutation`).
 
 ### Cache Management
 
@@ -166,13 +170,13 @@ After an event record is created, administrators customize the registration ques
 
 ### A. Supported Field Types (`EventFieldType`)
 
-The dynamic field system supports 14 field types:
+The dynamic field system supports 16 field types:
 
 - **Text & Content**: `text`, `textarea`
 - **Numeric & Contact**: `number`, `email`, `phone`
 - **Choice / Selection**: `select`, `radio`, `checkbox`, `multi_select`, `multi_select_toggle`
 - **Temporal**: `date`, `datetime`
-- **Specialty**: `boolean`, `color_picker`
+- **Specialty**: `boolean`, `color_picker`, `rating`, `required_approval`
 
 ### B. Audience Applicability (`EventFieldApplicability`)
 

@@ -24,6 +24,7 @@ WelcomeHub provides a safe, atomic, two-tier CSV import pipeline at `/admin/memb
 - **Detailed Row-by-Row Diffing**: Visualizes exact field-level changes (`Old Value` → `New Value`) and displays all new attributes before import.
 - **Field Preservation**: Empty contact values in update rows never overwrite existing emails, phone numbers, or birthdates.
 - **Atomic Batch Upsert**: Commits the entire batch through the `bulk-upsert-members` Edge Function and `apply_bulk_member_upsert` database transaction. If any row violates database constraints, the entire batch is rejected.
+- **Multi-Source Sync Tabs**: Alongside manual CSV upload (`?source=csv`), `/admin/members/import` also hosts **Google Sheet Sync** (`?source=google-sheet`) and **Google Sheet Reverse Sync** (`?source=google-sheet-reverse`) tabs for automated and manual spreadsheet synchronization.
 
 ---
 

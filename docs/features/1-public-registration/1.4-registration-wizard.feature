@@ -1,73 +1,46 @@
-Feature: Registration Wizard (Alternative Step-Based UI)
-  As a public user who prefers step-by-step workflows
-  I want to complete registration through a guided wizard interface
-  So that I can focus on each part of registration without feeling overwhelmed
+Feature: Three-Step Registration Wizard and Kiosk Timers
+  As a member or kiosk attendee
+  I want to complete registration through a clear three-step wizard with automatic kiosk reset protection
+  So that registration is fast, guided, and safe for shared terminals while remaining comfortable for signed-in members
 
   Context: Business Rules
-    - Wizard is an alternative UI mode to the classic single-page registration form
-    - Wizard can be toggled on/off via environment configuration
-    - Wizard presents registration in distinct steps: Event Info → Member Lookup → Profile Review → Registration Fields → Confirmation
-    - Each step shows progress indicator (e.g., "Step 2 of 5")
-    - User can navigate backward to previous steps to edit information
-    - All business rules from standard registration apply (duplicate policy, required fields, validation, etc.)
-    - Wizard uses same underlying data and submission logic as classic flow
-    - If wizard is disabled, system falls back to classic single-page form
+    - The three-step wizard (Step 1: Scan -> Step 2: Confirm -> Step 3: Complete) is the single, unified registration flow for all events
+    - Step 1 (Scan): Member lookup by ID or name (or automatic verification for signed-in non-kiosk members)
+    - Step 2 (Confirm): Review verified identity, complete any event-specific registration fields, and submit
+    - Step 3 (Complete): View registration confirmation details and status
+    - Users can navigate back from Step 2 to Step 1 to look up a different member (when using manual lookup)
+    - Kiosk and unauthenticated sessions enforce automatic reset timers to protect shared devices:
+      - Inactivity timer during active steps resets the wizard back to Step 1 after a period of no interaction
+      - Confirmation countdown timer on Step 3 automatically resets the wizard back to Step 1 so the next attendee can register immediately
+    - Signed-in non-kiosk member sessions have both inactivity and confirmation auto-reset timers disabled so members can take their time reviewing details and confirmation
 
-  Scenario: Navigate through registration wizard steps
-    Given the wizard is enabled
-    And I'm registering for an open event
-    When I enter the registration flow
-    Then I see Step 1: Event information (title, dates, description)
-    And I see a "Next" button to proceed
-    And I see a progress indicator showing "Step 1 of 5"
+  Scenario: Progress through the three-step registration wizard
+    Given I am registering for an open event as an unauthenticated or kiosk user
+    When I complete member lookup in Step 1 (Scan)
+    Then I advance to Step 2 (Confirm) showing my verified profile and event fields
+    When I complete required fields and submit
+    Then I advance to Step 3 (Complete) showing my registration confirmation
 
-  Scenario: Complete Member Lookup step
-    Given I'm on Step 2 (Member Lookup) in the wizard
-    When I enter my member ID
-    And I click "Verify ID"
-    Then my profile appears with name and nickname
-    And I see a "Next" button to proceed to Step 3
-    And I can go "Back" to change the member ID
+  Scenario: Navigate back from Step 2 to Step 1
+    Given I am on Step 2 (Confirm) after a manual member lookup
+    When I choose to go back to Step 1 (Scan)
+    Then I return to Step 1 to look up a different member
 
-  Scenario: Review member profile in wizard
-    Given I've completed member lookup
-    When I proceed to Step 3 (Profile Review)
-    Then I see my verified member information displayed
-    And I see an option to confirm or go back to look up a different member
-    And I can click "Next" to proceed to registration fields
+  Scenario: Kiosk confirmation screen auto-resets after countdown
+    Given I completed registration on a kiosk or unauthenticated session
+    And I am viewing Step 3 (Complete)
+    Then I see a visible countdown indicating the screen will reset for the next attendee
+    When the countdown reaches zero
+    Then the wizard automatically resets to Step 1 (Scan) with previous attendee data cleared
 
-  Scenario: Fill registration fields in wizard
-    Given I've completed member verification
-    When I reach Step 4 (Registration Fields)
-    Then I see all event-specific fields to complete
-    And I can fill in each field
-    And same validation rules apply as classic form
+  Scenario: Kiosk session auto-resets after inactivity on Step 2
+    Given I am on Step 2 (Confirm) in a kiosk or unauthenticated session
+    When I leave the screen idle until the inactivity timeout expires
+    Then the wizard automatically resets to Step 1 (Scan)
+    And entered form data is cleared for privacy
 
-  Scenario: Review and confirm registration in wizard
-    Given I've filled all required fields
-    When I click "Next" to reach Step 5 (Confirmation)
-    Then I see a complete summary of my registration
-    And I can review member info, all field responses, and status
-    And I have options to either edit a specific step or submit
-    And I can click "Submit Registration" to finalize
-
-  Scenario: Navigate back to edit previous step
-    Given I'm on Step 4 (Registration Fields) or later
-    When I click "Back"
-    Then I return to the previous step
-    And my previously entered data is preserved
-    And I can modify it and click "Next" to continue
-
-  Scenario: Receive confirmation after wizard submission
-    Given I've confirmed all information in the wizard
-    When I click "Submit Registration"
-    Then registration is saved
-    And I see a confirmation page showing my registration number and status
-    And I can view or close the confirmation
-
-  Scenario: Wizard disabled - fallback to classic form
-    Given the wizard is disabled via configuration
-    When I start registration
-    Then I see the classic single-page form instead of wizard steps
-    And all registration features work identically
-    And no wizard steps or progress indicators appear
+  Scenario: Timers are disabled for signed-in non-kiosk members
+    Given I am signed in as a non-kiosk member
+    When I am on Step 2 (Confirm) or Step 3 (Complete)
+    Then no inactivity reset timer or confirmation auto-reset countdown runs
+    And I remain on my current step until I choose to navigate away

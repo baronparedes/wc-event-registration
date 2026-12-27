@@ -6,7 +6,7 @@ Feature: Missed Commitments Tracking
   Context: Business Rules
     - A missed commitment occurs when a volunteer is scheduled for a slot but does not have a "present" or "excused" status.
     - Administrators can view missed commitments filtered by time slot, status (absent, excused), role, or via search query (name, role, phone).
-    - Commitments are grouped by volunteer, so an individual missing multiple slots (e.g., both 9AM and 11AM) appears as a single unified record with a multiplier indicator.
+    - Commitments are grouped by volunteer, so an individual missing multiple slots (e.g., both 9AM and 12NN) appears as a single unified record with a multiplier indicator.
     - An export to CSV functionality allows downloading the missed commitments list for the currently filtered view.
     - The "Missed Commitments" metric card on the services dashboard displays the total count and provides drill-down functionality to view specific slots.
 
@@ -23,7 +23,7 @@ Feature: Missed Commitments Tracking
     Then the list updates to only show John's missed commitments across all his scheduled roles and slots
 
   Scenario: Admin groups multiple missed slots for the same volunteer
-    Given a volunteer missed both their "9AM" and "11AM" scheduled slots
+    Given a volunteer missed both their "9AM" and "12NN" scheduled slots
     When I view the Missed Commitments modal with "All Slots" selected
     Then I see a single row for that volunteer
     And the row indicates multiple missed slots with a chronologically ordered list of their missed commitments

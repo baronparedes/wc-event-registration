@@ -48,12 +48,11 @@ The Volunteer Commitment Dashboard provides administrators with quantitative met
 └──────────────────────┘  └──────────┬───────────┘
                                      │
                                      ▼
-                          ┌──────────────────────┐
-                          │  excuse_requests     │
-                          │  (registrations &    │
-                          │   registration_      │
-                          │   answers)           │
-                          └──────────────────────┘
+                          ┌──────────────────────────────────┐
+                          │  service_excuse_requests &       │
+                          │  approved_service_excuse_        │
+                          │  sundays_view (long leaves)      │
+                          └──────────────────────────────────┘
 ```
 
 ---
@@ -61,6 +60,8 @@ The Volunteer Commitment Dashboard provides administrators with quantitative met
 ## 2. Business Rules & Scoring Philosophy (Plain Language Summary)
 
 The **Attendance Score** measures a volunteer's reliability, schedule fidelity, and extra support given to Sunday church services. It rewards volunteers who fulfill their scheduled commitments, encourages coverage for high-demand services, discourages unannounced absences, and provides an open serving opportunity on 5th Sundays.
+
+_(Note: Default scoring weights below are configurable system-wide via `public.app_settings` under `/admin/settings/system` → **Scoring & Leave Policy** and passed into `calculateAttendanceScore`.)_
 
 ### Core Scoring Principles
 
@@ -170,8 +171,8 @@ or replace function public.get_commitment_dashboard_stats (
     ├── Extracts u_start_date: metadata->>'start_date' parsed to date, defaulting to '2025-01-01'::date
     └── Filters active users by search text (name, nickname, member_id), role, category
  3. excused_requests CTE
-    └── Joins registrations & registration_answers for event_fields:
-        - request_date
+    └── Queries public.service_excuse_requests and public.approved_service_excuse_sundays_view:
+        - request_date / approved long-leave Sundays
         - services (e.g., '9AM', '12NN', '3PM', 'All Services')
  4. user_stats CTE
     ├── Filters all subqueries to ignore calculations prior to volunteer's start_date (date >= fu.u_start_date)

@@ -181,7 +181,7 @@ Users (both members and admins) can subscribe/unsubscribe their device from eith
    - Go to `/profile` (or tap your profile avatar/name in the menu).
    - Under the **Push Notifications** card, tap **Subscribe Device**.
 
-_(Note: The Admin Notifications page `/admin/notifications` is exclusively dedicated to composing and broadcasting announcements to users)._
+_(Note: The Admin Notifications page `/admin/settings/notifications` is dedicated to composing and broadcasting announcements to users, with companion Broadcast Analytics and Sunday Service Reminders consoles)._
 
 iOS will present a system-level permission dialog:
 
@@ -193,16 +193,19 @@ Tap **Allow**. The UI will update to confirm: _"Push alerts active on this devic
 ### Step 5: Test Background / Lock Screen Delivery
 
 1. **Lock your iPhone** or press the Home bar to switch to another app.
-2. On a second device/desktop browser logged into `/admin/notifications`:
-   - Enter **Title**: `Production Test Notification`
+2. On a second device/desktop browser logged into `/admin/settings/notifications`:
+   - Select **Channels**: Toggle **Push** and/or **Email** (both enabled by default).
+   - Enter **Title**: `Production Test Notification` (or use **Draft with Hub AI**)
    - Enter **Message**: `Testing lock screen push delivery on iPhone.`
    - Set **Target Audience**: Choose one of:
      - `All Users` (Mass broadcast)
      - `Specific Roles` (Select multiple Auth or Volunteer roles)
      - `Specific User` (Search by `@mention` or name/email)
+     - `Event Registrants` (Registered members and public registrants of a chosen event)
+   - Review the **Live Audience Reach** card to verify reachable push/email counts.
    - Set **Destination URL**: `/profile`
    - Click **Send Broadcast**.
-   - Review the **Confirmation Gate Modal** (confirm target recipients, avatars, roles, and message preview).
+   - Review the **Confirmation Gate Modal** (confirm channels, target recipients, avatars, roles/event pills, and message preview).
    - Click **Confirm & Send**.
 3. **Verify on iPhone**:
    - The lock screen lights up with a native notification banner showing the title, message, and app icon.

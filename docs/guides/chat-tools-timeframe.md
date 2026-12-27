@@ -44,12 +44,19 @@ This means:
 
 ## Tool parameter reference
 
-| Tool                    | `targetStartDate` | `targetEndDate`   | Other timeframe params           | Fallback when both absent |
-| ----------------------- | ----------------- | ----------------- | -------------------------------- | ------------------------- |
-| `getUpcomingMilestones` | optional ISO date | optional ISO date | —                                | Current month             |
-| `getExcusedMembers`     | optional ISO date | optional ISO date | —                                | Coming Sunday             |
-| `getUserCommitments`    | optional ISO date | optional ISO date | `sunday_availability` pin        | Coming Sunday             |
-| `getEvents`             | optional ISO date | optional ISO date | `timeframe: upcoming\|past\|all` | `timeframe` enum (`all`)  |
+| Tool                           | `targetStartDate` | `targetEndDate`   | Other timeframe params           | Fallback when both absent |
+| ------------------------------ | ----------------- | ----------------- | -------------------------------- | ------------------------- |
+| `getUpcomingMilestones`        | optional ISO date | optional ISO date | —                                | Current month             |
+| `getExcusedMembers`            | optional ISO date | optional ISO date | —                                | Coming Sunday             |
+| `getUserCommitments`           | optional ISO date | optional ISO date | `sunday_availability` pin        | Coming Sunday             |
+| `getEvents`                    | optional ISO date | optional ISO date | `timeframe: upcoming\|past\|all` | `timeframe` enum (`all`)  |
+| `getInactiveVolunteers`        | optional ISO date | optional ISO date | —                                | Current month             |
+| `getUnexcusedVolunteers`       | optional ISO date | optional ISO date | —                                | Coming Sunday             |
+| `getServiceDashboardStats`     | optional ISO date | optional ISO date | —                                | Previous Sunday           |
+| `getUserServiceActivity`       | optional ISO date | optional ISO date | —                                | Current month             |
+| `getTopVolunteersByCommitment` | optional ISO date | optional ISO date | —                                | Current month             |
+| `getCommitmentSummaryStats`    | optional ISO date | optional ISO date | —                                | Current month             |
+| `getServiceAttendanceForecast` | optional ISO date | optional ISO date | —                                | Previous Sunday           |
 
 > **Note for `getEvents`:** The `timeframe` enum is kept as a lightweight directional shorthand for "upcoming" and "past" queries that don't need a precise date range. When `targetStartDate` or `targetEndDate` is provided, the enum is ignored and the DB query filters `starts_at` directly.
 
@@ -64,18 +71,21 @@ Located at [`supabase/functions/chat/tools/timeframes.ts`](../../supabase/functi
 Resolves optional ISO date strings into a concrete `{ start: Date, end: Date }` range.
 
 ```typescript
-type FallbackStrategy = 'this_month' | 'coming_sunday' | 'none';
+type FallbackStrategy = 'this_month' | 'coming_sunday' | 'previous_sunday' | 'none';
 type DateRange = { start: Date; end: Date };
 ```
 
-| Scenario                             | Result                                     |
-| ------------------------------------ | ------------------------------------------ |
-| Both provided                        | `{ start, end }` from the parsed dates     |
-| Only `start`                         | `{ start, end: start }` (single-day range) |
-| Only `end`                           | `{ start: end, end }` (single-day range)   |
-| Neither, `fallback: 'this_month'`    | First day → last day of current month      |
-| Neither, `fallback: 'coming_sunday'` | The next Sunday (or today if Sunday)       |
-| Neither, `fallback: 'none'`          | `null`                                     |
+| Scenario                               | Result                                     |
+| -------------------------------------- | ------------------------------------------ |
+| Both provided                          | `{ start, end }` from the parsed dates     |
+| Only `start`                           | `{ start, end: start }` (single-day range) |
+| Only `end`                             | `{ start: end, end }` (single-day range)   |
+| Neither, `fallback: 'this_month'`      | First day → last day of current month      |
+| Neither, `fallback: 'coming_sunday'`   | The next Sunday (or today if Sunday)       |
+| Neither, `fallback: 'previous_sunday'` | The most recent past Sunday                |
+| Neither, `fallback: 'none'`            | `null`                                     |
+
+Additional exported helpers in `timeframes.ts` include `PHILIPPINES_TIMEZONE`, `getPhNow()`, and `getMonthDayKeysForRange()`.
 
 ### `getSundaysInRange(range: DateRange): { date: Date; key: string }[]`
 
@@ -116,7 +126,7 @@ Formats a `Date` as `YYYY-MM-DD`.
 
 ## System prompt — timeframe resolution rules
 
-The relevant section in `getSystemPrompt()` in [`index.ts`](../../supabase/functions/chat/index.ts):
+The relevant section in `getSystemPrompt()` in [`prompt.ts`](../../supabase/functions/chat/prompt.ts):
 
 ```
 TIMEFRAME RESOLUTION (CRITICAL — follow this every time a tool call involves a date or time):

@@ -50,21 +50,21 @@ Volunteer avatar border rings visually indicate recent service fidelity througho
 
 ### Point Computation Formula
 
-The attendance rating score is calculated from the volunteer's service history in the active evaluation window (e.g., Year-to-Date):
+The attendance rating score uses the unified service commitment scoring model (defined in `src/lib/domain/services/service-commitment-scoring.ts` and documented in [Commitment Dashboard Computation Guide](commitment-dashboard-computation.md)), with default weights configurable via `app_settings` (`/admin/settings/system` → **Scoring & Leave Policy**):
 
-$$\text{Attendance Score} = (1.0 \times \text{Attended Commitments}) + (0.5 \times \text{Late Overrides}) - (1.0 \times \text{Unexcused Absences})$$
+$$\text{Attendance Score} = (w_{\text{attended}} \times \text{Attended}) - (w_{\text{absence}} \times \text{Unexcused Absences}) - (w_{\text{excused}} \times \text{Excused Absences}) + (w_{\text{wi}} \times \text{Walk-in 9AM/3PM}) + (w_{\text{5th}} \times \text{Walk-in 5th Sunday})$$
 
-| Service Status          | Condition                                                                | Point Value                |
-| :---------------------- | :----------------------------------------------------------------------- | :------------------------- |
-| **Attended Commitment** | Scheduled and checked in on time                                         | `+1.0`                     |
-| **Late Override**       | Scheduled and checked in via manual/late override (`is_override = true`) | `+0.5`                     |
-| **Unexcused Absence**   | Scheduled commitment with no check-in and no approved excuse             | `-1.0`                     |
-| **Excused Absence**     | Approved excuse submitted for the scheduled Sunday                       | `0.0` (Neutral)            |
-| **Walk-in Support**     | Checked in without prior commitment                                      | `0.0` (Tracked separately) |
+| Service Status           | Default Weight | Notes                                                            |
+| :----------------------- | :------------- | :--------------------------------------------------------------- |
+| **Attended Commitment**  | `+1.0`         | Scheduled and checked in                                         |
+| **Unexcused Absence**    | `-1.0`         | Scheduled commitment with no check-in and no approved excuse     |
+| **Excused Absence**      | `-0.5`         | Approved excuse or long leave submitted for the scheduled Sunday |
+| **Walk-in (9AM / 3PM)**  | `+0.5`         | Walk-in service support on 9AM or 3PM slots                      |
+| **Walk-in (5th Sunday)** | `+1.0`         | Walk-in service support on a 5th Sunday                          |
 
 ### Avatar Border Ring Color Thresholds
 
-The avatar rings in the volunteer schedule view map directly to the volunteer's **Turnup Rate Confidence Tier**:
+The avatar rings in the volunteer schedule view map directly to the volunteer's **Turnup Rate Confidence Tier** (thresholds configurable via `forecast_confidence_thresholds` in `public.app_settings`, defaults shown below):
 
 | Turnup Rate Range                        | Confidence Tier    | Ring Class                       | Visual Indication                              |
 | :--------------------------------------- | :----------------- | :------------------------------- | :--------------------------------------------- |
@@ -123,7 +123,7 @@ Standard default target quantities are defined per service slot (`9AM`, `12NN`, 
 - **IMT Support**: `4`
 - **VMT Support**: `2`
 
-Coordinators can customize target quotas individually per service slot (`9:00 AM`, `12:00 NN`, `3:00 PM`) or copy active quotas across slots via the **Targets** configuration modal. Configurations are persisted in local storage (`wc:hub-calendar:volunteer-targets`). In the **All Sunday Slots** view, targets and expectations are automatically aggregated across all three slots.
+Coordinators can customize target quotas individually per service slot (`9:00 AM`, `12:00 NN`, `3:00 PM`) and adjust confidence thresholds via the two-tab **Targets** configuration modal (`VolunteerStaffingTargetsModal.tsx`). Configurations are persisted system-wide in `public.app_settings` (`service_staffing_targets` and `forecast_confidence_thresholds`). In the **All Sunday Slots** view, targets and expectations are automatically aggregated across all three slots.
 
 ### Realistic Deficit Formula
 
@@ -139,7 +139,7 @@ Coordinators can toggle between viewing the **Active Slot** breakdown or the agg
 
 ---
 
-## 5. Interactive UI & Filtering
+## 5. Interactive UI, Recruitments & Notifications
 
 In the Hub Calendar's `SelectedDateDetails` view and `SlotConfidenceForecastBanner`:
 
@@ -154,6 +154,10 @@ In the Hub Calendar's `SelectedDateDetails` view and `SlotConfidenceForecastBann
    - Re-clicking the active pill or clicking `All` resets the filter.
 4. **Selected Date Volunteer Cards**:
    - In the selected date details drawer/panel, each volunteer card displays their avatar with the attendance rating ring, role, category, and an inline confidence badge (`Regular`, `Occasional`, `Infrequent`, or `Excused`).
+5. **OIC Forecast Notification Dispatch**:
+   - Authorized admins can manually dispatch the upcoming Sunday staffing forecast (email + push with neutral `Regular`/`Occasional`/`Infrequent` labels and color legend) via **Send Forecast** (`cron-upcoming-sunday-forecast`).
+6. **Scheduled Recruitments Integration**:
+   - Users with `canReviewRecruitment` or `canManageRecruitment` see scheduled recruitment sessions (interviews, orientations, observations, evaluations, onboarding) on calendar cells and in `DateRecruitmentsSection`, with click-to-open applicant detail dialogs, **Print All** applicant info sheets, and a **Send Reminders** manual trigger (`cron-upcoming-recruitment-reminders`, `canManageRecruitment`).
 
 ---
 
@@ -207,7 +211,7 @@ To preserve a clean, uncluttered user interface and prevent notification fatigue
 
 ### Candidate Matching & Tier Fallback Pipeline
 
-The candidate discovery pipeline ([`findStandInCandidates`](file:///Users/baronpatrickparedes/Projects/wc-event-registration/src/lib/domain/hub-calendar/standIn.ts)) filters active volunteers from the organization roster:
+The candidate discovery pipeline ([`findStandInCandidates`](../../src/lib/domain/hub-calendar/standIn.ts)) filters active volunteers from the organization roster:
 
 1. **Role Matching**: Matches the target volunteer role (e.g., `Usher`, `Prayer Coach`).
 2. **Availability**: Excludes volunteers with existing service commitments or approved leaves on the target Sunday slot.
@@ -215,15 +219,15 @@ The candidate discovery pipeline ([`findStandInCandidates`](file:///Users/baronp
 
 ### Privacy-Preserving AI Evaluation
 
-The Edge Function ([`recommend-stand-in`](file:///Users/baronpatrickparedes/Projects/wc-event-registration/supabase/functions/recommend-stand-in/)):
+The Edge Function ([`recommend-stand-in`](../../supabase/functions/recommend-stand-in/)):
 
-- **Zero PII**: Members are tokenized as anonymous IDs (`USR_001`, `USR_002`) with only turnup rate, attendance rating, and tier passed to Gemini 3.5 Flash-Lite.
+- **Zero PII**: Members are tokenized as anonymous IDs (`USR_001`, `USR_002`) with only turnup rate, attendance rating, and tier passed to Gemini.
 - **Dynamic Deficit Ranking**: Evaluates and ranks candidates up to the coordinator's requested `neededCount`.
 - **Personalized Outreach Drafts**: Generates context-aware invitation messages tailored to the service slot and role.
 
 ### Client-Side Caching & Fast Reopen
 
-- **10-Minute Stale Time**: Powered by TanStack React Query ([`useRecommendStandInQuery`](file:///Users/baronpatrickparedes/Projects/wc-event-registration/src/hooks/domain/hub-calendar/useRecommendStandInQuery.ts)). Reopening the modal or stepping back and forth between deficit quotas renders **instantly** from memory with zero network spinners or AI re-invocations.
+- **10-Minute Stale Time**: Powered by TanStack React Query ([`useRecommendStandInQuery`](../../src/hooks/domain/hub-calendar/useRecommendStandInQuery.ts)). Reopening the modal or stepping back and forth between deficit quotas renders **instantly** from memory with zero network spinners or AI re-invocations.
 - **Manual Refresh**: A **Refresh** button in the modal header allows coordinators to explicitly bypass the cache and trigger a fresh evaluation at any time.
 
 ### Multi-Candidate Selection & Multi-Channel Outreach

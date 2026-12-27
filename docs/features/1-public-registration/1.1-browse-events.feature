@@ -1,51 +1,71 @@
-Feature: Browse Available Events
-  As a public user
-  I want to see a list of events available for registration
-  So that I can choose which event to join and find registration dates
+Feature: Browse Welcome Hub and Available Events
+  As a visitor or signed-in member
+  I want to browse the Welcome Hub homepage to see open events, forms, member requests, and announcements
+  So that I can quickly find what is currently available, view upcoming events, or review past events
 
   Context: Business Rules
-    - Events are organized into three categories: Open (registration now), Upcoming (registration not yet open), Past (registration closed)
-    - Each event shows: title, description, location, registration dates, and status badge
-    - Only published events appear to public users; draft and archived events are hidden
-    - Events are ordered by registration opening date
-    - Public users cannot see admin-only details (duplicate policy, member count, etc.)
+    - The homepage serves as the Welcome Hub organized into clear sections:
+      - Hero banner featuring the Hello carousel when active slides exist
+      - "Available Now" combining open events, open published forms, and member request cards (Excuse Request, plus Long Leave Request for verified non-kiosk members)
+      - "Upcoming Events" showing published events whose registration has not yet opened
+      - "Past Events" displayed as a compact list of closed published events for reference
+      - Connected Apps section shown for signed-in non-kiosk users
+      - Recruitment banner inviting visitors to explore volunteer opportunities
+    - Only published events and currently open published forms appear on the Welcome Hub; draft, archived, upcoming forms, and closed forms are hidden
+    - Event cards and form cards are visually distinguished by their icons and badges
+    - Event cards display the event cover photo (when configured), title, description, location, registration dates, status badge, and a link to the Event Countdown page
+    - Public visitors cannot see admin-only details such as duplicate policy or internal registrant counts
 
-  Scenario: View all event categories on homepage
-    Given I am an unauthenticated public user
+  Scenario: View the Welcome Hub sections as an unauthenticated visitor
+    Given I am an unauthenticated visitor
+    And there are published open events, open forms, upcoming events, and past events
     When I visit the homepage
-    Then I see a list of events organized into three sections: "Open", "Upcoming", and "Past"
-    And each section shows only events in that registration status
+    Then I see the Hello carousel banner if slides are configured
+    And I see the "Available Now" section with open events, open forms, and the Excuse Request option
+    And I see the "Upcoming Events" section with events not yet open for registration
+    And I see the "Past Events" section rendered as a compact list
+    And I see the Recruitment banner
+    And I do not see the Connected Apps section or the Long Leave Request option
 
-  Scenario: See complete event information
-    Given events are displayed on the homepage
-    When I look at an event card
-    Then I see: event title, brief description, location, and registration dates
-    And I see a clear status badge indicating if registration is "Open", "Not Yet Open", or "Closed"
-    And I can click the event to view details or register
+  Scenario: View member-only sections as a signed-in non-kiosk member
+    Given I am signed in as a verified non-kiosk member
+    When I visit the homepage
+    Then I see the Long Leave Request option alongside Excuse Request, open events, and open forms in "Available Now"
+    And I see the Connected Apps section
+
+  Scenario: Kiosk session hides personal member-only cards
+    Given I am signed in with a kiosk account
+    When I visit the homepage
+    Then I do not see the Long Leave Request option
+    And I do not see the Connected Apps section
+
+  Scenario: Inspect an event card and open the Event Countdown page
+    Given a published event with a cover photo is displayed on the homepage
+    When I look at the event card
+    Then I see the cover photo, event title, description, location, registration dates, and status badge
+    And I can click the countdown link to view the Event Countdown page
 
   Scenario: Open event available for immediate registration
     Given an event with registration currently open
-    When I view the event
-    Then I see the registration is open
-    And I see a "Register Now" button
-    And I can click it to begin registration
+    When I view the event in "Available Now"
+    Then I see that registration is open
+    And I can click to begin registration
 
-  Scenario: Event registration not yet open
-    Given an event with registration that hasn't started yet
-    When I view the event
-    Then I see "Registration opens on [date]" message
-    And I cannot click a registration button
-    And I can view the event details
+  Scenario: Upcoming event registration not yet open
+    Given an event whose registration window has not started yet
+    When I view the event in "Upcoming Events"
+    Then I see when registration opens
+    And I cannot begin registration yet
+    And I can still view the event countdown page
 
-  Scenario: Event registration has closed
-    Given an event with registration that has passed
-    When I view the event
-    Then I see "Registration closed on [date]" message
-    And I cannot register
-    And I can view the event details for reference
+  Scenario: Past events displayed in a compact list
+    Given published events whose registration windows have closed
+    When I view the "Past Events" section
+    Then the closed events appear in a compact list to conserve page space
+    And registration actions are not available for them
 
-  Scenario: No events available
-    Given no events are currently published
+  Scenario: No open events or forms available
+    Given no published events or open forms are currently available
     When I visit the homepage
-    Then I see an empty state message
-    And the message explains when events will be available or how to check back later
+    Then I see a clear empty state message for unavailable sections
+    And the page remains usable for other available hub actions

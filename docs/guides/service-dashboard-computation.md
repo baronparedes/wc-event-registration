@@ -10,12 +10,13 @@ The Services Dashboard provides real-time and historical visibility into Sunday 
 
 ### Architecture & Navigation
 
-The Services domain is organized into 4 interconnected pages via `ServiceNavigationLinks`:
+The Services domain is organized into 5 interconnected pages via `ServiceNavigationLinks`:
 
-1. **Services** (`/admin/services`): Overview dashboard with Sunday, Month, and Annual attendance & turn-up rates.
+1. **Services** (`/admin/services`): Overview dashboard with Sunday, Month, and Annual attendance & turn-up rates, realtime updates (`useServiceAttendanceRealtime`), Share Dashboard image export, Missed Commitments modal, and AI Weekly Debrief modal.
 2. **Commitment Dashboard** (`/admin/services/attendance/commitment`): Volunteer fidelity, absences, excused requests, and attendance scores.
-3. **Attendance Data** (`/admin/services/attendance/data`): Detailed tabular attendance logs with search, role filters, and CSV export.
-4. **Attendance Migration** (`/admin/services/attendance/migration`): CSV upload tool for bulk attendance ingestion and seat mapping.
+3. **Attendance Forecast** (`/admin/services/attendance/forecast`): Upcoming Sunday staffing projections, configurable role quotas and confidence thresholds, shareable image card, and CSV export.
+4. **Attendance Data** (`/admin/services/attendance/data`): Detailed tabular attendance logs with search, role filters, and CSV export.
+5. **Attendance Migration** (`/admin/services/attendance/migration`): CSV upload tool for bulk attendance ingestion and seat mapping.
 
 ### Data Flow
 
@@ -24,9 +25,9 @@ The Services domain is organized into 4 interconnected pages via `ServiceNavigat
 │                      Frontend (/admin/services)                        │
 │                        AdminServicesPage.tsx                           │
 │  - Filter Pills: Sunday | Month | Annual                               │
-│  - Boundary Clamping (Min Year 2025, Max Prev Sunday)                  │
-│  - Action Buttons: Commitment Dashboard | Attendance Data | Migration  │
-│  - SubNav Tabs: Services | Commitment Dashboard | Attendance Data | ...│
+│  - Boundary Clamping (Min Year 2025, Max Last Sunday of Year;          │
+│    initial default: Nearest Previous Sunday)                           │
+│  - SubNav Tabs: Services | Commitment | Forecast | Data | Migration    │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
                                     ▼

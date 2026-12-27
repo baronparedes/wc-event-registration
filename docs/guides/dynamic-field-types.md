@@ -67,13 +67,15 @@ ALTER TABLE public.event_fields ADD CONSTRAINT event_fields_field_type_check CHE
     'number',
     'select',
     'radio',
-    'multiselect',
-    'multiselect_toggle',
+    'multi_select',
+    'multi_select_toggle',
     'date',
     'datetime',
     'checkbox',
+    'boolean',
     'color_picker',
     'rating',
+    'required_approval',
     '<new_type>'
   )
 );
@@ -94,13 +96,15 @@ ALTER TABLE public.event_fields ADD CONSTRAINT event_fields_field_type_check CHE
      | 'number'
      | 'select'
      | 'radio'
-     | 'multiselect'
-     | 'multiselect_toggle'
+     | 'multi_select'
+     | 'multi_select_toggle'
      | 'date'
      | 'datetime'
      | 'checkbox'
+     | 'boolean'
      | 'color_picker'
      | 'rating'
+     | 'required_approval'
      | '<new_type>';
    ```
 

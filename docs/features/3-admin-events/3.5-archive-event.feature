@@ -1,83 +1,49 @@
 Feature: Archive Event
   As an admin
-  I want to archive a published event to remove it from public view
-  So that completed or cancelled events are no longer available for registration
+  I want to archive a published event and restore it to draft if needed
+  So that completed or inactive events are removed from public view while preserving all historical data
 
   Context: Business Rules
-    - Only published events can be archived; draft events cannot be archived (just deleted)
-    - Archived events become invisible on public homepage
-    - Archived events show as read-only to admins (cannot edit or un-archive)
-    - Existing registrations for archived events are preserved (audit trail)
-    - Members can view archived event details and their past registrations (read-only)
-    - Archiving is permanent in current version (no un-archive capability)
-    - Archive action requires confirmation to prevent accidental loss
-    - Archived event shows "Archived" badge on admin events list
+    - Only Published events can be archived; Draft events can be deleted directly instead
+    - Archiving requires confirmation before taking effect
+    - Archived events are immediately hidden from the Welcome Hub and public registration routes
+    - Archived events show an "Archived" badge on the Events list and are read-only for editing and registration status changes
+    - All historical data (registrations, field configurations, attendance records, and audit trail) is preserved when an event is archived
+    - Archiving is reversible: an Archived event can be restored back to Draft using "Restore to Draft"
 
   Scenario: Archive a published event with confirmation
-    Given I'm viewing a published event
+    Given I am viewing a Published event
     When I click "Archive Event"
-    Then a confirmation dialog appears asking: "Are you sure you want to archive this event? This cannot be undone."
-    And I see buttons: "Cancel" and "Archive"
-    And I click "Archive" to confirm
-    Then event status changes to Archived
-    And I see success message: "Event archived successfully"
+    Then a confirmation dialog appears asking me to confirm archiving
+    When I confirm the archive action
+    Then the event status changes to Archived
+    And I see a confirmation message
 
   Scenario: Cancel archive operation
-    Given I see the archive confirmation dialog
+    Given the archive confirmation dialog is open
     When I click "Cancel"
-    Then the dialog closes
-    And event remains Published
-    And no changes are made
+    Then the dialog closes and the event remains Published
 
   Scenario: Archived event disappears from public view
-    Given I've archived an event
-    When a public user visits the homepage
-    Then this event no longer appears in any category (Open, Upcoming, Past)
-    And public cannot access registration for this event
+    Given I have archived an event
+    When a public visitor visits the Welcome Hub homepage
+    Then the archived event does not appear in Available Now, Upcoming Events, or Past Events
+    And public visitors cannot open its registration flow
 
-  Scenario: View archived event details as admin
-    Given an event is Archived
-    When I navigate to its details page
-    Then I see the event information displayed as read-only
-    And all fields are disabled (no Edit button)
-    And status shows "Archived"
-    And I see buttons: View Fields, View Registrations
-    And Edit and Archive buttons are not available
+  Scenario: Archived event preserves historical data in read-only mode
+    Given an event is Archived and has existing registrations
+    When I view the event's registrations and fields
+    Then all registrations, answers, and field configurations remain intact and readable
+    And status-changing actions like Cancel and Reactivate are disabled
 
-  Scenario: View existing registrations for archived event
-    Given an event is Archived
-    When I click "View Registrations"
-    Then I see all existing registrations for that event
-    And registrations are read-only (no Cancel/Reactivate actions available)
-    And member data and responses are preserved
+  Scenario: Restore an archived event back to Draft
+    Given an event is in Archived status
+    When I click "Restore to Draft" and confirm
+    Then the event status changes from Archived to Draft
+    And the event becomes editable again while remaining hidden from the public until republished
 
-  Scenario: Archived event shows in admin list with badge
-    Given an event is Archived
-    When I view the admin events list
-    Then I see this event with an "Archived" status badge
-    And available actions are: View Details, View Fields, View Registrations only
-    And Edit, Publish, Archive buttons are not shown
-
-  Scenario: Archive event preserves all historical data
-    Given an event has registrations, field configurations, and audit logs
-    When I archive the event
-    Then all historical data is preserved:
-      - Registrations remain intact
-      - Field configurations remain unchanged
-      - Event details remain unchanged
-    And no data is deleted, only visibility is removed
-
-  Scenario: Draft event delete (not archive)
-    Given an event is still in Draft status
-    When I click event actions
-    Then "Archive" button is not available
-    And I may see a "Delete" option instead
-    And deleting a draft removes it without going through archive
-
-  Scenario: Member views archived event (read-only)
-    Given an event is Archived
-    And a member previously registered for it
-    When the member looks up their registration
-    Then they see: "This event is no longer available" or similar
-    And they can view their past registration in read-only mode
-    And they cannot modify or cancel their registration
+  Scenario: Draft event cannot be archived
+    Given an event is in Draft status
+    When I view its available actions
+    Then the "Archive" action is not available
+    And I can delete the draft event instead if it is no longer needed

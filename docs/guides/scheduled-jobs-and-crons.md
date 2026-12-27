@@ -194,19 +194,25 @@ Edge functions that handle cron jobs configure `useEdgeHook` with:
   3. Marks blank Sheet metadata cells in `clear_metadata_keys` so emptied commitments/flags are cleanly removed from `public.users.metadata` without overwriting app-managed fields (`email`, `phone`, `date_of_birth`, avatars, recruitment/DGroup metadata).
   4. Skips invalid or conflicting rows (duplicates, missing required fields) instead of aborting the batch, applies all valid upserts via `apply_bulk_member_upsert`, and logs/returns `{ inserted_count, updated_count, skipped_count, total_sheet_rows, errors }`.
 
-### 4.4 Daily Google Sheet Member Sync (`cron-sync-members-sheet`)
+### 4.5 Daily Reverse Sync of Disabled Members (`sync-disabled-members-to-sheet`)
 
-- **Schedule**: Daily at 02:00 AM PHT (`0 18 * * *` UTC).
-- **Required Edge Function Secrets**:
-  - `GOOGLE_SERVICE_ACCOUNT_EMAIL`: Google Cloud Service Account email with **Viewer** access on the Sheet.
-  - `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY`: PKCS8 private key from the Service Account JSON key (escaped `\n` supported).
-  - `GOOGLE_SHEETS_SPREADSHEET_ID`: Spreadsheet ID from the Sheet URL (`/d/<ID>/edit`).
-  - `GOOGLE_SHEETS_GID` _(optional; defaults to the first tab)_: Permanent numeric tab ID from the Sheet URL (`#gid=<GID>`). The function resolves the tab's current title at runtime and reads all populated rows and columns—surviving tab renames and added/reordered columns.
-- **Process**:
-  1. Signs a short-lived Google OAuth2 JWT (`RS256`) using Web Crypto, resolves the target tab title via Sheets metadata, and fetches the full tab from Google Sheets API v4.
-  2. Maps core columns (`RFID` &rarr; `member_id`, `Firstname`, `Surname`, `Nickname`, `Role`, `Category`) and Sheet metadata columns (`1st Sunday`–`5th Sunday`, `SR_PWD`, `IsOIC`, `VolunteerID`, `Blockage Count`, `Manual Entry Count`, `Pref_Tables`), ignoring `Timestamp` and `__PowerAppsId__`.
-  3. Marks blank Sheet metadata cells in `clear_metadata_keys` so emptied commitments/flags are cleanly removed from `public.users.metadata` without overwriting app-managed fields (`email`, `phone`, `date_of_birth`, avatars, recruitment/DGroup metadata).
-  4. Skips invalid or conflicting rows (duplicates, missing required fields) instead of aborting the batch, applies all valid upserts via `apply_bulk_member_upsert`, and logs/returns `{ inserted_count, updated_count, skipped_count, total_sheet_rows, errors }`.
+- **Schedule**: Daily at 01:55 AM PHT (`55 17 * * *` UTC), running five minutes before the forward sheet sync.
+- **Process**: Appends `_deleted` to RFID cells in the Google Sheet for deactivated members (`is_active = false`), skipping rows already marked, so the subsequent forward sync preserves deactivation state.
+
+### 4.6 OIC Upcoming Sunday Forecast (`cron-upcoming-sunday-forecast`)
+
+- **Schedule**: Every Friday at 09:00 AM PHT (`0 1 * * 5` UTC); also manually triggerable from `/admin/hub-calendar`.
+- **Process**: Evaluates upcoming Sunday staffing coverage, groups/sorts the watchlist using neutral `Regular` / `Occasional` / `Infrequent` reliability tiers with an email color legend, and delivers email and push notifications to configured recipient roles (default `OIC`).
+
+### 4.7 Upcoming Recruitment Activity Reminders (`cron-upcoming-recruitment-reminders`)
+
+- **Schedule**: Every Friday at 09:00 AM PHT (`0 1 * * 5` UTC); configurable via `/admin/settings/system` (Automated Jobs) and manually triggerable from `/admin/hub-calendar` (`canManageRecruitment`).
+- **Process**: Dispatches email (`recruitment-activity-reminder`, `recruitment-coach-reminder`, `recruitment-upcoming-digest`), Web Push, and in-app reminders to scheduled applicants, assigned coaches, and configured leadership digest roles. Skips when disabled or when zero upcoming sessions exist.
+
+### 4.8 Connected Apps Webhooks & Housekeeping (`dispatch-app-access-webhooks`, SQL Sweeps)
+
+- **Schedules**: `sweep_expired_app_access_grants_5m` (every 5 min), `dispatch_app_access_webhooks_15m` (every 15 min), `cleanup_app_access_housekeeping_daily` (daily 02:00 PHT), and `cleanup_expired_edge_rate_limit_buckets` (hourly).
+- **Process**: Enqueues and delivers signed `access.revoked` webhooks to partner apps with up to 5 retry attempts before DLQ archival, purges expired auth codes/event logs, and cleans up expired distributed rate-limit buckets.
 
 ---
 
