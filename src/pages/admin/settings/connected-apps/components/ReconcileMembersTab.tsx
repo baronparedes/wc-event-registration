@@ -251,52 +251,54 @@ export function ReconcileMembersTab({ apps }: ReconcileMembersTabProps) {
               ))}
             </div>
           ) : (
-            <ListTable>
-              <ListTableHead>
-                <ListTableHeaderRow>
-                  <ListTableHeaderCell>Email</ListTableHeaderCell>
-                  <ListTableHeaderCell>Match Status</ListTableHeaderCell>
-                  <ListTableHeaderCell>Member</ListTableHeaderCell>
-                  <ListTableHeaderCell>App Access</ListTableHeaderCell>
-                </ListTableHeaderRow>
-              </ListTableHead>
-              <ListTableBody>
-                {results.map((row) => (
-                  <ListTableRow key={row.email}>
-                    <ListTableCell className="font-mono text-xs">{row.email}</ListTableCell>
-                    <ListTableCell>
-                      <Badge variant={getStatusBadgeVariant(row.status)}>
-                        {getStatusLabel(row.status)}
-                      </Badge>
-                    </ListTableCell>
-                    <ListTableCell>
-                      {row.full_name ? (
-                        <div className="flex items-center gap-2 min-w-0">
-                          <Avatar
-                            size="xs"
-                            name={row.full_name}
-                            avatarObjectKey={row.avatar_object_key}
-                          />
-                          <span className="text-sm text-text truncate">
-                            {row.full_name}{' '}
-                            {row.member_id && (
-                              <span className="text-muted text-xs">({row.member_id})</span>
-                            )}
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-muted">—</span>
-                      )}
-                    </ListTableCell>
-                    <ListTableCell>
-                      <Badge variant={row.currently_enabled ? 'default' : 'outline'}>
-                        {row.currently_enabled ? 'Enabled' : 'Not enabled'}
-                      </Badge>
-                    </ListTableCell>
-                  </ListTableRow>
-                ))}
-              </ListTableBody>
-            </ListTable>
+            <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+              <ListTable>
+                <ListTableHead>
+                  <ListTableHeaderRow>
+                    <ListTableHeaderCell>Email</ListTableHeaderCell>
+                    <ListTableHeaderCell>Match Status</ListTableHeaderCell>
+                    <ListTableHeaderCell>Member</ListTableHeaderCell>
+                    <ListTableHeaderCell>App Access</ListTableHeaderCell>
+                  </ListTableHeaderRow>
+                </ListTableHead>
+                <ListTableBody>
+                  {results.map((row) => (
+                    <ListTableRow key={row.email}>
+                      <ListTableCell className="font-mono text-xs">{row.email}</ListTableCell>
+                      <ListTableCell>
+                        <Badge variant={getStatusBadgeVariant(row.status)}>
+                          {getStatusLabel(row.status)}
+                        </Badge>
+                      </ListTableCell>
+                      <ListTableCell>
+                        {row.full_name ? (
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Avatar
+                              size="xs"
+                              name={row.full_name}
+                              avatarObjectKey={row.avatar_object_key}
+                            />
+                            <span className="text-sm text-text truncate">
+                              {row.full_name}{' '}
+                              {row.member_id && (
+                                <span className="text-muted text-xs">({row.member_id})</span>
+                              )}
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted">—</span>
+                        )}
+                      </ListTableCell>
+                      <ListTableCell>
+                        <Badge variant={row.currently_enabled ? 'default' : 'outline'}>
+                          {row.currently_enabled ? 'Enabled' : 'Not enabled'}
+                        </Badge>
+                      </ListTableCell>
+                    </ListTableRow>
+                  ))}
+                </ListTableBody>
+              </ListTable>
+            </div>
           )}
         </div>
       )}

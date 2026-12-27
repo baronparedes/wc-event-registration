@@ -194,105 +194,107 @@ export function AdminConnectedAppsPage() {
               </div>
             )}
             {apps.length > 0 && !isMobile && (
-              <ListTable>
-                <ListTableHead>
-                  <ListTableHeaderRow>
-                    <ListTableHeaderCell>App</ListTableHeaderCell>
-                    <ListTableHeaderCell>Status</ListTableHeaderCell>
-                    <ListTableHeaderCell>Roles</ListTableHeaderCell>
-                    <ListTableHeaderCell>Redirects</ListTableHeaderCell>
-                    <ListTableHeaderCell>Webhook</ListTableHeaderCell>
-                    <ListTableHeaderCell className="text-right">Actions</ListTableHeaderCell>
-                  </ListTableHeaderRow>
-                </ListTableHead>
-                <ListTableBody>
-                  {apps.map((app) => (
-                    <ListTableRow key={app.slug}>
-                      <ListTableCell>
-                        <div className="flex items-center gap-3">
-                          <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="sm" />
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-medium text-text">{app.name}</span>
-                              {app.launch_url && (
-                                <a
-                                  href={app.launch_url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="text-muted hover:text-primary"
-                                  aria-label={`Open ${app.name}`}
-                                >
-                                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                                </a>
-                              )}
+              <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+                <ListTable>
+                  <ListTableHead>
+                    <ListTableHeaderRow>
+                      <ListTableHeaderCell>App</ListTableHeaderCell>
+                      <ListTableHeaderCell>Status</ListTableHeaderCell>
+                      <ListTableHeaderCell>Roles</ListTableHeaderCell>
+                      <ListTableHeaderCell>Redirects</ListTableHeaderCell>
+                      <ListTableHeaderCell>Webhook</ListTableHeaderCell>
+                      <ListTableHeaderCell className="text-right">Actions</ListTableHeaderCell>
+                    </ListTableHeaderRow>
+                  </ListTableHead>
+                  <ListTableBody>
+                    {apps.map((app) => (
+                      <ListTableRow key={app.slug}>
+                        <ListTableCell>
+                          <div className="flex items-center gap-3">
+                            <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="sm" />
+                            <div className="space-y-0.5">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-medium text-text">{app.name}</span>
+                                {app.launch_url && (
+                                  <a
+                                    href={app.launch_url}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="text-muted hover:text-primary"
+                                    aria-label={`Open ${app.name}`}
+                                  >
+                                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                                  </a>
+                                )}
+                              </div>
+                              <p className="font-mono text-xs text-muted">{app.slug}</p>
                             </div>
-                            <p className="font-mono text-xs text-muted">{app.slug}</p>
                           </div>
-                        </div>
-                      </ListTableCell>
-                      <ListTableCell>
-                        <Badge variant={app.is_active ? 'default' : 'outline'}>
-                          {app.is_active ? 'Active' : 'Disabled'}
-                        </Badge>
-                      </ListTableCell>
-                      <ListTableCell>
-                        <div className="flex flex-wrap gap-1">
-                          {app.allowed_roles.length > 0 ? (
-                            app.allowed_roles.map((role) => (
-                              <Badge key={role} variant="secondary">
-                                {role}
-                              </Badge>
-                            ))
-                          ) : (
-                            <span className="text-xs text-muted">—</span>
-                          )}
-                        </div>
-                      </ListTableCell>
-                      <ListTableCell className="text-xs text-muted">
-                        {app.redirect_urls.length} URL(s)
-                      </ListTableCell>
-                      <ListTableCell>
-                        <Badge variant={app.webhook_url ? 'secondary' : 'outline'}>
-                          {app.webhook_url ? 'Configured' : 'None'}
-                        </Badge>
-                      </ListTableCell>
-                      <ListTableCell className="text-right">
-                        <div className="inline-flex items-center gap-2">
-                          {app.is_active && (
+                        </ListTableCell>
+                        <ListTableCell>
+                          <Badge variant={app.is_active ? 'default' : 'outline'}>
+                            {app.is_active ? 'Active' : 'Disabled'}
+                          </Badge>
+                        </ListTableCell>
+                        <ListTableCell>
+                          <div className="flex flex-wrap gap-1">
+                            {app.allowed_roles.length > 0 ? (
+                              app.allowed_roles.map((role) => (
+                                <Badge key={role} variant="secondary">
+                                  {role}
+                                </Badge>
+                              ))
+                            ) : (
+                              <span className="text-xs text-muted">—</span>
+                            )}
+                          </div>
+                        </ListTableCell>
+                        <ListTableCell className="text-xs text-muted">
+                          {app.redirect_urls.length} URL(s)
+                        </ListTableCell>
+                        <ListTableCell>
+                          <Badge variant={app.webhook_url ? 'secondary' : 'outline'}>
+                            {app.webhook_url ? 'Configured' : 'None'}
+                          </Badge>
+                        </ListTableCell>
+                        <ListTableCell className="text-right">
+                          <div className="inline-flex items-center gap-2">
+                            {app.is_active && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setManageAccessApp(app)}
+                              >
+                                <Users className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                                Manage Access
+                              </Button>
+                            )}
                             <Button
                               type="button"
                               size="sm"
                               variant="outline"
-                              onClick={() => setManageAccessApp(app)}
+                              onClick={() => setKeysApp(app)}
                             >
-                              <Users className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
-                              Manage Access
+                              <KeyRound className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                              API Keys
                             </Button>
-                          )}
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => setKeysApp(app)}
-                          >
-                            <KeyRound className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
-                            API Keys
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => handleOpenEdit(app)}
-                          >
-                            <Pencil className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
-                            Edit
-                          </Button>
-                        </div>
-                      </ListTableCell>
-                    </ListTableRow>
-                  ))}
-                </ListTableBody>
-              </ListTable>
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => handleOpenEdit(app)}
+                            >
+                              <Pencil className="h-3.5 w-3.5 mr-1.5" aria-hidden="true" />
+                              Edit
+                            </Button>
+                          </div>
+                        </ListTableCell>
+                      </ListTableRow>
+                    ))}
+                  </ListTableBody>
+                </ListTable>
+              </div>
             )}
 
             <div className="mt-6">

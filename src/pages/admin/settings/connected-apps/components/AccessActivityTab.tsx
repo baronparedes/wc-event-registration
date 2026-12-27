@@ -142,58 +142,62 @@ export function AccessActivityTab({ apps }: AccessActivityTabProps) {
         </div>
       )}
       {!eventsQuery.isLoading && events.length > 0 && !isMobile && (
-        <ListTable>
-          <ListTableHead>
-            <ListTableHeaderRow>
-              <ListTableHeaderCell>Time</ListTableHeaderCell>
-              <ListTableHeaderCell>App</ListTableHeaderCell>
-              <ListTableHeaderCell>Member</ListTableHeaderCell>
-              <ListTableHeaderCell>Event</ListTableHeaderCell>
-              <ListTableHeaderCell>Result</ListTableHeaderCell>
-              <ListTableHeaderCell>Reason</ListTableHeaderCell>
-            </ListTableHeaderRow>
-          </ListTableHead>
-          <ListTableBody>
-            {events.map((ev) => (
-              <ListTableRow key={ev.id}>
-                <ListTableCell className="text-xs text-muted whitespace-nowrap">
-                  {formatDateTime(ev.created_at)}
-                </ListTableCell>
-                <ListTableCell className="font-mono text-xs">{ev.app_slug}</ListTableCell>
-                <ListTableCell>
-                  {ev.member && (
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Avatar
-                        size="xs"
-                        name={ev.member.full_name}
-                        avatarObjectKey={ev.member.avatar_object_key}
-                      />
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-text truncate">
-                          {ev.member.full_name}
-                        </p>
-                        {ev.member.email && (
-                          <p className="text-xs text-muted truncate">{ev.member.email}</p>
-                        )}
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+          <ListTable>
+            <ListTableHead>
+              <ListTableHeaderRow>
+                <ListTableHeaderCell>Time</ListTableHeaderCell>
+                <ListTableHeaderCell>App</ListTableHeaderCell>
+                <ListTableHeaderCell>Member</ListTableHeaderCell>
+                <ListTableHeaderCell>Event</ListTableHeaderCell>
+                <ListTableHeaderCell>Result</ListTableHeaderCell>
+                <ListTableHeaderCell>Reason</ListTableHeaderCell>
+              </ListTableHeaderRow>
+            </ListTableHead>
+            <ListTableBody>
+              {events.map((ev) => (
+                <ListTableRow key={ev.id}>
+                  <ListTableCell className="text-xs text-muted whitespace-nowrap">
+                    {formatDateTime(ev.created_at)}
+                  </ListTableCell>
+                  <ListTableCell className="font-mono text-xs">{ev.app_slug}</ListTableCell>
+                  <ListTableCell>
+                    {ev.member && (
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Avatar
+                          size="xs"
+                          name={ev.member.full_name}
+                          avatarObjectKey={ev.member.avatar_object_key}
+                        />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium text-text truncate">
+                            {ev.member.full_name}
+                          </p>
+                          {ev.member.email && (
+                            <p className="text-xs text-muted truncate">{ev.member.email}</p>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                  {!ev.member && ev.auth_user_id && (
-                    <span className="font-mono text-xs text-muted">
-                      {ev.auth_user_id.slice(0, 8)}…
-                    </span>
-                  )}
-                  {!ev.member && !ev.auth_user_id && <span className="text-xs text-muted">—</span>}
-                </ListTableCell>
-                <ListTableCell className="text-sm">{getEventLabel(ev.event)}</ListTableCell>
-                <ListTableCell>
-                  <Badge variant={getResultBadgeVariant(ev.result)}>{ev.result}</Badge>
-                </ListTableCell>
-                <ListTableCell className="text-xs text-muted">{ev.reason ?? '—'}</ListTableCell>
-              </ListTableRow>
-            ))}
-          </ListTableBody>
-        </ListTable>
+                    )}
+                    {!ev.member && ev.auth_user_id && (
+                      <span className="font-mono text-xs text-muted">
+                        {ev.auth_user_id.slice(0, 8)}…
+                      </span>
+                    )}
+                    {!ev.member && !ev.auth_user_id && (
+                      <span className="text-xs text-muted">—</span>
+                    )}
+                  </ListTableCell>
+                  <ListTableCell className="text-sm">{getEventLabel(ev.event)}</ListTableCell>
+                  <ListTableCell>
+                    <Badge variant={getResultBadgeVariant(ev.result)}>{ev.result}</Badge>
+                  </ListTableCell>
+                  <ListTableCell className="text-xs text-muted">{ev.reason ?? '—'}</ListTableCell>
+                </ListTableRow>
+              ))}
+            </ListTableBody>
+          </ListTable>
+        </div>
       )}
 
       {events.length > 0 && (
