@@ -14,6 +14,12 @@ export function useAddRecruiterNoteMutation() {
         queryClient.invalidateQueries({
           queryKey: QUERY_KEYS.adminRecruitmentApplication(variables.application_id),
         }),
+        queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.myRecruitmentAssignmentDetail(variables.application_id),
+        }),
+        queryClient.invalidateQueries({
+          queryKey: QUERY_KEYS.myRecruitmentAssignments(),
+        }),
       ]);
     },
   });

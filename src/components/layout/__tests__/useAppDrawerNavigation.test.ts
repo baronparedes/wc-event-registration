@@ -19,16 +19,29 @@ const {
   mockUseAdminFormQuery,
   mockUseAdminMemberQuery,
   mockUseCurrentProfileQuery,
+  mockUseMyRecruitmentAssignmentsQuery,
 } = vi.hoisted(() => ({
   mockUseAdminEventQuery: vi.fn(),
   mockUseAdminFormQuery: vi.fn(),
   mockUseAdminMemberQuery: vi.fn(),
   mockUseCurrentProfileQuery: vi.fn(),
+  mockUseMyRecruitmentAssignmentsQuery: vi.fn<
+    (enabled?: boolean) => { data: unknown[]; isLoading: boolean; isError: boolean }
+  >(() => ({
+    data: [],
+    isLoading: false,
+    isError: false,
+  })),
 }));
 
 vi.mock('@/hooks/domain/approvals', () => ({
   useApprovalRequestsQuery: () => ({ data: [], isLoading: false, isError: false }),
   useMyAssignedApprovalsQuery: () => ({ data: [], isLoading: false, isError: false }),
+}));
+
+vi.mock('@/hooks/domain/recruitment', () => ({
+  useMyRecruitmentAssignmentsQuery: (enabled?: boolean) =>
+    mockUseMyRecruitmentAssignmentsQuery(enabled),
 }));
 
 vi.mock('@/hooks/domain/events', () => ({
@@ -131,6 +144,14 @@ describe('useAppDrawerNavigation', () => {
     mockUseCurrentProfileQuery.mockReturnValue({
       data: { full_name: fullName, avatar_object_key: 'avatar-1' },
     });
+    mockUseMyRecruitmentAssignmentsQuery.mockReturnValue({
+      data: [
+        { transaction_id: 'tx-1', assignment_bucket: 'upcoming' },
+        { transaction_id: 'tx-2', assignment_bucket: 'completed' },
+      ],
+      isLoading: false,
+      isError: false,
+    });
 
     const { result } = renderHook(
       () =>
@@ -154,7 +175,14 @@ describe('useAppDrawerNavigation', () => {
       },
     );
 
-    expect(result.current.mainNavItems.map((i) => i.label)).toEqual(['Hub', 'My Profile']);
+    expect(result.current.mainNavItems.map((i) => i.label)).toEqual([
+      'Hub',
+      'My Profile',
+      'My Assignments',
+    ]);
+    expect(result.current.mainNavItems.find((i) => i.label === 'My Assignments')?.badgeCount).toBe(
+      1,
+    );
     expect(result.current.adminNavItems.map((i) => i.label)).toEqual([
       'Hub Calendar',
       'Approvals',

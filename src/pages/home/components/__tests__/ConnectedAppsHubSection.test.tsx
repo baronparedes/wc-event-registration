@@ -41,7 +41,6 @@ describe('ConnectedAppsHubSection', () => {
     );
 
     expect(screen.getByText('Apps')).toBeInTheDocument();
-    expect(screen.getByText('1 app')).toBeInTheDocument();
     const link = screen.getByRole('link', { name: /Volunteer Portal/i });
     expect(link).toHaveAttribute('href', 'https://app.example.com/?sso=welcome-hub');
   });
@@ -72,7 +71,6 @@ describe('ConnectedAppsHubSection', () => {
       />,
     );
 
-    expect(screen.getByText('2 apps')).toBeInTheDocument();
     expect(screen.getByText('Portal B')).toBeInTheDocument();
   });
 });

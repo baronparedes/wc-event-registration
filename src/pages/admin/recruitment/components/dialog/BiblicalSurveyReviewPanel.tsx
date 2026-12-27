@@ -4,19 +4,23 @@ import { CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
 
 import { Badge, Tabs, TabsList, TabsTrigger } from '@/components/ui';
 import { useRecruitmentSettingsQuery } from '@/hooks/domain/recruitment';
-import type { RecruitmentApplication } from '@/lib/domain/recruitment';
+import type { RecruitmentApplication, SurveyQuestionItem } from '@/lib/domain/recruitment';
 
 interface BiblicalSurveyReviewPanelProps {
   application: RecruitmentApplication;
+  surveyQuestions?: SurveyQuestionItem[];
 }
 
 type SurveyFilter = 'all' | 'incorrect';
 
-export function BiblicalSurveyReviewPanel({ application }: BiblicalSurveyReviewPanelProps) {
+export function BiblicalSurveyReviewPanel({
+  application,
+  surveyQuestions,
+}: BiblicalSurveyReviewPanelProps) {
   const [filter, setFilter] = useState<SurveyFilter>('incorrect');
-  const { data: settings } = useRecruitmentSettingsQuery();
+  const { data: settings } = useRecruitmentSettingsQuery(surveyQuestions === undefined);
 
-  const questions = settings?.survey_questions ?? [];
+  const questions = surveyQuestions ?? settings?.survey_questions ?? [];
   const scorePercent =
     application.survey_total > 0
       ? Math.round((application.survey_score / application.survey_total) * 100)

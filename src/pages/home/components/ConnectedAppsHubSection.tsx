@@ -18,9 +18,6 @@ export function ConnectedAppsHubSection({ apps }: ConnectedAppsHubSectionProps) 
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-semibold text-text sm:text-xl">Apps</h2>
-        <span className="text-xs font-medium text-muted">
-          {launchableApps.length} {launchableApps.length === 1 ? 'app' : 'apps'}
-        </span>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

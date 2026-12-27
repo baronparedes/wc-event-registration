@@ -21,6 +21,7 @@ export interface StepRecruiterNotesThreadProps {
   hideHeader?: boolean;
   hideBorder?: boolean;
   autoFocusComposer?: boolean;
+  allowAddNote?: boolean;
 }
 
 function formatNoteDate(dateStr: string): string {
@@ -48,9 +49,10 @@ export function StepRecruiterNotesThread({
   hideHeader = false,
   hideBorder = false,
   autoFocusComposer = false,
+  allowAddNote,
 }: StepRecruiterNotesThreadProps) {
   const { can } = useAdminAuthQuery();
-  const canManageRecruitment = can('canManageRecruitment');
+  const canAddNote = allowAddNote ?? can('canManageRecruitment');
   const [content, setContent] = useState('');
   const composerTextareaRef = useRef<HTMLTextAreaElement>(null);
   const addNoteMutation = useAddRecruiterNoteMutation();
@@ -136,7 +138,7 @@ export function StepRecruiterNotesThread({
       )}
 
       {/* Add Note Composer */}
-      {canManageRecruitment && (
+      {canAddNote && (
         <form onSubmit={handleAddNote} className="space-y-1.5 pt-1">
           <FormTextareaField
             id="addRecruiterNote"

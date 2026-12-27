@@ -12,6 +12,8 @@ import {
   fetchBatchCompletableApplicants,
   fetchEligibleOrientationApplicants,
   fetchMyRecruitmentApplication,
+  fetchMyRecruitmentAssignmentDetail,
+  fetchMyRecruitmentAssignments,
   fetchPublicRecruitmentConfig,
   fetchRecruitmentSettings,
   fetchReviewerUserById,
@@ -878,5 +880,118 @@ describe('batch orientation and batch completion recruitment api', () => {
 
     mocks.edge.mockResolvedValueOnce({ success: false, error: 'Endorsement required' });
     await expect(batchCompleteRecruitmentStep(payload)).rejects.toThrow('Endorsement required');
+  });
+
+  it('fetches my recruitment assignments and handles errors', async () => {
+    const sampleAssignment = {
+      transaction_id: 'tx-1',
+      application_id: 'app-1',
+      step_number: 2,
+      step_key: 'interview',
+      attempt_number: 1,
+      transaction_status: 'scheduled',
+      assignment_bucket: 'upcoming',
+    };
+    mocks.rpc.mockResolvedValueOnce({ data: [sampleAssignment], error: null });
+    await expect(fetchMyRecruitmentAssignments()).resolves.toEqual([sampleAssignment]);
+    expect(mocks.rpc).toHaveBeenCalledWith('list_my_recruitment_assignments');
+
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(fetchMyRecruitmentAssignments()).resolves.toEqual([]);
+
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'RPC failed' } });
+    await expect(fetchMyRecruitmentAssignments()).rejects.toThrow(
+      'Failed to fetch your assignments: RPC failed',
+    );
+  });
+
+  it('fetches my recruitment assignment detail and validates response', async () => {
+    const validApp = application;
+    const validTx = transaction;
+    mocks.rpc.mockResolvedValueOnce({
+      data: {
+        application: validApp,
+        transactions: [validTx],
+        step_notes: [
+          {
+            id: 'note-1',
+            application_id: validApp.id,
+            step_number: 2,
+            attempt_number: 1,
+            transaction_id: validTx.id,
+            author_id: 'u-1',
+            author_name: 'Test Coach',
+            author_role: 'ADMIN',
+            avatar_object_key: null,
+            content: 'Ready for orientation',
+            created_at: '2026-12-27T08:00:00Z',
+          },
+        ],
+        survey_questions: [
+          {
+            id: 'sq-1',
+            field_key: 'q1',
+            label: 'Question 1',
+            field_type: 'radio',
+            is_required: true,
+            correct_answer: 'true',
+          },
+        ],
+        dgroup_endorsement: { approval_id: 'appr-1', status: 'approved' },
+        assigned_steps: [2, 5],
+      },
+      error: null,
+    });
+
+    const detail = await fetchMyRecruitmentAssignmentDetail(validApp.id);
+    expect(detail.application.id).toBe(validApp.id);
+    expect(detail.transactions).toHaveLength(1);
+    expect(detail.step_notes).toHaveLength(1);
+    expect(detail.survey_questions).toHaveLength(1);
+    expect(detail.dgroup_endorsement?.status).toBe('approved');
+    expect(detail.assigned_steps).toEqual([2, 5]);
+
+    // Minimal payload with null/omitted optional fields
+    mocks.rpc.mockResolvedValueOnce({
+      data: {
+        application: validApp,
+        transactions: null,
+        step_notes: [{ id: 'note-2', application_id: validApp.id, step_number: 2 }],
+        survey_questions: null,
+        dgroup_endorsement: null,
+        assigned_steps: null,
+      },
+      error: null,
+    });
+    const minimalDetail = await fetchMyRecruitmentAssignmentDetail(validApp.id);
+    expect(minimalDetail.transactions).toEqual([]);
+    expect(minimalDetail.step_notes[0].author_name).toBe('Recruitment Reviewer');
+    expect(minimalDetail.step_notes[0].attempt_number).toBe(1);
+    expect(minimalDetail.survey_questions).toEqual([]);
+    expect(minimalDetail.dgroup_endorsement).toBeNull();
+    expect(minimalDetail.assigned_steps).toEqual([]);
+
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Not found' } });
+    await expect(fetchMyRecruitmentAssignmentDetail(validApp.id)).rejects.toThrow(
+      'Failed to fetch assignment details: Not found',
+    );
+
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(fetchMyRecruitmentAssignmentDetail(validApp.id)).rejects.toThrow(
+      'Assignment detail response is invalid',
+    );
+
+    mocks.rpc.mockResolvedValueOnce({ data: { application: { invalid: true } }, error: null });
+    await expect(fetchMyRecruitmentAssignmentDetail(validApp.id)).rejects.toThrow(
+      'Recruitment application response is invalid',
+    );
+
+    mocks.rpc.mockResolvedValueOnce({
+      data: { application: validApp, transactions: [{ invalid: true }] },
+      error: null,
+    });
+    await expect(fetchMyRecruitmentAssignmentDetail(validApp.id)).rejects.toThrow(
+      'Recruitment history response is invalid',
+    );
   });
 });

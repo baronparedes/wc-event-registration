@@ -77,10 +77,25 @@ export function PipelineStepsPanel({
   const [isPendingDeployConfirm, setIsPendingDeployConfirm] = useState(false);
   const [isCancelScheduleOpen, setIsCancelScheduleOpen] = useState(false);
 
+  const latestStep3Tx = transactions
+    .filter((t) => t.step_number === 3)
+    .sort((a, b) => {
+      if (a.attempt_number !== b.attempt_number) return b.attempt_number - a.attempt_number;
+      if (a.created_at > b.created_at) return -1;
+      if (a.created_at < b.created_at) return 1;
+      return 0;
+    })[0];
+
+  const isStep3CompletedInParallel =
+    application.current_step === 2 && latestStep3Tx?.status === 'completed';
+
   const isCurrentActiveStep = application.current_step === selectedStep;
   const isCompletedStep =
-    application.current_step > selectedStep || application.status === 'deployed';
-  const isAllowedParallelStep = application.current_step === 2 && selectedStep === 3;
+    application.current_step > selectedStep ||
+    application.status === 'deployed' ||
+    (selectedStep === 3 && isStep3CompletedInParallel);
+  const isAllowedParallelStep =
+    application.current_step === 2 && selectedStep === 3 && !isStep3CompletedInParallel;
   const isActionableStep =
     application.status !== 'deployed' && (isCurrentActiveStep || isAllowedParallelStep);
   const isFutureStep = !isCompletedStep && !isActionableStep;
@@ -247,6 +262,7 @@ export function PipelineStepsPanel({
         application={application}
         selectedStep={selectedStep}
         isAllowedParallelStep={isAllowedParallelStep}
+        isStep3CompletedInParallel={isStep3CompletedInParallel}
         onSelectStep={handleStepSelect}
       />
 
