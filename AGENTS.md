@@ -75,9 +75,10 @@ This file contains the core principles, architecture rules, and domain logic con
   - Access to admin-restricted routes (`RequireAdminAuth`) automatically redirects non-admin sessions to `/404` to mask admin routes.
   - The `/profile` route displays a read-only view of member details and event history for non-admin users. This is authorized via session email matching (`lower(email) = lower(auth.jwt() ->> 'email')`) on `public.users` RLS and the `get_member_event_history` RPC.
   - See [`docs/guides/rbac-architecture.md`](docs/guides/rbac-architecture.md).
-- **Super-Admin Role Management**:
+- **Super-Admin Role Management & Audit Logs**:
   - The role & assignment management page is at `/admin/settings/roles` and is strictly restricted to `super_admin` users (`canManageAdminRoles`).
-  - Organized into two tabs: **User Assignments** (`get_admin_roles`, `list_auth_users`, `manage-admin-role`) and **Roles & Permissions** (`list_rbac_roles`, `manage-rbac-role`) for creating/deleting custom roles and editing permissions, labels, and descriptions on custom and non-`super_admin` system roles. `super_admin` is protected from modification and `canManageAdminRoles` is exclusive to `super_admin`.
+  - Organized into two tabs: **User Assignments** (`get_admin_roles`, `list_auth_users`, `manage-admin-role`) and **Roles & Permissions** (`list_rbac_roles`, `manage-rbac-role`) for creating/deleting custom roles and editing permissions, labels, and descriptions on custom and non-`super_admin` system roles. `super_admin` is protected from modification and both `canManageAdminRoles` and `canViewAuditLogs` are strictly exclusive to `super_admin`.
+  - The immutable audit trail UI is at `/admin/settings/audit-logs` (`canViewAuditLogs`), backed by `list_admin_audit_logs`, `get_admin_audit_log_facets`, and `export-audit-logs-csv` (`audit-logs-{timestamp}.csv`). Direct client `INSERT` access on `public.admin_audit_logs` is revoked; writes occur exclusively via `SECURITY DEFINER` triggers and `service_role` Edge Functions (`logAdminAction` correlated via `request_id` and `source`).
 
 ## 5. Domain Logic: Event Registration & Hub
 

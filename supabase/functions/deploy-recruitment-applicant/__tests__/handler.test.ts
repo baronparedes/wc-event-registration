@@ -127,6 +127,15 @@ Deno.test(
           mock.calls.some((call) => call.path === '/rest/v1/rpc/deploy_recruitment_applicant'),
           true,
         );
+        const auditCall = mock.calls.find(
+          (call) => call.path === '/rest/v1/admin_audit_logs' && call.method === 'POST',
+        );
+        assertEquals(Boolean(auditCall), true);
+        const auditBody = auditCall?.body as Record<string, unknown>;
+        assertEquals(auditBody.action, 'deploy_recruitment_applicant');
+        assertEquals(auditBody.resource_type, 'recruitment_application');
+        assertEquals(auditBody.resource_id, APPLICATION_ID);
+        assertEquals(typeof auditBody.request_id, 'string');
       } finally {
         mock.restore();
       }

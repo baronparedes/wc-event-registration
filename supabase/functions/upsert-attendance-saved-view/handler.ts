@@ -3,7 +3,11 @@ import type { Json } from '@/shared/database.types.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import type { SupabaseClient } from '@/shared/handler.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
-import { type AdminAccountRole, doesAdminRoleHavePermission } from '@/shared/security.ts';
+import {
+  type AdminAccountRole,
+  doesAdminRoleHavePermission,
+  logAdminAction,
+} from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 const upsertViewRequestSchema = z.object({
@@ -95,6 +99,20 @@ export async function handleUpsertAttendanceSavedView(req: Request): Promise<Res
         throw updateError;
       }
 
+      await logAdminAction({
+        adminClient: supabase,
+        adminUserId: guard.userId,
+        requestId: guard.requestId,
+        action: 'upsert_attendance_saved_view',
+        resourceType: 'attendance_saved_view',
+        resourceId: String(updatedView.id),
+        metadata: {
+          event_id,
+          name: viewName,
+          operation: 'update',
+        },
+      });
+
       return successResponse(corsHeaders, updatedView, 200);
     } else {
       // Create new view
@@ -114,6 +132,20 @@ export async function handleUpsertAttendanceSavedView(req: Request): Promise<Res
         }
         throw createError;
       }
+
+      await logAdminAction({
+        adminClient: supabase,
+        adminUserId: guard.userId,
+        requestId: guard.requestId,
+        action: 'upsert_attendance_saved_view',
+        resourceType: 'attendance_saved_view',
+        resourceId: String(newView.id),
+        metadata: {
+          event_id,
+          name: viewName,
+          operation: 'create',
+        },
+      });
 
       return successResponse(corsHeaders, newView, 201);
     }

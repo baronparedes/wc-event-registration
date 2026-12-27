@@ -1,6 +1,7 @@
 import { HTTP_STATUS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
 import { errorResponse, jsonResponse } from '../_shared/http.ts';
+import { logAdminAction } from '../_shared/security.ts';
 import { sendEmailNotifications } from './services/emailService.ts';
 import { sendPushNotifications } from './services/pushService.ts';
 import { payloadSchema } from './types.ts';
@@ -73,6 +74,39 @@ export async function handleSendAppNotification(req: Request): Promise<Response>
     } else if (shouldSendEmail) {
       totalCount = emailRecipientCount;
     }
+
+    let targetSummary: string = payload.targetType;
+    if (payload.targetType === 'role' && resolvedRoles?.length) {
+      targetSummary = resolvedRoles.join(', ');
+    } else if (payload.targetType === 'event' && payload.targetEventId) {
+      targetSummary = payload.targetEventId;
+    } else if (payload.targetType === 'user' && payload.targetUserId) {
+      targetSummary = '1 targeted user';
+    } else if (payload.targetType === 'all') {
+      targetSummary = 'all_members';
+    }
+
+    await logAdminAction({
+      adminClient: supabase,
+      adminUserId: userId,
+      requestId: hook.requestId,
+      action: 'send_broadcast_notification',
+      resourceType: 'broadcast',
+      resourceId: notificationId ?? payload.targetEventId ?? null,
+      metadata: {
+        title: payload.title,
+        channels,
+        target_type: payload.targetType,
+        target_summary: targetSummary,
+        ...(payload.targetEventId ? { event_id: payload.targetEventId } : {}),
+        ...(resolvedRoles?.length ? { target_roles: resolvedRoles } : {}),
+        recipient_counts: {
+          total: totalCount,
+          push: pushRecipientCount,
+          email: emailRecipientCount,
+        },
+      },
+    });
 
     return jsonResponse(corsHeaders, {
       success: true,

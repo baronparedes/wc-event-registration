@@ -522,40 +522,47 @@ export type Database = {
       admin_audit_logs: {
         Row: {
           action: string;
+          actor_auth_user_id: string | null;
+          actor_email: string | null;
+          actor_role: string | null;
           admin_id: string | null;
           created_at: string;
           id: string;
           metadata: NonNullable<Json>;
+          request_id: string | null;
           resource_id: string | null;
           resource_type: string;
+          source: string;
         };
         Insert: {
           action: string;
+          actor_auth_user_id?: string | null;
+          actor_email?: string | null;
+          actor_role?: string | null;
           admin_id?: string | null;
           created_at?: string;
           id?: string;
           metadata?: NonNullable<Json>;
+          request_id?: string | null;
           resource_id?: string | null;
           resource_type: string;
+          source?: string;
         };
         Update: {
           action?: string;
+          actor_auth_user_id?: string | null;
+          actor_email?: string | null;
+          actor_role?: string | null;
           admin_id?: string | null;
           created_at?: string;
           id?: string;
           metadata?: NonNullable<Json>;
+          request_id?: string | null;
           resource_id?: string | null;
           resource_type?: string;
+          source?: string;
         };
-        Relationships: [
-          {
-            foreignKeyName: 'admin_audit_logs_admin_id_fkey';
-            columns: ['admin_id'];
-            isOneToOne: false;
-            referencedRelation: 'admins';
-            referencedColumns: ['id'];
-          },
-        ];
+        Relationships: [];
       };
       admin_role_permissions: {
         Row: {
@@ -2163,6 +2170,42 @@ export type Database = {
       get_public_app_settings: {
         Args: { p_keys?: string[] | null };
         Returns: Json;
+      };
+      get_admin_audit_log_facets: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      list_admin_audit_logs: {
+        Args: {
+          p_cursor_created_at?: string | null;
+          p_cursor_id?: string | null;
+          p_limit?: number;
+          p_action?: string | null;
+          p_resource_type?: string | null;
+          p_resource_id?: string | null;
+          p_actor_email?: string | null;
+          p_source?: string | null;
+          p_request_id?: string | null;
+          p_date_from?: string | null;
+          p_date_to?: string | null;
+          p_search?: string | null;
+        };
+        Returns: {
+          id: string;
+          admin_id: string | null;
+          actor_auth_user_id: string | null;
+          actor_email: string | null;
+          actor_role: string | null;
+          actor_name: string | null;
+          actor_avatar_object_key: string | null;
+          action: string;
+          resource_type: string;
+          resource_id: string | null;
+          request_id: string | null;
+          source: string;
+          metadata: NonNullable<Json>;
+          created_at: string;
+        }[];
       };
       get_public_recruitment_config: {
         Args: Record<PropertyKey, never>;

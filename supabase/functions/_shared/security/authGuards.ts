@@ -181,34 +181,49 @@ export async function requireAdminAccess(options: AdminGuardOptions): Promise<Ad
 }
 
 export async function logAdminAction(options: AdminAuditLogOptions): Promise<void> {
-  const { adminClient, adminUserId, action, resourceType, resourceId, metadata } = options;
+  const {
+    adminClient,
+    adminUserId,
+    action,
+    resourceType,
+    resourceId,
+    metadata,
+    requestId,
+    source = 'edge_function',
+  } = options;
 
-  if (!adminUserId) {
-    return;
-  }
+  let resolvedAdminId: string | null = null;
 
-  const { data: adminRow, error: adminRowError } = await adminClient
-    .from('admins')
-    .select('id')
-    .eq('auth_user_id', adminUserId)
-    .maybeSingle();
+  if (adminUserId) {
+    const { data: adminRow, error: adminRowError } = await adminClient
+      .from('admins')
+      .select('id')
+      .eq('auth_user_id', adminUserId)
+      .maybeSingle();
 
-  if (adminRowError || !adminRow?.id) {
-    console.error('[audit-log] unable to resolve admin id', {
-      adminUserId,
-      action,
-      adminRowErrorCode: adminRowError?.code ?? null,
-      adminRowErrorMessage: adminRowError?.message ?? null,
-    });
+    if (adminRowError || !adminRow?.id) {
+      console.error('[audit-log] unable to resolve admin id', {
+        adminUserId,
+        action,
+        adminRowErrorCode: adminRowError?.code ?? null,
+        adminRowErrorMessage: adminRowError?.message ?? null,
+      });
+      return;
+    }
+
+    resolvedAdminId = adminRow.id;
+  } else if (source !== 'cron' && source !== 'system') {
     return;
   }
 
   const { error: auditError } = await adminClient.from('admin_audit_logs').insert({
-    admin_id: adminRow.id,
+    admin_id: resolvedAdminId,
     action,
     resource_type: resourceType,
     resource_id: resourceId ?? null,
     metadata: (metadata ?? {}) as NonNullable<Json>,
+    source,
+    ...(requestId ? { request_id: requestId } : {}),
   });
 
   if (auditError) {
@@ -217,6 +232,8 @@ export async function logAdminAction(options: AdminAuditLogOptions): Promise<voi
       action,
       resourceType,
       resourceId,
+      requestId: requestId ?? null,
+      source,
       auditErrorCode: auditError.code ?? null,
       auditErrorMessage: auditError.message ?? null,
     });

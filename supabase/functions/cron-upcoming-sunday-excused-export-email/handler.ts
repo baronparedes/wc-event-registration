@@ -2,6 +2,7 @@ import { RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { buildSundayExcuseExportEmailHtml } from '@/shared/emailTemplates/index.ts';
 import { sendResendEmail } from '@/shared/resend.ts';
+import { logAdminAction } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 const CRON_TIMEZONE_OFFSET_MS = 8 * 60 * 60 * 1000; // Asia/Manila (UTC+8)
@@ -245,6 +246,22 @@ export async function handleCronUpcomingSundayExcusedExportEmail(req: Request): 
         });
       }
 
+      await logAdminAction({
+        adminClient: guard.client,
+        adminUserId: guard.userId,
+        requestId: guard.requestId,
+        source: guard.callerType === 'admin' ? 'edge_function' : 'cron',
+        action: 'export_excused_members_email',
+        resourceType: 'export',
+        resourceId: targetSundayDate,
+        metadata: {
+          target_sunday_date: targetSundayDate,
+          row_count: 0,
+          format: 'json_email_attachment',
+          filename,
+        },
+      });
+
       return jsonResponse(200, {
         success: true,
         records: 0,
@@ -303,6 +320,22 @@ export async function handleCronUpcomingSundayExcusedExportEmail(req: Request): 
         resend_status: emailResult.status,
       });
     }
+
+    await logAdminAction({
+      adminClient: guard.client,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      source: guard.callerType === 'admin' ? 'edge_function' : 'cron',
+      action: 'export_excused_members_email',
+      resourceType: 'export',
+      resourceId: targetSundayDate,
+      metadata: {
+        target_sunday_date: targetSundayDate,
+        row_count: payload.length,
+        format: 'json_email_attachment',
+        filename,
+      },
+    });
 
     return jsonResponse(200, {
       success: true,

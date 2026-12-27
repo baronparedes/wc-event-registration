@@ -70,6 +70,7 @@ export const ROUTE_PATHS = {
   adminSettingsEmailTemplates: '/admin/settings/email-templates',
   adminSettingsSystem: '/admin/settings/system',
   adminSettingsConnectedApps: '/admin/settings/connected-apps',
+  adminSettingsAuditLogs: '/admin/settings/audit-logs',
   connectAppPattern: '/connect/:appSlug',
   adminApprovals: '/admin/approvals',
   approvalReviewPattern: '/approvals/review/:token',
@@ -143,6 +144,7 @@ export type AppRouteKey =
   | 'adminSettingsEmailTemplates'
   | 'adminSettingsSystem'
   | 'adminSettingsConnectedApps'
+  | 'adminSettingsAuditLogs'
   | 'connectApp'
   | 'adminApprovals'
   | 'approvalReview'
@@ -503,6 +505,12 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     path: ROUTE_PATHS.adminSettingsEmailTemplates,
     layout: 'shell',
     requiredPermission: 'canWriteAdminData',
+  },
+  {
+    key: 'adminSettingsAuditLogs',
+    path: ROUTE_PATHS.adminSettingsAuditLogs,
+    layout: 'shell',
+    requiredPermission: 'canViewAuditLogs',
   },
 ];
 export const ROUTE_PREFIXES = {

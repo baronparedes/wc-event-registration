@@ -1,7 +1,8 @@
 # Application Auditability: Current State & Improvement Roadmap
 
-**Last Audit:** December 26, 2026  
+**Last Audit:** December 27, 2026
 **Scope:** Comprehensive Admin & Security Auditability (`admin_audit_logs`, database triggers, Edge Functions, RBAC, Admin UI, and retention governance)
+**Implementation Status:** ✅ Phases 1–5 Implemented (`canViewAuditLogs` strictly exclusive to `super_admin`)
 
 ### Status Legend
 
@@ -254,12 +255,10 @@ Several domains maintain specialized operational histories that should **remain 
 
 ## 5. Recommended Execution Order & Effort
 
-| Phase       | Scope                                                                                   | Estimated Effort | Dependencies                               |
-| ----------- | --------------------------------------------------------------------------------------- | ---------------- | ------------------------------------------ |
-| **Phase 1** | Schema, RLS hardening, `canViewAuditLogs`, `request_id`/`source`, trigger fixes         | ~0.5 – 1 day     | None (start here)                          |
-| **Phase 2** | High-risk coverage (Approvals, Broadcasts, Connected Apps, PII Exports, Settings)       | ~1 – 1.5 days    | Phase 1                                    |
-| **Phase 3** | Operational & bulk coverage (Recruitment overrides, Attendance, Bulk summaries, Fields) | ~1 day           | Phase 1                                    |
-| **Phase 4** | Admin Audit Logs UI (`/admin/settings/audit-logs`) + RPCs + Diff Dialog + Export        | ~1.5 – 2 days    | Phase 1 (can run in parallel with Phase 3) |
-| **Phase 5** | Retention policy doc updates + PR-readiness / test guardrails                           | ~0.5 day         | Phases 1–4                                 |
-
-> **Recommended Next Step:** Start with **Phase 1** (one clean migration + `_shared/edge.ts` + RBAC permission wiring + tests), then immediately follow with **Phase 2** and **Phase 4** so admins get both high-risk coverage and visibility right away.
+| Phase       | Status | Scope                                                                                  |
+| ----------- | :----: | -------------------------------------------------------------------------------------- |
+| **Phase 1** |   ✅   | Schema, RLS hardening, `super_admin`-only `canViewAuditLogs`, `request_id`/`source`    |
+| **Phase 2** |   ✅   | High-risk coverage (Approvals, Broadcasts, Connected Apps, PII Exports, Settings)      |
+| **Phase 3** |   ✅   | Operational & bulk coverage (Recruitment triggers & overrides, Bulk summaries, Fields) |
+| **Phase 4** |   ✅   | Admin Audit Logs UI (`/admin/settings/audit-logs`) + RPCs + Diff Dialog + CSV Export   |
+| **Phase 5** |   ✅   | Retention policy doc updates + PR-readiness / Edge Function / unit test guardrails     |

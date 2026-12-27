@@ -1,6 +1,6 @@
 # Data Security Overview (Implementation-Based)
 
-Last updated: 2026-08-12
+Last updated: 2026-12-27
 
 ## Purpose
 
@@ -86,12 +86,21 @@ Operational effect:
 
 ### 6. Audit logging for admin actions
 
-- Selected admin operations (for example cancel/reactivate flows) write audit entries.
-- Audit writes are non-blocking to avoid blocking successful business operations if logging fails.
+- Privileged admin operations across Events, Forms, Members, Registrations, Attendance, Services, Approvals, Multi-Channel Broadcasts, Connected Apps & API Keys, System/Email Settings, Recruitment, and CSV/PII exports write immutable entries to `public.admin_audit_logs`.
+- Direct client-side `INSERT` privileges on `public.admin_audit_logs` are revoked from `authenticated` and `anon`; writes occur strictly via `SECURITY DEFINER` database triggers (`SET search_path = public`, skipping no-op updates and excluding secret/token columns) and `service_role` Edge Functions (`logAdminAction`).
+- Every entry snapshots `actor_auth_user_id`, `actor_email`, `actor_role`, `source` (`trigger`, `edge_function`, `cron`, `system`), and `request_id` (forwarded via `x-request-id` from `_shared/edge.ts`) to correlate multi-row mutations back to a single HTTP/cron invocation.
+- Read access to `public.admin_audit_logs`, its read RPCs (`list_admin_audit_logs`, `get_admin_audit_log_facets`), the `/admin/settings/audit-logs` UI, and `export-audit-logs-csv` is strictly gated by the `super_admin`-exclusive `canViewAuditLogs` RBAC permission.
+- Edge Function audit writes remain non-blocking so transient logging failures do not block critical user operations.
 
 Operational effect:
 
-- Supports traceability of sensitive admin actions.
+- Provides tamper-resistant, correlated traceability across administrative mutations, governance decisions, and PII exports.
+
+### 7. Data & Audit Log Retention Policy
+
+- **Active Hot Storage (`public.admin_audit_logs`):** Audit entries are retained in active Postgres hot storage for **24 months**, covering multi-year church ministry and volunteer recruitment cycles while remaining lightweight within Supabase storage tiers.
+- **Runtime Immutability:** During normal runtime, `tr_admin_audit_logs_immutable` (`BEFORE UPDATE OR DELETE`) strictly blocks any modification or deletion of audit rows.
+- **Controlled Cold Archival:** When volume warrants archival of records older than 24 months, a `super_admin` exports the target date window to encrypted cold backup storage prior to any controlled, audited maintenance window pruning.
 
 ## Current Gaps and Risks to Address
 
@@ -167,7 +176,7 @@ Residual note:
 
 1. ✅ **COMPLETED (2026-12-10)**: Add proof-of-human (Cloudflare Turnstile) for high-risk public flows (`member-lookup`, `submit-public-registration`, `submit-registration-v2`, `submit-form-submission`, `submit-service-excuse`).
 2. ✅ **COMPLETED (2026-12-10)**: Move rate limiting to a shared/distributed Postgres store (`public.edge_rate_limit_buckets` + `check_and_increment_rate_limit` RPC) for consistent limits across isolates.
-3. Define and document data retention and log retention policy for registration, attendance, and audit data.
+3. ✅ **COMPLETED (2026-12-27)**: Defined and documented the 24-month active hot storage and controlled cold archival retention policy for `public.admin_audit_logs` (see Section 7 above).
 
 ### Governance and assurance
 

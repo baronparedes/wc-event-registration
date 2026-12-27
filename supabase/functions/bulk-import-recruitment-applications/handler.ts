@@ -2,6 +2,7 @@ import { RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
 import type { Json } from '@/shared/database.types.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 
 import { type RequestPayload, requestSchema } from './schemas.ts';
 
@@ -48,6 +49,19 @@ export async function handleBulkImportRecruitmentApplications(req: Request): Pro
     const summary = Array.isArray(importResult) ? importResult[0] : importResult;
     const insertedCount = Number(summary?.inserted_count ?? 0);
     const skippedCount = Number(summary?.skipped_count ?? 0);
+
+    await logAdminAction({
+      adminClient,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      action: 'bulk_import_recruitment_applications',
+      resourceType: 'recruitment',
+      metadata: {
+        imported_count: insertedCount,
+        skipped_count: skippedCount,
+        total_count: rows.length,
+      },
+    });
 
     return successResponse(corsHeaders, {
       success: true,

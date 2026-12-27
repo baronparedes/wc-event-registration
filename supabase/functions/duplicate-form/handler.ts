@@ -1,6 +1,7 @@
 import { RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, jsonResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 const duplicateFormSchema = z.object({
@@ -77,6 +78,21 @@ export async function handleDuplicateForm(req: Request): Promise<Response> {
     if (!newFormId) {
       return errorResponse(corsHeaders, 500, 'Failed to create new form');
     }
+
+    await logAdminAction({
+      adminClient,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      action: 'duplicate_form',
+      resourceType: 'form',
+      resourceId: String(newFormId),
+      metadata: {
+        source_form_id: payload.source_form_id,
+        new_form_id: newFormId,
+        title: payload.new_title,
+        slug: payload.new_slug,
+      },
+    });
 
     return jsonResponse(
       corsHeaders,

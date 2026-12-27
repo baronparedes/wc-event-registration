@@ -8,6 +8,7 @@ import {
   buildRecruitmentStageUpdateEmail,
 } from '@/shared/emailTemplates/index.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
+import { logAdminAction } from '@/shared/security.ts';
 
 import { type BatchScheduleOrientationPayload, batchScheduleOrientationSchema } from './schemas.ts';
 
@@ -292,6 +293,22 @@ export async function handleBatchScheduleOrientation(req: Request): Promise<Resp
         },
       );
     }
+
+    await logAdminAction({
+      adminClient: supabase,
+      adminUserId: reviewerAuthId,
+      requestId: guard.requestId,
+      action: 'batch_schedule_orientation',
+      resourceType: 'recruitment',
+      resourceId: 'step_3',
+      metadata: {
+        scheduled_at: payload.scheduled_at,
+        applicant_count: uniqueApplicationIds.length,
+        scheduled_count: scheduledCount,
+        rescheduled_count: rescheduledCount,
+        failed_count: failed.length,
+      },
+    });
 
     return successResponse(corsHeaders, {
       success: true,

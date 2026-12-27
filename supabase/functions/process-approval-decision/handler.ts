@@ -1,7 +1,7 @@
 import { AUTH, RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
 import { hasMatchingRoleToken, resolveRoleEmails } from '../_shared/roleEmails.ts';
-import { requireAdminAccess } from '../_shared/security.ts';
+import { logAdminAction, requireAdminAccess } from '../_shared/security.ts';
 import { parseFunctionEnvironment } from '../_shared/validation.ts';
 import { handleDelegateApproval, handleSubmitDecision } from './decisionHandler.ts';
 import { handleGetReviewData } from './reviewDataHandler.ts';
@@ -144,7 +144,19 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
       }
     }
   } else if (action === 'submit_decision') {
-    authenticatedEmail = await resolveOptionalAuthenticatedEmail(supabase, authHeader);
+    const authUser = await resolveAuthenticatedUser(supabase, authHeader);
+    if (authUser) {
+      authenticatedUserId = authUser.userId;
+      authenticatedEmail = authUser.email;
+      const { data: adminRow } = await supabase
+        .from('admins')
+        .select('role')
+        .eq('auth_user_id', authUser.userId)
+        .maybeSingle();
+      authenticatedRole = typeof adminRow?.role === 'string' ? adminRow.role : null;
+    } else {
+      authenticatedEmail = await resolveOptionalAuthenticatedEmail(supabase, authHeader);
+    }
   }
 
   if (authenticatedRole) {
@@ -263,7 +275,7 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
         }
       }
 
-      return await handleSubmitDecision({
+      const decisionResponse = await handleSubmitDecision({
         supabase,
         approval,
         isExpired,
@@ -271,6 +283,33 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
         requestData: guard.data,
         corsHeaders: guard.corsHeaders,
       });
+
+      if (decisionResponse.ok && authenticatedUserId && authenticatedRole) {
+        const auditAction =
+          guard.data.decision === 'approved' ? 'approve_request' : 'decline_request';
+        const notesSummary =
+          typeof guard.data.notes === 'string' && guard.data.notes.trim().length > 0
+            ? guard.data.notes.trim().slice(0, 200)
+            : null;
+        await logAdminAction({
+          adminClient: supabase,
+          adminUserId: authenticatedUserId,
+          requestId: guard.requestId,
+          action: auditAction,
+          resourceType: 'approval_request',
+          resourceId: approval.id,
+          metadata: {
+            request_type: approval.entity_type,
+            target_id: approval.entity_id,
+            title: approval.title,
+            requester_name: approval.requester_name,
+            decision: guard.data.decision ?? null,
+            notes_summary: notesSummary,
+          },
+        });
+      }
+
+      return decisionResponse;
     }
 
     if (action === 'delegate_approval') {
@@ -295,11 +334,31 @@ export async function handleProcessApprovalDecision(req: Request): Promise<Respo
         }
       }
 
-      return await handleDelegateApproval({
+      const delegateResponse = await handleDelegateApproval({
         supabase,
         requestData: guard.data,
         corsHeaders: guard.corsHeaders,
       });
+
+      if (delegateResponse.ok && authenticatedUserId) {
+        await logAdminAction({
+          adminClient: supabase,
+          adminUserId: authenticatedUserId,
+          requestId: guard.requestId,
+          action: 'delegate_approval_request',
+          resourceType: 'approval_request',
+          resourceId: approval.id,
+          metadata: {
+            request_type: approval.entity_type,
+            target_id: approval.entity_id,
+            title: approval.title,
+            previous_assignee_email: approval.assigned_to_email ?? null,
+            assignee_email: guard.data.assigned_to_email ?? null,
+          },
+        });
+      }
+
+      return delegateResponse;
     }
 
     return jsonResponse(guard.corsHeaders, 400, {

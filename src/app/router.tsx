@@ -197,6 +197,11 @@ const AdminConnectedAppsPage = lazy(() =>
     default: module.AdminConnectedAppsPage,
   })),
 );
+const AdminAuditLogsPage = lazy(() =>
+  import('../pages/admin/settings/audit-logs').then((module) => ({
+    default: module.AdminAuditLogsPage,
+  })),
+);
 const ConnectAppPage = lazy(() =>
   import('../pages/connect').then((module) => ({
     default: module.ConnectAppPage,
@@ -442,6 +447,7 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   adminSettingsEmailTemplates: AdminSettingsEmailTemplatesPage,
   adminSettingsSystem: AdminSystemSettingsPage,
   adminSettingsConnectedApps: AdminConnectedAppsPage,
+  adminSettingsAuditLogs: AdminAuditLogsPage,
   connectApp: ConnectAppPage,
   adminApprovals: AdminApprovalsPage,
   approvalReview: ApprovalReviewPage,

@@ -35,6 +35,7 @@ function mockFetch(options: { role?: string; deleteError?: boolean }) {
   const originalFetch = globalThis.fetch;
   const userId = crypto.randomUUID();
   const deletions: URL[] = [];
+  const auditRows: Array<Record<string, unknown>> = [];
   globalThis.fetch = (input, init) => {
     const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
     if (requestUrl.pathname === '/auth/v1/user') {
@@ -58,10 +59,15 @@ function mockFetch(options: { role?: string; deleteError?: boolean }) {
       }
       return Promise.resolve(new Response(null, { status: 204 }));
     }
+    if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+      auditRows.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
     return Promise.resolve(new Response('Unexpected request', { status: 500 }));
   };
   return {
     deletions,
+    auditRows,
     restore: () => {
       globalThis.fetch = originalFetch;
     },
@@ -97,6 +103,10 @@ Deno.test('delete-attendance-saved-view deletes only the requested view', async 
       assertEquals(response.status, 200);
       assertEquals(await response.json(), { success: true });
       assertEquals(fetchMock.deletions[0].searchParams.get('id'), `eq.${VIEW_ID}`);
+      assertEquals(fetchMock.auditRows.length, 1);
+      assertEquals(fetchMock.auditRows[0].action, 'delete_attendance_saved_view');
+      assertEquals(fetchMock.auditRows[0].resource_type, 'attendance_saved_view');
+      assertEquals(fetchMock.auditRows[0].resource_id, VIEW_ID);
     } finally {
       fetchMock.restore();
     }

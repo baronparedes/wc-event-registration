@@ -8,7 +8,7 @@ import {
   buildRecruitmentStageUpdateEmail,
 } from '@/shared/emailTemplates/index.ts';
 import { errorResponse, successResponse } from '@/shared/http.ts';
-import { doesAdminRoleHavePermission } from '@/shared/security/authGuards.ts';
+import { doesAdminRoleHavePermission, logAdminAction } from '@/shared/security/authGuards.ts';
 
 import {
   type BatchCompleteRecruitmentStepPayload,
@@ -503,6 +503,22 @@ export async function handleBatchCompleteRecruitmentStep(req: Request): Promise<
         },
       );
     }
+
+    await logAdminAction({
+      adminClient: supabase,
+      adminUserId: actorUserId,
+      requestId: guard.requestId,
+      action: 'batch_complete_recruitment_step',
+      resourceType: 'recruitment',
+      resourceId: `step_${stepNumber}`,
+      metadata: {
+        step_number: stepNumber,
+        applicant_count: uniqueApplicationIds.length,
+        completed_count: completedApplicationIds.length,
+        failed_count: failed.length,
+        override_endorsement_gate: Boolean(payload.override_endorsement_gate),
+      },
+    });
 
     return successResponse(corsHeaders, {
       success: true,

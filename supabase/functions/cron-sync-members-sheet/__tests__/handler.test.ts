@@ -152,6 +152,7 @@ Deno.test(
     await withFunctionEnv({ GOOGLE_SHEETS_GID: '987654' }, async () => {
       const originalFetch = globalThis.fetch;
       let capturedRpcPayload: unknown = null;
+      const auditPayloads: Array<Record<string, unknown>> = [];
       let capturedValuesPath = '';
 
       globalThis.fetch = async (input, init) => {
@@ -266,6 +267,17 @@ Deno.test(
           return Response.json([{ inserted_count: 0, updated_count: 1 }]);
         }
 
+        if (url.pathname === '/rest/v1/admin_audit_logs') {
+          let rawAudit = '{}';
+          if (typeof init?.body === 'string') {
+            rawAudit = init.body;
+          } else if (input instanceof Request) {
+            rawAudit = await input.text();
+          }
+          auditPayloads.push(JSON.parse(rawAudit) as Record<string, unknown>);
+          return new Response(null, { status: 201 });
+        }
+
         return new Response(`Unexpected request: ${url.toString()}`, { status: 500 });
       };
 
@@ -289,6 +301,10 @@ Deno.test(
         assertEquals((rpcRows[0].clear_metadata_keys as string[]).includes('second_sunday'), true);
         assertEquals((rpcRows[0].metadata as Record<string, unknown>).timestamp, undefined);
         assertEquals((rpcRows[0].metadata as Record<string, unknown>).powerappsid, undefined);
+        assertEquals(auditPayloads.length, 1);
+        assertEquals(auditPayloads[0].action, 'sync_members_sheet');
+        assertEquals(auditPayloads[0].source, 'cron');
+        assertEquals((auditPayloads[0].metadata as Record<string, unknown>).updated_count, 1);
       } finally {
         globalThis.fetch = originalFetch;
       }

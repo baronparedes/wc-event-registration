@@ -41,6 +41,21 @@ Deno.test('process-approval-decision delegate_approval calls RPC and returns suc
 
       const rpcCall = mock.calls.find((c) => c.path === '/rest/v1/rpc/delegate_approval_request');
       assertEquals(Boolean(rpcCall), true);
+
+      const auditCall = mock.calls.find(
+        (c) => c.path === '/rest/v1/admin_audit_logs' && c.method === 'POST',
+      );
+      assertEquals(Boolean(auditCall), true);
+      const auditBody = auditCall?.body as Record<string, unknown>;
+      assertEquals(auditBody.action, 'delegate_approval_request');
+      assertEquals(auditBody.resource_type, 'approval_request');
+      assertEquals(auditBody.resource_id, APPROVAL_ID);
+      assertEquals(auditBody.source, 'edge_function');
+      assertEquals(typeof auditBody.request_id, 'string');
+      assertEquals(
+        (auditBody.metadata as Record<string, unknown>).assignee_email,
+        'slod.reviewer@example.com',
+      );
     } finally {
       mock.restore();
     }
@@ -129,6 +144,16 @@ Deno.test(
           p_decided_by_user_id: publicMemberId,
           p_decided_by_email: 'admin@example.com',
         });
+
+        const auditCall = mock.calls.find(
+          (c) => c.path === '/rest/v1/admin_audit_logs' && c.method === 'POST',
+        );
+        assertEquals(Boolean(auditCall), true);
+        const auditBody = auditCall?.body as Record<string, unknown>;
+        assertEquals(auditBody.action, 'approve_request');
+        assertEquals(auditBody.resource_type, 'approval_request');
+        assertEquals(auditBody.resource_id, APPROVAL_ID);
+        assertEquals(typeof auditBody.request_id, 'string');
       } finally {
         mock.restore();
       }

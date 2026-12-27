@@ -6,6 +6,7 @@ import {
   EMAIL_TEMPLATE_SLUGS,
   buildRecruitmentDeploymentEmail,
 } from '../_shared/emailTemplates/index.ts';
+import { logAdminAction } from '../_shared/security.ts';
 import { z } from '../_shared/validation.ts';
 
 const deployRecruitmentApplicantSchema = z.object({
@@ -160,6 +161,22 @@ export async function handleDeployRecruitmentApplicant(req: Request): Promise<Re
       console.error('Failed to create recruitment deployment notification:', notificationError);
     }
   }
+
+  await logAdminAction({
+    adminClient: supabase,
+    adminUserId: guard.userId,
+    requestId: guard.requestId,
+    action: 'deploy_recruitment_applicant',
+    resourceType: 'recruitment_application',
+    resourceId: applicationId,
+    metadata: {
+      applicant_name: application.full_name,
+      role: deployedRole,
+      user_id: deployment.data.user_id,
+      member_id: deployment.data.member_id,
+      notifications_sent: notificationsSent,
+    },
+  });
 
   return response(
     200,

@@ -113,6 +113,9 @@ function mockFetch(
     if (url.pathname === '/rest/v1/rpc/trigger_email_processor') {
       return Promise.resolve(Response.json(null));
     }
+    if (url.pathname === '/rest/v1/admin_audit_logs') {
+      return Promise.resolve(new Response(null, { status: 201 }));
+    }
     return Promise.resolve(new Response('Unexpected request', { status: 500 }));
   };
   return {
@@ -224,6 +227,19 @@ Deno.test('send-app-notification broadcasts to event attendees with push and ema
         (call) => call.path === '/rest/v1/rpc/trigger_email_processor',
       );
       assertEquals(!!triggerCall, true);
+
+      const auditCall = fetchMock.calls.find((call) => call.path === '/rest/v1/admin_audit_logs');
+      assertEquals(Boolean(auditCall), true);
+      const auditBody = auditCall?.body as Record<string, unknown>;
+      assertEquals(auditBody.action, 'send_broadcast_notification');
+      assertEquals(auditBody.resource_type, 'broadcast');
+      assertEquals(auditBody.resource_id, NOTIFICATION_ID);
+      assertEquals(typeof auditBody.request_id, 'string');
+      assertEquals((auditBody.metadata as Record<string, unknown>).recipient_counts, {
+        total: 2,
+        push: 1,
+        email: 2,
+      });
     } finally {
       fetchMock.restore();
     }

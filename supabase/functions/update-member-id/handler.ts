@@ -2,6 +2,7 @@ import { RATE_LIMIT_PRESETS } from '@/shared/constants.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, jsonResponse } from '@/shared/http.ts';
 import { tryConvertRfidInput } from '@/shared/rfid.ts';
+import { logAdminAction } from '@/shared/security.ts';
 import { z } from '@/shared/validation.ts';
 
 const updateMemberIdRequestSchema = z.object({
@@ -84,6 +85,18 @@ export async function handleUpdateMemberId(req: Request): Promise<Response> {
         404,
       );
     }
+
+    await logAdminAction({
+      adminClient,
+      adminUserId: guard.userId,
+      requestId: guard.requestId,
+      action: 'update_member_id',
+      resourceType: 'member',
+      resourceId: updatedMember.id,
+      metadata: {
+        member_id: updatedMember.member_id,
+      },
+    });
 
     return jsonResponse(
       corsHeaders,

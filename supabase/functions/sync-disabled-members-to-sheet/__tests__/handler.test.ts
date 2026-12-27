@@ -115,6 +115,7 @@ function createAdminAndSheetsFetchMock(options: {
   sheetValues?: string[][];
   batchUpdateStatus?: number;
   onBatchUpdate?: (payload: Record<string, unknown>) => void;
+  onAuditLog?: (payload: Record<string, unknown>) => void;
 }) {
   return (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
     let url: string;
@@ -163,6 +164,13 @@ function createAdminAndSheetsFetchMock(options: {
           headers: { 'content-type': 'application/json' },
         }),
       );
+    }
+
+    if (new URL(url).pathname === '/rest/v1/admin_audit_logs') {
+      if (init?.body && typeof init.body === 'string') {
+        options.onAuditLog?.(JSON.parse(init.body) as Record<string, unknown>);
+      }
+      return Promise.resolve(new Response(null, { status: 201 }));
     }
 
     // Google OAuth token exchange
@@ -297,6 +305,7 @@ Deno.test(
   async () => {
     await withFunctionEnv({}, async () => {
       let capturedPayload: Record<string, unknown> | null = null;
+      let capturedAudit: Record<string, unknown> | null = null;
       const originalFetch = globalThis.fetch;
       globalThis.fetch = createAdminAndSheetsFetchMock({
         disabledMembers: [
@@ -315,6 +324,9 @@ Deno.test(
         ],
         onBatchUpdate: (payload) => {
           capturedPayload = payload;
+        },
+        onAuditLog: (payload) => {
+          capturedAudit = payload;
         },
       });
 
@@ -338,6 +350,11 @@ Deno.test(
             },
           ],
         });
+        assertEquals(
+          (capturedAudit as Record<string, unknown> | null)?.action,
+          'sync_disabled_members_to_sheet',
+        );
+        assertEquals((capturedAudit as Record<string, unknown> | null)?.source, 'edge_function');
       } finally {
         globalThis.fetch = originalFetch;
       }

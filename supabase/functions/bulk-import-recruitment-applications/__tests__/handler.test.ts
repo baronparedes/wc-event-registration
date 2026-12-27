@@ -140,6 +140,7 @@ Deno.test('bulk-import-recruitment successfully executes RPC and returns summary
   await withFunctionEnv(async () => {
     const originalFetch = globalThis.fetch;
     let rpcBody: { p_rows?: unknown[] } | undefined;
+    let auditBody: Record<string, unknown> | undefined;
 
     globalThis.fetch = (input, init) => {
       const requestUrl = new URL(input instanceof Request ? input.url : input.toString());
@@ -159,6 +160,11 @@ Deno.test('bulk-import-recruitment successfully executes RPC and returns summary
       if (requestUrl.pathname === '/rest/v1/rpc/apply_bulk_recruitment_import') {
         rpcBody = JSON.parse(String(init?.body)) as { p_rows?: unknown[] };
         return jsonResponse([{ inserted_count: 1, skipped_count: 0 }]);
+      }
+
+      if (requestUrl.pathname === '/rest/v1/admin_audit_logs') {
+        auditBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+        return Promise.resolve(new Response(null, { status: 201 }));
       }
 
       return Promise.resolve(new Response('Unexpected request', { status: 500 }));
@@ -182,6 +188,9 @@ Deno.test('bulk-import-recruitment successfully executes RPC and returns summary
       assertEquals(forwardedRow.survey_answers, { survey_q1: 'true', survey_q10: 'false' });
       assertEquals(forwardedRow.survey_score, 18);
       assertEquals(forwardedRow.survey_total, 20);
+      assertEquals(auditBody?.action, 'bulk_import_recruitment_applications');
+      assertEquals(auditBody?.resource_type, 'recruitment');
+      assertEquals((auditBody?.metadata as Record<string, unknown>)?.imported_count, 1);
     } finally {
       globalThis.fetch = originalFetch;
     }

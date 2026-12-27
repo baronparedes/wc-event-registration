@@ -63,6 +63,7 @@ Custom roles created by Super Admins have `is_system = false` and `is_assignable
 | Permission Key (`AdminPermissionKey`) | `super_admin` | `admin` | `slod` | `vmt` | `imt` | `kiosk` |
 | :------------------------------------ | :-----------: | :-----: | :----: | :---: | :---: | :-----: |
 | `canManageAdminRoles`                 |      Yes      |   No    |   No   |  No   |  No   |   No    |
+| `canViewAuditLogs`                    |      Yes      |   No    |   No   |  No   |  No   |   No    |
 | `canWriteAdminData`                   |      Yes      |   Yes   |   No   |  No   |  No   |   No    |
 | `canReadAdminData`                    |      Yes      |   Yes   |  Yes   |  No   |  No   |   No    |
 | `canReadAdminMemberData`              |      Yes      |   Yes   |  Yes   |  Yes  |  Yes  |   No    |
@@ -78,7 +79,7 @@ Custom roles created by Super Admins have `is_system = false` and `is_assignable
 | `canDeployRecruitment`                |      Yes      |   Yes   |  Yes   |  No   |  No   |   No    |
 | `canSubmitRecruitmentApplication`     |      Yes      |   Yes   |   No   |  Yes  |  No   |   Yes   |
 
-> **Note:** `canManageAdminRoles` is strictly exclusive to `super_admin` and cannot be granted to any other system or custom role.
+> **Note:** `canManageAdminRoles` and `canViewAuditLogs` are strictly exclusive to `super_admin` and cannot be granted to any other system or custom role.
 
 ---
 
@@ -200,7 +201,7 @@ Restricted to `canManageAdminRoles` (`super_admin`), organized into two tabs:
 ### Guardrails Enforced End-to-End
 
 - `super_admin` cannot be edited, deleted, assigned, or revoked via UI or Edge Functions.
-- `canManageAdminRoles` cannot be granted to any role other than `super_admin` (enforced by Zod schema in `manage-rbac-role` and omitted from `PERMISSION_CATALOG_GROUPS`).
+- `canManageAdminRoles` and `canViewAuditLogs` cannot be granted to any role other than `super_admin` (enforced by Zod schema in `manage-rbac-role` via `ASSIGNABLE_ADMIN_PERMISSION_KEYS` and omitted from `PERMISSION_CATALOG_GROUPS`).
 - System roles (`is_system = true`) cannot be deleted.
 - Custom roles cannot be deleted while assigned to any user (`ON DELETE RESTRICT` + `409 ROLE_IN_USE` + disabled delete action in UI).
 
