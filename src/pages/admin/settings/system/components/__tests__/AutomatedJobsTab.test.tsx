@@ -12,12 +12,15 @@ const mocks = vi.hoisted(() => ({
   updateIsPending: false,
   sendForecastMutateAsync: vi.fn(),
   sendForecastIsPending: false,
+  sendRecruitmentRemindersMutateAsync: vi.fn(),
+  sendRecruitmentRemindersIsPending: false,
 }));
 
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),
+    info: vi.fn(),
   },
 }));
 
@@ -40,6 +43,10 @@ vi.mock('@/hooks/domain/hub-calendar', () => ({
   useSendUpcomingSundayForecastMutation: () => ({
     mutateAsync: mocks.sendForecastMutateAsync,
     isPending: mocks.sendForecastIsPending,
+  }),
+  useSendUpcomingRecruitmentRemindersMutation: () => ({
+    mutateAsync: mocks.sendRecruitmentRemindersMutateAsync,
+    isPending: mocks.sendRecruitmentRemindersIsPending,
   }),
 }));
 
@@ -66,8 +73,24 @@ describe('AutomatedJobsTab', () => {
     vi.clearAllMocks();
     mocks.updateIsPending = false;
     mocks.sendForecastIsPending = false;
+    mocks.sendRecruitmentRemindersIsPending = false;
     mocks.updateMutateAsync.mockResolvedValue({});
     mocks.sendForecastMutateAsync.mockResolvedValue(baseForecastResponse);
+    mocks.sendRecruitmentRemindersMutateAsync.mockResolvedValue({
+      success: true,
+      skipped: false,
+      sundayDate: '2027-01-03',
+      sundayLabel: 'Sunday, January 3, 2027',
+      totalActivities: 3,
+      unassignedCount: 1,
+      recipientRoles: ['vmt', 'admin', 'super_admin'],
+      applicantEmails: 3,
+      coachEmails: 1,
+      digestEmails: 2,
+      emailDeliveries: 6,
+      pushDeliveries: 2,
+      digestBroadcastId: 'notif-rec-1',
+    });
   });
 
   it('toggles debrief and forecast roles off, shows validation errors when empty, and re-enables valid submission', async () => {
@@ -198,10 +221,111 @@ describe('AutomatedJobsTab', () => {
     });
   });
 
+  it('saves recruitment reminder settings and supports manual send reminders flow', async () => {
+    const user = userEvent.setup();
+    render(<AutomatedJobsTab settings={DEFAULT_APP_SETTINGS} />);
+
+    const recruitmentForm = screen
+      .getByText('Upcoming Recruitment Activities Reminders')
+      .closest('form')!;
+
+    await user.click(
+      within(recruitmentForm).getByLabelText(/enable automated friday 9:00 am reminders/i),
+    );
+    await user.click(within(recruitmentForm).getByLabelText('OIC'));
+    await user.click(within(recruitmentForm).getByLabelText('Admin'));
+    await user.click(within(recruitmentForm).getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(mocks.updateMutateAsync).toHaveBeenCalledWith({
+        key: 'upcoming_recruitment_reminders_config',
+        value: {
+          enabled: false,
+          recipient_roles: ['vmt', 'super_admin', 'OIC'],
+        },
+      });
+    });
+    expect(toast.success).toHaveBeenCalledWith('Upcoming recruitment reminder settings saved');
+
+    // Save error paths
+    mocks.updateMutateAsync.mockRejectedValueOnce(new Error('Recruitment save failed'));
+    await user.click(within(recruitmentForm).getByLabelText('Admin'));
+    await user.click(within(recruitmentForm).getByRole('button', { name: /save changes/i }));
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Recruitment save failed');
+    });
+
+    mocks.updateMutateAsync.mockRejectedValueOnce('unknown');
+    await user.click(within(recruitmentForm).getByRole('button', { name: /save changes/i }));
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith(
+        'Failed to save upcoming recruitment reminder settings',
+      );
+    });
+
+    // Open and cancel confirm dialog
+    await user.click(screen.getByRole('button', { name: /send reminders now/i }));
+    expect(screen.getByText('Send Upcoming Recruitment Reminders?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /cancel/i }));
+    await waitFor(() => {
+      expect(screen.queryByText('Send Upcoming Recruitment Reminders?')).not.toBeInTheDocument();
+    });
+
+    // Successful send
+    await user.click(screen.getByRole('button', { name: /send reminders now/i }));
+    await user.click(screen.getByRole('button', { name: /^send reminders$/i }));
+
+    await waitFor(() => {
+      expect(mocks.sendRecruitmentRemindersMutateAsync).toHaveBeenCalledWith({ force: true });
+      expect(toast.success).toHaveBeenCalledWith(
+        'Recruitment reminders sent for 2027-01-03 (3 sessions, 6 emails, 2 push)',
+      );
+    });
+
+    // Skipped send (0 upcoming sessions)
+    mocks.sendRecruitmentRemindersMutateAsync.mockResolvedValueOnce({
+      success: true,
+      skipped: true,
+      reason: 'no_upcoming_activities',
+      sundayDate: '2027-01-03',
+      sundayLabel: 'Sunday, January 3, 2027',
+      totalActivities: 0,
+      unassignedCount: 0,
+      recipientRoles: ['vmt'],
+      applicantEmails: 0,
+      coachEmails: 0,
+      digestEmails: 0,
+      emailDeliveries: 0,
+      pushDeliveries: 0,
+      digestBroadcastId: null,
+    });
+    await user.click(screen.getByRole('button', { name: /send reminders now/i }));
+    await user.click(screen.getByRole('button', { name: /^send reminders$/i }));
+    await waitFor(() => {
+      expect(toast.info).toHaveBeenCalledWith(
+        'No upcoming scheduled recruitment sessions found for 2027-01-03.',
+      );
+    });
+
+    // Error paths on manual send
+    mocks.sendRecruitmentRemindersMutateAsync.mockRejectedValueOnce(new Error('Reminder error'));
+    await user.click(screen.getByRole('button', { name: /send reminders now/i }));
+    await user.click(screen.getByRole('button', { name: /^send reminders$/i }));
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Reminder error');
+    });
+
+    mocks.sendRecruitmentRemindersMutateAsync.mockRejectedValueOnce('unknown');
+    await user.click(screen.getByRole('button', { name: /^send reminders$/i }));
+    await waitFor(() => {
+      expect(toast.error).toHaveBeenCalledWith('Failed to send upcoming recruitment reminders');
+    });
+  });
+
   it('renders Saving... indicators while settings mutations are pending', () => {
     mocks.updateIsPending = true;
     render(<AutomatedJobsTab settings={DEFAULT_APP_SETTINGS} />);
 
-    expect(screen.getAllByRole('button', { name: /saving\.\.\./i })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /saving\.\.\./i })).toHaveLength(3);
   });
 });

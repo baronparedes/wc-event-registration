@@ -8,3 +8,6 @@ export * from './recruitmentStageUpdate.ts';
 export * from './recruitmentDeployment.ts';
 export * from './upcomingSundayForecast.ts';
 export * from './operationalDispatches.ts';
+export * from './recruitmentActivityReminder.ts';
+export * from './recruitmentCoachReminder.ts';
+export * from './recruitmentUpcomingDigest.ts';

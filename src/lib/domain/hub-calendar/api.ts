@@ -99,6 +99,44 @@ export async function sendUpcomingSundayForecast(
   return result;
 }
 
+export type SendUpcomingRecruitmentRemindersPayload = {
+  sunday_date?: string;
+  force?: boolean;
+};
+
+export type SendUpcomingRecruitmentRemindersResponse = {
+  success: boolean;
+  skipped: boolean;
+  reason?: 'disabled' | 'no_upcoming_activities';
+  sundayDate: string;
+  sundayLabel: string;
+  totalActivities: number;
+  unassignedCount: number;
+  recipientRoles: string[];
+  applicantEmails: number;
+  coachEmails: number;
+  digestEmails: number;
+  emailDeliveries: number;
+  pushDeliveries: number;
+  digestBroadcastId: string | null;
+  error?: string;
+};
+
+const callUpcomingRecruitmentReminders = createEdgeFunctionCaller<
+  SendUpcomingRecruitmentRemindersPayload,
+  SendUpcomingRecruitmentRemindersResponse
+>('cron-upcoming-recruitment-reminders');
+
+export async function sendUpcomingRecruitmentReminders(
+  payload: SendUpcomingRecruitmentRemindersPayload = {},
+): Promise<SendUpcomingRecruitmentRemindersResponse> {
+  const result = await callUpcomingRecruitmentReminders(payload);
+  if (!result || !result.success) {
+    throw new Error(result?.error || 'Failed to send upcoming recruitment activity reminders');
+  }
+  return result;
+}
+
 const SCHEDULABLE_RECRUITMENT_STEPS: RecruitmentStepNumber[] = [2, 3, 4, 5, 6];
 const VISIBLE_RECRUITMENT_STAGE_STATUSES = ['scheduled', 'in_progress', 'completed'] as const;
 

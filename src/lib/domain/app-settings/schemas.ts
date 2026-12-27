@@ -9,6 +9,7 @@ export const APP_SETTING_KEYS = [
   'volunteer_roles',
   'weekly_debrief_config',
   'upcoming_sunday_forecast_config',
+  'upcoming_recruitment_reminders_config',
   'recruitment',
 ] as const;
 
@@ -97,6 +98,13 @@ export const upcomingSundayForecastConfigSchema = z.object({
     .min(1, 'At least one forecast recipient role is required'),
 });
 
+export const upcomingRecruitmentRemindersConfigSchema = z.object({
+  enabled: z.boolean(),
+  recipient_roles: z
+    .array(z.string().trim().min(1))
+    .min(1, 'At least one recruitment digest recipient role is required'),
+});
+
 export type ServiceStaffingTargetsSetting = z.infer<typeof serviceStaffingTargetsSchema>;
 export type ForecastConfidenceThresholdsSetting = z.infer<
   typeof forecastConfidenceThresholdsSchema
@@ -109,6 +117,9 @@ export type WeeklyDebriefConfigSetting = z.infer<typeof weeklyDebriefConfigSchem
 export type UpcomingSundayForecastConfigSetting = z.infer<
   typeof upcomingSundayForecastConfigSchema
 >;
+export type UpcomingRecruitmentRemindersConfigSetting = z.infer<
+  typeof upcomingRecruitmentRemindersConfigSchema
+>;
 
 export interface AppSettingsMap {
   service_staffing_targets: ServiceStaffingTargetsSetting;
@@ -119,6 +130,7 @@ export interface AppSettingsMap {
   volunteer_roles: VolunteerRoleSetting[];
   weekly_debrief_config: WeeklyDebriefConfigSetting;
   upcoming_sunday_forecast_config: UpcomingSundayForecastConfigSetting;
+  upcoming_recruitment_reminders_config: UpcomingRecruitmentRemindersConfigSetting;
 }
 
 export interface PublicAppSettingsMap {

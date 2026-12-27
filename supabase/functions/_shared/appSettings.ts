@@ -12,6 +12,7 @@ export const APP_SETTING_KEYS = [
   'volunteer_roles',
   'weekly_debrief_config',
   'upcoming_sunday_forecast_config',
+  'upcoming_recruitment_reminders_config',
   'recruitment',
 ] as const;
 
@@ -98,6 +99,13 @@ export const upcomingSundayForecastConfigSchema = z.object({
     .min(1, 'At least one forecast recipient role is required'),
 });
 
+export const upcomingRecruitmentRemindersConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  recipient_roles: z
+    .array(z.string().trim().min(1))
+    .min(1, 'At least one recruitment digest recipient role is required'),
+});
+
 export type ServiceStaffingTargetsSetting = z.infer<typeof serviceStaffingTargetsSchema>;
 export type ForecastConfidenceThresholdsSetting = z.infer<
   typeof forecastConfidenceThresholdsSchema
@@ -109,6 +117,9 @@ export type VolunteerRoleSettingItem = z.infer<typeof volunteerRoleItemSchema>;
 export type WeeklyDebriefConfigSetting = z.infer<typeof weeklyDebriefConfigSchema>;
 export type UpcomingSundayForecastConfigSetting = z.infer<
   typeof upcomingSundayForecastConfigSchema
+>;
+export type UpcomingRecruitmentRemindersConfigSetting = z.infer<
+  typeof upcomingRecruitmentRemindersConfigSchema
 >;
 
 export const DEFAULT_SERVICE_STAFFING_TARGETS: ServiceStaffingTargetsSetting = {
@@ -220,6 +231,12 @@ export const DEFAULT_WEEKLY_DEBRIEF_CONFIG: WeeklyDebriefConfigSetting = {
 export const DEFAULT_UPCOMING_SUNDAY_FORECAST_CONFIG: UpcomingSundayForecastConfigSetting = {
   recipient_roles: ['OIC'],
 };
+
+export const DEFAULT_UPCOMING_RECRUITMENT_REMINDERS_CONFIG: UpcomingRecruitmentRemindersConfigSetting =
+  {
+    enabled: true,
+    recipient_roles: ['vmt', 'admin', 'super_admin'],
+  };
 
 export async function getAppSettingValue<T>(
   supabase: SupabaseClient<Database>,

@@ -1,12 +1,15 @@
-import { Clock, UserCheck } from 'lucide-react';
+import { Clock, Send, UserCheck } from 'lucide-react';
 
-import { Avatar, Badge } from '@/components/ui';
+import { Avatar, Badge, Button } from '@/components/ui';
 import { HUB_CALENDAR_TIMEZONE, type ScheduledRecruitmentEntry } from '@/lib/domain/hub-calendar';
 import { RECRUITMENT_STEPS } from '@/lib/domain/recruitment';
 
 type DateRecruitmentsSectionProps = {
   selectedRecruitments: ScheduledRecruitmentEntry[];
   onSelectRecruitment: (entry: ScheduledRecruitmentEntry) => void;
+  canSendReminders?: boolean;
+  isSendingReminders?: boolean;
+  onSendReminders?: () => void;
 };
 
 function getStepLabel(stepNumber: number): string {
@@ -41,7 +44,14 @@ function getStatusBadgeProps(status: ScheduledRecruitmentEntry['status']): {
 export function DateRecruitmentsSection({
   selectedRecruitments,
   onSelectRecruitment,
+  canSendReminders = false,
+  isSendingReminders = false,
+  onSendReminders,
 }: DateRecruitmentsSectionProps) {
+  const hasUpcomingSessions = selectedRecruitments.some(
+    (entry) => entry.status === 'scheduled' || entry.status === 'in_progress',
+  );
+
   return (
     <div>
       <div className="mb-4 flex flex-col gap-2 border-b border-border pb-3 sm:flex-row sm:items-center sm:justify-between">
@@ -53,11 +63,23 @@ export function DateRecruitmentsSection({
           </p>
         </div>
         {selectedRecruitments.length > 0 && (
-          <div className="flex items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2">
             <Badge variant="outline" className="text-xs">
               {selectedRecruitments.length} session
               {selectedRecruitments.length === 1 ? '' : 's'}
             </Badge>
+            {canSendReminders && hasUpcomingSessions && onSendReminders && (
+              <Button
+                type="button"
+                size="sm"
+                variant="primaryOutline"
+                disabled={isSendingReminders}
+                onClick={onSendReminders}
+              >
+                <Send className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                Send Reminders
+              </Button>
+            )}
           </div>
         )}
       </div>

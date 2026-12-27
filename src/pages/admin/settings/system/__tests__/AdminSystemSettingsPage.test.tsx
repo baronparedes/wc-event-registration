@@ -28,6 +28,10 @@ vi.mock('@/hooks/domain/hub-calendar', () => ({
     mutateAsync: mockSendForecastMutateAsync,
     isPending: false,
   }),
+  useSendUpcomingRecruitmentRemindersMutation: () => ({
+    mutateAsync: vi.fn(),
+    isPending: false,
+  }),
 }));
 
 vi.mock('@/hooks/domain/auth', () => ({

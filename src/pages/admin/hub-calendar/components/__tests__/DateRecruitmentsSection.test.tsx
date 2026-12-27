@@ -101,4 +101,34 @@ describe('DateRecruitmentsSection', () => {
     expect(screen.getByText('1 session')).toBeInTheDocument();
     expect(screen.getByText('In Progress')).toBeInTheDocument();
   });
+
+  it('shows Send Reminders button when permitted and open sessions exist', () => {
+    const onSendReminders = vi.fn();
+
+    render(
+      <DateRecruitmentsSection
+        selectedRecruitments={sampleRecruitments}
+        onSelectRecruitment={vi.fn()}
+        canSendReminders
+        onSendReminders={onSendReminders}
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: /send reminders/i });
+    fireEvent.click(button);
+    expect(onSendReminders).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides Send Reminders button when all sessions are completed', () => {
+    render(
+      <DateRecruitmentsSection
+        selectedRecruitments={[sampleRecruitments[1]]}
+        onSelectRecruitment={vi.fn()}
+        canSendReminders
+        onSendReminders={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('button', { name: /send reminders/i })).not.toBeInTheDocument();
+  });
 });
