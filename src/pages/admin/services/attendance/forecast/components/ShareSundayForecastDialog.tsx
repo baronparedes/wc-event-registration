@@ -72,7 +72,7 @@ export function ShareSundayForecastDialog({
           </Dialog.Description>
         </Dialog.Header>
 
-        <Dialog.Body scrollable className="max-h-[calc(85vh-9rem)]">
+        <Dialog.Body>
           <div className="flex flex-col gap-4">
             {/* Sunday Selection Tabs (if multiple Sundays exist) */}
             {sundays.length > 1 && (

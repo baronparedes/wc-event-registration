@@ -7,7 +7,6 @@ import { toast } from 'sonner';
 import { AdminPageShell } from '@/components/layout';
 import { AlertBanner } from '@/components/ui/AlertBanner';
 import { Button } from '@/components/ui/Button';
-import { ButtonGroup } from '@/components/ui/ButtonGroup';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import {
   ListTable,
@@ -18,6 +17,7 @@ import {
   ListTableHeaderRow,
   ListTableRow,
 } from '@/components/ui/ListTable';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/Tabs';
 import { ROUTE_PATHS } from '@/config/constants';
 import {
   useAdminMembersImportSnapshotQuery,
@@ -215,36 +215,32 @@ export function AdminMembersImportPage() {
         description={pageDescription}
       />
 
+      <Tabs
+        value={activeSource}
+        onValueChange={(value) => handleSourceChange(value as ImportSource)}
+        className="print:hidden"
+      >
+        <TabsList>
+          <TabsTrigger value="csv">
+            <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Upload CSV</span>
+          </TabsTrigger>
+          <TabsTrigger value="google-sheet">
+            <RefreshCw className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Sync from Google Sheet</span>
+          </TabsTrigger>
+          <TabsTrigger value="google-sheet-reverse">
+            <UploadCloud className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Reverse Sync Disabled</span>
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       <AdminPageShell.Content
         isLoading={activeSource === 'csv' && membersSnapshotQuery.isLoading}
         loadingMessage="Loading member snapshot..."
       >
         <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <ButtonGroup
-              ariaLabel="Import source"
-              value={activeSource}
-              onChange={(value) => handleSourceChange(value as ImportSource)}
-              options={[
-                {
-                  value: 'csv',
-                  label: 'Upload CSV',
-                  icon: <Upload className="h-4 w-4" />,
-                },
-                {
-                  value: 'google-sheet',
-                  label: 'Sync from Google Sheet',
-                  icon: <RefreshCw className="h-4 w-4" />,
-                },
-                {
-                  value: 'google-sheet-reverse',
-                  label: 'Reverse Sync Disabled',
-                  icon: <UploadCloud className="h-4 w-4" />,
-                },
-              ]}
-            />
-          </div>
-
           {activeSource === 'google-sheet' && <GoogleSheetSyncPanel />}
           {activeSource === 'google-sheet-reverse' && <GoogleSheetReverseSyncPanel />}
           {activeSource === 'csv' && membersSnapshotQuery.isError && (

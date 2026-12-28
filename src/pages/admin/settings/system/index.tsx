@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { AdminBaseNavigation, AdminPageShell } from '@/components/layout';
-import { AlertBanner, ButtonGroup, type ButtonGroupOption, Spinner } from '@/components/ui';
+import { AlertBanner, Spinner, Tabs, TabsList, TabsTrigger } from '@/components/ui';
 import { ROUTE_PATHS } from '@/config/constants';
 import { useAppSettingsQuery } from '@/hooks/domain/app-settings';
 
@@ -14,7 +14,7 @@ import {
 
 type SystemSettingsTab = 'staffing' | 'scoring_leave' | 'roles_slots' | 'jobs';
 
-const TAB_OPTIONS: ButtonGroupOption<SystemSettingsTab>[] = [
+const TAB_OPTIONS: readonly { value: SystemSettingsTab; label: string }[] = [
   { value: 'staffing', label: 'Staffing & Forecast' },
   { value: 'scoring_leave', label: 'Scoring & Leave Policy' },
   { value: 'roles_slots', label: 'Roles & Time Slots' },
@@ -38,16 +38,19 @@ export function AdminSystemSettingsPage() {
 
       <AdminBaseNavigation />
 
-      <AdminPageShell.Filters>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <ButtonGroup<SystemSettingsTab>
-            value={activeTab}
-            onChange={(val) => setActiveTab(val as SystemSettingsTab)}
-            options={TAB_OPTIONS}
-            size="sm"
-          />
-        </div>
-      </AdminPageShell.Filters>
+      <Tabs
+        value={activeTab}
+        onValueChange={(val) => setActiveTab(val as SystemSettingsTab)}
+        className="print:hidden"
+      >
+        <TabsList>
+          {TAB_OPTIONS.map((tab) => (
+            <TabsTrigger key={tab.value} value={tab.value}>
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <AdminPageShell.Content>
         {(() => {

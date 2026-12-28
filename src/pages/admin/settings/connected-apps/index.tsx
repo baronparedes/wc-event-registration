@@ -22,11 +22,11 @@ import {
   MobileCardDivider,
   MobileCardHeader,
   Tabs,
-  TabsContent,
   TabsList,
   TabsTrigger,
 } from '@/components/ui';
 import { ConnectedAppIcon } from '@/components/ui/ConnectedAppIcon';
+import { ROUTE_PATHS } from '@/config/constants';
 import { useConnectedAppsQuery } from '@/hooks/domain/connected-apps';
 import { useIsMobileViewport } from '@/hooks/utils';
 import type { ConnectedApp } from '@/lib/domain/connected-apps';
@@ -61,11 +61,14 @@ export function AdminConnectedAppsPage() {
   };
 
   return (
-    <AdminPageShell>
+    <AdminPageShell wide>
       <AdminPageShell.Header
         title="Connected Apps"
         description="Manage partner apps authenticated through Welcome Hub, rotate API keys, reconcile member emails, and audit access activity."
-        navLinks={<AdminBaseNavigation />}
+        breadcrumbs={[
+          { label: 'Settings', to: ROUTE_PATHS.adminSettings },
+          { label: 'Connected Apps' },
+        ]}
         actions={
           <Button type="button" variant="default" onClick={handleOpenCreate}>
             <Plus className="h-4 w-4 mr-1.5" aria-hidden="true" />
@@ -74,18 +77,22 @@ export function AdminConnectedAppsPage() {
         }
       />
 
+      <AdminBaseNavigation />
+
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="print:hidden">
+        <TabsList>
+          <TabsTrigger value="apps">Apps ({apps.length})</TabsTrigger>
+          <TabsTrigger value="reconcile">Reconcile &amp; Bulk Grant</TabsTrigger>
+          <TabsTrigger value="activity">Activity Log</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
       <AdminPageShell.Content
         isLoading={appsQuery.isLoading}
         loadingMessage="Loading connected apps…"
       >
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList>
-            <TabsTrigger value="apps">Apps ({apps.length})</TabsTrigger>
-            <TabsTrigger value="reconcile">Reconcile &amp; Bulk Grant</TabsTrigger>
-            <TabsTrigger value="activity">Activity Log</TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="apps">
+        {activeTab === 'apps' && (
+          <>
             {apps.length === 0 && (
               <EmptyState
                 icon={<KeyRound className="h-8 w-8" aria-hidden="true" />}
@@ -300,16 +307,12 @@ export function AdminConnectedAppsPage() {
             <div className="mt-6">
               <SignInButtonEmbedSection />
             </div>
-          </TabsContent>
+          </>
+        )}
 
-          <TabsContent value="reconcile">
-            <ReconcileMembersTab apps={apps} />
-          </TabsContent>
+        {activeTab === 'reconcile' && <ReconcileMembersTab apps={apps} />}
 
-          <TabsContent value="activity">
-            <AccessActivityTab apps={apps} />
-          </TabsContent>
-        </Tabs>
+        {activeTab === 'activity' && <AccessActivityTab apps={apps} />}
 
         <ConnectedAppFormDialog
           open={formOpen}

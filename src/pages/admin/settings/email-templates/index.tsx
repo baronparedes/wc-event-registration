@@ -179,7 +179,7 @@ export function EmailTemplatesPage() {
   };
 
   return (
-    <AdminPageShell>
+    <AdminPageShell wide>
       <AdminPageShell.Header
         title="Email Templates"
         description="Manage mapping between system notification slugs and Resend email templates."

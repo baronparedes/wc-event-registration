@@ -1,3 +1,7 @@
+import {
+  normalizeAttestationAnswerNames,
+  normalizePersonName,
+} from '@/lib/domain/recruitment/nameNormalization';
 import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
 
 import { submitApprovalDecisionSchema } from './schemas';
@@ -38,6 +42,46 @@ const callProcessApprovalDecision = createEdgeFunctionCaller<
   ProcessApprovalDecisionPayload,
   ProcessApprovalDecisionResponse
 >('process-approval-decision');
+
+function normalizeRecruitmentApprovalRequest(request: ApprovalRequest): ApprovalRequest {
+  if (request.entity_type !== 'recruitment_endorsement') {
+    return request;
+  }
+
+  const normalizedRequesterName =
+    typeof request.requester_name === 'string'
+      ? normalizePersonName(request.requester_name)
+      : request.requester_name;
+
+  const rawMeta =
+    typeof request.metadata === 'object' &&
+    request.metadata !== null &&
+    !Array.isArray(request.metadata)
+      ? (request.metadata as Record<string, unknown>)
+      : null;
+
+  const rawAnswers =
+    rawMeta &&
+    typeof rawMeta.attestation_answers === 'object' &&
+    rawMeta.attestation_answers !== null &&
+    !Array.isArray(rawMeta.attestation_answers)
+      ? (rawMeta.attestation_answers as Record<string, unknown>)
+      : null;
+
+  const normalizedMeta =
+    rawMeta && rawAnswers
+      ? {
+          ...rawMeta,
+          attestation_answers: normalizeAttestationAnswerNames(rawAnswers),
+        }
+      : request.metadata;
+
+  return {
+    ...request,
+    requester_name: normalizedRequesterName,
+    metadata: normalizedMeta,
+  };
+}
 
 export async function fetchApprovalRequests(
   filters?: FetchApprovalsFilters,
@@ -84,10 +128,10 @@ export async function fetchApprovalRequests(
         ? rawMeta.avatar_object_key.trim()
         : null;
 
-    return {
+    return normalizeRecruitmentApprovalRequest({
       ...raw,
       requester_avatar_object_key: requesterUser?.avatar_object_key ?? metadataAvatar,
-    } as unknown as ApprovalRequest;
+    } as unknown as ApprovalRequest);
   });
 }
 
@@ -118,10 +162,10 @@ export async function fetchApprovalRequestById(id: string): Promise<ApprovalRequ
       ? rawMeta.avatar_object_key.trim()
       : null;
 
-  return {
+  return normalizeRecruitmentApprovalRequest({
     ...raw,
     requester_avatar_object_key: requesterUser?.avatar_object_key ?? metadataAvatar,
-  } as unknown as ApprovalRequest;
+  } as unknown as ApprovalRequest);
 }
 
 export async function fetchApprovalReviewByToken(token: string): Promise<ApprovalReviewData> {
@@ -134,9 +178,47 @@ export async function fetchApprovalReviewByToken(token: string): Promise<Approva
     throw new Error(response.error || 'Failed to fetch approval review details');
   }
 
+  const approval = response.approval;
+  let entityDetails = response.entity_details ?? null;
+
+  if (approval.entity_type === 'recruitment_endorsement') {
+    const normalizedApproval: ApprovalReviewData['approval'] = {
+      ...approval,
+      requester_name:
+        typeof approval.requester_name === 'string'
+          ? normalizePersonName(approval.requester_name)
+          : approval.requester_name,
+    };
+
+    if (entityDetails) {
+      const nextDetails: Record<string, unknown> = { ...entityDetails };
+      if (typeof nextDetails.full_name === 'string') {
+        nextDetails.full_name = normalizePersonName(nextDetails.full_name);
+      }
+      if (typeof nextDetails.nickname === 'string') {
+        nextDetails.nickname = normalizePersonName(nextDetails.nickname);
+      }
+      if (
+        typeof nextDetails.attestation_answers === 'object' &&
+        nextDetails.attestation_answers !== null &&
+        !Array.isArray(nextDetails.attestation_answers)
+      ) {
+        nextDetails.attestation_answers = normalizeAttestationAnswerNames(
+          nextDetails.attestation_answers as Record<string, unknown>,
+        );
+      }
+      entityDetails = nextDetails;
+    }
+
+    return {
+      approval: normalizedApproval,
+      entity_details: entityDetails,
+    };
+  }
+
   return {
-    approval: response.approval,
-    entity_details: response.entity_details ?? null,
+    approval,
+    entity_details: entityDetails,
   };
 }
 
@@ -172,7 +254,9 @@ export async function fetchMyAssignedApprovals(): Promise<ApprovalRequest[]> {
   if (error) {
     throw new Error(`Failed to fetch assigned approvals: ${error.message}`);
   }
-  return Array.isArray(data) ? (data as ApprovalRequest[]) : [];
+  return Array.isArray(data)
+    ? (data as ApprovalRequest[]).map(normalizeRecruitmentApprovalRequest)
+    : [];
 }
 
 export async function fetchSlodUsers(): Promise<SlodUserItem[]> {

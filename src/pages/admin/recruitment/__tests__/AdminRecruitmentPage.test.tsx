@@ -74,22 +74,34 @@ const mockApplication: RecruitmentApplication = {
   updated_at: '2026-11-01T08:00:00+08:00',
 };
 
+const mockInfiniteQueryState: {
+  items: RecruitmentApplication[];
+  isLoading: boolean;
+  isError: boolean;
+  error: Error | null;
+} = {
+  items: [mockApplication],
+  isLoading: false,
+  isError: false,
+  error: null,
+};
+
 vi.mock('@/hooks/domain/recruitment', () => ({
   useAdminRecruitmentApplicationsInfiniteQuery: () => ({
     data: {
       pages: [
         {
-          items: [mockApplication],
-          totalCount: 1,
+          items: mockInfiniteQueryState.items,
+          totalCount: mockInfiniteQueryState.items.length,
           hasMore: false,
           nextCursor: null,
           totalPages: 1,
         },
       ],
     },
-    isLoading: false,
-    isError: false,
-    error: null,
+    isLoading: mockInfiniteQueryState.isLoading,
+    isError: mockInfiniteQueryState.isError,
+    error: mockInfiniteQueryState.error,
     hasNextPage: false,
     isFetchingNextPage: false,
     fetchNextPage: vi.fn(),
@@ -295,5 +307,28 @@ describe('AdminRecruitmentPage', () => {
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getAllByText(/Test Maria Santos/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders loading, error, and empty states cleanly', () => {
+    mockInfiniteQueryState.isLoading = true;
+    const { unmount } = renderWithRouter(<AdminRecruitmentPage />);
+    expect(screen.queryByText(/Test Maria Santos/i)).not.toBeInTheDocument();
+    unmount();
+
+    mockInfiniteQueryState.isLoading = false;
+    mockInfiniteQueryState.isError = true;
+    mockInfiniteQueryState.error = new Error('Network error');
+    const errView = renderWithRouter(<AdminRecruitmentPage />);
+    expect(screen.getByText('Network error')).toBeInTheDocument();
+    errView.unmount();
+
+    mockInfiniteQueryState.isError = false;
+    mockInfiniteQueryState.error = null;
+    mockInfiniteQueryState.items = [];
+    const emptyView = renderWithRouter(<AdminRecruitmentPage />);
+    expect(screen.getByText('No applicants found')).toBeInTheDocument();
+    emptyView.unmount();
+
+    mockInfiniteQueryState.items = [mockApplication];
   });
 });

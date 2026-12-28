@@ -252,45 +252,44 @@ export function AdminRecruitmentPage() {
 
       <AdminBaseNavigation />
 
+      <Tabs
+        value={statusFilter}
+        onValueChange={(val) => setStatusFilter(val as StatusFilterOption)}
+        className="print:hidden"
+      >
+        <TabsList containerClassName="justify-center" className="w-auto">
+          {STATUS_OPTIONS.map((opt) => (
+            <TabsTrigger key={opt.value} value={opt.value}>
+              {opt.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
+
       <AdminPageShell.Filters>
-        <div className="space-y-4">
-          <Tabs
-            value={statusFilter}
-            onValueChange={(val) => setStatusFilter(val as StatusFilterOption)}
-          >
-            <TabsList containerClassName="justify-center" className="w-auto">
-              {STATUS_OPTIONS.map((opt) => (
-                <TabsTrigger key={opt.value} value={opt.value}>
-                  {opt.label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </Tabs>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <SearchInputField
+            value={searchTerm}
+            onChange={(event) => setSearchTerm(event.target.value)}
+            onClear={clearSearch}
+            placeholder="Search by name, nickname, email, phone..."
+          />
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <SearchInputField
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-              onClear={clearSearch}
-              placeholder="Search by name, nickname, email, phone..."
-            />
+          <FormSelectField
+            placeholder=""
+            ariaLabel="Filter by Step"
+            value={stepFilter}
+            onChange={(val) => setStepFilter(val)}
+            options={STEP_OPTIONS}
+          />
 
-            <FormSelectField
-              placeholder=""
-              ariaLabel="Filter by Step"
-              value={stepFilter}
-              onChange={(val) => setStepFilter(val)}
-              options={STEP_OPTIONS}
-            />
-
-            <FormSelectField
-              placeholder=""
-              ariaLabel="Filter by Role"
-              value={roleFilter}
-              onChange={(val) => setRoleFilter(val)}
-              options={ROLE_OPTIONS}
-            />
-          </div>
+          <FormSelectField
+            placeholder=""
+            ariaLabel="Filter by Role"
+            value={roleFilter}
+            onChange={(val) => setRoleFilter(val)}
+            options={ROLE_OPTIONS}
+          />
         </div>
       </AdminPageShell.Filters>
 

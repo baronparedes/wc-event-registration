@@ -10,13 +10,20 @@ import { AdminSystemSettingsPage } from '../index';
 const mockMutateAsync = vi.fn();
 const mockSendForecastMutateAsync = vi.fn();
 
+const mockAppSettingsQueryState: {
+  data: typeof DEFAULT_APP_SETTINGS | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  error: Error | null;
+} = {
+  data: DEFAULT_APP_SETTINGS,
+  isLoading: false,
+  isError: false,
+  error: null,
+};
+
 vi.mock('@/hooks/domain/app-settings', () => ({
-  useAppSettingsQuery: () => ({
-    data: DEFAULT_APP_SETTINGS,
-    isLoading: false,
-    isError: false,
-    error: null,
-  }),
+  useAppSettingsQuery: () => mockAppSettingsQueryState,
   useUpdateAppSettingMutation: () => ({
     mutateAsync: mockMutateAsync,
     isPending: false,
@@ -50,6 +57,10 @@ vi.mock('@/hooks/domain/auth', () => ({
 describe('AdminSystemSettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAppSettingsQueryState.data = DEFAULT_APP_SETTINGS;
+    mockAppSettingsQueryState.isLoading = false;
+    mockAppSettingsQueryState.isError = false;
+    mockAppSettingsQueryState.error = null;
     mockMutateAsync.mockResolvedValue({});
     mockSendForecastMutateAsync.mockResolvedValue({
       success: true,
@@ -82,16 +93,16 @@ describe('AdminSystemSettingsPage', () => {
     expect(screen.getByRole('heading', { name: 'System & Service Settings' })).toBeInTheDocument();
     expect(screen.getByText('Volunteer Staffing Targets by Service Slot')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Scoring & Leave Policy' }));
+    await user.click(screen.getByRole('tab', { name: 'Scoring & Leave Policy' }));
     expect(screen.getByText('Attendance Commitment Scoring Weights')).toBeInTheDocument();
     expect(screen.getByText('Volunteer Long Leave Policy')).toBeInTheDocument();
     expect(screen.getByText('Long Leave Notification Recipients')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Roles & Time Slots' }));
+    await user.click(screen.getByRole('tab', { name: 'Roles & Time Slots' }));
     expect(screen.getByText('Sunday Service Time Slots')).toBeInTheDocument();
     expect(screen.getByText('Volunteer Ministry Roles')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Automated Jobs' }));
+    await user.click(screen.getByRole('tab', { name: 'Automated Jobs' }));
     expect(screen.getByText('Weekly Sunday Executive Debrief Recipients')).toBeInTheDocument();
     expect(screen.getByText('Upcoming Sunday Schedule & Forecast Recipients')).toBeInTheDocument();
   });
@@ -105,7 +116,7 @@ describe('AdminSystemSettingsPage', () => {
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Automated Jobs' }));
+    await user.click(screen.getByRole('tab', { name: 'Automated Jobs' }));
     const debriefForm = screen
       .getByText('Weekly Sunday Executive Debrief Recipients')
       .closest('form')!;
@@ -129,7 +140,7 @@ describe('AdminSystemSettingsPage', () => {
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Automated Jobs' }));
+    await user.click(screen.getByRole('tab', { name: 'Automated Jobs' }));
     const forecastForm = screen
       .getByText('Upcoming Sunday Schedule & Forecast Recipients')
       .closest('form')!;
@@ -160,7 +171,7 @@ describe('AdminSystemSettingsPage', () => {
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Scoring & Leave Policy' }));
+    await user.click(screen.getByRole('tab', { name: 'Scoring & Leave Policy' }));
     const minWeeksInput = screen.getByLabelText('Minimum Leave Duration (Weeks)');
     fireEvent.change(minWeeksInput, { target: { value: '5' } });
     await user.click(screen.getByLabelText('Admin'));
@@ -188,7 +199,7 @@ describe('AdminSystemSettingsPage', () => {
       </MemoryRouter>,
     );
 
-    await user.click(screen.getByRole('button', { name: 'Roles & Time Slots' }));
+    await user.click(screen.getByRole('tab', { name: 'Roles & Time Slots' }));
     await user.click(screen.getByRole('button', { name: 'Archive time slot 3PM' }));
 
     const archivedToggle = screen.getByRole('button', { name: /Archived Time Slots \(1\)/i });
@@ -199,5 +210,29 @@ describe('AdminSystemSettingsPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Restore time slot 3PM' }));
     expect(screen.queryByRole('button', { name: /Archived Time Slots/i })).not.toBeInTheDocument();
+  });
+
+  it('renders loading and error states cleanly', () => {
+    mockAppSettingsQueryState.data = undefined;
+    mockAppSettingsQueryState.isLoading = true;
+    const { rerender } = render(
+      <MemoryRouter>
+        <AdminSystemSettingsPage />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByText('Volunteer Staffing Targets by Service Slot'),
+    ).not.toBeInTheDocument();
+
+    mockAppSettingsQueryState.isLoading = false;
+    mockAppSettingsQueryState.isError = true;
+    mockAppSettingsQueryState.error = new Error('Database unreachable');
+    rerender(
+      <MemoryRouter>
+        <AdminSystemSettingsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Failed to load system settings')).toBeInTheDocument();
+    expect(screen.getByText('Database unreachable')).toBeInTheDocument();
   });
 });
