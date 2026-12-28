@@ -4,6 +4,14 @@ import type {
   RecruitmentStepKey,
   RecruitmentSurveyAnswer,
 } from '../types';
+import type { GlcStatus } from './normalizers';
+
+export interface RecruitmentImportSpiritualBackground extends Record<string, unknown> {
+  ccf_member_since?: string;
+  other_ministries?: string | null;
+  glc1_status?: GlcStatus;
+  glc2_status?: GlcStatus;
+}
 
 export interface RecruitmentImportPipelineTx {
   step_number: number;
@@ -36,7 +44,7 @@ export interface RecruitmentImportApplicationPayload {
   personal_details: Record<string, unknown>;
   emergency_contact: Record<string, unknown>;
   application_history: Record<string, unknown>;
-  spiritual_background: Record<string, unknown>;
+  spiritual_background: RecruitmentImportSpiritualBackground;
   dgroup_info: Record<string, unknown>;
   is_endorsed: boolean;
   survey_answers: Record<string, RecruitmentSurveyAnswer>;
