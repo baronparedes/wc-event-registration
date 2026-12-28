@@ -157,7 +157,85 @@ describe('SundayForecastShareCard', () => {
     } as unknown as SundayForecastData;
 
     render(<SundayForecastShareCard sunday={sundayWithExcused} />);
-    expect(screen.getByText(/10 scheduled • 2 excused/i)).toBeInTheDocument();
+    expect(screen.getByText(/12 scheduled • 2 excused/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Excused:/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders surplus, target met, and no-target status badges across sessions and roles', () => {
+    const sundayMixedStates = {
+      ...mockSunday,
+      sessions: [
+        { slot: '9AM' as const, target: 10, scheduled: 12, confirmed: 12, overShort: 2 },
+        { slot: '12NN' as const, target: 10, scheduled: 10, confirmed: 10, overShort: 0 },
+        { slot: '3PM' as const, target: 0, scheduled: 0, confirmed: 0, overShort: 0 },
+      ],
+      totalTarget: 20,
+      totalScheduled: 22,
+      totalConfirmed: 22,
+      totalOverShort: 2,
+      totalDeficit: 0,
+      totalSurplus: 2,
+      hasDeficit: false,
+      forecast: {
+        slot: 'ALL' as const,
+        totalTarget: 20,
+        totalCommitted: 22,
+        totalExcused: 0,
+        totalExpectedTurnup: 22,
+        totalNeeded: 0,
+        overallFulfillmentPercentage: 100,
+        roleBreakdown: [],
+        slotBreakdowns: [
+          {
+            slot: '9AM' as const,
+            totalTarget: 10,
+            totalCommitted: 12,
+            totalExcused: 0,
+            totalExpectedTurnup: 12,
+            totalNeeded: 0,
+            overallFulfillmentPercentage: 100,
+            roleBreakdown: [
+              {
+                role: 'Usher',
+                target: 10,
+                committed: 12,
+                excused: 0,
+                expectedTurnup: 12,
+                needed: 0,
+                surplus: 2,
+                fulfillmentPercentage: 100,
+              },
+            ],
+          },
+          {
+            slot: '3PM' as const,
+            totalTarget: 0,
+            totalCommitted: 0,
+            totalExcused: 0,
+            totalExpectedTurnup: 0,
+            totalNeeded: 0,
+            overallFulfillmentPercentage: 100,
+            roleBreakdown: [
+              {
+                role: 'Prayer Coach',
+                target: 0,
+                committed: 0,
+                excused: 0,
+                expectedTurnup: 0,
+                needed: 0,
+                surplus: 0,
+                fulfillmentPercentage: 100,
+              },
+            ],
+          },
+        ],
+      },
+    } as unknown as SundayForecastData;
+
+    render(<SundayForecastShareCard sunday={sundayMixedStates} />);
+    expect(screen.getAllByText('+2 Surplus').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Target Met').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('No Target').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('Filled')).toBeInTheDocument();
   });
 });

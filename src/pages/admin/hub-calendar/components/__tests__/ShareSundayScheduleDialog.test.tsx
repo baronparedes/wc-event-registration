@@ -187,6 +187,7 @@ describe('ShareSundayScheduleDialog', () => {
     expect(screen.getAllByText('9:00 AM Service')[0]).toBeInTheDocument();
     expect(screen.getAllByText('12:00 NN Service')[0]).toBeInTheDocument();
     expect(screen.getAllByText('3:00 PM Service')[0]).toBeInTheDocument();
+    expect(screen.getAllByText('Attendance Forecast')[0]).toBeInTheDocument();
     expect(
       screen.getAllByText(new RegExp(`Generated via ${LEGAL_CONFIG.appName}`, 'i'))[0],
     ).toBeInTheDocument();
@@ -296,7 +297,7 @@ describe('ShareSundayScheduleDialog', () => {
     );
 
     const copyButtons = screen.getAllByRole('button', { name: /^Copy$/i });
-    expect(copyButtons.length).toBe(3);
+    expect(copyButtons.length).toBe(4);
 
     fireEvent.click(copyButtons[1]); // 12:00 NN
 
@@ -307,7 +308,31 @@ describe('ShareSundayScheduleDialog', () => {
     });
   });
 
-  it('downloads all schedule images when Download All is clicked on desktop', async () => {
+  it('copies attendance forecast image when forecast Copy button is clicked on desktop', async () => {
+    render(
+      <ShareSundayScheduleDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        year={2026}
+        monthIndex={9}
+        dayNumber={4}
+        entriesByTimeSlot={entriesByTimeSlot}
+      />,
+    );
+
+    const copyButtons = screen.getAllByRole('button', { name: /^Copy$/i });
+    expect(copyButtons.length).toBe(4);
+
+    fireEvent.click(copyButtons[3]); // Attendance Forecast
+
+    await waitFor(() => {
+      expect(toBlob).toHaveBeenCalled();
+      expect(navigator.clipboard.write).toHaveBeenCalled();
+      expect(toast.success).toHaveBeenCalledWith('Attendance forecast image copied to clipboard');
+    });
+  });
+
+  it('downloads all schedule and forecast images when Download All is clicked on desktop', async () => {
     const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
     render(
@@ -325,7 +350,7 @@ describe('ShareSundayScheduleDialog', () => {
     fireEvent.click(downloadAllButton);
 
     await waitFor(() => {
-      expect(clickSpy).toHaveBeenCalledTimes(3);
+      expect(clickSpy).toHaveBeenCalledTimes(4);
       expect(toast.success).toHaveBeenCalledWith('Schedule images downloaded');
     });
 
@@ -359,8 +384,8 @@ describe('ShareSundayScheduleDialog', () => {
     fireEvent.click(shareButton);
 
     await waitFor(() => {
-      // 2 calls per slot on Safari/iOS (warm-up + final capture) across 3 slots = 6
-      expect(toJpeg).toHaveBeenCalledTimes(6);
+      // 2 calls per item on Safari/iOS (warm-up + final capture) across 3 slots + forecast = 8
+      expect(toJpeg).toHaveBeenCalledTimes(8);
       expect(shareMock).toHaveBeenCalledWith({
         files: expect.arrayContaining([expect.any(File)]),
       });
@@ -431,6 +456,39 @@ describe('ShareSundayScheduleDialog', () => {
       expect(toBlob).toHaveBeenCalled();
       expect(navigator.clipboard.write).toHaveBeenCalledWith([expect.any(ClipboardItem)]);
       expect(toast.success).toHaveBeenCalledWith('12:00 NN schedule image copied to clipboard');
+    });
+  });
+
+  it('allows selecting Attendance Forecast on mobile to copy forecast image', async () => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X)',
+      configurable: true,
+      writable: true,
+    });
+
+    render(
+      <ShareSundayScheduleDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        year={2026}
+        monthIndex={9}
+        dayNumber={4}
+        entriesByTimeSlot={entriesByTimeSlot}
+      />,
+    );
+
+    const forecastRow = screen.getAllByText('Attendance Forecast')[0];
+    fireEvent.click(forecastRow);
+
+    const copyButton = screen.getByRole('button', { name: /Copy Forecast Image/i });
+    expect(copyButton).toBeInTheDocument();
+
+    fireEvent.click(copyButton);
+
+    await waitFor(() => {
+      expect(toBlob).toHaveBeenCalled();
+      expect(navigator.clipboard.write).toHaveBeenCalledWith([expect.any(ClipboardItem)]);
+      expect(toast.success).toHaveBeenCalledWith('Attendance forecast image copied to clipboard');
     });
   });
 

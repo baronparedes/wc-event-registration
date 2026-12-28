@@ -280,7 +280,8 @@ describe('VolunteerStaffingModeler', () => {
       />,
     );
 
-    expect(screen.getAllByText(/1 excused/i).length).toBeGreaterThan(0);
+    expect(screen.getByText(/\(1 scheduled, 1 excused\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/1 scheduled • 1 excused/i)).toBeInTheDocument();
   });
 
   it('passes 9AM slot fallback when View Recommendations is clicked with activeSlot ALL', () => {

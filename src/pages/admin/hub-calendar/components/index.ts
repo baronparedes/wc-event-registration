@@ -8,6 +8,7 @@ export * from './MilestoneStatsBar';
 export * from './SelectedDateDetails';
 export * from './ServiceScheduleAvatar';
 export * from './SlotConfidenceForecastBanner';
+export * from './SundayForecastSummaryShareCard';
 export * from './SundayScheduleShareCard';
 export * from './ShareSundayScheduleDialog';
 export * from './VolunteerStaffingModeler';

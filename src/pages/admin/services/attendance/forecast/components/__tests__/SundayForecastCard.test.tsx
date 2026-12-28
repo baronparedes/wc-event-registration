@@ -238,7 +238,65 @@ describe('SundayForecastCard', () => {
     } as unknown as SundayForecastData;
 
     render(<SundayForecastCard sunday={sundayWithExcused} showRoleBreakdownOption={true} />);
-    expect(screen.getByText(/10 scheduled • 3 excused/i)).toBeInTheDocument();
+    expect(screen.getByText(/13 scheduled • 3 excused/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Excused:/i).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('renders Target Met, Filled, and No Target badges in role breakdown', () => {
+    const sundayMixed = {
+      ...mockSunday,
+      forecast: {
+        ...mockSunday.forecast,
+        slotBreakdowns: [
+          {
+            slot: '9AM' as const,
+            totalTarget: 10,
+            totalCommitted: 10,
+            totalExcused: 0,
+            totalExpectedTurnup: 10,
+            totalNeeded: 0,
+            overallFulfillmentPercentage: 100,
+            roleBreakdown: [
+              {
+                role: 'Usher',
+                target: 10,
+                committed: 10,
+                excused: 0,
+                expectedTurnup: 10,
+                needed: 0,
+                surplus: 0,
+                fulfillmentPercentage: 100,
+              },
+            ],
+          },
+          {
+            slot: '3PM' as const,
+            totalTarget: 0,
+            totalCommitted: 0,
+            totalExcused: 0,
+            totalExpectedTurnup: 0,
+            totalNeeded: 0,
+            overallFulfillmentPercentage: 100,
+            roleBreakdown: [
+              {
+                role: 'Prayer Coach',
+                target: 0,
+                committed: 0,
+                excused: 0,
+                expectedTurnup: 0,
+                needed: 0,
+                surplus: 0,
+                fulfillmentPercentage: 100,
+              },
+            ],
+          },
+        ],
+      },
+    } as unknown as SundayForecastData;
+
+    render(<SundayForecastCard sunday={sundayMixed} showRoleBreakdownOption={true} />);
+    expect(screen.getByText('Target Met')).toBeInTheDocument();
+    expect(screen.getByText('Filled')).toBeInTheDocument();
+    expect(screen.getAllByText('No Target')).toHaveLength(2);
   });
 });

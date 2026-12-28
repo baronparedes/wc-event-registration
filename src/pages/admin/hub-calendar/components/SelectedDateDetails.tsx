@@ -453,6 +453,9 @@ export function SelectedDateDetails({
         dayNumber={selectedDayNumber}
         entriesByTimeSlot={entriesByTimeSlot}
         excusedMap={excusedMap}
+        attendanceScoreMap={attendanceScoreMap}
+        volunteerTargets={volunteerTargets}
+        confidenceThresholds={confidenceThresholds}
       />
 
       <ConfirmDialog

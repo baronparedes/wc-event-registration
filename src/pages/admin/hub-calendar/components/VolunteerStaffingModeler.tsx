@@ -119,7 +119,7 @@ export function VolunteerStaffingModeler({
               ~{currentForecast.totalExpectedTurnup}
             </strong>
             <span className="text-[11px] text-muted">
-              ({currentForecast.totalCommitted} scheduled
+              ({currentForecast.totalCommitted + currentForecast.totalExcused} scheduled
               {currentForecast.totalExcused > 0 ? `, ${currentForecast.totalExcused} excused` : ''})
             </span>
           </div>
@@ -187,7 +187,7 @@ export function VolunteerStaffingModeler({
                 </div>
 
                 <p className="text-[10px] text-muted truncate">
-                  {item.committed} scheduled
+                  {item.committed + item.excused} scheduled
                   {item.excused > 0 ? ` • ${item.excused} excused` : ''}
                 </p>
 
