@@ -112,7 +112,7 @@ describe('useFormSubmissionPageState', () => {
       isLoading: false,
     });
     mockUseFormBySlugQuery.mockReturnValue({
-      data: sampleForm,
+      data: { form: sampleForm, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -159,7 +159,7 @@ describe('useFormSubmissionPageState', () => {
 
   it('initializes with guest mode when form audience is public', () => {
     mockUseFormBySlugQuery.mockReturnValue({
-      data: { ...sampleForm, audience: 'public' },
+      data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -242,7 +242,7 @@ describe('useFormSubmissionPageState', () => {
 
   it('advances to step 2 upon guest info submit', () => {
     mockUseFormBySlugQuery.mockReturnValue({
-      data: { ...sampleForm, audience: 'public' },
+      data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -264,7 +264,7 @@ describe('useFormSubmissionPageState', () => {
 
   it('submits form responses successfully for guest and confirms', async () => {
     mockUseFormBySlugQuery.mockReturnValue({
-      data: { ...sampleForm, audience: 'public' },
+      data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -310,7 +310,7 @@ describe('useFormSubmissionPageState', () => {
 
   it('handles duplicate blocked submission error gracefully', async () => {
     mockUseFormBySlugQuery.mockReturnValue({
-      data: { ...sampleForm, audience: 'public' },
+      data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -438,7 +438,7 @@ describe('useFormSubmissionPageState', () => {
   it('prevents submission if form or slug is missing', async () => {
     mockUseParams.mockReturnValue({ slug: undefined });
     mockUseFormBySlugQuery.mockReturnValue({
-      data: undefined,
+      data: { form: undefined, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -496,7 +496,7 @@ describe('useFormSubmissionPageState', () => {
 
   it('stops submission and sets field errors when dynamic response validation fails', async () => {
     mockUseFormBySlugQuery.mockReturnValue({
-      data: { ...sampleForm, audience: 'public' },
+      data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -522,7 +522,7 @@ describe('useFormSubmissionPageState', () => {
 
   it('handles VALIDATION_FAILED response from server', async () => {
     mockUseFormBySlugQuery.mockReturnValue({
-      data: { ...sampleForm, audience: 'public' },
+      data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -554,7 +554,7 @@ describe('useFormSubmissionPageState', () => {
 
   it('handles generic submission failure response from server', async () => {
     mockUseFormBySlugQuery.mockReturnValue({
-      data: { ...sampleForm, audience: 'public' },
+      data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -583,7 +583,7 @@ describe('useFormSubmissionPageState', () => {
 
   it('handles thrown exceptions during submission gracefully', async () => {
     mockUseFormBySlugQuery.mockReturnValue({
-      data: { ...sampleForm, audience: 'public' },
+      data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -609,7 +609,7 @@ describe('useFormSubmissionPageState', () => {
 
   it('handles thrown duplicate error message during submission', async () => {
     mockUseFormBySlugQuery.mockReturnValue({
-      data: { ...sampleForm, audience: 'public' },
+      data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
       isLoading: false,
       isError: false,
     });
@@ -842,7 +842,7 @@ describe('useFormSubmissionPageState', () => {
 
     it('does not capture RFID scans on public-only forms', async () => {
       mockUseFormBySlugQuery.mockReturnValue({
-        data: { ...sampleForm, audience: 'public' },
+        data: { form: { ...sampleForm, audience: 'public' }, authRequired: false },
         isLoading: false,
         isError: false,
       });
@@ -907,7 +907,10 @@ describe('useFormSubmissionPageState', () => {
 
     it('derives allowIdLookup/allowNameLookup from metadata.member_lookup_mode and disables RFID scans in name-only mode', async () => {
       mockUseFormBySlugQuery.mockReturnValue({
-        data: { ...sampleForm, metadata: { member_lookup_mode: 'name' } },
+        data: {
+          form: { ...sampleForm, metadata: { member_lookup_mode: 'name' } },
+          authRequired: false,
+        },
         isLoading: false,
         isError: false,
       });
@@ -928,7 +931,10 @@ describe('useFormSubmissionPageState', () => {
 
     it('enables RFID-only mode when metadata.member_lookup_mode is rfid', () => {
       mockUseFormBySlugQuery.mockReturnValue({
-        data: { ...sampleForm, metadata: { member_lookup_mode: 'rfid' } },
+        data: {
+          form: { ...sampleForm, metadata: { member_lookup_mode: 'rfid' } },
+          authRequired: false,
+        },
         isLoading: false,
         isError: false,
       });

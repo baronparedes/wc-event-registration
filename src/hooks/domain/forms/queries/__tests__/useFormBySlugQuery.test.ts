@@ -46,8 +46,33 @@ describe('useFormBySlugQuery', () => {
       expect(result.current.isSuccess).toBe(true);
     });
 
-    expect(result.current.data).toEqual(mockForm);
+    expect(result.current.data).toEqual({
+      form: mockForm,
+      authRequired: false,
+      authReason: undefined,
+    });
     expect(mockCaller).toHaveBeenCalledWith({ slug: 'sample-slug' });
+  });
+
+  it('returns authRequired metadata when get-public-form requires member sign-in', async () => {
+    mockCaller.mockResolvedValueOnce({
+      success: true,
+      form: null,
+      auth_required: true,
+      auth_reason: 'unauthenticated',
+    });
+
+    const { result } = renderHookWithClient(() => useFormBySlugQuery('members-only-form', 'anon'));
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(result.current.data).toEqual({
+      form: null,
+      authRequired: true,
+      authReason: 'unauthenticated',
+    });
   });
 
   it('does not run query when slug is empty or undefined', () => {

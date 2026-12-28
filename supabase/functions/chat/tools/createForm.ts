@@ -60,7 +60,9 @@ export function createCreateFormTool({ client, requestId, userId }: ToolContext)
     title: z.string().min(1).max(200).describe('Title of the form (1-200 characters).'),
     slug: z.string().optional().describe('URL-safe slug. Auto-generated from title if omitted.'),
     description: z.string().optional(),
-    audience: z.enum(['members', 'public', 'members_and_public']).default('members'),
+    audience: z
+      .enum(['members', 'signed_in_members', 'public', 'members_and_public'])
+      .default('members'),
     duplicatePolicy: z
       .enum(['block', 'allow_update', 'allow_multiple', 'allow_multiple_update'])
       .default('block'),

@@ -37,17 +37,34 @@ export function useFormSubmissionPageState() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
 
-  const formQuery = useFormBySlugQuery(slug);
-  const form = formQuery.data;
+  // Profile auto-detection for signed-in members (disabled for kiosk sessions)
+  const { data: adminAuth, isLoading: isAdminAuthLoading, isKioskSession } = useAdminAuthQuery();
+  const { data: rawCurrentProfile, isLoading: isProfileLoading } = useCurrentProfileQuery();
+  const hasAuthSession = Boolean(adminAuth?.session);
+  const currentProfile = isKioskSession ? null : rawCurrentProfile;
+  const isSignedIn = !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
+  const shouldSkipCaptcha = isSignedIn || hasAuthSession;
+  let formAuthScope = 'anon';
+  if (isSignedIn) {
+    formAuthScope = `member:${currentProfile?.member_id}`;
+  } else if (hasAuthSession) {
+    formAuthScope = `user:${adminAuth?.session?.user?.id ?? 'session'}`;
+  }
+
+  const formQuery = useFormBySlugQuery(slug, formAuthScope);
+  const form = formQuery.data?.form ?? null;
+  const isAuthRequired = formQuery.data?.authRequired === true;
+  const authReason = formQuery.data?.authReason;
   const isPublished = form?.status === 'published';
   const submissionAvailability = getFormSubmissionAvailability(form);
   const isSubmissionOpen = submissionAvailability.status === 'open';
   const audience = form?.audience ?? 'members';
+  const isSignedInMembersOnly = audience === 'signed_in_members';
   const memberLookupMode = resolveFormMemberLookupMode(
     form?.metadata as Record<string, unknown> | null | undefined,
   );
-  const allowIdLookup = memberLookupMode !== 'name';
-  const allowNameLookup = memberLookupMode !== 'rfid';
+  const allowIdLookup = !isSignedInMembersOnly && memberLookupMode !== 'name';
+  const allowNameLookup = !isSignedInMembersOnly && memberLookupMode !== 'rfid';
 
   // Respondent mode: user override or default to audience setting
   const [userSelectedRespondentType, setUserSelectedRespondentType] =
@@ -98,13 +115,6 @@ export function useFormSubmissionPageState() {
     };
   }, []);
 
-  // Profile auto-detection for signed-in members (disabled for kiosk sessions)
-  const { data: adminAuth, isLoading: isAdminAuthLoading, isKioskSession } = useAdminAuthQuery();
-  const { data: rawCurrentProfile, isLoading: isProfileLoading } = useCurrentProfileQuery();
-  const hasAuthSession = Boolean(adminAuth?.session);
-  const currentProfile = isKioskSession ? null : rawCurrentProfile;
-  const isSignedIn = !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
-  const shouldSkipCaptcha = isSignedIn || hasAuthSession;
   const [autoLookupStatus, setAutoLookupStatus] = useState<'idle' | 'executing' | 'completed'>(
     'idle',
   );
@@ -461,6 +471,9 @@ export function useFormSubmissionPageState() {
     slug,
     formQuery,
     form,
+    isAuthRequired,
+    authReason,
+    isSignedInMembersOnly,
     isPublished,
     submissionAvailability,
     audience,

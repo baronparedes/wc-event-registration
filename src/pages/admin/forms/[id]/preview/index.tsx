@@ -87,7 +87,12 @@ export function AdminFormPreviewPage() {
     effectiveMode = 'guest';
   }
 
-  const audienceBadgeLabel = audience === 'public' ? 'Public Only' : 'Members Only';
+  let audienceBadgeLabel = 'Members Only';
+  if (audience === 'public') {
+    audienceBadgeLabel = 'Public Only';
+  } else if (audience === 'signed_in_members') {
+    audienceBadgeLabel = 'Signed-in Members Only';
+  }
 
   const activeFields = useMemo(
     () => filterActiveFormFieldsForPreview(fields ?? [], effectiveMode),

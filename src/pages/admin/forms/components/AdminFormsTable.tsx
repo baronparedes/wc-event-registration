@@ -72,7 +72,9 @@ export function AdminFormsTable({
               </ListTableCell>
               <ListTableCell>
                 <span className="text-sm text-text capitalize">
-                  {form.audience.replace(/_/g, ' ')}
+                  {form.audience === 'signed_in_members'
+                    ? 'Signed-in Members Only'
+                    : form.audience.replace(/_/g, ' ')}
                 </span>
               </ListTableCell>
               <ListTableCell>

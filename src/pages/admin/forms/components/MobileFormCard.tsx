@@ -64,7 +64,11 @@ export function MobileFormCard({ form, canWrite, canRead, onDuplicateClick }: Mo
           <MobileCardContentItem label="Created" value={formatDateOnly(form.created_at)} />
           <MobileCardContentItem
             label="Audience"
-            value={form.audience.replace(/_/g, ' ')}
+            value={
+              form.audience === 'signed_in_members'
+                ? 'Signed-in Members Only'
+                : form.audience.replace(/_/g, ' ')
+            }
             valueClassName="mt-0.5 truncate text-sm font-medium capitalize text-text"
           />
           <MobileCardContentItem

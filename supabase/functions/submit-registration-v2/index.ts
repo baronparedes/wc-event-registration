@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
     const supabase = guard.client;
 
     // Step 2: Resolve event, user, and field context
-    const contextResult = await resolveEventContext(supabase, event_slug, member_id);
+    const contextResult = await resolveEventContext(supabase, event_slug, member_id, req);
     if (!contextResult.ok)
       return errorResponse(
         corsHeaders,

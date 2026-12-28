@@ -48,6 +48,13 @@ describe('FormHeaderCard', () => {
     expect(screen.getByText('Members Only')).toBeInTheDocument();
   });
 
+  it('renders signed-in members-only badge when audience is signed_in_members', () => {
+    const signedInForm: AdminForm = { ...mockForm, audience: 'signed_in_members' };
+    render(<FormHeaderCard form={signedInForm} isLoading={false} isError={false} />);
+
+    expect(screen.getByText('Signed-in Members Only')).toBeInTheDocument();
+  });
+
   it('renders public badge when audience is public', () => {
     const publicForm: AdminForm = { ...mockForm, audience: 'public' };
     render(<FormHeaderCard form={publicForm} isLoading={false} isError={false} />);

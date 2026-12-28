@@ -138,7 +138,7 @@ export async function getFormBySlug(
 ): Promise<{ data: FormLookupRow | null; error: string | null }> {
   const { data, error } = await supabase
     .from('forms')
-    .select('id, duplicate_policy, metadata')
+    .select('id, duplicate_policy, audience, metadata')
     .eq('slug', slug)
     .eq('status', 'published')
     .maybeSingle();

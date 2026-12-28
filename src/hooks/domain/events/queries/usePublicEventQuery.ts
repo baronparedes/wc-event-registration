@@ -3,15 +3,25 @@ import { useQuery } from '@tanstack/react-query';
 import { QUERY_KEYS, QUERY_STALE_TIME_MS } from '@/config/constants';
 import { type EventAvailability, fetchPublicEventBySlug } from '@/lib/domain/events';
 
-export function usePublicEventQuery(slug: string | null) {
+export function usePublicEventQuery(slug: string | null, authScope?: string | null) {
   return useQuery({
-    queryKey: QUERY_KEYS.publicEventBySlug(slug),
+    queryKey: authScope
+      ? [...QUERY_KEYS.publicEventBySlug(slug), authScope]
+      : QUERY_KEYS.publicEventBySlug(slug),
     queryFn: async () => {
       if (!slug) {
         throw new Error('Event slug is required');
       }
 
       const payload = await fetchPublicEventBySlug(slug);
+
+      if (payload.auth_required) {
+        return {
+          status: 'unavailable',
+          reason: 'auth_required',
+          auth_reason: payload.auth_reason,
+        } as EventAvailability;
+      }
 
       if (!payload.event) {
         return { status: 'unavailable', reason: 'not_found_or_unpublished' } as EventAvailability;

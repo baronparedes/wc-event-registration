@@ -3,7 +3,12 @@ import type { EventFieldType } from '@/lib/domain/event-fields';
 export type EventStatus = 'draft' | 'published' | 'archived';
 export type DuplicatePolicy = 'block' | 'allow_update' | 'allow_multiple' | 'allow_multiple_update';
 export type RegistrationMode = 'open' | 'closed';
-export type PublicRegistrationAccess = 'members' | 'members_and_public' | 'public';
+export type PublicRegistrationAccess =
+  | 'members'
+  | 'signed_in_members'
+  | 'members_and_public'
+  | 'public';
+export type EventMemberAuthFailureReason = 'unauthenticated' | 'kiosk' | 'not_a_member';
 
 export type AdminEvent = {
   id: string;
@@ -31,7 +36,13 @@ export type AdminEvent = {
 
 export type EventAvailability = {
   status: 'available' | 'unavailable';
-  reason: 'available' | 'not_found_or_unpublished' | 'not_open_yet' | 'registration_closed';
+  reason:
+    | 'available'
+    | 'not_found_or_unpublished'
+    | 'not_open_yet'
+    | 'registration_closed'
+    | 'auth_required';
+  auth_reason?: EventMemberAuthFailureReason;
   event?: AdminEvent;
   registration_count?: number;
 };
@@ -47,6 +58,7 @@ export type PublicEventListingItem = {
   registration_opens_at: string | null;
   registration_closes_at: string | null;
   allow_public_registrations: boolean;
+  public_registration_access?: PublicRegistrationAccess;
   registration_mode?: RegistrationMode;
   cover_image_key?: string | null;
   listingStatus: 'open' | 'upcoming' | 'past';
@@ -59,6 +71,7 @@ export function derivePublicRegistrationAccess(input: {
 }): PublicRegistrationAccess {
   if (
     input.public_registration_access === 'members' ||
+    input.public_registration_access === 'signed_in_members' ||
     input.public_registration_access === 'members_and_public' ||
     input.public_registration_access === 'public'
   ) {
@@ -82,6 +95,7 @@ export function mapPublicRegistrationAccessToEventFlags(access: PublicRegistrati
 } {
   switch (access) {
     case 'members':
+    case 'signed_in_members':
       return {
         allow_public_registrations: false,
         require_id_lookup: true,

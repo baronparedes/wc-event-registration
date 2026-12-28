@@ -338,12 +338,13 @@ export function FormEditorPage() {
               placeholder=""
               options={[
                 { label: 'Members Only', value: 'members' },
+                { label: 'Signed-in Members Only', value: 'signed_in_members' },
                 { label: 'Public Only', value: 'public' },
                 { label: 'Members and Public', value: 'members_and_public' },
               ]}
             />
 
-            {watchedAudience !== 'public' && (
+            {watchedAudience !== 'public' && watchedAudience !== 'signed_in_members' && (
               <FormSelectField
                 id="form-member-lookup-mode"
                 label="Member Lookup Method"

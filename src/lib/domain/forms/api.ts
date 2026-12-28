@@ -12,6 +12,7 @@ import type {
   GetPublicFormResponse,
   GetPublicFormsResponse,
   MemberFormSubmissionItem,
+  PublicFormLookupResult,
   SubmitFormSubmissionPayload,
   SubmitFormSubmissionResponse,
 } from './types';
@@ -222,12 +223,16 @@ export async function fetchMemberFormSubmissions(
   return (data ?? []) as MemberFormSubmissionItem[];
 }
 
-export async function fetchPublicFormBySlug(slug: string): Promise<AdminForm | null> {
+export async function fetchPublicFormBySlug(slug: string): Promise<PublicFormLookupResult> {
   const caller = createEdgeFunctionCaller<GetPublicFormRequest, GetPublicFormResponse>(
     'get-public-form',
   );
   const response = await caller({ slug });
-  return response.form;
+  return {
+    form: response.form ?? null,
+    authRequired: response.auth_required === true,
+    authReason: response.auth_reason,
+  };
 }
 
 export async function fetchPublicFormFields(

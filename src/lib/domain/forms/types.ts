@@ -1,7 +1,8 @@
 import type { DynamicFieldType } from '@/lib/domain/dynamic-fields';
 
 export type FormStatus = 'draft' | 'published' | 'archived';
-export type FormAudience = 'members' | 'public' | 'members_and_public';
+export type FormAudience = 'members' | 'signed_in_members' | 'public' | 'members_and_public';
+export type MemberAuthFailureReason = 'unauthenticated' | 'kiosk' | 'not_a_member';
 export type FormDuplicatePolicy =
   | 'block'
   | 'allow_update'
@@ -183,6 +184,14 @@ export interface GetPublicFormRequest {
 export interface GetPublicFormResponse {
   success: true;
   form: AdminForm | null;
+  auth_required?: boolean;
+  auth_reason?: MemberAuthFailureReason;
+}
+
+export interface PublicFormLookupResult {
+  form: AdminForm | null;
+  authRequired: boolean;
+  authReason?: MemberAuthFailureReason;
 }
 
 export interface GetPublicFormFieldsRequest {

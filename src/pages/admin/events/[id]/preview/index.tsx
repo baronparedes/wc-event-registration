@@ -157,7 +157,12 @@ export function AdminEventPreviewPage() {
     effectiveMode = 'guest';
   }
 
-  const audienceBadgeLabel = publicRegistrationAccess === 'public' ? 'Public Only' : 'Members Only';
+  let audienceBadgeLabel = 'Members Only';
+  if (publicRegistrationAccess === 'public') {
+    audienceBadgeLabel = 'Public Only';
+  } else if (publicRegistrationAccess === 'signed_in_members') {
+    audienceBadgeLabel = 'Signed-in Members Only';
+  }
 
   const activeFields = useMemo(
     () => filterActiveEventFieldsForPreview(fields ?? [], effectiveMode),

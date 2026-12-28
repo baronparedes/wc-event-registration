@@ -4,6 +4,7 @@ import {
   errorResponse as sharedErrorResponse,
   successResponse as sharedSuccessResponse,
 } from '@/shared/http.ts';
+import { isSignedInMembersOnlyEvent, resolveVerifiedMember } from '@/shared/memberAuth.ts';
 import { z } from '@/shared/validation.ts';
 
 const schema = z.object({
@@ -41,6 +42,18 @@ export async function handleGetPublicEvent(req: Request): Promise<Response> {
 
   if (!event) {
     return sharedSuccessResponse(corsHeaders, { event: null, registration_count: 0 });
+  }
+
+  if (isSignedInMembersOnlyEvent(event)) {
+    const memberAuth = await resolveVerifiedMember(req, client);
+    if (!memberAuth.isVerifiedMember) {
+      return sharedSuccessResponse(corsHeaders, {
+        event: null,
+        registration_count: 0,
+        auth_required: true,
+        auth_reason: memberAuth.authReason,
+      });
+    }
   }
 
   const { data: countData } = await client.rpc('get_total_event_registration_count', {

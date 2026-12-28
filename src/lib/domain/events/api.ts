@@ -3,6 +3,7 @@ import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
 import type {
   AdminEvent,
   DuplicatePolicy,
+  EventMemberAuthFailureReason,
   EventStatus,
   PublicEventListingItem,
   RegistrationMode,
@@ -207,6 +208,8 @@ export interface GetPublicEventResponse {
   success: true;
   event: AdminEvent | null;
   registration_count: number;
+  auth_required?: boolean;
+  auth_reason?: EventMemberAuthFailureReason;
 }
 
 export async function fetchPublicEventBySlug(slug: string): Promise<GetPublicEventResponse> {

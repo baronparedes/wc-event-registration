@@ -16,6 +16,9 @@ export function EventRegistrationSettingsSection({
   watch,
   disabled,
 }: EventRegistrationSettingsSectionProps) {
+  const publicRegistrationAccess = watch('public_registration_access');
+  const isSignedInMembersOnly = publicRegistrationAccess === 'signed_in_members';
+
   return (
     <SectionCard title="Registration Settings">
       <div className="space-y-4">
@@ -55,9 +58,10 @@ export function EventRegistrationSettingsSection({
             disabled={disabled}
             id="event-public-registration-access"
             label="Allow Public Registrations"
-            value={watch('public_registration_access')}
+            value={publicRegistrationAccess}
             options={[
               { value: 'members', label: 'Members' },
+              { value: 'signed_in_members', label: 'Signed-in Members Only' },
               { value: 'members_and_public', label: 'Members + Public' },
               { value: 'public', label: 'Public' },
             ]}
@@ -67,13 +71,15 @@ export function EventRegistrationSettingsSection({
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <CheckboxField
-            id="allow-name-lookup"
-            label="Allow name-based lookup"
-            description="Members can search by name if they don't have their RFID"
-            registration={register('allow_name_lookup')}
-            disabled={disabled}
-          />
+          {!isSignedInMembersOnly && (
+            <CheckboxField
+              id="allow-name-lookup"
+              label="Allow name-based lookup"
+              description="Members can search by name if they don't have their RFID"
+              registration={register('allow_name_lookup')}
+              disabled={disabled}
+            />
+          )}
 
           <CheckboxField
             id="send-email-after-completion"

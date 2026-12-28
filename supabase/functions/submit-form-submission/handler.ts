@@ -2,6 +2,7 @@ import { enqueueApprovalReviewEmail } from '../_shared/approvals.ts';
 import { RATE_LIMIT_PRESETS } from '../_shared/constants.ts';
 import { useEdgeHook } from '../_shared/edge.ts';
 import { getFormSubmissionWindowStatus } from '../_shared/formAvailability.ts';
+import { isSignedInMembersOnlyForm, resolveVerifiedMember } from '../_shared/memberAuth.ts';
 import { decodeMemberLookupToken } from '../_shared/memberLookupToken.ts';
 import { resolveRoleEmails } from '../_shared/roleEmails.ts';
 import {
@@ -158,14 +159,72 @@ export async function handleSubmitFormSubmission(req: Request): Promise<Response
       );
     }
 
-    // Step 2: Handle Member lookup if member_id is supplied
+    // Step 2: Handle Member lookup (and signed-in member lock if required)
     let userId: string | null = null;
     let userFullName: string | null = null;
     let userEmail: string | null = null;
-    if (member_id) {
-      let resolvedMemberId = member_id;
-      if (member_id.startsWith('mlt2.')) {
-        const decoded = await decodeMemberLookupToken(member_id);
+    let effectiveMemberId = member_id;
+
+    if (isSignedInMembersOnlyForm(formData)) {
+      const memberAuth = await resolveVerifiedMember(req, supabase);
+      if (!memberAuth.isVerifiedMember) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: 'You must be signed in as a verified member to submit this form',
+            error_code: 'MEMBER_AUTH_REQUIRED',
+          } as SubmitFormSubmissionError),
+          {
+            status: 403,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          },
+        );
+      }
+
+      if (public_registrant_info) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: 'Public submissions are not allowed for this form',
+            error_code: 'MEMBER_AUTH_REQUIRED',
+          } as SubmitFormSubmissionError),
+          {
+            status: 403,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          },
+        );
+      }
+
+      if (effectiveMemberId) {
+        let suppliedMemberId = effectiveMemberId;
+        if (effectiveMemberId.startsWith('mlt2.')) {
+          const decoded = await decodeMemberLookupToken(effectiveMemberId);
+          if (decoded?.memberId) {
+            suppliedMemberId = decoded.memberId;
+          }
+        }
+        if (suppliedMemberId !== memberAuth.memberId) {
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: 'You can only submit this form using your own signed-in member profile',
+              error_code: 'MEMBER_IDENTITY_MISMATCH',
+            } as SubmitFormSubmissionError),
+            {
+              status: 403,
+              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+            },
+          );
+        }
+      }
+
+      effectiveMemberId = memberAuth.memberId;
+    }
+
+    if (effectiveMemberId) {
+      let resolvedMemberId = effectiveMemberId;
+      if (effectiveMemberId.startsWith('mlt2.')) {
+        const decoded = await decodeMemberLookupToken(effectiveMemberId);
         if (decoded?.memberId) {
           resolvedMemberId = decoded.memberId;
         }
