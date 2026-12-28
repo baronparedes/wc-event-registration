@@ -135,8 +135,8 @@ $timer.add_Tick({
                     [System.Windows.Forms.Application]::Exit()
                 }
             } catch {
-            // Ignore tray log append failure
-          }
+                # Ignore malformed tray commands
+            }
         }
     }
 })

@@ -76,6 +76,69 @@ describe('MigrationUploadControls', () => {
 
     expect(screen.getByText('Parsing and validating file...')).toBeInTheDocument();
   });
+
+  it('passes migration config synchronously when file input fires immediately on confirm', () => {
+    const onFileChange = vi.fn();
+
+    render(
+      <MigrationUploadControls
+        layouts={[{ id: 'layout-1', description: 'Main Auditorium' }]}
+        selectedLayoutId="layout-1"
+        onSelectLayoutId={vi.fn()}
+        fileInputKey={0}
+        onFileChange={onFileChange}
+        isProcessing={false}
+        isParsingCsv={false}
+      />,
+    );
+
+    const fileInput = document.getElementById('file-upload') as HTMLInputElement;
+    const csvFile = new File(['RFID,Date,Time,Time_Slot,Table\n'], 'attendance.csv', {
+      type: 'text/csv',
+    });
+
+    // Simulate a browser firing `change` synchronously inside `input.click()`
+    // before React commits any queued state updates from dialog confirmation.
+    vi.spyOn(fileInput, 'click').mockImplementation(() => {
+      fireEvent.change(fileInput, { target: { files: [csvFile] } });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Select File\.\.\./i }));
+    fireEvent.change(screen.getByLabelText(/Target Date/i), { target: { value: '2026-03-15' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Select File' }));
+
+    expect(onFileChange).toHaveBeenCalledTimes(1);
+    expect(onFileChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        file: csvFile,
+        targetDate: '2026-03-15',
+      }),
+    );
+  });
+
+  it('handles undefined layouts, lookup loading message, and empty file selection safely', () => {
+    const onFileChange = vi.fn();
+
+    render(
+      <MigrationUploadControls
+        layouts={undefined}
+        selectedLayoutId="layout-1"
+        onSelectLayoutId={vi.fn()}
+        fileInputKey={0}
+        onFileChange={onFileChange}
+        isProcessing={true}
+        isParsingCsv={false}
+      />,
+    );
+
+    expect(
+      screen.getByText('Looking up member details and seat assignments...'),
+    ).toBeInTheDocument();
+
+    const fileInput = document.getElementById('file-upload') as HTMLInputElement;
+    fireEvent.change(fileInput, { target: { files: [] } });
+    expect(onFileChange).not.toHaveBeenCalled();
+  });
 });
 
 describe('MigrationPreviewTable', () => {
