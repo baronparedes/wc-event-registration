@@ -6,7 +6,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { AdminBaseNavigation, AdminPageShell } from '@/components/layout';
-import { Button, ButtonGroup, type ButtonGroupOption, Spinner } from '@/components/ui';
+import { Button, Spinner, Tabs, TabsList, TabsTrigger } from '@/components/ui';
 import { ROUTE_PATHS } from '@/config/constants';
 import {
   useRecruitmentSettingsQuery,
@@ -39,7 +39,7 @@ import {
 
 type SettingsTab = 'general' | 'roles_copy' | 'survey' | 'interview' | 'endorsement';
 
-const TAB_OPTIONS: ButtonGroupOption<SettingsTab>[] = [
+const TAB_OPTIONS: readonly { value: SettingsTab; label: string }[] = [
   { value: 'general', label: 'General & Status' },
   { value: 'roles_copy', label: 'Roles & Applicant Copy' },
   { value: 'survey', label: 'Doctrinal Survey Questions' },
@@ -161,16 +161,19 @@ export function AdminRecruitmentSettingsPage() {
 
       <AdminBaseNavigation />
 
-      <AdminPageShell.Filters>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <ButtonGroup<SettingsTab>
-            value={activeTab}
-            onChange={(val) => setActiveTab(val as SettingsTab)}
-            options={TAB_OPTIONS}
-            size="sm"
-          />
-        </div>
-      </AdminPageShell.Filters>
+      <Tabs
+        value={activeTab}
+        onValueChange={(val) => setActiveTab(val as SettingsTab)}
+        className="print:hidden"
+      >
+        <TabsList>
+          {TAB_OPTIONS.map((tab) => (
+            <TabsTrigger key={tab.value} value={tab.value}>
+              {tab.label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </Tabs>
 
       <AdminPageShell.Content>
         {(() => {

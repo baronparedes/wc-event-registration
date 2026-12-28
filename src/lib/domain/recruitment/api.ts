@@ -3,6 +3,18 @@ import { createEdgeFunctionCaller, logger, supabase } from '@/lib/infrastructure
 import type { RecruitmentCsvRecord } from './csv';
 import type { RecruitmentImportApplicationPayload } from './importCsv';
 import {
+  normalizeApplicantRecruitmentView,
+  normalizeBatchCompletableApplicant,
+  normalizeEligibleOrientationApplicant,
+  normalizeEndorsementRecord,
+  normalizeMyRecruitmentAssignment,
+  normalizeRecruiterNote,
+  normalizeRecruitmentApplication,
+  normalizeRecruitmentInterviewSheet,
+  normalizeRecruitmentPipelineTransaction,
+  normalizeReviewerUser,
+} from './nameNormalization';
+import {
   type AddRecruiterNotePayload,
   type AdminUpdateStageInput,
   type RecruitmentSettingsInput,
@@ -169,7 +181,7 @@ export async function fetchMyRecruitmentApplication(): Promise<ApplicantRecruitm
     });
     throw new Error('Applicant recruitment response is invalid');
   }
-  return result.data;
+  return normalizeApplicantRecruitmentView(result.data);
 }
 
 export async function fetchRecruitmentApplicationByToken(
@@ -203,7 +215,7 @@ export async function fetchRecruitmentApplicationByToken(
   }
   return {
     expired: false,
-    ...result.data,
+    ...normalizeApplicantRecruitmentView(result.data),
   };
 }
 
@@ -356,7 +368,7 @@ export async function fetchAdminRecruitmentApplicationsPage(params: {
       dgroup_approval_status: approvalStatus,
     });
     if (!result.success) throw new Error('Recruitment application response is invalid');
-    return result.data;
+    return normalizeRecruitmentApplication(result.data);
   });
 
   return { rows, count };
@@ -448,7 +460,7 @@ export async function fetchAdminRecruitmentApplicationsForExport(params?: {
     });
     if (!parsed.success) throw new Error('Recruitment application record is invalid');
     return {
-      ...parsed.data,
+      ...normalizeRecruitmentApplication(parsed.data),
       latest_schedules: schedulesMap.get(parsed.data.id) ?? null,
     };
   });
@@ -461,7 +473,10 @@ export async function saveRecruitmentInterview(
   if (!response.success) {
     throw new Error(response.error || 'Failed to save interview form');
   }
-  return response;
+  return {
+    ...response,
+    interview_sheet: normalizeRecruitmentInterviewSheet(response.interview_sheet),
+  };
 }
 
 export async function fetchAdminRecruitmentApplicationDetail(
@@ -502,22 +517,24 @@ export async function fetchAdminRecruitmentApplicationDetail(
   const transactions = (transactionsResult.data ?? []).map((transaction) => {
     const result = recruitmentPipelineTransactionSchema.safeParse(transaction);
     if (!result.success) throw new Error('Recruitment history response is invalid');
-    return result.data;
+    return normalizeRecruitmentPipelineTransaction(result.data);
   });
 
-  const stepNotes: RecruiterNote[] = (notesResult.data ?? []).map((row) => ({
-    id: row.id,
-    application_id: row.application_id,
-    step_number: row.step_number as RecruitmentStepNumber,
-    attempt_number: row.attempt_number,
-    transaction_id: row.transaction_id,
-    author_id: row.author_id,
-    author_name: row.author_name,
-    author_role: row.author_role,
-    avatar_object_key: row.avatar_object_key,
-    content: row.content,
-    created_at: row.created_at,
-  }));
+  const stepNotes: RecruiterNote[] = (notesResult.data ?? []).map((row) =>
+    normalizeRecruiterNote({
+      id: row.id,
+      application_id: row.application_id,
+      step_number: row.step_number as RecruitmentStepNumber,
+      attempt_number: row.attempt_number,
+      transaction_id: row.transaction_id,
+      author_id: row.author_id,
+      author_name: row.author_name,
+      author_role: row.author_role,
+      avatar_object_key: row.avatar_object_key,
+      content: row.content,
+      created_at: row.created_at,
+    }),
+  );
 
   let dgroupEndorsement: EndorsementRecord | null = null;
   const dgroupEndorsementHistory: EndorsementRecord[] = [];
@@ -555,16 +572,18 @@ export async function fetchAdminRecruitmentApplicationDetail(
         }
       }
 
-      dgroupEndorsementHistory.push({
-        approval_id: approvalData.id,
-        status: approvalData.status as EndorsementRecord['status'],
-        decision_notes: approvalData.decision_notes,
-        decided_at: approvalData.decided_at,
-        decided_by_email: approvalData.decided_by_email,
-        assigned_to_email: approvalData.assigned_to_email,
-        created_at: approvalData.created_at ?? '',
-        attestation_answers: attestationAnswers,
-      });
+      dgroupEndorsementHistory.push(
+        normalizeEndorsementRecord({
+          approval_id: approvalData.id,
+          status: approvalData.status as EndorsementRecord['status'],
+          decision_notes: approvalData.decision_notes,
+          decided_at: approvalData.decided_at,
+          decided_by_email: approvalData.decided_by_email,
+          assigned_to_email: approvalData.assigned_to_email,
+          created_at: approvalData.created_at ?? '',
+          attestation_answers: attestationAnswers,
+        }),
+      );
     }
 
     dgroupEndorsement =
@@ -576,12 +595,12 @@ export async function fetchAdminRecruitmentApplicationDetail(
   const interviewSheets: RecruitmentInterviewSheet[] = (interviewSheetsResult.data ?? []).flatMap(
     (row) => {
       const parsed = recruitmentInterviewSheetSchema.safeParse(row);
-      return parsed.success ? [parsed.data] : [];
+      return parsed.success ? [normalizeRecruitmentInterviewSheet(parsed.data)] : [];
     },
   );
 
   return {
-    application: application.data,
+    application: normalizeRecruitmentApplication(application.data),
     transactions,
     step_notes: stepNotes,
     interview_sheets: interviewSheets,
@@ -611,15 +630,17 @@ export async function fetchReviewerUsers(searchTerm = ''): Promise<ReviewerUserI
     throw new Error(`Failed to fetch reviewer users: ${error.message}`);
   }
 
-  return (data ?? []).map((row) => ({
-    id: row.id,
-    name: row.nickname ? `${row.full_name} (${row.nickname})` : row.full_name,
-    full_name: row.full_name,
-    nickname: row.nickname,
-    email: row.email,
-    role: row.role,
-    avatar_object_key: row.avatar_object_key,
-  }));
+  return (data ?? []).map((row) =>
+    normalizeReviewerUser({
+      id: row.id,
+      name: row.nickname ? `${row.full_name} (${row.nickname})` : row.full_name,
+      full_name: row.full_name,
+      nickname: row.nickname,
+      email: row.email,
+      role: row.role,
+      avatar_object_key: row.avatar_object_key,
+    }),
+  );
 }
 
 export async function fetchReviewerUserById(id: string): Promise<ReviewerUserItem | null> {
@@ -632,7 +653,7 @@ export async function fetchReviewerUserById(id: string): Promise<ReviewerUserIte
 
   if (error || !data) return null;
 
-  return {
+  return normalizeReviewerUser({
     id: data.id,
     name: data.nickname ? `${data.full_name} (${data.nickname})` : data.full_name,
     full_name: data.full_name,
@@ -640,7 +661,7 @@ export async function fetchReviewerUserById(id: string): Promise<ReviewerUserIte
     email: data.email,
     role: data.role,
     avatar_object_key: data.avatar_object_key,
-  };
+  });
 }
 
 export async function bulkImportRecruitmentApplications(
@@ -763,21 +784,23 @@ export async function fetchEligibleOrientationApplicants(): Promise<
           }
         : null;
 
-    eligible.push({
-      id: row.id,
-      full_name: row.full_name,
-      nickname: row.nickname,
-      email: row.email,
-      phone: row.phone,
-      avatar_object_key: row.avatar_object_key,
-      current_step: row.current_step as RecruitmentStepNumber,
-      desired_role: row.desired_role as EligibleOrientationApplicant['desired_role'],
-      confirmed_role: (row.confirmed_role ??
-        null) as EligibleOrientationApplicant['confirmed_role'],
-      application_type: (row.application_type ??
-        undefined) as EligibleOrientationApplicant['application_type'],
-      existingOrientationSchedule,
-    });
+    eligible.push(
+      normalizeEligibleOrientationApplicant({
+        id: row.id,
+        full_name: row.full_name,
+        nickname: row.nickname,
+        email: row.email,
+        phone: row.phone,
+        avatar_object_key: row.avatar_object_key,
+        current_step: row.current_step as RecruitmentStepNumber,
+        desired_role: row.desired_role as EligibleOrientationApplicant['desired_role'],
+        confirmed_role: (row.confirmed_role ??
+          null) as EligibleOrientationApplicant['confirmed_role'],
+        application_type: (row.application_type ??
+          undefined) as EligibleOrientationApplicant['application_type'],
+        existingOrientationSchedule,
+      }),
+    );
   }
 
   return eligible;
@@ -871,29 +894,31 @@ export async function fetchBatchCompletableApplicants(
       continue;
     }
 
-    completable.push({
-      id: row.id,
-      full_name: row.full_name,
-      nickname: row.nickname,
-      email: row.email,
-      phone: row.phone,
-      avatar_object_key: row.avatar_object_key,
-      current_step: row.current_step as RecruitmentStepNumber,
-      desired_role: row.desired_role as BatchCompletableApplicant['desired_role'],
-      confirmed_role: (row.confirmed_role ?? null) as BatchCompletableApplicant['confirmed_role'],
-      application_type: (row.application_type ??
-        undefined) as BatchCompletableApplicant['application_type'],
-      dgroup_approval_status: row.dgroup_approval_id
-        ? (approvalStatusMap.get(row.dgroup_approval_id) ?? null)
-        : null,
-      scheduledSession: {
-        transactionId: latestTx.id,
-        attemptNumber: latestTx.attempt_number,
-        scheduledAt: latestTx.scheduled_at,
-        assignedReviewerId: latestTx.assigned_reviewer_id ?? null,
-        assignedReviewerName: latestTx.assigned_reviewer_name ?? null,
-      },
-    });
+    completable.push(
+      normalizeBatchCompletableApplicant({
+        id: row.id,
+        full_name: row.full_name,
+        nickname: row.nickname,
+        email: row.email,
+        phone: row.phone,
+        avatar_object_key: row.avatar_object_key,
+        current_step: row.current_step as RecruitmentStepNumber,
+        desired_role: row.desired_role as BatchCompletableApplicant['desired_role'],
+        confirmed_role: (row.confirmed_role ?? null) as BatchCompletableApplicant['confirmed_role'],
+        application_type: (row.application_type ??
+          undefined) as BatchCompletableApplicant['application_type'],
+        dgroup_approval_status: row.dgroup_approval_id
+          ? (approvalStatusMap.get(row.dgroup_approval_id) ?? null)
+          : null,
+        scheduledSession: {
+          transactionId: latestTx.id,
+          attemptNumber: latestTx.attempt_number,
+          scheduledAt: latestTx.scheduled_at,
+          assignedReviewerId: latestTx.assigned_reviewer_id ?? null,
+          assignedReviewerName: latestTx.assigned_reviewer_name ?? null,
+        },
+      }),
+    );
   }
 
   return completable;
@@ -914,7 +939,9 @@ export async function fetchMyRecruitmentAssignments(): Promise<MyRecruitmentAssi
   if (error) {
     throw new Error(`Failed to fetch your assignments: ${error.message}`);
   }
-  return (Array.isArray(data) ? data : []) as unknown as MyRecruitmentAssignment[];
+  return (Array.isArray(data) ? data : []).map((row) =>
+    normalizeMyRecruitmentAssignment(row as unknown as MyRecruitmentAssignment),
+  );
 }
 
 export async function fetchMyRecruitmentAssignmentDetail(
@@ -942,13 +969,13 @@ export async function fetchMyRecruitmentAssignmentDetail(
     if (!parsed.success) {
       throw new Error('Recruitment history response is invalid');
     }
-    return parsed.data;
+    return normalizeRecruitmentPipelineTransaction(parsed.data);
   });
 
   const rawNotes = Array.isArray(raw.step_notes) ? raw.step_notes : [];
   const stepNotes: RecruiterNote[] = rawNotes.map((item) => {
     const row = item as Record<string, unknown>;
-    return {
+    return normalizeRecruiterNote({
       id: String(row.id),
       application_id: String(row.application_id),
       step_number: Number(row.step_number) as RecruitmentStepNumber,
@@ -960,7 +987,7 @@ export async function fetchMyRecruitmentAssignmentDetail(
       avatar_object_key: typeof row.avatar_object_key === 'string' ? row.avatar_object_key : null,
       content: String(row.content ?? ''),
       created_at: String(row.created_at ?? ''),
-    };
+    });
   });
 
   const surveyQuestions = (
@@ -975,12 +1002,12 @@ export async function fetchMyRecruitmentAssignmentDetail(
   const rawInterviewSheets = Array.isArray(raw.interview_sheets) ? raw.interview_sheets : [];
   const interviewSheets: RecruitmentInterviewSheet[] = rawInterviewSheets.flatMap((row) => {
     const parsed = recruitmentInterviewSheetSchema.safeParse(row);
-    return parsed.success ? [parsed.data] : [];
+    return parsed.success ? [normalizeRecruitmentInterviewSheet(parsed.data)] : [];
   });
 
   const dgroupEndorsement =
     raw.dgroup_endorsement && typeof raw.dgroup_endorsement === 'object'
-      ? (raw.dgroup_endorsement as EndorsementRecord)
+      ? normalizeEndorsementRecord(raw.dgroup_endorsement as EndorsementRecord)
       : null;
 
   const assignedSteps = (Array.isArray(raw.assigned_steps) ? raw.assigned_steps : [])
@@ -988,7 +1015,7 @@ export async function fetchMyRecruitmentAssignmentDetail(
     .filter((step) => Number.isInteger(step) && step >= 1 && step <= 9) as RecruitmentStepNumber[];
 
   return {
-    application: applicationParsed.data,
+    application: normalizeRecruitmentApplication(applicationParsed.data),
     transactions,
     step_notes: stepNotes,
     interview_sheets: interviewSheets,

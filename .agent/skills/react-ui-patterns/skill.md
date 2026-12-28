@@ -34,13 +34,24 @@ import { AdminPageShell } from '@/components/layout/AdminPageShell';
 
 export function AdminFeaturePage() {
   return (
-    <AdminPageShell>
+    <AdminPageShell wide>
       <AdminPageShell.Header
-        navigation={<AdminBaseNavigation />}
+        breadcrumbs={[{ label: 'Settings', to: '/admin/settings' }, { label: 'Page Title' }]}
         title="Page Title"
         description="Concise description of the administrative view."
         actions={<Button>Primary Action</Button>}
       />
+
+      {/* Always render AdminBaseNavigation as a direct sibling — never inside navLinks */}
+      <AdminBaseNavigation />
+
+      {/* Page-level section tabs sit directly below AdminBaseNavigation (not inside Filters or Content) */}
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="print:hidden">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="settings">Settings</TabsTrigger>
+        </TabsList>
+      </Tabs>
 
       <AdminPageShell.Filters>
         {/* Status filters, search fields, and dropdowns */}
@@ -51,6 +62,9 @@ export function AdminFeaturePage() {
   );
 }
 ```
+
+- **Settings Sub-Page Consistency**: All `/admin/settings/*` pages MUST use `<AdminPageShell wide>` and include `breadcrumbs` starting from `Settings` so the container width and navigation bar never jump when moving between settings pages.
+- **Header CTA Hierarchy**: Reserve solid `variant="default"` for the single primary page CTA; use `variant="outline"` for secondary navigation links or sibling page shortcuts in `AdminPageShell.Header` `actions`.
 
 ---
 
@@ -103,10 +117,10 @@ const isMobile = useIsMobileViewport();
 
 ## 4. Filter Toolbars & Controls
 
-- **Segmented Filters & Mode Toggles**: Use `ButtonGroup` (`xs`, `sm`, or `md`) for status filters (e.g., `All`, `Pending`, `Approved`, `Rejected`) and inline view/mode switchers (e.g., `Write`/`Preview`, `Grid`/`Table`).
-- **Page/Dialog Tabs vs. Section Underline Tabs**: Use `Tabs` for centered pill-style page/dialog tabs, and `UnderlineTabs` for bottom-bordered, section-level underline tab bars (e.g., time-slot selectors with optional count badges).
+- **Segmented Filters & Mode Toggles**: Use `ButtonGroup` (`xs`, `sm`, or `md`) for status filters (e.g., `All`, `Pending`, `Approved`, `Rejected`) and inline view/mode switchers (e.g., `Write`/`Preview`, `Grid`/`Table`). Do NOT use `ButtonGroup` for top-level page tabs.
+- **Page/Dialog Tabs vs. Section Underline Tabs**: Use `Tabs` (`TabsList` + `TabsTrigger`) for top-level page tabs (placed directly below `<AdminBaseNavigation />`, never wrapped inside `AdminPageShell.Filters` or `AdminPageShell.Content`) and dialog tabs. Use `UnderlineTabs` for bottom-bordered, section-level underline tab bars (e.g., time-slot selectors with optional count badges).
 - **Search Inputs**: Use `SearchInputField` with debounced search state.
-- **Select / Dropdown Filters**: Use `FormSelectField` or standard styled selects with `bg-surface border-border text-text`.
+- **Select / Dropdown Filters**: Always use `FormSelectField` — never raw HTML `<select>` elements in admin forms or toolbars.
 
 ---
 

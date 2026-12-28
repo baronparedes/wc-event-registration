@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { BarChart3, Check, Clock, Copy, Users } from 'lucide-react';
 
 import {
+  Badge,
+  type BadgeVariant,
   Button,
   Dialog,
   ImageCanvas,
@@ -131,13 +133,13 @@ export function ShareSundayScheduleDialog({
   const isForecastSelected = selectedItem === 'FORECAST';
   const isForecastCopied = canvases.copiedKey === 'FORECAST';
 
-  let forecastStatusClass = 'bg-muted/20 text-text';
+  let forecastStatusVariant: BadgeVariant = 'outline';
   let forecastStatusLabel = 'No target';
   if (forecast.totalNeeded > 0) {
-    forecastStatusClass = 'bg-accent text-text dark:text-slate-900';
+    forecastStatusVariant = 'accent';
     forecastStatusLabel = `${forecast.totalNeeded} short`;
   } else if (forecast.totalTarget > 0) {
-    forecastStatusClass = 'bg-primary text-white';
+    forecastStatusVariant = 'default';
     forecastStatusLabel = 'Target met';
   }
 
@@ -286,11 +288,7 @@ export function ShareSundayScheduleDialog({
                   </div>
                 </div>
                 <div className="flex items-center gap-2">
-                  <span
-                    className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${forecastStatusClass}`}
-                  >
-                    {forecastStatusLabel}
-                  </span>
+                  <Badge variant={forecastStatusVariant}>{forecastStatusLabel}</Badge>
                   {!isMobile && (
                     <Button
                       type="button"

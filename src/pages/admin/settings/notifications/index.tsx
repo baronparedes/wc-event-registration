@@ -195,7 +195,7 @@ export function AdminNotificationsPage() {
   };
 
   return (
-    <AdminPageShell>
+    <AdminPageShell wide>
       <AdminPageShell.Header
         title="App Notifications"
         description="Broadcast push notifications, emails, and in-app alerts to users."
@@ -206,13 +206,13 @@ export function AdminNotificationsPage() {
         actions={
           <div className="flex w-full flex-col items-stretch gap-2 sm:w-auto sm:flex-row sm:items-center [&>a]:w-full sm:[&>a]:w-auto">
             <Link to={ROUTE_PATHS.adminSundayReminders}>
-              <Button fullWidthMobile className="gap-1.5 w-full sm:w-auto">
+              <Button variant="outline" fullWidthMobile className="gap-1.5 w-full sm:w-auto">
                 <Calendar className="h-3.5 w-3.5" />
                 <span>Sunday Reminders</span>
               </Button>
             </Link>
             <Link to={ROUTE_PATHS.adminNotificationsDashboard}>
-              <Button fullWidthMobile className="gap-1.5 w-full sm:w-auto">
+              <Button variant="outline" fullWidthMobile className="gap-1.5 w-full sm:w-auto">
                 <BarChart3 className="h-3.5 w-3.5" />
                 <span>Dashboard</span>
               </Button>

@@ -27,15 +27,19 @@ This file contains the core principles, architecture rules, and domain logic con
   - **Semantic Tokens First**: Strictly prefer CSS-variable design tokens (`text-text`, `text-muted`, `bg-surface`, `bg-surface-hover`, `bg-surface-subtle`, `bg-background`, `border-border`, `text-primary`, `bg-primary`, `bg-accent`, `text-danger`) over hardcoded `bg-white` or raw neutral Tailwind utilities (`neutral-*`, `gray-*`, `slate-*`) for backgrounds, surfaces, borders, or typography.
   - **Controlled Class-Based Dark Mode (`darkMode: 'class'`)**: Dark mode is toggled via `<html class="dark">` through `ThemeProvider` / `useTheme` (`light` | `dark` | `system`, default `system`). Only use `dark:` modifiers for translucent semantic tints/alerts/badges that do not map to a `:root`/`.dark` CSS variable — never scatter `dark:bg-neutral-*` on standard surfaces that should use `bg-surface` / `bg-background`. `ImageCanvas` PNG exports stay light-locked via `.theme-light`.
 - **Admin UI Layout & Component Standards**:
-  - **Admin Layout Shell**: All admin listing and management views MUST use `AdminPageShell` with its subcomponents: `AdminPageShell.Header`, `AdminBaseNavigation`, `AdminPageShell.Filters`, and `AdminPageShell.Content`.
+  - **Admin Layout Shell**:
+    - All admin listing and management views MUST use `AdminPageShell` with its subcomponents: `AdminPageShell.Header`, `AdminBaseNavigation`, `AdminPageShell.Filters`, and `AdminPageShell.Content`.
+    - ALWAYS render `<AdminBaseNavigation />` as a direct sibling right below `<AdminPageShell.Header>` — NEVER pass it into `navLinks` (which double-wraps it in a second `border-b` + `<nav>`).
+    - All `/admin/settings/*` pages MUST use `<AdminPageShell wide>` and include `breadcrumbs` (`Settings > <Page Title>`).
+    - Header secondary navigation links (shortcuts to sibling/sub-pages) MUST use `variant="outline"` so solid `default` is reserved for the primary page CTA.
   - **Responsive Data Lists (Desktop vs Mobile)**: Admin data views must use `useIsMobileViewport` to conditionally render:
     - **Desktop**: `ListTable` primitives (`ListTableHead`, `ListTableHeaderRow`, `ListTableHeaderCell`, `ListTableBody`, `ListTableRow`, `ListTableCell`).
     - **Mobile**: `MobileCard` primitives (`MobileCardHeader`, `MobileCardBody`, `MobileCardContent`, `MobileCardActions`).
   - **Filter Toolbars & Controls**:
-    - Segmented status filters, mode toggles, and view switches MUST use `ButtonGroup`.
-    - Page/dialog pill tabs MUST use `Tabs`; inline section-level underline tab bars MUST use `UnderlineTabs`.
+    - Segmented status filters, inline mode toggles, and view switches MUST use `ButtonGroup`.
+    - Page-level section tabs MUST use `Tabs` (`TabsList` + `TabsTrigger`) placed directly below `<AdminBaseNavigation />` (never wrapped inside `AdminPageShell.Filters` or `AdminPageShell.Content`, and never using `ButtonGroup` for top-level page tabs). Inline section-level underline tab bars MUST use `UnderlineTabs`.
     - Search bars MUST use `SearchInputField`.
-    - Dropdowns MUST use `FormSelectField`.
+    - Dropdowns MUST use `FormSelectField` (never raw HTML `<select>`).
   - **Status Badges**: Use `Badge` with semantic variants (`default`, `secondary`, `accent`, `destructive`, `outline`) rather than custom raw-color pill containers.
   - **User Avatars**: Whenever displaying users, requesters, volunteers, or attendees in lists, tables, cards, dialogs, or drawers, ALWAYS include the `Avatar` component with `avatarObjectKey` and `name` fallback.
   - **Domain Text, Field Labels & Option Consistency**:
@@ -172,6 +176,7 @@ This file contains the core principles, architecture rules, and domain logic con
 - **Session Scheduling with Optional Coach & Completion Gate**:
   - Schedulable coaching steps (Step 2 Interview, Step 3 Orientation, Step 4 Observation, Step 5 Evaluation) can be scheduled with date & time while leaving the coach blank (`assigned_reviewer_id: null`). Sessions scheduled without a coach render an `Unassigned (Assign on service day)` badge.
   - Reviewer assignment is strictly required before completing the step: the "Complete Step" button remains disabled and backend validation returns 400 Bad Request if completion is attempted without an assigned coach.
+- **Frontend Name Normalization**: All recruitment person names (applicant `full_name`/`first_name`/`middle_name`/`last_name`/`nickname`, emergency contact, DGroup leader/endorser names, and reviewer/interviewer/note-author names) are normalized to Smart Title Case (`JUAN DELA CRUZ` -> `Juan Dela Cruz`, preserving Roman numeral suffixes like `II`/`III`/`IV`, hyphens, apostrophes, and Unicode characters) at the frontend API boundary via `src/lib/domain/recruitment/nameNormalization.ts` (applied in `src/lib/domain/recruitment/api.ts` and `src/lib/domain/approvals/api.ts`).
 - **Stepper Navigation & Dialog Ergonomics**:
   - Stepper navigation pills must use semantic theme tokens (`border-primary bg-surface text-primary font-semibold` for active step) without Tailwind opacity modifiers (`/80`, `/10`), ensuring full 2px border rendering without vertical clipping.
   - Scroll tracks must provide vertical breathing room (`py-1.5`) and sanitized focus styles (`outline-none`) to prevent browser-native focus rings from obscuring tab geometry.

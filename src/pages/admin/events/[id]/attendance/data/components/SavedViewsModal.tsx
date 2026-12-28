@@ -185,7 +185,7 @@ export function SavedViewsModal({
             Load a saved view or save the current configuration.
           </Dialog.Description>
         </Dialog.Header>
-        <Dialog.Body className="flex max-h-[85vh] min-h-0 flex-col gap-4">
+        <Dialog.Body className="flex flex-col gap-4">
           {savedViews.length === 0 ? (
             <div className="rounded-md border border-border bg-surface p-4 text-center text-sm text-muted">
               <p>No saved views yet.</p>

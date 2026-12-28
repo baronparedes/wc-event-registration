@@ -59,7 +59,7 @@ export function ShareServiceDashboardDialog({
           </Dialog.Description>
         </Dialog.Header>
 
-        <Dialog.Body scrollable className="max-h-[calc(85vh-9rem)]">
+        <Dialog.Body>
           <div className="flex flex-col gap-4">
             {/* Scrollable Preview Area */}
             <div className="flex w-full justify-center overflow-x-auto rounded-xl border border-border bg-surface-hover/30 p-2 sm:p-5">

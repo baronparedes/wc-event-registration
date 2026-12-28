@@ -58,8 +58,8 @@ describe('VisibilityRuleSection', () => {
   it('reveals target value input when user selects parent field', () => {
     render(<VisibilityRuleSectionHarness />);
 
-    const select = screen.getByLabelText(/Depends On Field/i);
-    fireEvent.change(select, { target: { value: 'field_2' } });
+    fireEvent.click(screen.getByLabelText(/Depends On Field/i));
+    fireEvent.click(screen.getByRole('option', { name: /Role \(field_2\)/i }));
 
     expect(screen.getByLabelText(/When Value Equals/i)).toBeInTheDocument();
   });

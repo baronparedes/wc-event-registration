@@ -114,7 +114,7 @@ export function AdminNotificationsDashboardPage() {
   };
 
   return (
-    <AdminPageShell>
+    <AdminPageShell wide>
       <AdminPageShell.Header
         title="Broadcast Dashboard"
         description="Analytics and metrics for push notifications and broadcast campaigns."

@@ -700,15 +700,15 @@ describe('AdminMembersImportPage Component', () => {
       screen.getByRole('heading', { name: 'Sync Members from Google Sheet' }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Upload CSV/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Upload CSV/i }));
     expect(screen.getByRole('heading', { name: 'Import Members CSV' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Sync from Google Sheet/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Sync from Google Sheet/i }));
     expect(
       screen.getByRole('heading', { name: 'Sync Members from Google Sheet' }),
     ).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Reverse Sync Disabled/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /Reverse Sync Disabled/i }));
     expect(
       screen.getByRole('heading', { name: 'Reverse Sync Disabled Members to Google Sheet' }),
     ).toBeInTheDocument();

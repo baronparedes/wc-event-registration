@@ -95,9 +95,11 @@ describe('AdminRecruitmentSettingsPage', () => {
     renderWithRouter(<AdminRecruitmentSettingsPage />);
 
     expect(screen.getByText('Volunteer Recruitment Settings')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /general & status/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /doctrinal survey questions/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /dgroup endorsement prompts/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /general & status/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /roles & applicant copy/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /doctrinal survey questions/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /interview form/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /dgroup endorsement prompts/i })).toBeInTheDocument();
   });
 
   it('populates general settings form from query data', () => {
@@ -114,7 +116,7 @@ describe('AdminRecruitmentSettingsPage', () => {
     const user = userEvent.setup();
     renderWithRouter(<AdminRecruitmentSettingsPage />);
 
-    await user.click(screen.getByRole('button', { name: /doctrinal survey questions/i }));
+    await user.click(screen.getByRole('tab', { name: /doctrinal survey questions/i }));
 
     expect(screen.getByText('20-Question Doctrinal Survey Bank')).toBeInTheDocument();
     expect(screen.getByDisplayValue('Jesus Christ is God.')).toBeInTheDocument();
@@ -125,7 +127,7 @@ describe('AdminRecruitmentSettingsPage', () => {
     const user = userEvent.setup();
     renderWithRouter(<AdminRecruitmentSettingsPage />);
 
-    await user.click(screen.getByRole('button', { name: /dgroup endorsement prompts/i }));
+    await user.click(screen.getByRole('tab', { name: /dgroup endorsement prompts/i }));
 
     expect(screen.getByText(/25-Field DGroup Leader Attestation/i)).toBeInTheDocument();
     expect(screen.getByText('leader_full_name')).toBeInTheDocument();
@@ -161,7 +163,7 @@ describe('AdminRecruitmentSettingsPage', () => {
     const user = userEvent.setup();
     renderWithRouter(<AdminRecruitmentSettingsPage />);
 
-    await user.click(screen.getByRole('button', { name: /roles & applicant copy/i }));
+    await user.click(screen.getByRole('tab', { name: /roles & applicant copy/i }));
 
     expect(screen.getByText('Role Overview & Responsibilities')).toBeInTheDocument();
     expect(screen.getByText('Recruitment Categories')).toBeInTheDocument();
@@ -172,7 +174,7 @@ describe('AdminRecruitmentSettingsPage', () => {
     const user = userEvent.setup();
     renderWithRouter(<AdminRecruitmentSettingsPage />);
 
-    await user.click(screen.getByRole('button', { name: /interview form/i }));
+    await user.click(screen.getByRole('tab', { name: /interview form/i }));
 
     expect(screen.getByText('WC Volunteer Interview Form Template')).toBeInTheDocument();
     expect(screen.getByText('Requirement Checklist Items (10)')).toBeInTheDocument();

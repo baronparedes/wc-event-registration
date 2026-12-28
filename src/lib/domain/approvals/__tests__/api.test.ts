@@ -278,6 +278,62 @@ describe('approvals API', () => {
       });
     });
 
+    it('normalizes names on recruitment_endorsement approval requests and review details', async () => {
+      const endorsementRow = {
+        id: 'approval-rec-1',
+        entity_type: 'recruitment_endorsement',
+        requester_name: 'Test Juan Dela Cruz'.toUpperCase(),
+        metadata: {
+          attestation_answers: {
+            leader_full_name: 'Test Barnabas Leader'.toUpperCase(),
+          },
+        },
+        requester_user: null,
+      };
+      const query = {
+        select: vi.fn().mockReturnThis(),
+        order: vi.fn().mockReturnThis(),
+        then: Promise.resolve({ data: [endorsementRow], error: null }).then.bind(
+          Promise.resolve({ data: [endorsementRow], error: null }),
+        ),
+      };
+      mockFrom.mockReturnValue(query);
+
+      const listResult = await fetchApprovalRequests();
+      expect(listResult[0].requester_name).toBe('Test Juan Dela Cruz');
+      expect(
+        (listResult[0].metadata as { attestation_answers: { leader_full_name: string } })
+          .attestation_answers.leader_full_name,
+      ).toBe('Test Barnabas Leader');
+
+      mockCaller.mockResolvedValueOnce({
+        success: true,
+        approval: {
+          id: 'approval-rec-1',
+          entity_type: 'recruitment_endorsement',
+          requester_name: 'Test Juan Dela Cruz'.toUpperCase(),
+          status: 'pending',
+        },
+        entity_details: {
+          full_name: 'Test Juan Dela Cruz'.toUpperCase(),
+          nickname: 'Test Johnny'.toUpperCase(),
+          attestation_answers: {
+            leader_full_name: 'Test Barnabas Leader'.toUpperCase(),
+          },
+        },
+      });
+
+      const reviewResult = await fetchApprovalReviewByToken('rec-token');
+      expect(reviewResult.approval.requester_name).toBe('Test Juan Dela Cruz');
+      expect(reviewResult.entity_details).toEqual({
+        full_name: 'Test Juan Dela Cruz',
+        nickname: 'Test Johnny',
+        attestation_answers: {
+          leader_full_name: 'Test Barnabas Leader',
+        },
+      });
+    });
+
     it.each([{ success: false }, { success: true }])(
       'rejects incomplete review responses: %j',
       async (response) => {

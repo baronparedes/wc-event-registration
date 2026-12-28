@@ -187,19 +187,21 @@ Every admin listing, dashboard, or management view **must** use [`AdminPageShell
 
 ```tsx
 import { AdminBaseNavigation } from '@/components/layout/AdminBaseNavigation';
-import { AdminPageShell, AdminSubNavLink } from '@/components/layout/AdminPageShell';
+import { AdminPageShell } from '@/components/layout/AdminPageShell';
 import { Button, ButtonGroup, SearchInputField } from '@/components/ui';
 
 export function AdminFeaturePage() {
   return (
-    <AdminPageShell>
+    <AdminPageShell wide>
       <AdminPageShell.Header
-        breadcrumbs={[{ label: 'Admin', to: '/admin' }, { label: 'Feature' }]}
+        breadcrumbs={[{ label: 'Settings', to: '/admin/settings' }, { label: 'Feature' }]}
         title="Feature Management"
         description="Concise summary of what administrators manage here."
         actions={<Button>Create New</Button>}
-        navLinks={<AdminBaseNavigation />}
       />
+
+      {/* Always render AdminBaseNavigation as a direct sibling (never inside navLinks) */}
+      <AdminBaseNavigation />
 
       <AdminPageShell.Filters>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -221,6 +223,10 @@ export function AdminFeaturePage() {
   );
 }
 ```
+
+- **Navigation Placement:** Render `<AdminBaseNavigation />` as a direct sibling right below `<AdminPageShell.Header>`. Do not pass `<AdminBaseNavigation />` into `navLinks` (which already wraps children in a `border-b` + `<nav>`).
+- **Settings Width & Breadcrumbs:** All `/admin/settings/*` pages use `<AdminPageShell wide>` and include `breadcrumbs` starting from `Settings`.
+- **Page-Level Tabs:** Place `<Tabs>` / `<TabsList>` directly below `<AdminBaseNavigation />` (not inside `AdminPageShell.Filters` or `AdminPageShell.Content`), and reserve `ButtonGroup` for inline filter/mode toggles.
 
 ### 5.3 Responsive Data Lists (`ListTable` vs. `MobileCard`)
 
