@@ -27,23 +27,21 @@ export function ConnectedAppsHubSection({ apps }: ConnectedAppsHubSectionProps) 
             href={buildConnectedAppLaunchUrl(app.launch_url) ?? app.launch_url ?? '#'}
             target="_blank"
             rel="noreferrer"
-            className="group flex items-start gap-3.5 rounded-xl border border-border bg-surface p-4 shadow-sm transition hover:border-primary/50 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="group flex items-center gap-3.5 rounded-xl border border-border bg-surface p-4 shadow-sm transition hover:border-primary/50 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="md" />
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="font-semibold text-text truncate group-hover:text-primary transition-colors">
-                  {app.name}
-                </h3>
-                <ExternalLink
-                  className="h-4 w-4 shrink-0 text-muted group-hover:text-primary transition-colors"
-                  aria-hidden="true"
-                />
-              </div>
+              <h3 className="font-semibold text-text truncate group-hover:text-primary transition-colors">
+                {app.name}
+              </h3>
               {app.description && (
                 <p className="text-xs text-muted line-clamp-2">{app.description}</p>
               )}
             </div>
+            <ExternalLink
+              className="h-4 w-4 shrink-0 text-muted group-hover:text-primary transition-colors"
+              aria-hidden="true"
+            />
           </a>
         ))}
       </div>

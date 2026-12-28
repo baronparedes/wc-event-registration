@@ -425,4 +425,69 @@ describe('AppDrawerNavigation', () => {
     expect(screen.queryByRole('link', { name: 'Attendance Dashboard' })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Unregistered Members' })).not.toBeInTheDocument();
   });
+
+  it('renders launchable connected apps with xs menu-sized icons', () => {
+    mockUseAdminEventQuery.mockReturnValue({ data: null });
+    mockUseAdminFormQuery.mockReturnValue({ data: null });
+    mockUseAdminMemberQuery.mockReturnValue({ data: null });
+    mockUseCurrentProfileQuery.mockReturnValue({ data: null });
+    mockUseMemberAvatarQuery.mockReturnValue({ data: null });
+    mockUseMyConnectedAppsQuery.mockReturnValue({
+      data: [
+        {
+          slug: 'miner-companion',
+          name: 'Miner Companion',
+          icon_url: 'https://app.example.com/logo.png',
+          launch_url: 'https://app.example.com',
+        },
+        {
+          slug: 'no-launch',
+          name: 'Hidden App',
+          icon_url: null,
+          launch_url: null,
+        },
+      ],
+      isLoading: false,
+      isError: false,
+    });
+
+    renderDrawer({ isAuthenticated: true, hasSession: true });
+
+    const appLink = screen.getByRole('link', { name: /Miner Companion/i });
+    expect(appLink).toHaveAttribute('href', 'https://app.example.com/?sso=welcome-hub');
+    const logo = screen.getByAltText('Miner Companion logo');
+    expect(logo.parentElement).toHaveClass('h-5', 'w-5');
+    expect(screen.queryByRole('link', { name: /Hidden App/i })).not.toBeInTheDocument();
+
+    mockUseMyConnectedAppsQuery.mockReturnValue({
+      data: [],
+      isLoading: false,
+      isError: false,
+    });
+  });
+
+  it('shows form workspace navigation links on form routes', () => {
+    mockUseAdminEventQuery.mockReturnValue({ data: null });
+    mockUseAdminFormQuery.mockReturnValue({ data: { title: 'Feedback Form' } });
+    mockUseAdminMemberQuery.mockReturnValue({ data: null });
+    mockUseCurrentProfileQuery.mockReturnValue({ data: null });
+    mockUseMemberAvatarQuery.mockReturnValue({ data: null });
+
+    renderDrawer({ path: '/admin/forms/form-1/submissions' });
+    expect(screen.getByText('Form Workspace')).toBeInTheDocument();
+    expect(screen.getByText('Feedback Form')).toBeInTheDocument();
+  });
+
+  it('shows member workspace navigation links on member routes', () => {
+    const member = makeAdminMember();
+    mockUseAdminEventQuery.mockReturnValue({ data: null });
+    mockUseAdminFormQuery.mockReturnValue({ data: null });
+    mockUseAdminMemberQuery.mockReturnValue({ data: member });
+    mockUseCurrentProfileQuery.mockReturnValue({ data: null });
+    mockUseMemberAvatarQuery.mockReturnValue({ data: null });
+
+    renderDrawer({ path: '/admin/members/member-1' });
+    expect(screen.getByText('Member Workspace')).toBeInTheDocument();
+    expect(screen.getByText(member.full_name)).toBeInTheDocument();
+  });
 });

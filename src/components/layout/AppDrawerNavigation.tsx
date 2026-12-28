@@ -178,7 +178,7 @@ export function AppDrawerNavigation({
                     onClick={onClose}
                     className={linkClassName}
                   >
-                    <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="sm" />
+                    <ConnectedAppIcon iconUrl={app.icon_url} name={app.name} size="xs" />
                     <span className="flex-1 truncate">{app.name}</span>
                     <ExternalLink className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                   </a>
