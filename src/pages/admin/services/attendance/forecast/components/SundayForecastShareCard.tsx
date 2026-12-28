@@ -359,6 +359,7 @@ export function SundayForecastShareCard({ sunday, roleGroupLabel }: SundayForeca
                     const isFilled = item.needed === 0 && item.target > 0;
                     const roleDeficit = item.needed > 0;
                     const committedCount = item.committed ?? item.scheduled ?? 0;
+                    const scheduledCount = committedCount + (item.excused ?? 0);
                     const percent =
                       item.fulfillmentPercentage ??
                       (item.target > 0
@@ -438,7 +439,7 @@ export function SundayForecastShareCard({ sunday, roleGroupLabel }: SundayForeca
                           </div>
 
                           <p className="text-xs text-muted truncate">
-                            {committedCount} scheduled
+                            {scheduledCount} scheduled
                             {(item.excused ?? 0) > 0 ? ` • ${item.excused} excused` : ''}
                           </p>
                         </div>
