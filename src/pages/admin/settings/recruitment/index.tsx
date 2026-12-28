@@ -13,10 +13,12 @@ import {
   useUpdateRecruitmentSettingsMutation,
 } from '@/hooks/domain/recruitment';
 import {
+  DEFAULT_INTERVIEW_TEMPLATE,
   DEFAULT_REACTIVATION_RULES,
   RECRUITMENT_CATEGORIES,
   type RecruitmentSettingsInput,
   recruitmentSettingsSchema,
+  resolveInterviewTemplate,
   resolveReactivationRules,
 } from '@/lib/domain/recruitment';
 import {
@@ -30,16 +32,18 @@ import {
 import {
   EndorsementQuestionsTab,
   GeneralSettingsTab,
+  InterviewTemplateTab,
   RolesAndCopyTab,
   SurveyQuestionsTab,
 } from './components';
 
-type SettingsTab = 'general' | 'roles_copy' | 'survey' | 'endorsement';
+type SettingsTab = 'general' | 'roles_copy' | 'survey' | 'interview' | 'endorsement';
 
 const TAB_OPTIONS: ButtonGroupOption<SettingsTab>[] = [
   { value: 'general', label: 'General & Status' },
   { value: 'roles_copy', label: 'Roles & Applicant Copy' },
   { value: 'survey', label: 'Doctrinal Survey Questions' },
+  { value: 'interview', label: 'Interview Form' },
   { value: 'endorsement', label: 'DGroup Endorsement Prompts' },
 ];
 
@@ -72,6 +76,7 @@ export function AdminRecruitmentSettingsPage() {
           applicant_attestation_confirmation:
             settings.applicant_attestation_confirmation ??
             RECRUITMENT_APPLICANT_ATTESTATION_CONFIRMATION,
+          interview_template: resolveInterviewTemplate(settings.interview_template),
         }
       : undefined,
     defaultValues: {
@@ -93,6 +98,7 @@ export function AdminRecruitmentSettingsPage() {
       privacy_waiver_notice: RECRUITMENT_PRIVACY_WAIVER_NOTICE,
       applicant_attestation: [...RECRUITMENT_APPLICANT_ATTESTATION],
       applicant_attestation_confirmation: RECRUITMENT_APPLICANT_ATTESTATION_CONFIRMATION,
+      interview_template: DEFAULT_INTERVIEW_TEMPLATE,
     },
   });
 
@@ -202,6 +208,14 @@ export function AdminRecruitmentSettingsPage() {
               )}
               {activeTab === 'survey' && (
                 <SurveyQuestionsTab control={control} register={register} errors={errors} />
+              )}
+              {activeTab === 'interview' && (
+                <InterviewTemplateTab
+                  control={control}
+                  register={register}
+                  setValue={setValue}
+                  errors={errors}
+                />
               )}
               {activeTab === 'endorsement' && (
                 <EndorsementQuestionsTab control={control} register={register} errors={errors} />

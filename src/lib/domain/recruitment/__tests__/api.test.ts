@@ -19,11 +19,13 @@ import {
   fetchReviewerUserById,
   fetchReviewerUsers,
   restoreRecruitmentApplicant,
+  saveRecruitmentInterview,
   submitRecruitmentApplication,
   updateRecruitmentSettings,
   updateRecruitmentStage,
   uploadRecruitmentApplicantAvatar,
 } from '@/lib/domain/recruitment/api';
+import { DEFAULT_INTERVIEW_TEMPLATE } from '@/lib/domain/recruitment/interviewDefaults';
 import type {
   RecruitmentSettingsInput,
   RecruitmentStep1Input,
@@ -482,15 +484,23 @@ describe('recruitment API', () => {
     app = application,
     transactions = [transaction],
     notes = [],
-  }: { app?: unknown; transactions?: unknown; notes?: unknown } = {}) {
+    interviewSheets = [],
+  }: {
+    app?: unknown;
+    transactions?: unknown;
+    notes?: unknown;
+    interviewSheets?: unknown;
+  } = {}) {
     const appQuery = queryFor(app);
     const historyQuery = queryFor(transactions);
     const notesQuery = queryFor(notes);
+    const interviewSheetsQuery = queryFor(interviewSheets);
     mocks.from
       .mockReturnValueOnce(appQuery)
       .mockReturnValueOnce(historyQuery)
-      .mockReturnValueOnce(notesQuery);
-    return { appQuery, historyQuery, notesQuery };
+      .mockReturnValueOnce(notesQuery)
+      .mockReturnValueOnce(interviewSheetsQuery);
+    return { appQuery, historyQuery, notesQuery, interviewSheetsQuery };
   }
 
   it('loads validated application details, history and recruiter notes', async () => {
@@ -507,12 +517,32 @@ describe('recruitment API', () => {
       content: 'Interview note',
       created_at: timestamp,
     };
-    const queries = detailQueries({ notes: [note] });
+    const validSheet = {
+      id: '44444444-4444-4444-8444-444444444444',
+      application_id: applicationId,
+      attempt_number: 1,
+      status: 'submitted' as const,
+      interviewer_user_id: null,
+      interviewer_name: 'Test Coach',
+      interview_date: timestamp,
+      checklist_responses: { glc1_completed: { answer: 'yes' as const, remarks: 'Done' } },
+      question_responses: {},
+      show_role_specific_sections: false,
+      recommendation: 'recommended' as const,
+      overall_remarks: 'Ready',
+      submitted_at: timestamp,
+      submitted_by: null,
+      created_at: timestamp,
+      updated_at: timestamp,
+      updated_by: null,
+    };
+    const queries = detailQueries({ notes: [note], interviewSheets: [validSheet, { bad: true }] });
     const result = await fetchAdminRecruitmentApplicationDetail(applicationId);
     expect(result).toEqual({
       application: expect.objectContaining({ id: applicationId }),
       transactions: [transaction],
       step_notes: [note],
+      interview_sheets: [validSheet],
       dgroup_endorsement: null,
       dgroup_endorsement_history: [],
     });
@@ -539,6 +569,7 @@ describe('recruitment API', () => {
         queryFor(application, target === 'application' ? { message: 'Offline' } : null),
       )
       .mockReturnValueOnce(queryFor([], target === 'history' ? { message: 'Offline' } : null))
+      .mockReturnValueOnce(queryFor([]))
       .mockReturnValueOnce(queryFor([]));
     await expect(fetchAdminRecruitmentApplicationDetail(applicationId)).rejects.toThrow(message);
   });
@@ -958,6 +989,29 @@ describe('batch orientation and batch completion recruitment api', () => {
         transactions: null,
         step_notes: [{ id: 'note-2', application_id: validApp.id, step_number: 2 }],
         survey_questions: null,
+        interview_sheets: [
+          {
+            id: '44444444-4444-4444-8444-444444444444',
+            application_id: validApp.id,
+            attempt_number: 1,
+            status: 'submitted',
+            interviewer_user_id: null,
+            interviewer_name: 'Test Coach',
+            interview_date: timestamp,
+            checklist_responses: { glc1_completed: { answer: 'yes', remarks: 'Done' } },
+            question_responses: {},
+            show_role_specific_sections: false,
+            recommendation: 'recommended',
+            overall_remarks: 'Ready',
+            submitted_at: timestamp,
+            submitted_by: null,
+            created_at: timestamp,
+            updated_at: timestamp,
+            updated_by: null,
+          },
+          { invalid: true },
+        ],
+        interview_template: DEFAULT_INTERVIEW_TEMPLATE,
         dgroup_endorsement: null,
         assigned_steps: null,
       },
@@ -968,6 +1022,7 @@ describe('batch orientation and batch completion recruitment api', () => {
     expect(minimalDetail.step_notes[0].author_name).toBe('Recruitment Reviewer');
     expect(minimalDetail.step_notes[0].attempt_number).toBe(1);
     expect(minimalDetail.survey_questions).toEqual([]);
+    expect(minimalDetail.interview_sheets).toHaveLength(1);
     expect(minimalDetail.dgroup_endorsement).toBeNull();
     expect(minimalDetail.assigned_steps).toEqual([]);
 
@@ -992,6 +1047,56 @@ describe('batch orientation and batch completion recruitment api', () => {
     });
     await expect(fetchMyRecruitmentAssignmentDetail(validApp.id)).rejects.toThrow(
       'Recruitment history response is invalid',
+    );
+  });
+
+  it('saves recruitment interview sheets and handles edge errors', async () => {
+    const sheet = {
+      id: '44444444-4444-4444-8444-444444444444',
+      application_id: applicationId,
+      attempt_number: 1,
+      status: 'draft' as const,
+      interviewer_user_id: null,
+      interviewer_name: 'Test Coach',
+      interview_date: null,
+      checklist_responses: {},
+      question_responses: {},
+      show_role_specific_sections: false,
+      recommendation: null,
+      overall_remarks: null,
+      submitted_at: null,
+      submitted_by: null,
+      created_at: timestamp,
+      updated_at: timestamp,
+      updated_by: null,
+    };
+
+    const payload = {
+      application_id: applicationId,
+      attempt_number: 1,
+      mode: 'draft' as const,
+      interviewer_name: 'Test Coach',
+      interview_date: null,
+      checklist_responses: {},
+      question_responses: {},
+      show_role_specific_sections: false,
+      recommendation: null,
+      overall_remarks: null,
+    };
+
+    mocks.edge.mockResolvedValueOnce({ success: true, interview_sheet: sheet });
+    await expect(saveRecruitmentInterview(payload)).resolves.toEqual({
+      success: true,
+      interview_sheet: sheet,
+    });
+    expect(mocks.edge).toHaveBeenCalledWith('save-recruitment-interview', payload);
+
+    mocks.edge.mockResolvedValueOnce({ success: false, error: 'Permission denied' });
+    await expect(saveRecruitmentInterview(payload)).rejects.toThrow('Permission denied');
+
+    mocks.edge.mockResolvedValueOnce({ success: false });
+    await expect(saveRecruitmentInterview(payload)).rejects.toThrow(
+      'Failed to save interview form',
     );
   });
 });

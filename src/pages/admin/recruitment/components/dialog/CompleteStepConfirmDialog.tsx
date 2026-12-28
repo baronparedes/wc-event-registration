@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 
+import { AlertBanner } from '@/components/ui/AlertBanner';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -19,7 +20,20 @@ import { Dialog } from '@/components/ui/Dialog';
 import { FormTextareaField } from '@/components/ui/FormTextareaField';
 import { Spinner } from '@/components/ui/Spinner';
 import { formatDisplayDateTime, parseDateTimeParts } from '@/components/ui/sundayDateTimeUtils';
-import type { ApplicantCommitments } from '@/lib/domain/recruitment';
+import type {
+  ApplicantCommitments,
+  InterviewRecommendation,
+  RecruitmentInterviewSheet,
+} from '@/lib/domain/recruitment';
+
+const INTERVIEW_RECOMMENDATION_BADGE: Record<
+  InterviewRecommendation,
+  { label: string; variant: 'default' | 'accent' | 'destructive' }
+> = {
+  recommended: { label: 'Recommended', variant: 'default' },
+  needs_follow_up: { label: 'Needs Follow-up', variant: 'accent' },
+  not_recommended: { label: 'Not Recommended', variant: 'destructive' },
+};
 
 const SUNDAYS = [
   ['first_sunday', '1st Sunday'],
@@ -52,6 +66,7 @@ export interface CompleteStepConfirmDialogProps {
     avatarObjectKey?: string | null;
   } | null;
   assignedRole?: string | null;
+  latestInterviewSheet?: RecruitmentInterviewSheet | null;
   recruitmentNotes?: string;
   ccfVmtId?: string | null;
   ccfVmtDate?: string | null;
@@ -72,6 +87,7 @@ export function CompleteStepConfirmDialog({
   completedAt,
   reviewer,
   assignedRole,
+  latestInterviewSheet,
   recruitmentNotes,
   ccfVmtId,
   ccfVmtDate,
@@ -215,6 +231,43 @@ export function CompleteStepConfirmDialog({
                   {assignedRole}
                 </Badge>
               </div>
+            )}
+
+            {/* Interview Form Status (Step 2) */}
+            {stepNumber === 2 && latestInterviewSheet?.status === 'submitted' && (
+              <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                <div className="flex items-center gap-1.5 text-muted font-medium">
+                  <FileText className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                  <span>Interview Form</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <Badge variant="default" className="text-[10px]">
+                    Submitted
+                  </Badge>
+                  {latestInterviewSheet.recommendation && (
+                    <Badge
+                      variant={
+                        INTERVIEW_RECOMMENDATION_BADGE[latestInterviewSheet.recommendation].variant
+                      }
+                      className="text-[10px]"
+                    >
+                      {INTERVIEW_RECOMMENDATION_BADGE[latestInterviewSheet.recommendation].label}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {stepNumber === 2 && latestInterviewSheet?.status !== 'submitted' && (
+              <AlertBanner
+                variant="warning"
+                title={
+                  latestInterviewSheet?.status === 'draft'
+                    ? 'Interview Form is still a draft'
+                    : 'No submitted Interview Form on file'
+                }
+                description="You can still complete Step 2 now, or open the Interview Form tab to finalize it first."
+              />
             )}
 
             {/* Recruitment Notes */}

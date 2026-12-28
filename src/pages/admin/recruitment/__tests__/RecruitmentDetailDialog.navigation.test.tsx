@@ -32,6 +32,10 @@ vi.mock('@/hooks/domain/recruitment', () => ({
     mutate: vi.fn(),
     isPending: false,
   }),
+  useSaveRecruitmentInterviewMutation: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+  }),
   useDeployRecruitmentApplicantMutation: () => ({
     mutate: mockDeployApplicantMutate,
     isPending: false,
@@ -139,6 +143,57 @@ describe('RecruitmentDetailDialog - Navigation & Profile Tabs', () => {
     expect(screen.getByRole('tab', { name: /dgroup endorsement/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /applicant profile/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /transaction history/i })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /interview form/i })).toBeInTheDocument();
+  });
+
+  it('switches to Interview Form tab from Step 2 summary card', async () => {
+    const step2App = { ...mockApplication, current_step: 2 as const };
+    mockDetailQuery.mockReturnValue({
+      data: {
+        application: step2App,
+        transactions: [mockTransaction],
+        step_notes: [],
+        interview_sheets: [],
+        dgroup_endorsement: null,
+      },
+      isLoading: false,
+    });
+    const user = userEvent.setup();
+    renderDialog(
+      <RecruitmentApplicantDetailDialog application={step2App} isOpen={true} onClose={onClose} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /open interview form/i }));
+    expect(screen.getByText('Interview Evaluation')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /start interview/i })).toBeInTheDocument();
+  });
+
+  it('hides Interview Form tab for orientation-only reactivation applications', () => {
+    const orientationApp = {
+      ...mockApplication,
+      application_type: 'reactivation_orientation' as const,
+      current_step: 3 as const,
+    };
+    mockDetailQuery.mockReturnValue({
+      data: {
+        application: orientationApp,
+        transactions: [],
+        step_notes: [],
+        interview_sheets: [],
+        dgroup_endorsement: null,
+      },
+      isLoading: false,
+    });
+
+    renderDialog(
+      <RecruitmentApplicantDetailDialog
+        application={orientationApp}
+        isOpen={true}
+        onClose={onClose}
+      />,
+    );
+
+    expect(screen.queryByRole('tab', { name: /interview form/i })).not.toBeInTheDocument();
   });
 
   it('switches to Biblical Survey tab and displays score breakdown', async () => {

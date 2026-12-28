@@ -42,6 +42,7 @@ vi.mock('@/hooks/domain/recruitment', () => ({
   useMyRecruitmentAssignmentDetailQuery: (applicationId?: string, enabled?: boolean) =>
     mockUseMyRecruitmentAssignmentDetailQuery(applicationId, enabled),
   useAddRecruiterNoteMutation: () => mockUseAddRecruiterNoteMutation(),
+  useSaveRecruitmentInterviewMutation: () => ({ mutate: vi.fn(), isPending: false }),
   useUpdateRecruitmentStageMutation: () => mockUseUpdateRecruitmentStageMutation(),
   useRecruitmentSettingsQuery: () => ({ data: null }),
 }));
@@ -517,6 +518,55 @@ describe('MyAssignmentsPage', () => {
     expect(screen.getByText('Attempt #2')).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: /View Details & Notes/i })[0]);
     expect(screen.getByText('Prepared interview questions.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: /Interview Form/i }));
+    expect(screen.getByText('Interview Evaluation')).toBeInTheDocument();
+  });
+
+  it('displays Draft Saved and Submitted interview badges in Step 2 assignment detail', () => {
+    const baseSheet = {
+      id: '44444444-4444-4444-8444-444444444444',
+      application_id: 'app-1',
+      attempt_number: 1,
+      status: 'draft' as const,
+      interviewer_user_id: null,
+      interviewer_name: 'Test Coach',
+      interview_date: null,
+      checklist_responses: {},
+      question_responses: {},
+      show_role_specific_sections: false,
+      recommendation: null,
+      overall_remarks: null,
+      submitted_at: null,
+      submitted_by: null,
+      created_at: '2026-12-28T00:00:00Z',
+      updated_at: '2026-12-28T00:00:00Z',
+      updated_by: null,
+    };
+
+    mockUseMyRecruitmentAssignmentDetailQuery.mockReturnValue({
+      data: { ...mockDetail, interview_sheets: [baseSheet] },
+      isLoading: false,
+      isError: false,
+      error: null,
+    });
+    const { unmount } = renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: 'View' })[0]);
+    expect(screen.getByText('Draft Saved')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Open Interview Wizard/i })).toBeInTheDocument();
+    unmount();
+
+    mockUseMyRecruitmentAssignmentDetailQuery.mockReturnValue({
+      data: {
+        ...mockDetail,
+        interview_sheets: [{ ...baseSheet, status: 'submitted', recommendation: 'recommended' }],
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+    });
+    renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: 'View' })[0]);
+    expect(screen.getByText('Submitted')).toBeInTheDocument();
   });
 
   it('formats assignment dates and statuses for edge cases', () => {

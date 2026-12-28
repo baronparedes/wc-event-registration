@@ -8,6 +8,17 @@ import type { RecruitmentSettings } from '@/lib/domain/recruitment';
 import { AdminRecruitmentSettingsPage } from '../index';
 
 const mockMutate = vi.fn();
+const mockSettingsQueryState: {
+  data: RecruitmentSettings | undefined;
+  isLoading: boolean;
+  isError: boolean;
+  error: Error | null;
+} = {
+  data: undefined,
+  isLoading: false,
+  isError: false,
+  error: null,
+};
 
 const mockSettings: RecruitmentSettings = {
   id: 1,
@@ -52,12 +63,7 @@ const mockSettings: RecruitmentSettings = {
 };
 
 vi.mock('@/hooks/domain/recruitment', () => ({
-  useRecruitmentSettingsQuery: () => ({
-    data: mockSettings,
-    isLoading: false,
-    isError: false,
-    error: null,
-  }),
+  useRecruitmentSettingsQuery: () => mockSettingsQueryState,
   useUpdateRecruitmentSettingsMutation: () => ({
     mutate: mockMutate,
     isPending: false,
@@ -79,6 +85,10 @@ function renderWithRouter(ui: React.ReactElement) {
 describe('AdminRecruitmentSettingsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSettingsQueryState.data = mockSettings;
+    mockSettingsQueryState.isLoading = false;
+    mockSettingsQueryState.isError = false;
+    mockSettingsQueryState.error = null;
   });
 
   it('renders page header and tabs correctly', () => {
@@ -138,6 +148,13 @@ describe('AdminRecruitmentSettingsPage', () => {
     await waitFor(() => {
       expect(mockMutate).toHaveBeenCalledTimes(1);
     });
+
+    const optionsArg = mockMutate.mock.calls[0][1] as {
+      onSuccess?: () => void;
+      onError?: (err: Error) => void;
+    };
+    optionsArg.onSuccess?.();
+    optionsArg.onError?.(new Error('Save failed'));
   });
 
   it('switches to Roles & Applicant Copy tab and renders copy editors', async () => {
@@ -149,5 +166,32 @@ describe('AdminRecruitmentSettingsPage', () => {
     expect(screen.getByText('Role Overview & Responsibilities')).toBeInTheDocument();
     expect(screen.getByText('Recruitment Categories')).toBeInTheDocument();
     expect(screen.getByText('Privacy Waiver & Applicant Attestation')).toBeInTheDocument();
+  });
+
+  it('switches to Interview Form tab and displays the WC interview template editor', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AdminRecruitmentSettingsPage />);
+
+    await user.click(screen.getByRole('button', { name: /interview form/i }));
+
+    expect(screen.getByText('WC Volunteer Interview Form Template')).toBeInTheDocument();
+    expect(screen.getByText('Requirement Checklist Items (10)')).toBeInTheDocument();
+  });
+
+  it('renders loading and error states cleanly', () => {
+    mockSettingsQueryState.data = undefined;
+    mockSettingsQueryState.isLoading = true;
+    const { rerender } = renderWithRouter(<AdminRecruitmentSettingsPage />);
+    expect(screen.queryByText('Recruitment Intake Status')).not.toBeInTheDocument();
+
+    mockSettingsQueryState.isLoading = false;
+    mockSettingsQueryState.isError = true;
+    mockSettingsQueryState.error = new Error('Database unreachable');
+    rerender(
+      <MemoryRouter>
+        <AdminRecruitmentSettingsPage />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Database unreachable')).toBeInTheDocument();
   });
 });

@@ -422,6 +422,77 @@ export type Database = {
           },
         ];
       };
+      recruitment_interview_sheets: {
+        Row: {
+          application_id: string;
+          attempt_number: number;
+          checklist_responses: Json;
+          created_at: string;
+          id: string;
+          interview_date: string | null;
+          interviewer_name: string;
+          interviewer_user_id: string | null;
+          overall_remarks: string | null;
+          question_responses: Json;
+          recommendation: string | null;
+          show_role_specific_sections: boolean;
+          status: string;
+          submitted_at: string | null;
+          submitted_by: string | null;
+          template_snapshot: Json | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          application_id: string;
+          attempt_number?: number;
+          checklist_responses?: Json;
+          created_at?: string;
+          id?: string;
+          interview_date?: string | null;
+          interviewer_name?: string;
+          interviewer_user_id?: string | null;
+          overall_remarks?: string | null;
+          question_responses?: Json;
+          recommendation?: string | null;
+          show_role_specific_sections?: boolean;
+          status?: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          template_snapshot?: Json | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          application_id?: string;
+          attempt_number?: number;
+          checklist_responses?: Json;
+          created_at?: string;
+          id?: string;
+          interview_date?: string | null;
+          interviewer_name?: string;
+          interviewer_user_id?: string | null;
+          overall_remarks?: string | null;
+          question_responses?: Json;
+          recommendation?: string | null;
+          show_role_specific_sections?: boolean;
+          status?: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          template_snapshot?: Json | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recruitment_interview_sheets_application_id_fkey';
+            columns: ['application_id'];
+            isOneToOne: false;
+            referencedRelation: 'recruitment_applications';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       approval_requests: {
         Row: {
           access_token: string;

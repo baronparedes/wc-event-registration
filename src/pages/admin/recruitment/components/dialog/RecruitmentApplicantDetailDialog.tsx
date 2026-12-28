@@ -17,6 +17,7 @@ import {
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
   useAdminRecruitmentApplicationDetailQuery,
+  useRecruitmentSettingsQuery,
   useUpdateRecruitmentStageMutation,
 } from '@/hooks/domain/recruitment';
 import { RECRUITMENT_STEPS, type RecruitmentApplication } from '@/lib/domain/recruitment';
@@ -27,6 +28,7 @@ import { BiblicalSurveyReviewPanel } from './BiblicalSurveyReviewPanel';
 import { DGroupEndorsementPanel } from './DGroupEndorsementPanel';
 import { PipelineHistoryPanel } from './PipelineHistoryPanel';
 import { PipelineStepsPanel } from './PipelineStepsPanel';
+import { InterviewSummaryView } from './interview';
 import { ShareApplicantInfoDialog } from './share';
 
 interface RecruitmentApplicantDetailDialogProps {
@@ -36,10 +38,11 @@ interface RecruitmentApplicantDetailDialogProps {
   onClose: () => void;
 }
 
-type DialogTab = 'pipeline' | 'survey' | 'endorsement' | 'profile' | 'history';
+type DialogTab = 'pipeline' | 'interview' | 'survey' | 'endorsement' | 'profile' | 'history';
 
 const TAB_OPTIONS: Array<{ value: DialogTab; label: string }> = [
   { value: 'pipeline', label: '9-Step Pipeline' },
+  { value: 'interview', label: 'Interview Form' },
   { value: 'survey', label: 'Biblical Survey' },
   { value: 'endorsement', label: 'DGroup Endorsement' },
   { value: 'profile', label: 'Applicant Profile' },
@@ -71,6 +74,7 @@ export function RecruitmentApplicantDetailDialog({
     targetApplicationId,
     isOpen && !!targetApplicationId,
   );
+  const { data: recruitmentSettings } = useRecruitmentSettingsQuery();
 
   // Use fresh detail data when available, otherwise initial application prop
   const currentApp = detailData?.application ?? application;
@@ -199,7 +203,11 @@ export function RecruitmentApplicantDetailDialog({
         <div className="mt-4 border-b border-border pb-3 shrink-0">
           <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as DialogTab)}>
             <TabsList containerClassName="justify-center" className="w-auto">
-              {TAB_OPTIONS.map((tab) => (
+              {TAB_OPTIONS.filter(
+                (tab) =>
+                  tab.value !== 'interview' ||
+                  currentApp.application_type !== 'reactivation_orientation',
+              ).map((tab) => (
                 <TabsTrigger key={tab.value} value={tab.value}>
                   {tab.label}
                 </TabsTrigger>
@@ -222,6 +230,18 @@ export function RecruitmentApplicantDetailDialog({
                     transactions={transactions}
                     endorsement={detailData?.dgroup_endorsement}
                     stepNotes={detailData?.step_notes}
+                    interviewSheets={detailData?.interview_sheets}
+                    interviewTemplate={recruitmentSettings?.interview_template}
+                    onOpenInterviewTab={() => setActiveTab('interview')}
+                  />
+                )}
+                {activeTab === 'interview' && (
+                  <InterviewSummaryView
+                    application={currentApp}
+                    transactions={transactions}
+                    interviewSheets={detailData?.interview_sheets}
+                    interviewTemplate={recruitmentSettings?.interview_template}
+                    canEdit={canManageRecruitment}
                   />
                 )}
                 {activeTab === 'survey' && <BiblicalSurveyReviewPanel application={currentApp} />}

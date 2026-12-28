@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { RECRUITMENT_ROLES } from '../constants';
+import { interviewTemplateSchema } from './interviewSchemas';
 import {
   commitmentsShapeSchema,
   dateSchema,
@@ -33,6 +34,7 @@ export const recruitmentSettingsSchema = z.object({
   privacy_waiver_notice: z.string().trim().max(5000).optional(),
   applicant_attestation: z.array(z.string().trim().min(1).max(1000)).optional(),
   applicant_attestation_confirmation: z.string().trim().max(2000).optional(),
+  interview_template: interviewTemplateSchema.optional(),
 });
 
 export const recruitmentSettingsRecordSchema = recruitmentSettingsSchema.extend({
