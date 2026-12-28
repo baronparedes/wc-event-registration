@@ -19,10 +19,16 @@ import {
   MobileCardHeader,
 } from '@/components/ui';
 import { useIsMobileViewport } from '@/hooks/utils';
-import type { RecruitmentImportPreviewRow } from '@/lib/domain/recruitment';
+import type { GlcStatus, RecruitmentImportPreviewRow } from '@/lib/domain/recruitment';
 
 export interface ImportPreviewListProps {
   rows: RecruitmentImportPreviewRow[];
+}
+
+function getGlcBadgeVariant(status: GlcStatus): 'secondary' | 'accent' | 'outline' {
+  if (status === 'Completed') return 'secondary';
+  if (status === 'Ongoing') return 'accent';
+  return 'outline';
 }
 
 function ValidationStatusPill({ row }: { row: RecruitmentImportPreviewRow }) {
@@ -135,6 +141,24 @@ export function ImportPreviewList({ rows }: ImportPreviewListProps) {
                     <Badge variant="outline">Pending</Badge>
                   )}
                 </MobileCardContentItem>
+                <MobileCardContentItem label="GLC Status">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge
+                      variant={getGlcBadgeVariant(
+                        row.payload.spiritual_background.glc1_status ?? 'None',
+                      )}
+                    >
+                      GLC 1: {row.payload.spiritual_background.glc1_status ?? 'None'}
+                    </Badge>
+                    <Badge
+                      variant={getGlcBadgeVariant(
+                        row.payload.spiritual_background.glc2_status ?? 'None',
+                      )}
+                    >
+                      GLC 2: {row.payload.spiritual_background.glc2_status ?? 'None'}
+                    </Badge>
+                  </div>
+                </MobileCardContentItem>
                 <MobileCardContentItem
                   label="Survey"
                   value={
@@ -165,6 +189,7 @@ export function ImportPreviewList({ rows }: ImportPreviewListProps) {
             <ListTableHeaderCell className="whitespace-nowrap">Role</ListTableHeaderCell>
             <ListTableHeaderCell className="whitespace-nowrap">Inferred Step</ListTableHeaderCell>
             <ListTableHeaderCell className="whitespace-nowrap">Endorsement</ListTableHeaderCell>
+            <ListTableHeaderCell className="whitespace-nowrap">GLC</ListTableHeaderCell>
             <ListTableHeaderCell className="whitespace-nowrap">Survey</ListTableHeaderCell>
             <ListTableHeaderCell className="whitespace-nowrap">Milestones</ListTableHeaderCell>
             <ListTableHeaderCell className="whitespace-nowrap">Validation</ListTableHeaderCell>
@@ -203,6 +228,24 @@ export function ImportPreviewList({ rows }: ImportPreviewListProps) {
                 ) : (
                   <Badge variant="outline">Pending</Badge>
                 )}
+              </ListTableCell>
+              <ListTableCell className="whitespace-nowrap">
+                <div className="flex flex-col items-start gap-1">
+                  <Badge
+                    variant={getGlcBadgeVariant(
+                      row.payload.spiritual_background.glc1_status ?? 'None',
+                    )}
+                  >
+                    GLC 1: {row.payload.spiritual_background.glc1_status ?? 'None'}
+                  </Badge>
+                  <Badge
+                    variant={getGlcBadgeVariant(
+                      row.payload.spiritual_background.glc2_status ?? 'None',
+                    )}
+                  >
+                    GLC 2: {row.payload.spiritual_background.glc2_status ?? 'None'}
+                  </Badge>
+                </div>
               </ListTableCell>
               <ListTableCell className="whitespace-nowrap">
                 <span className="font-mono text-xs text-text">

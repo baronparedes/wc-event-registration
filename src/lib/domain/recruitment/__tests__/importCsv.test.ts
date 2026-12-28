@@ -3,9 +3,11 @@ import { describe, expect, it } from 'vitest';
 import {
   convertYearsToMonthYear,
   normalizeDateToYMD,
+  normalizeGlcStatus,
   normalizeRecruitmentRole,
   normalizeRecruitmentStatus,
   parseCsvTextToRows,
+  parseGlcStatus,
   parseRecruitmentCsvText,
   reconstructDoctrinalSurvey,
 } from '../importCsv';
@@ -67,6 +69,71 @@ describe('recruitment importCsv helpers', () => {
       expect(normalizeRecruitmentStatus('on hold')).toBe('on_hold');
       expect(normalizeRecruitmentStatus('withdrawn')).toBe('withdrawn');
       expect(normalizeRecruitmentStatus('archived')).toBe('archived');
+    });
+  });
+
+  describe('normalizeGlcStatus & parseGlcStatus', () => {
+    it('maps affirmative and completion legacy values to Completed', () => {
+      for (const value of [
+        'Yes',
+        'yes',
+        'Y',
+        'true',
+        'Done',
+        'Finished',
+        'Complete',
+        'Completed',
+        'GLC 1 Completed',
+        'Graduated',
+        'Passed',
+      ]) {
+        expect(parseGlcStatus(value)).toEqual({ status: 'Completed', isUnrecognized: false });
+        expect(normalizeGlcStatus(value)).toBe('Completed');
+      }
+    });
+
+    it('maps in-progress legacy values to Ongoing', () => {
+      for (const value of [
+        'Ongoing',
+        'On-going',
+        'On going',
+        'In Progress',
+        'in-progress',
+        'Currently Taking',
+        'Taking',
+        'Enrolled',
+        'Active',
+      ]) {
+        expect(parseGlcStatus(value)).toEqual({ status: 'Ongoing', isUnrecognized: false });
+        expect(normalizeGlcStatus(value)).toBe('Ongoing');
+      }
+    });
+
+    it('maps negative or empty values to None without flagging as unrecognized', () => {
+      for (const value of [
+        '',
+        '   ',
+        'No',
+        'N',
+        'None',
+        'false',
+        'N/A',
+        'NA',
+        'Not yet',
+        'Not started',
+        'Not completed',
+        'Incomplete',
+        '-',
+      ]) {
+        expect(parseGlcStatus(value)).toEqual({ status: 'None', isUnrecognized: false });
+        expect(normalizeGlcStatus(value)).toBe('None');
+      }
+    });
+
+    it('defaults unrecognized non-empty values to None and flags them as unrecognized', () => {
+      expect(parseGlcStatus('Maybe later')).toEqual({ status: 'None', isUnrecognized: true });
+      expect(parseGlcStatus('Pending')).toEqual({ status: 'None', isUnrecognized: true });
+      expect(normalizeGlcStatus('Pending')).toBe('None');
     });
   });
 
@@ -629,6 +696,70 @@ describe('recruitment importCsv helpers', () => {
       expect(result.rows[1].isDuplicate).toBe(true);
       expect(result.rows[1].status).toBe('withdrawn');
       expect(result.rows[1].desiredRole).toBe('VMT Support');
+    });
+
+    it('captures legacy Yes/On-going/No GLC values, supports GCL 2 alias, and warns on unrecognized GLC values', () => {
+      const headers = [
+        'ID',
+        'Created',
+        'Role',
+        'Status',
+        'First Name',
+        'Last Name',
+        'DOB',
+        'Mobile Number',
+        'Email',
+        'Gender',
+        'GCL 1 Course Status',
+        'GCL 2 Course Status',
+      ].join(',');
+
+      const legacyYesRow = [
+        '54',
+        '4/7/24 14:33',
+        'Prayer Coach (Gospel Sharer)',
+        'Completed',
+        'ALEX',
+        'REYES',
+        '10/12/80',
+        '09171112233',
+        'alex.reyes@example.com',
+        'Male',
+        'Yes',
+        'Yes',
+      ].join(',');
+
+      const ongoingAndUnknownRow = [
+        '55',
+        '4/8/24 10:00',
+        'Usher',
+        'active',
+        'Jane',
+        'Doe',
+        '1995-05-10',
+        '09171234567',
+        'jane.doe@example.com',
+        'Female',
+        'On-going',
+        'Waitlisted',
+      ].join(',');
+
+      const result = parseRecruitmentCsvText(
+        `${headers}\n${legacyYesRow}\n${ongoingAndUnknownRow}`,
+      );
+
+      expect(result.success).toBe(true);
+      expect(result.summary.validRowsCount).toBe(2);
+
+      const first = result.rows[0];
+      expect(first.payload.spiritual_background.glc1_status).toBe('Completed');
+      expect(first.payload.spiritual_background.glc2_status).toBe('Completed');
+      expect(first.warnings).toEqual([]);
+
+      const second = result.rows[1];
+      expect(second.payload.spiritual_background.glc1_status).toBe('Ongoing');
+      expect(second.payload.spiritual_background.glc2_status).toBe('None');
+      expect(second.warnings).toContain('Unrecognized GLC 2 status "Waitlisted" defaulted to None');
     });
   });
 });

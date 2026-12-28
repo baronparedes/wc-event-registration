@@ -59,10 +59,10 @@ function createCsvFile(content: string, name = 'legacy-recruitment.csv') {
 }
 
 const MIXED_CSV = [
-  'ID,Created,Role,Status,First Name,Last Name,Nickname,DOB,Mobile Number,Email,Gender,Endorsement Info,Scheduled Interview On,Life Stage,Doctrinal Survey Remarks,Doctrinal Survey Score',
-  '1,2024-01-15T09:00:00Z,Usher,active,Juan,Dela Cruz,Juan,1995-04-20,09171234567,juan@example.com,Male,Endorsed,2024-02-01T10:00:00Z,Single,"",1',
-  '2,2024-01-16T09:00:00Z,Prayer Coach,active,Maria,Santos,Mia,1993-08-12,09179998888,existing@example.com,Female,,,Married,"",',
-  '3,2024-01-17T09:00:00Z,Usher,active,,NoName,NN,bad-dob,09170001111,invalid-email,Male,,,Single,"",',
+  'ID,Created,Role,Status,First Name,Last Name,Nickname,DOB,Mobile Number,Email,Gender,Endorsement Info,Scheduled Interview On,GCL 1 Course Status,GLC 2 Course Status,Life Stage,Doctrinal Survey Remarks,Doctrinal Survey Score',
+  '1,2024-01-15T09:00:00Z,Usher,active,Juan,Dela Cruz,Juan,1995-04-20,09171234567,juan@example.com,Male,Endorsed,2024-02-01T10:00:00Z,Yes,On-going,Single,"",1',
+  '2,2024-01-16T09:00:00Z,Prayer Coach,active,Maria,Santos,Mia,1993-08-12,09179998888,existing@example.com,Female,,,Yes,No,Married,"",',
+  '3,2024-01-17T09:00:00Z,Usher,active,,NoName,NN,bad-dob,09170001111,invalid-email,Male,,,UnknownValue,,Single,"",',
 ].join('\n');
 
 describe('AdminRecruitmentImportPage', () => {
@@ -152,6 +152,9 @@ describe('AdminRecruitmentImportPage', () => {
       expect(screen.getByText('Juan Dela Cruz')).toBeInTheDocument();
       expect(screen.getByText('Maria Santos')).toBeInTheDocument();
     });
+
+    expect(screen.getAllByText('GLC 1: Completed').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('GLC 2: Ongoing')).toBeInTheDocument();
 
     // Switch filter tabs: Ready, Duplicates, Errors, All
     fireEvent.click(screen.getByRole('tab', { name: /Ready \(1\)/i }));
@@ -266,6 +269,8 @@ describe('AdminRecruitmentImportPage', () => {
     });
 
     expect(screen.getByText('Endorsed')).toBeInTheDocument();
+    expect(screen.getAllByText('GLC 1: Completed').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText('GLC 2: Ongoing')).toBeInTheDocument();
     expect(screen.getByText('1/2')).toBeInTheDocument();
     expect(screen.getAllByText(/Duplicate \(Skip\)/i).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText('Invalid')).toBeInTheDocument();

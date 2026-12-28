@@ -5,11 +5,11 @@ import type { SurveyQuestionItem } from '../types';
 import {
   convertYearsToMonthYear,
   normalizeDateToYMD,
-  normalizeGlcStatus,
   normalizeHeaderKey,
   normalizeIsoTimestamp,
   normalizeRecruitmentRole,
   normalizeRecruitmentStatus,
+  parseGlcStatus,
 } from './normalizers';
 import { inferRecruitmentPipelineStepAndTransactions } from './stepInference';
 import { reconstructDoctrinalSurvey } from './surveyReconstructor';
@@ -207,6 +207,28 @@ export function parseRecruitmentCsvText(
     );
     rowWarnings.push(...reconstructedSurvey.warnings);
 
+    const glc1Raw = getVal(
+      'gcl_1_course_status',
+      'glc_1_course_status',
+      'glc_1_status',
+      'glc1_status',
+    );
+    const glc2Raw = getVal(
+      'glc_2_course_status',
+      'gcl_2_course_status',
+      'glc_2_status',
+      'glc2_status',
+    );
+    const parsedGlc1 = parseGlcStatus(glc1Raw);
+    const parsedGlc2 = parseGlcStatus(glc2Raw);
+
+    if (parsedGlc1.isUnrecognized) {
+      rowWarnings.push(`Unrecognized GLC 1 status "${glc1Raw}" defaulted to None`);
+    }
+    if (parsedGlc2.isUnrecognized) {
+      rowWarnings.push(`Unrecognized GLC 2 status "${glc2Raw}" defaulted to None`);
+    }
+
     const payload: RecruitmentImportApplicationPayload = {
       email,
       first_name: firstName,
@@ -250,10 +272,8 @@ export function parseRecruitmentCsvText(
       spiritual_background: {
         ccf_member_since: convertYearsToMonthYear(createdAt, ccfYearsRaw),
         other_ministries: getVal('other_ministries') || null,
-        glc1_status: normalizeGlcStatus(
-          getVal('gcl_1_course_status', 'glc_1_course_status', 'glc1_status'),
-        ),
-        glc2_status: normalizeGlcStatus(getVal('glc_2_course_status', 'glc2_status')),
+        glc1_status: parsedGlc1.status,
+        glc2_status: parsedGlc2.status,
       },
       dgroup_info: {
         is_constant_attendee: isAffirmativeFlag(

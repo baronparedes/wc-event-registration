@@ -111,13 +111,87 @@ export function normalizeRecruitmentStatus(
   return 'active';
 }
 
-export function normalizeGlcStatus(rawValue: string): 'Completed' | 'Ongoing' | 'None' {
-  const normalized = rawValue.toLowerCase();
-  if (normalized.includes('complet')) {
-    return 'Completed';
+export type GlcStatus = 'Completed' | 'Ongoing' | 'None';
+
+export interface ParsedGlcStatus {
+  status: GlcStatus;
+  isUnrecognized: boolean;
+}
+
+const GLC_COMPLETED_EXACT = new Set([
+  'yes',
+  'y',
+  'true',
+  'done',
+  'finished',
+  'complete',
+  'completed',
+  'graduated',
+  'passed',
+]);
+
+const GLC_ONGOING_EXACT = new Set([
+  'ongoing',
+  'on-going',
+  'on going',
+  'in progress',
+  'in-progress',
+  'currently taking',
+  'taking',
+  'enrolled',
+  'active',
+]);
+
+const GLC_NONE_EXACT = new Set([
+  '',
+  'none',
+  'no',
+  'n',
+  'false',
+  'n/a',
+  'na',
+  'not yet',
+  'not started',
+  'not completed',
+  'not complete',
+  'incomplete',
+  '-',
+]);
+
+export function parseGlcStatus(rawValue: string | null | undefined): ParsedGlcStatus {
+  const normalized = (rawValue ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+  if (GLC_NONE_EXACT.has(normalized)) {
+    return { status: 'None', isUnrecognized: false };
   }
-  if (normalized.includes('ong')) {
-    return 'Ongoing';
+
+  if (
+    GLC_COMPLETED_EXACT.has(normalized) ||
+    (!normalized.includes('incomplet') &&
+      !normalized.startsWith('not ') &&
+      (normalized.includes('complet') ||
+        normalized.includes('finish') ||
+        normalized.includes('graduat')))
+  ) {
+    return { status: 'Completed', isUnrecognized: false };
   }
-  return 'None';
+
+  if (
+    GLC_ONGOING_EXACT.has(normalized) ||
+    normalized.includes('ong') ||
+    normalized.includes('on-going') ||
+    normalized.includes('on going') ||
+    normalized.includes('in progress') ||
+    normalized.includes('in-progress') ||
+    normalized.includes('taking') ||
+    normalized.includes('enroll')
+  ) {
+    return { status: 'Ongoing', isUnrecognized: false };
+  }
+
+  return { status: 'None', isUnrecognized: true };
+}
+
+export function normalizeGlcStatus(rawValue: string | null | undefined): GlcStatus {
+  return parseGlcStatus(rawValue).status;
 }
