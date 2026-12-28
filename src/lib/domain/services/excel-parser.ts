@@ -1,4 +1,4 @@
-import type { CellValue } from 'read-excel-file/browser';
+import type { CellValue } from 'read-excel-file/universal-single-thread';
 
 import { type ParseServiceAttendanceCsvResult, normalizeHeaderKey } from './csv-parser';
 
@@ -11,7 +11,27 @@ export interface ServiceAttendanceXlsxConfig {
   sheets?: ServiceAttendanceSheetConfig[];
 }
 
-function formatCellValue(value: CellValue | null | undefined): string {
+function formatExcelTimeFraction(fraction: number): string {
+  const totalSeconds = Math.round(fraction * 24 * 60 * 60) % (24 * 60 * 60);
+  const hours = String(Math.floor(totalSeconds / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor((totalSeconds % 3600) / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  return `${hours}:${minutes}:${seconds}`;
+}
+
+function formatCellValue(value: CellValue | null | undefined, columnKey?: string): string {
+  if (columnKey === 'Time') {
+    if (value instanceof Date) {
+      const hours = String(value.getUTCHours()).padStart(2, '0');
+      const minutes = String(value.getUTCMinutes()).padStart(2, '0');
+      const seconds = String(value.getUTCSeconds()).padStart(2, '0');
+      return `${hours}:${minutes}:${seconds}`;
+    }
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value < 1) {
+      return formatExcelTimeFraction(value);
+    }
+  }
+
   if (value instanceof Date) {
     const y = value.getUTCFullYear();
     const m = String(value.getUTCMonth() + 1).padStart(2, '0');
@@ -26,7 +46,9 @@ export async function parseServiceAttendanceXlsx(
   config?: ServiceAttendanceXlsxConfig,
 ): Promise<ParseServiceAttendanceCsvResult> {
   try {
-    const { default: readXlsxFile } = await import('read-excel-file/browser');
+    // Use the single-thread export so fflate runs synchronously without spawning
+    // `blob:` Web Workers, which are blocked by production CSP headers.
+    const { default: readXlsxFile } = await import('read-excel-file/universal-single-thread');
     const sheets = await readXlsxFile(file);
 
     if (sheets.length === 0) {
@@ -83,7 +105,7 @@ export async function parseServiceAttendanceXlsx(
         for (let colIndex = 0; colIndex < sheetHeaders.length; colIndex++) {
           const normalizedKey = sheetHeaders[colIndex];
           if (!normalizedKey) continue;
-          rowData[normalizedKey] = formatCellValue(rawRow[colIndex]);
+          rowData[normalizedKey] = formatCellValue(rawRow[colIndex], normalizedKey);
         }
 
         // If the current sheet is marked as walkin, set Walkin = '1'

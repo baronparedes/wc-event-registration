@@ -31,7 +31,7 @@ export function MigrationUploadControls({
   isParsingCsv,
 }: MigrationUploadControlsProps) {
   const [isConfigDialogOpen, setIsConfigDialogOpen] = useState(false);
-  const [migrationConfig, setMigrationConfig] = useState<MigrationConfig | null>(null);
+  const migrationConfigRef = useRef<MigrationConfig | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const layoutOptions = (layouts ?? []).map((l) => ({
@@ -40,16 +40,19 @@ export function MigrationUploadControls({
   }));
 
   const handleConfigConfirm = (config: MigrationConfig) => {
-    setMigrationConfig(config);
+    migrationConfigRef.current = config;
     if (fileInputRef.current) {
+      fileInputRef.current.value = '';
       fileInputRef.current.click();
     }
   };
 
   const handleNativeFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file && migrationConfig) {
-      onFileChange({ file, ...migrationConfig });
+    const config = migrationConfigRef.current;
+    event.target.value = '';
+    if (file && config) {
+      onFileChange({ file, ...config });
     }
   };
 

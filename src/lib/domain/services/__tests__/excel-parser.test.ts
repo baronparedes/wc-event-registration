@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { parseServiceAttendanceXlsx } from '../excel-parser';
 
@@ -366,6 +366,158 @@ describe('parseServiceAttendanceXlsx', () => {
       expect(result.data.rows[0].Walkin).toBeUndefined();
       expect(result.data.rows[1].RFID).toBe('707');
       expect(result.data.rows[1].Walkin).toBe('1');
+    }
+  });
+
+  it('does not spawn Web Workers (CSP-safe in production)', async () => {
+    const workerSpy = vi.fn(() => {
+      throw new Error('CSP blocked blob: Worker');
+    });
+    vi.stubGlobal('Worker', workerSpy);
+
+    try {
+      const file = createMockFile([
+        { RFID: '111', Date: '2026-03-15', Time: '09:00', Time_Slot: '9AM', Table: '10' },
+      ]);
+      const result = await parseServiceAttendanceXlsx(file);
+
+      expect(result.success).toBe(true);
+      expect(workerSpy).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('formats Excel numeric date and time cells correctly', async () => {
+    // Excel serial 46096 = 2026-03-15; 0.375 = 09:00:00; 0.5625 = 13:30:00
+    const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+        <cellXfs count="3">
+          <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+          <xf numFmtId="14" fontId="0" fillId="0" borderId="0" applyNumberFormat="1"/>
+          <xf numFmtId="21" fontId="0" fillId="0" borderId="0" applyNumberFormat="1"/>
+        </cellXfs>
+      </styleSheet>`;
+
+    const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+        <sheetData>
+          <row r="1">
+            <c r="A1" t="inlineStr"><is><t>RFID</t></is></c>
+            <c r="B1" t="inlineStr"><is><t>Date</t></is></c>
+            <c r="C1" t="inlineStr"><is><t>Time</t></is></c>
+            <c r="D1" t="inlineStr"><is><t>Time_Slot</t></is></c>
+            <c r="E1" t="inlineStr"><is><t>Table</t></is></c>
+          </row>
+          <row r="2">
+            <c r="A2" t="inlineStr"><is><t>111</t></is></c>
+            <c r="B2" s="1"><v>46096</v></c>
+            <c r="C2" s="2"><v>0.375</v></c>
+            <c r="D2" t="inlineStr"><is><t>9AM</t></is></c>
+            <c r="E2" t="inlineStr"><is><t>10</t></is></c>
+          </row>
+          <row r="3">
+            <c r="A3" t="inlineStr"><is><t>222</t></is></c>
+            <c r="B3" s="1"><v>46096</v></c>
+            <c r="C3"><v>0.5625</v></c>
+            <c r="D3" t="inlineStr"><is><t>12NN</t></is></c>
+            <c r="E3" t="inlineStr"><is><t>12</t></is></c>
+          </row>
+        </sheetData>
+      </worksheet>`;
+
+    const bytes = buildStoredZip([
+      {
+        name: '[Content_Types].xml',
+        content:
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>',
+      },
+      {
+        name: '_rels/.rels',
+        content:
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>',
+      },
+      {
+        name: 'xl/workbook.xml',
+        content:
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Comm_Attend" sheetId="1" r:id="rId1"/></sheets></workbook>',
+      },
+      {
+        name: 'xl/_rels/workbook.xml.rels',
+        content:
+          '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+      },
+      { name: 'xl/styles.xml', content: stylesXml },
+      { name: 'xl/worksheets/sheet1.xml', content: sheetXml },
+    ]);
+
+    const file = new File([bytes.buffer as ArrayBuffer], 'dates-and-times.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
+
+    const result = await parseServiceAttendanceXlsx(file);
+
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.rows).toHaveLength(2);
+      expect(result.data.rows[0].Date).toBe('2026-03-15');
+      expect(result.data.rows[0].Time).toBe('09:00:00');
+      expect(result.data.rows[1].Date).toBe('2026-03-15');
+      expect(result.data.rows[1].Time).toBe('13:30:00');
+    }
+  });
+
+  it('returns an error when no sheets match or file is invalid', async () => {
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    try {
+      const noMatchingSheets = createMockMultiSheetFile([
+        {
+          name: 'Unrelated',
+          data: [{ RFID: '1', Date: '2026-03-15', Time: '09:00', Time_Slot: '9AM', Table: '1' }],
+        },
+        { name: 'Comm_Attend', data: [] },
+      ]);
+      const emptyResult = await parseServiceAttendanceXlsx(noMatchingSheets, {
+        sheets: [
+          { name: '   ', isWalkIn: false },
+          { name: 'Comm_Attend', isWalkIn: false },
+        ],
+      });
+      expect(emptyResult).toEqual({
+        success: false,
+        error: 'XLSX file contains no matching sheet data rows.',
+      });
+
+      const invalidFile = new File(['not a zip'], 'corrupt.xlsx', {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      });
+      const invalidResult = await parseServiceAttendanceXlsx(invalidFile);
+      expect(invalidResult).toEqual({
+        success: false,
+        error: 'Failed to read or parse the XLSX file.',
+      });
+
+      // Blank row and blank header column should be skipped cleanly
+      const sheetWithBlanks = createMockFile([
+        { '': '', RFID: '', Date: '', Time: '', Time_Slot: '', Table: '' },
+        {
+          '': 'ignored',
+          RFID: '111',
+          Date: '2026-03-15',
+          Time: '09:00',
+          Time_Slot: '9AM',
+          Table: '1',
+        },
+      ]);
+      const blanksResult = await parseServiceAttendanceXlsx(sheetWithBlanks);
+      expect(blanksResult.success).toBe(true);
+      if (blanksResult.success) {
+        expect(blanksResult.data.rows).toHaveLength(1);
+        expect(blanksResult.data.rows[0].RFID).toBe('111');
+      }
+    } finally {
+      consoleErrorSpy.mockRestore();
     }
   });
 });

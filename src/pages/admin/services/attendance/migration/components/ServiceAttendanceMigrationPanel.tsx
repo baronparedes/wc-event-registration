@@ -26,7 +26,7 @@ import { type FileChangeData, MigrationUploadControls } from './MigrationUploadC
 async function parseServiceAttendanceUpload({ file, targetDate, sheets }: FileChangeData) {
   await new Promise((resolve) => setTimeout(resolve, 10));
 
-  const isXlsx = file.name.endsWith('.xlsx');
+  const isXlsx = file.name.toLowerCase().endsWith('.xlsx');
   let parseResult;
 
   if (isXlsx) {
