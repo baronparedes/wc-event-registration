@@ -3,6 +3,7 @@ import {
   RECRUITMENT_STEPS,
   type RecruiterNote,
   type RecruitmentApplication,
+  type RecruitmentInterviewSheet,
   type RecruitmentPipelineTransaction,
   type RecruitmentStepNumber,
   type ReviewerUserItem,
@@ -63,6 +64,7 @@ interface PipelineConfirmDialogsProps {
   application: RecruitmentApplication;
   selectedStep: RecruitmentStepNumber;
   latestStepTransaction: RecruitmentPipelineTransaction | undefined;
+  latestInterviewSheet?: RecruitmentInterviewSheet;
   currentStepNotes: RecruiterNote[];
   pendingScheduleAction: PendingScheduleAction | null;
   pendingCompleteOptions: PendingCompleteOptions | null;
@@ -84,6 +86,7 @@ export function PipelineConfirmDialogs({
   application,
   selectedStep,
   latestStepTransaction,
+  latestInterviewSheet,
   currentStepNotes,
   pendingScheduleAction,
   pendingCompleteOptions,
@@ -158,6 +161,7 @@ export function PipelineConfirmDialogs({
                 application.desired_role
               : undefined
           }
+          latestInterviewSheet={selectedStep === 2 ? latestInterviewSheet : undefined}
           recruitmentNotes={latestNoteContent}
           ccfVmtId={pendingCompleteOptions.ccfVmtId || application.ccf_vmt_id}
           ccfVmtDate={pendingCompleteOptions.ccfVmtDate || application.ccf_vmt_date}

@@ -68,6 +68,11 @@ const ProfilePage = lazy(() =>
 const MyAssignmentsPage = lazy(() =>
   import('../pages/assignments').then((module) => ({ default: module.MyAssignmentsPage })),
 );
+const RecruitmentInterviewWizardPage = lazy(() =>
+  import('../pages/recruitment/interview').then((module) => ({
+    default: module.InterviewWizardPage,
+  })),
+);
 const MyApprovalsPage = lazy(() =>
   import('../pages/approvals').then((module) => ({ default: module.MyApprovalsPage })),
 );
@@ -460,6 +465,7 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   adminSettingsRecruitment: AdminRecruitmentSettingsPage,
   recruitment: RecruitmentProgressPage,
   recruitmentApply: RecruitmentApplyPage,
+  recruitmentInterview: RecruitmentInterviewWizardPage,
 };
 
 function OfflineNavigationFallback({ onGoBack }: { onGoBack: () => void }) {

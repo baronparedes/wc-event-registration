@@ -11,9 +11,11 @@ import {
 } from '@/hooks/domain/recruitment';
 import {
   type ApplicantCommitments,
+  type InterviewTemplateConfig,
   type RecruiterNote,
   type RecruitmentApplication,
   type RecruitmentApplicationDetail,
+  type RecruitmentInterviewSheet,
   type RecruitmentPipelineTransaction,
   type RecruitmentRole,
   type RecruitmentStepNumber,
@@ -54,6 +56,9 @@ interface PipelineStepsPanelProps {
   transactions: RecruitmentPipelineTransaction[];
   endorsement?: RecruitmentApplicationDetail['dgroup_endorsement'];
   stepNotes?: RecruiterNote[];
+  interviewSheets?: RecruitmentInterviewSheet[];
+  interviewTemplate?: InterviewTemplateConfig | null;
+  onOpenInterviewTab?: () => void;
 }
 
 export function PipelineStepsPanel({
@@ -61,6 +66,9 @@ export function PipelineStepsPanel({
   transactions,
   endorsement,
   stepNotes = [],
+  interviewSheets = [],
+  interviewTemplate,
+  onOpenInterviewTab,
 }: PipelineStepsPanelProps) {
   const [selectedStep, setSelectedStep] = useState<RecruitmentStepNumber>(application.current_step);
   const navigate = useNavigate();
@@ -286,6 +294,9 @@ export function PipelineStepsPanel({
             application={application}
             transactions={transactions}
             stepNotes={stepNotes}
+            interviewSheets={interviewSheets}
+            interviewTemplate={interviewTemplate}
+            onOpenInterviewTab={onOpenInterviewTab}
             isCompletedStep={isCompletedStep}
             isFutureStep={isFutureStep}
             canManage={canManageRecruitment}
@@ -378,6 +389,7 @@ export function PipelineStepsPanel({
         application={application}
         selectedStep={selectedStep}
         latestStepTransaction={latestStepTransaction}
+        latestInterviewSheet={interviewSheets[0]}
         currentStepNotes={currentStepNotes}
         pendingScheduleAction={pendingScheduleAction}
         pendingCompleteOptions={pendingCompleteOptions}

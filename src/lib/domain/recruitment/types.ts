@@ -52,6 +52,97 @@ export type SurveyQuestionItem = DynamicFieldLike & {
 
 export type EndorsementQuestionItem = DynamicFieldLike;
 
+export type InterviewProfileRefKey =
+  | 'glc1_status'
+  | 'other_ministries'
+  | 'dgroup_member'
+  | 'dgroup_consistent'
+  | 'life_stage'
+  | 'occupation'
+  | 'ccf_member_since';
+
+export type InterviewChecklistItem = {
+  item_key: string;
+  label: string;
+  group_label?: string | null;
+  help_text?: string | null;
+  profile_ref_key?: InterviewProfileRefKey | null;
+  is_active: boolean;
+  display_order: number;
+};
+
+export type InterviewQuestionItem = {
+  question_key: string;
+  prompt: string;
+  help_text?: string | null;
+  profile_ref_key?: InterviewProfileRefKey | null;
+  roles_only?: string[] | null;
+  methods_options?: string[] | null;
+  is_active: boolean;
+  display_order: number;
+};
+
+export type InterviewTemplateConfig = {
+  guidance_notes: string[];
+  checklist_items: InterviewChecklistItem[];
+  interview_questions: InterviewQuestionItem[];
+  ending_note: string;
+};
+
+export type InterviewChecklistResponse = {
+  answer: 'yes' | 'no' | null;
+  remarks: string;
+};
+
+export type InterviewQuestionResponse = {
+  notes: string;
+  selected_methods?: string[];
+};
+
+export type InterviewRecommendation = 'recommended' | 'needs_follow_up' | 'not_recommended';
+
+export type RecruitmentInterviewSheetStatus = 'draft' | 'submitted';
+
+export type RecruitmentInterviewSheet = {
+  id: string;
+  application_id: string;
+  attempt_number: number;
+  status: RecruitmentInterviewSheetStatus;
+  interviewer_user_id: string | null;
+  interviewer_name: string;
+  interview_date: string | null;
+  checklist_responses: Record<string, InterviewChecklistResponse>;
+  question_responses: Record<string, InterviewQuestionResponse>;
+  show_role_specific_sections: boolean;
+  recommendation: InterviewRecommendation | null;
+  overall_remarks: string | null;
+  template_snapshot?: InterviewTemplateConfig | null;
+  submitted_at: string | null;
+  submitted_by: string | null;
+  created_at: string;
+  updated_at: string;
+  updated_by: string | null;
+};
+
+export type SaveRecruitmentInterviewInput = {
+  application_id: string;
+  attempt_number: number;
+  mode: 'draft' | 'submit';
+  interviewer_name: string;
+  interview_date: string | null;
+  checklist_responses: Record<string, InterviewChecklistResponse>;
+  question_responses: Record<string, InterviewQuestionResponse>;
+  show_role_specific_sections: boolean;
+  recommendation: InterviewRecommendation | null;
+  overall_remarks: string | null;
+};
+
+export type SaveRecruitmentInterviewResponse = {
+  success: boolean;
+  interview_sheet: RecruitmentInterviewSheet;
+  error?: string;
+};
+
 export type RecruitmentSettings = {
   id: 1;
   is_recruitment_open: boolean;
@@ -67,6 +158,7 @@ export type RecruitmentSettings = {
   privacy_waiver_notice?: string;
   applicant_attestation?: string[];
   applicant_attestation_confirmation?: string;
+  interview_template?: InterviewTemplateConfig;
   updated_at: string;
 };
 
@@ -251,6 +343,7 @@ export type RecruitmentApplicationDetail = {
   application: RecruitmentApplication;
   transactions: RecruitmentPipelineTransaction[];
   step_notes: RecruiterNote[];
+  interview_sheets?: RecruitmentInterviewSheet[];
   dgroup_endorsement?: EndorsementRecord | null;
   dgroup_endorsement_history?: EndorsementRecord[];
 };
@@ -468,5 +561,6 @@ export type MyRecruitmentAssignment = {
 
 export type MyRecruitmentAssignmentDetail = RecruitmentApplicationDetail & {
   survey_questions: SurveyQuestionItem[];
+  interview_template?: InterviewTemplateConfig | null;
   assigned_steps: RecruitmentStepNumber[];
 };

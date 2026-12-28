@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
-import { AlertCircle, Calendar, ClipboardCheck, MessageSquare } from 'lucide-react';
+import { AlertCircle, Calendar, ClipboardCheck, ExternalLink, MessageSquare } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import {
   Avatar,
@@ -13,6 +14,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components/ui';
+import { toRoute } from '@/config/constants';
 import { useMyRecruitmentAssignmentDetailQuery } from '@/hooks/domain/recruitment';
 import {
   type MyRecruitmentAssignment,
@@ -22,6 +24,7 @@ import {
 import { ApplicantProfilePanel } from '@/pages/admin/recruitment/components/dialog/ApplicantProfilePanel';
 import { BiblicalSurveyReviewPanel } from '@/pages/admin/recruitment/components/dialog/BiblicalSurveyReviewPanel';
 import { StepRecruiterNotesThread } from '@/pages/admin/recruitment/components/dialog/StepRecruiterNotesThread';
+import { InterviewSummaryView } from '@/pages/admin/recruitment/components/dialog/interview';
 
 import {
   formatAssignmentDateTime,
@@ -35,9 +38,9 @@ interface AssignmentDetailDialogProps {
   onClose: () => void;
 }
 
-type DetailTab = 'assignment' | 'profile' | 'survey';
+type DetailTab = 'assignment' | 'interview' | 'profile' | 'survey';
 
-const TAB_OPTIONS: Array<{ value: DetailTab; label: string }> = [
+const BASE_TAB_OPTIONS: Array<{ value: DetailTab; label: string }> = [
   { value: 'assignment', label: 'Assignment & Notes' },
   { value: 'profile', label: 'Applicant Profile' },
   { value: 'survey', label: 'Biblical Survey' },
@@ -45,6 +48,8 @@ const TAB_OPTIONS: Array<{ value: DetailTab; label: string }> = [
 
 export function AssignmentDetailDialog({ assignment, onClose }: AssignmentDetailDialogProps) {
   const [activeTab, setActiveTab] = useState<DetailTab>('assignment');
+  const navigate = useNavigate();
+  const location = useLocation();
   const isOpen = Boolean(assignment);
   const applicationId = assignment?.application_id;
 
@@ -79,6 +84,25 @@ export function AssignmentDetailDialog({ assignment, onClose }: AssignmentDetail
       notes: (detail?.step_notes ?? []).filter((note) => note.step_number === step.stepNumber),
     }))
     .filter((group) => group.notes.length > 0);
+
+  const isStep2Interview = assignment.step_number === 2;
+  const tabOptions: Array<{ value: DetailTab; label: string }> = isStep2Interview
+    ? [
+        BASE_TAB_OPTIONS[0],
+        { value: 'interview', label: 'Interview Form' },
+        BASE_TAB_OPTIONS[1],
+        BASE_TAB_OPTIONS[2],
+      ]
+    : BASE_TAB_OPTIONS;
+
+  const isInterviewReadOnly =
+    assignment.assignment_bucket === 'completed' || (detail?.application.current_step ?? 2) > 2;
+
+  const handleLaunchInterviewWizard = () => {
+    navigate(toRoute('recruitmentInterview', { applicationId: assignment.application_id }), {
+      state: { returnTo: `${location.pathname}${location.search}` },
+    });
+  };
 
   const handleClose = () => {
     setActiveTab('assignment');
@@ -126,7 +150,7 @@ export function AssignmentDetailDialog({ assignment, onClose }: AssignmentDetail
       <Dialog.Body className="space-y-4">
         <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as DetailTab)}>
           <TabsList containerClassName="justify-center">
-            {TAB_OPTIONS.map((tab) => (
+            {tabOptions.map((tab) => (
               <TabsTrigger key={tab.value} value={tab.value}>
                 {tab.label}
               </TabsTrigger>
@@ -187,6 +211,34 @@ export function AssignmentDetailDialog({ assignment, onClose }: AssignmentDetail
                   {stepMeta.description}
                 </p>
               )}
+              {isStep2Interview && (
+                <div className="mt-3 flex flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-semibold text-text">Interview Form:</span>
+                    {detail.interview_sheets?.[0]?.status === 'submitted' && (
+                      <Badge variant="default">Submitted</Badge>
+                    )}
+                    {detail.interview_sheets?.[0]?.status === 'draft' && (
+                      <Badge variant="accent">Draft Saved</Badge>
+                    )}
+                    {!detail.interview_sheets?.[0] && (
+                      <Badge variant="secondary">Not Started</Badge>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={isInterviewReadOnly ? 'outline' : 'default'}
+                    onClick={handleLaunchInterviewWizard}
+                    className="w-full sm:w-auto"
+                  >
+                    <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    {detail.interview_sheets?.[0]
+                      ? 'Open Interview Wizard'
+                      : 'Start Interview Wizard'}
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Assigned Step Notes + Composer */}
@@ -229,6 +281,16 @@ export function AssignmentDetailDialog({ assignment, onClose }: AssignmentDetail
               </div>
             )}
           </div>
+        )}
+
+        {!isLoading && !isError && detail && activeTab === 'interview' && isStep2Interview && (
+          <InterviewSummaryView
+            application={detail.application}
+            transactions={detail.transactions}
+            interviewSheets={detail.interview_sheets}
+            interviewTemplate={detail.interview_template}
+            canEdit={!isInterviewReadOnly}
+          />
         )}
 
         {!isLoading && !isError && detail && activeTab === 'profile' && (

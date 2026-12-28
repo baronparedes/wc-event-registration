@@ -9,17 +9,20 @@ export interface StepIndicatorProps {
   labels?: string[];
   /** Optional category label shown at the top of the indicator (defaults to 'Registration steps') */
   categoryLabel?: string;
+  /** Optional click handler to make steps interactive for free-jump wizards */
+  onStepClick?: (stepNumber: number) => void;
 }
 
 /**
  * Visual step indicator with numbered badges, connecting lines, and color coding.
- * Reused by both member and public registration wizards.
+ * Reused by registration, recruitment, and interview wizards.
  */
 export function StepIndicator({
   currentStep,
   totalSteps,
   labels,
   categoryLabel,
+  onStepClick,
 }: StepIndicatorProps) {
   const steps = Array.from({ length: totalSteps }, (_, i) => i + 1);
 
@@ -66,12 +69,8 @@ export function StepIndicator({
 
           const stepNumber = element.stepNumber!;
           const index = element.index!;
-
-          return (
-            <div
-              key={`step-${stepNumber}`}
-              className="flex min-w-0 flex-1 flex-col items-center gap-1 sm:flex-none sm:flex-row sm:gap-1.5"
-            >
+          const stepContent = (
+            <>
               <span
                 className={cx(
                   'inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold transition-colors',
@@ -90,6 +89,29 @@ export function StepIndicator({
                   {labels[index]}
                 </span>
               )}
+            </>
+          );
+
+          if (onStepClick) {
+            return (
+              <button
+                key={`step-${stepNumber}`}
+                type="button"
+                onClick={() => onStepClick(stepNumber)}
+                aria-current={currentStep === stepNumber ? 'step' : undefined}
+                className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-0.5 transition-colors hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:flex-none sm:flex-row sm:gap-1.5"
+              >
+                {stepContent}
+              </button>
+            );
+          }
+
+          return (
+            <div
+              key={`step-${stepNumber}`}
+              className="flex min-w-0 flex-1 flex-col items-center gap-1 sm:flex-none sm:flex-row sm:gap-1.5"
+            >
+              {stepContent}
             </div>
           );
         })}

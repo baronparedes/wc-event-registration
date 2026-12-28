@@ -8,8 +8,10 @@ import {
   type RecruitmentSettingsInput,
   type RecruitmentStep1Input,
   applicantRecruitmentViewSchema,
+  interviewTemplateSchema,
   publicRecruitmentConfigSchema,
   recruitmentApplicationRecordSchema,
+  recruitmentInterviewSheetSchema,
   recruitmentPipelineTransactionSchema,
   recruitmentSettingsRecordSchema,
 } from './schemas';
@@ -34,9 +36,12 @@ import type {
   RecruitmentApplicationByTokenResult,
   RecruitmentApplicationDetail,
   RecruitmentEdgeResponse,
+  RecruitmentInterviewSheet,
   RecruitmentSettings,
   RecruitmentStepNumber,
   ReviewerUserItem,
+  SaveRecruitmentInterviewInput,
+  SaveRecruitmentInterviewResponse,
   StartMemberReactivationPayload,
   StartMemberReactivationResponse,
   SurveyQuestionItem,
@@ -61,6 +66,11 @@ const callBatchCompleteRecruitmentStep = createEdgeFunctionCaller<
   BatchCompleteRecruitmentStepInput,
   BatchCompleteRecruitmentStepResponse
 >('batch-complete-recruitment-step');
+
+const callSaveRecruitmentInterview = createEdgeFunctionCaller<
+  SaveRecruitmentInterviewInput,
+  SaveRecruitmentInterviewResponse
+>('save-recruitment-interview');
 
 const callBatchScheduleOrientation = createEdgeFunctionCaller<
   BatchScheduleOrientationInput,
@@ -444,24 +454,40 @@ export async function fetchAdminRecruitmentApplicationsForExport(params?: {
   });
 }
 
+export async function saveRecruitmentInterview(
+  input: SaveRecruitmentInterviewInput,
+): Promise<SaveRecruitmentInterviewResponse> {
+  const response = await callSaveRecruitmentInterview(input);
+  if (!response.success) {
+    throw new Error(response.error || 'Failed to save interview form');
+  }
+  return response;
+}
+
 export async function fetchAdminRecruitmentApplicationDetail(
   applicationId: string,
 ): Promise<RecruitmentApplicationDetail> {
-  const [applicationResult, transactionsResult, notesResult] = await Promise.all([
-    supabase.from('recruitment_applications').select('*').eq('id', applicationId).single(),
-    supabase
-      .from('recruitment_pipeline_transactions')
-      .select('*')
-      .eq('application_id', applicationId)
-      .order('created_at', { ascending: false })
-      .order('step_number', { ascending: false })
-      .order('attempt_number', { ascending: false }),
-    supabase
-      .from('recruitment_step_notes')
-      .select('*')
-      .eq('application_id', applicationId)
-      .order('created_at', { ascending: true }),
-  ]);
+  const [applicationResult, transactionsResult, notesResult, interviewSheetsResult] =
+    await Promise.all([
+      supabase.from('recruitment_applications').select('*').eq('id', applicationId).single(),
+      supabase
+        .from('recruitment_pipeline_transactions')
+        .select('*')
+        .eq('application_id', applicationId)
+        .order('created_at', { ascending: false })
+        .order('step_number', { ascending: false })
+        .order('attempt_number', { ascending: false }),
+      supabase
+        .from('recruitment_step_notes')
+        .select('*')
+        .eq('application_id', applicationId)
+        .order('created_at', { ascending: true }),
+      supabase
+        .from('recruitment_interview_sheets')
+        .select('*')
+        .eq('application_id', applicationId)
+        .order('attempt_number', { ascending: false }),
+    ]);
 
   if (applicationResult.error) {
     throw new Error(`Failed to fetch recruitment application: ${applicationResult.error.message}`);
@@ -547,10 +573,18 @@ export async function fetchAdminRecruitmentApplicationDetail(
       null;
   }
 
+  const interviewSheets: RecruitmentInterviewSheet[] = (interviewSheetsResult.data ?? []).flatMap(
+    (row) => {
+      const parsed = recruitmentInterviewSheetSchema.safeParse(row);
+      return parsed.success ? [parsed.data] : [];
+    },
+  );
+
   return {
     application: application.data,
     transactions,
     step_notes: stepNotes,
+    interview_sheets: interviewSheets,
     dgroup_endorsement: dgroupEndorsement,
     dgroup_endorsement_history: dgroupEndorsementHistory,
   };
@@ -933,6 +967,17 @@ export async function fetchMyRecruitmentAssignmentDetail(
     Array.isArray(raw.survey_questions) ? raw.survey_questions : []
   ) as SurveyQuestionItem[];
 
+  const interviewTemplateParsed = raw.interview_template
+    ? interviewTemplateSchema.safeParse(raw.interview_template)
+    : null;
+  const interviewTemplate = interviewTemplateParsed?.success ? interviewTemplateParsed.data : null;
+
+  const rawInterviewSheets = Array.isArray(raw.interview_sheets) ? raw.interview_sheets : [];
+  const interviewSheets: RecruitmentInterviewSheet[] = rawInterviewSheets.flatMap((row) => {
+    const parsed = recruitmentInterviewSheetSchema.safeParse(row);
+    return parsed.success ? [parsed.data] : [];
+  });
+
   const dgroupEndorsement =
     raw.dgroup_endorsement && typeof raw.dgroup_endorsement === 'object'
       ? (raw.dgroup_endorsement as EndorsementRecord)
@@ -946,6 +991,8 @@ export async function fetchMyRecruitmentAssignmentDetail(
     application: applicationParsed.data,
     transactions,
     step_notes: stepNotes,
+    interview_sheets: interviewSheets,
+    interview_template: interviewTemplate,
     dgroup_endorsement: dgroupEndorsement,
     survey_questions: surveyQuestions,
     assigned_steps: assignedSteps,

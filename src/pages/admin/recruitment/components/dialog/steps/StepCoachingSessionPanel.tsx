@@ -4,10 +4,12 @@ import { Clock, MessageSquare, RotateCcw } from 'lucide-react';
 
 import { Badge, Button, FormSelectField, SundayDateTimePicker } from '@/components/ui';
 import {
+  type InterviewTemplateConfig,
   RECRUITMENT_ROLES,
   RECRUITMENT_STEPS,
   type RecruiterNote,
   type RecruitmentApplication,
+  type RecruitmentInterviewSheet,
   type RecruitmentPipelineTransaction,
   type ReviewerUserItem,
 } from '@/lib/domain/recruitment';
@@ -17,6 +19,7 @@ import { ReviewerUserPicker } from '../ReviewerUserPicker';
 import { type ScheduleActionKind } from '../ScheduleSessionConfirmDialog';
 import { StepAttemptsHistoryDialog } from '../StepAttemptsHistoryDialog';
 import { StepRecruiterNotesDialog } from '../StepRecruiterNotesDialog';
+import { InterviewSummaryCard } from '../interview';
 import { CoachingScheduleActionBar } from './CoachingScheduleActionBar';
 import { CoachingStageOutcomeSection } from './CoachingStageOutcomeSection';
 import { CoachingStatusBanners } from './CoachingStatusBanners';
@@ -27,6 +30,9 @@ interface StepCoachingSessionPanelProps {
   application: RecruitmentApplication;
   transactions: RecruitmentPipelineTransaction[];
   stepNotes: RecruiterNote[];
+  interviewSheets?: RecruitmentInterviewSheet[];
+  interviewTemplate?: InterviewTemplateConfig | null;
+  onOpenInterviewTab?: () => void;
   isCompletedStep: boolean;
   isFutureStep: boolean;
   canManage?: boolean;
@@ -66,6 +72,9 @@ export function StepCoachingSessionPanel({
   application,
   transactions,
   stepNotes,
+  interviewSheets,
+  interviewTemplate,
+  onOpenInterviewTab,
   isCompletedStep,
   isFutureStep,
   canManage = true,
@@ -169,6 +178,14 @@ export function StepCoachingSessionPanel({
         isPending={isPending}
         onRequestSchedule={onRequestSchedule}
       />
+
+      {stepNumber === 2 && (
+        <InterviewSummaryCard
+          interviewSheets={interviewSheets}
+          interviewTemplate={interviewTemplate}
+          onOpenInterviewTab={onOpenInterviewTab}
+        />
+      )}
 
       {/* Session & Evaluation Details */}
       <div className="space-y-4 pt-1">

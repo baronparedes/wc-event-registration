@@ -41,6 +41,54 @@ const dynamicFieldSchema = z.object({
   display_order: z.number().int().optional(),
 });
 
+const interviewProfileRefKeySchema = z.enum([
+  'glc1_status',
+  'other_ministries',
+  'dgroup_member',
+  'dgroup_consistent',
+  'life_stage',
+  'occupation',
+  'ccf_member_since',
+]);
+
+const interviewChecklistItemSchema = z.object({
+  item_key: z.string().trim().min(1).max(100),
+  label: z.string().trim().min(1).max(500),
+  group_label: z.string().trim().max(300).nullable().optional(),
+  help_text: z.string().trim().max(1000).nullable().optional(),
+  profile_ref_key: interviewProfileRefKeySchema.nullable().optional(),
+  is_active: z.boolean(),
+  display_order: z.number().int().min(0),
+});
+
+const interviewQuestionItemSchema = z.object({
+  question_key: z.string().trim().min(1).max(100),
+  prompt: z.string().trim().min(1).max(1000),
+  help_text: z.string().trim().max(1000).nullable().optional(),
+  profile_ref_key: interviewProfileRefKeySchema.nullable().optional(),
+  roles_only: z.array(z.string().trim().min(1).max(80)).nullable().optional(),
+  methods_options: z.array(z.string().trim().min(1).max(120)).nullable().optional(),
+  is_active: z.boolean(),
+  display_order: z.number().int().min(0),
+});
+
+const interviewTemplateSchema = z.object({
+  guidance_notes: z.array(z.string().trim().min(1).max(1000)).max(15),
+  checklist_items: z
+    .array(interviewChecklistItemSchema)
+    .min(1)
+    .refine((items) => items.some((item) => item.is_active), {
+      message: 'At least one interview checklist item must be active',
+    }),
+  interview_questions: z
+    .array(interviewQuestionItemSchema)
+    .min(1)
+    .refine((questions) => questions.some((q) => q.is_active), {
+      message: 'At least one interview question must be active',
+    }),
+  ending_note: z.string().trim().max(2000),
+});
+
 const updateRecruitmentSettingsSchema = z.object({
   is_recruitment_open: z.boolean(),
   eligibility_rules: z
@@ -93,6 +141,7 @@ const updateRecruitmentSettingsSchema = z.object({
   privacy_waiver_notice: z.string().trim().max(5000).optional(),
   applicant_attestation: z.array(z.string().trim().min(1).max(1000)).optional(),
   applicant_attestation_confirmation: z.string().trim().max(2000).optional(),
+  interview_template: interviewTemplateSchema.optional(),
 });
 
 function response(
@@ -148,6 +197,7 @@ export async function handleUpdateRecruitmentSettings(req: Request): Promise<Res
     privacy_waiver_notice,
     applicant_attestation,
     applicant_attestation_confirmation,
+    interview_template,
     ...settings
   } = guard.data;
 
@@ -166,6 +216,7 @@ export async function handleUpdateRecruitmentSettings(req: Request): Promise<Res
     ...(applicant_attestation_confirmation !== undefined
       ? { applicant_attestation_confirmation }
       : {}),
+    ...(interview_template !== undefined ? { interview_template } : {}),
   };
 
   const { data, error } = await guard.client

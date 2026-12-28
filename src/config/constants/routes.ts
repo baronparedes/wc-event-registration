@@ -80,6 +80,7 @@ export const ROUTE_PATHS = {
   adminSettingsRecruitment: '/admin/settings/recruitment',
   recruitment: '/recruitment',
   recruitmentApply: '/recruitment/apply',
+  recruitmentInterviewPattern: '/recruitment/interview/:applicationId',
 } as const;
 export type AppRouteKey =
   | 'home'
@@ -154,7 +155,8 @@ export type AppRouteKey =
   | 'adminRecruitmentImport'
   | 'adminSettingsRecruitment'
   | 'recruitment'
-  | 'recruitmentApply';
+  | 'recruitmentApply'
+  | 'recruitmentInterview';
 
 export type AppRouteDefinition = {
   key: AppRouteKey;
@@ -223,6 +225,11 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     path: ROUTE_PATHS.recruitmentApply,
     layout: 'shell',
     requiredPermission: 'canSubmitRecruitmentApplication',
+  },
+  {
+    key: 'recruitmentInterview',
+    path: ROUTE_PATHS.recruitmentInterviewPattern,
+    layout: 'shell',
   },
   { key: 'hello', path: ROUTE_PATHS.hello, layout: 'standalone' },
   { key: 'privacy', path: ROUTE_PATHS.privacy, layout: 'shell' },
@@ -527,6 +534,7 @@ const MINIMIZED_APP_SHELL_PATTERNS = [
   ROUTE_PATHS.excuseRequest,
   ROUTE_PATHS.longLeaveRequest,
   ROUTE_PATHS.recruitmentApply,
+  ROUTE_PATHS.recruitmentInterviewPattern,
   ROUTE_PATHS.approvalReviewPattern,
   ROUTE_PATHS.adminEventAttendanceCheckInPattern,
   ROUTE_PATHS.hello,
