@@ -37,6 +37,8 @@ export function FormHeaderCard({
   let audienceLabel = 'Public';
   if (form?.audience === 'members') {
     audienceLabel = 'Members Only';
+  } else if (form?.audience === 'signed_in_members') {
+    audienceLabel = 'Signed-in Members Only';
   } else if (form?.audience === 'members_and_public') {
     audienceLabel = 'Open to Guests';
   }

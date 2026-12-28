@@ -405,4 +405,92 @@ describe('HomePage', () => {
       }),
     );
   });
+
+  it('hides signed_in_members forms and events for logged-out users and shows them for verified members', () => {
+    const signedInEvent = {
+      id: 'evt-signed-in',
+      slug: 'members-retreat',
+      title: 'Members Retreat',
+      description: 'Private retreat',
+      location: 'Main Hall',
+      starts_at: '2026-10-01T08:00:00Z',
+      ends_at: '2026-10-01T17:00:00Z',
+      registration_opens_at: '2026-09-01T00:00:00Z',
+      registration_closes_at: '2026-09-30T23:59:59Z',
+      allow_public_registrations: false,
+      public_registration_access: 'signed_in_members',
+      listingStatus: 'open',
+    };
+    const signedInForm = {
+      id: 'form-signed-in',
+      slug: 'member-feedback',
+      title: 'Member Feedback',
+      description: 'Signed-in members only',
+      status: 'published',
+      duplicate_policy: 'block',
+      audience: 'signed_in_members',
+      metadata: {},
+      created_by_admin_id: null,
+      created_at: '2026-09-01T00:00:00Z',
+      updated_at: '2026-09-01T00:00:00Z',
+    };
+
+    mockUsePublicEventListingQuery.mockReturnValue({
+      data: [signedInEvent],
+      isLoading: false,
+      isError: false,
+    });
+    mockUsePublicFormsQuery.mockReturnValue({
+      data: [signedInForm],
+      isLoading: false,
+      isError: false,
+    });
+
+    // Logged-out visitor: both hidden
+    const { unmount } = renderHomePage();
+    expect(mockHubSection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Available Now',
+        items: [
+          expect.objectContaining({
+            id: 'permanent-volunteer-excuse-request',
+            type: 'excuse',
+          }),
+        ],
+      }),
+    );
+    unmount();
+
+    // Verified signed-in member: both shown
+    mockHubSection.mockClear();
+    mockUseAdminAuthQuery.mockReturnValue({
+      data: {
+        isAuthenticated: false,
+        session: { user: { id: 'member-auth-id', email: 'member@example.com' } },
+        adminRole: null,
+        permissions: [],
+      },
+      isLoading: false,
+      isKioskSession: false,
+    });
+    mockUseCurrentProfileQuery.mockReturnValue({
+      data: {
+        id: 'member-1',
+        member_id: 'MEM-100',
+        full_name: 'Test Verified Member',
+      },
+      isLoading: false,
+    });
+
+    renderHomePage();
+    expect(mockHubSection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Available Now',
+        items: expect.arrayContaining([
+          expect.objectContaining({ id: 'evt-signed-in', type: 'event' }),
+          expect.objectContaining({ id: 'form-signed-in', type: 'form' }),
+        ]),
+      }),
+    );
+  });
 });

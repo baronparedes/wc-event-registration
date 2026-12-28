@@ -1,4 +1,5 @@
 import type { HandlerResult, SupabaseClient } from '@/shared/handler.ts';
+import { isSignedInMembersOnlyEvent, resolveVerifiedMember } from '@/shared/memberAuth.ts';
 import { isRegistrationOpenNow } from '@/shared/registrationAvailability.ts';
 import type { EventFieldWithValidation } from '@/shared/validation.ts';
 import { normalizePrimaryRoleValue } from '@/shared/validation.ts';
@@ -41,6 +42,7 @@ export async function resolveEventContext(
   supabase: SupabaseClient,
   eventSlug: string,
   memberId: string,
+  req?: Request,
 ): Promise<HandlerResult<EventContext>> {
   const [eventResult, userResult] = await Promise.all([
     supabase
@@ -92,6 +94,36 @@ export async function resolveEventContext(
       message: 'Member registration is not allowed for this event',
       httpStatus: 200,
     };
+  }
+
+  if (isSignedInMembersOnlyEvent(eventData)) {
+    if (!req) {
+      return {
+        ok: false,
+        errorCode: 'MEMBER_AUTH_REQUIRED',
+        message: 'You must be signed in as a verified member to register for this event',
+        httpStatus: 403,
+      };
+    }
+
+    const memberAuth = await resolveVerifiedMember(req, supabase);
+    if (!memberAuth.isVerifiedMember) {
+      return {
+        ok: false,
+        errorCode: 'MEMBER_AUTH_REQUIRED',
+        message: 'You must be signed in as a verified member to register for this event',
+        httpStatus: 403,
+      };
+    }
+
+    if (memberId !== memberAuth.memberId) {
+      return {
+        ok: false,
+        errorCode: 'MEMBER_IDENTITY_MISMATCH',
+        message: 'You can only register using your own signed-in member profile',
+        httpStatus: 403,
+      };
+    }
   }
 
   if (userResult.error) {

@@ -4,6 +4,7 @@ import {
   errorResponse as sharedErrorResponse,
   successResponse as sharedSuccessResponse,
 } from '@/shared/http.ts';
+import { isSignedInMembersOnlyForm, resolveVerifiedMember } from '@/shared/memberAuth.ts';
 import { z } from '@/shared/validation.ts';
 
 const schema = z.object({
@@ -37,6 +38,17 @@ export async function handleGetPublicForm(req: Request): Promise<Response> {
   if (error) {
     console.error('Failed to fetch form:', error.message);
     return sharedErrorResponse(corsHeaders, 500, 'Failed to fetch form');
+  }
+
+  if (form && isSignedInMembersOnlyForm(form)) {
+    const memberAuth = await resolveVerifiedMember(req, client);
+    if (!memberAuth.isVerifiedMember) {
+      return sharedSuccessResponse(corsHeaders, {
+        form: null,
+        auth_required: true,
+        auth_reason: memberAuth.authReason,
+      });
+    }
   }
 
   return sharedSuccessResponse(corsHeaders, { form: form ?? null });

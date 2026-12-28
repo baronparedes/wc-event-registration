@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { AlertCircle, Clock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+import { MemberSignInRequiredCard } from '@/components/domain/auth';
 import {
   Button,
   EmptyState,
@@ -34,6 +35,9 @@ export function FormSubmissionPage() {
   const {
     formQuery,
     form,
+    isAuthRequired,
+    authReason,
+    isSignedInMembersOnly,
     isPublished,
     submissionAvailability,
     audience,
@@ -95,6 +99,10 @@ export function FormSubmissionPage() {
         </SectionCard>
       </section>
     );
+  }
+
+  if (isAuthRequired) {
+    return <MemberSignInRequiredCard entityLabel="form" authReason={authReason} />;
   }
 
   if (formQuery.isError || !form || !isPublished) {
@@ -173,7 +181,7 @@ export function FormSubmissionPage() {
           submissionId={submissionResult.submission_id}
           status={submissionResult.status}
           message={submitSuccessMessage}
-          onReset={resetForm}
+          onReset={isSignedInMembersOnly ? undefined : resetForm}
           onGoHome={goHome}
           countdownMs={isSignedIn ? undefined : TIMING.registrationWizardConfirmedResetMs}
           onCountdownTimeout={isSignedIn ? undefined : resetForm}
@@ -213,7 +221,7 @@ export function FormSubmissionPage() {
           <>
             {activeWizardStep === 1 && (
               <div ref={stepOneRef} className="space-y-4 scroll-mt-24">
-                {isVerifyingSignedInMember ? (
+                {isVerifyingSignedInMember || isSignedInMembersOnly ? (
                   <SectionCard title="Verifying Profile">
                     <LoadingState
                       layout="horizontal"
@@ -256,17 +264,19 @@ export function FormSubmissionPage() {
                   }
                 />
 
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    className="w-full"
-                    onClick={handleBackToStepOne}
-                    size="lg"
-                    type="button"
-                    variant={memberLookup.isRegistrationBlocked ? 'accent' : 'primaryOutline'}
-                  >
-                    Scan Another Member
-                  </Button>
-                </div>
+                {!isSignedInMembersOnly && (
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      className="w-full"
+                      onClick={handleBackToStepOne}
+                      size="lg"
+                      type="button"
+                      variant={memberLookup.isRegistrationBlocked ? 'accent' : 'primaryOutline'}
+                    >
+                      Scan Another Member
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
 

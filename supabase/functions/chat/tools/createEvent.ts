@@ -43,9 +43,12 @@ function generateSlug(title: string): string {
     .replace(/^-|-$/g, '');
 }
 
-function mapPublicRegistrationAccess(access: 'members' | 'members_and_public' | 'public') {
+function mapPublicRegistrationAccess(
+  access: 'members' | 'signed_in_members' | 'members_and_public' | 'public',
+) {
   switch (access) {
     case 'members':
+    case 'signed_in_members':
       return { allow_public_registrations: false, require_id_lookup: true };
     case 'members_and_public':
       return { allow_public_registrations: true, require_id_lookup: true };
@@ -108,7 +111,7 @@ export function createCreateEventTool({ client, requestId, userId }: ToolContext
     registrationOpensAt: z.string().optional(),
     registrationClosesAt: z.string().optional(),
     publicRegistrationAccess: z
-      .enum(['members', 'members_and_public', 'public'])
+      .enum(['members', 'signed_in_members', 'members_and_public', 'public'])
       .default('members'),
     duplicatePolicy: z
       .enum(['block', 'allow_update', 'allow_multiple', 'allow_multiple_update'])

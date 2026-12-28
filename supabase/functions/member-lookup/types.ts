@@ -78,6 +78,7 @@ export type EventLookupRow = {
 export type FormLookupRow = {
   id: string;
   duplicate_policy: string;
+  audience?: string;
   metadata?: unknown;
 };
 

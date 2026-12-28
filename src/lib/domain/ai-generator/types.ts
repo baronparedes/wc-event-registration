@@ -2,7 +2,7 @@ import type { DynamicFieldType } from '@/lib/domain/dynamic-fields';
 
 export type EntityBlueprintDomain = 'event' | 'form';
 
-export type EntityAudience = 'members' | 'public' | 'members_and_public';
+export type EntityAudience = 'members' | 'signed_in_members' | 'public' | 'members_and_public';
 
 export type GenerateEntityBlueprintPayload = {
   domain: EntityBlueprintDomain;

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Calendar, Home, MapPin, Share2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 
+import { MemberSignInRequiredCard } from '@/components/domain/auth';
 import { Badge, Button, EmptyState, MarkdownRenderer, Skeleton } from '@/components/ui';
 import { ROUTE_PATHS, toRoute } from '@/config/constants';
 import { usePublicEventQuery } from '@/hooks/domain/events';
@@ -103,6 +104,16 @@ export function EventCountdownPage() {
             <Skeleton className="h-28 rounded-2xl" />
             <Skeleton className="h-28 rounded-2xl" />
           </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (availability?.status === 'unavailable' && availability.reason === 'auth_required') {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <div className="w-full max-w-5xl">
+          <MemberSignInRequiredCard entityLabel="event" authReason={availability.auth_reason} />
         </div>
       </div>
     );

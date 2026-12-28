@@ -4,6 +4,11 @@ import {
   errorResponse as sharedErrorResponse,
   successResponse as sharedSuccessResponse,
 } from '@/shared/http.ts';
+import {
+  isSignedInMembersOnlyEvent,
+  isSignedInMembersOnlyForm,
+  resolveVerifiedMember,
+} from '@/shared/memberAuth.ts';
 import { createMemberLookupToken } from '@/shared/memberLookupToken.ts';
 import { tryConvertRfidInput } from '@/shared/rfid.ts';
 import { parseRequestBody } from '@/shared/validation.ts';
@@ -105,6 +110,24 @@ export async function handleMemberLookup(req: Request): Promise<Response> {
       formData = formResult.data;
     }
 
+    // Enforce signed-in verified-member lock when event/form is signed_in_members only
+    const requiresSignedInMemberLock = Boolean(
+      (eventData && isSignedInMembersOnlyEvent(eventData)) ||
+      (formData && isSignedInMembersOnlyForm(formData)),
+    );
+    let lockedVerifiedMemberId: string | null = null;
+    if (requiresSignedInMemberLock) {
+      const memberAuth = await resolveVerifiedMember(req, supabase);
+      if (!memberAuth.isVerifiedMember) {
+        return sharedSuccessResponse(
+          corsHeaders,
+          { profile: null, existing_registration: null, existing_submission: null },
+          200,
+        );
+      }
+      lockedVerifiedMemberId = memberAuth.memberId;
+    }
+
     // Enforce event/form name-lookup policy before running name search
     if (isNameLookup && eventSlug && (!eventData || !isEventNameLookupAllowed(eventData))) {
       return sharedSuccessResponse(
@@ -171,6 +194,18 @@ export async function handleMemberLookup(req: Request): Promise<Response> {
         return sharedErrorResponse(corsHeaders, 500, 'Failed to lookup member', lookupResult.error);
       }
       filteredData = lookupResult.data;
+    }
+
+    if (
+      lockedVerifiedMemberId &&
+      filteredData &&
+      filteredData.member_id !== lockedVerifiedMemberId
+    ) {
+      return sharedSuccessResponse(
+        corsHeaders,
+        { profile: null, existing_registration: null, existing_submission: null },
+        200,
+      );
     }
 
     const memberToken = filteredData

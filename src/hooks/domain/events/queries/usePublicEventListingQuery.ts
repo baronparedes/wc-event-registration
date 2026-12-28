@@ -3,9 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import { QUERY_KEYS, QUERY_STALE_TIME_MS } from '@/config/constants';
 import { type PublicEventListingItem, fetchPublicEventListing } from '@/lib/domain/events';
 
-export function usePublicEventListingQuery() {
+export function usePublicEventListingQuery(authScope?: string | null) {
   return useQuery({
-    queryKey: QUERY_KEYS.publicEventListing(),
+    queryKey: authScope
+      ? [...QUERY_KEYS.publicEventListing(), authScope]
+      : QUERY_KEYS.publicEventListing(),
     staleTime: QUERY_STALE_TIME_MS.short,
     queryFn: async (): Promise<PublicEventListingItem[]> => {
       const nowMs = Date.now();

@@ -125,3 +125,71 @@ Deno.test('get-public-event maps event query errors to a server error', async ()
     }
   });
 });
+
+Deno.test(
+  'get-public-event gates signed_in_members events behind verified member auth',
+  async () => {
+    await withFunctionEnv(async () => {
+      const signedInEvent = {
+        id: 'event-2',
+        slug: 'members-retreat',
+        title: 'Members Retreat',
+        metadata: { public_registration_access: 'signed_in_members' },
+      };
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = (input) => {
+        const url = new URL(input instanceof Request ? input.url : input.toString());
+        if (url.pathname === '/rest/v1/events') {
+          return Promise.resolve(Response.json(signedInEvent));
+        }
+        if (url.pathname === '/rest/v1/rpc/get_total_event_registration_count') {
+          return Promise.resolve(Response.json(12));
+        }
+        if (url.pathname === '/auth/v1/user') {
+          return Promise.resolve(Response.json({ id: 'auth-1', email: 'member@example.com' }));
+        }
+        if (url.pathname === '/rest/v1/admins') {
+          return Promise.resolve(Response.json(null));
+        }
+        if (url.pathname === '/rest/v1/users') {
+          return Promise.resolve(
+            Response.json({ id: 'u-1', member_id: 'MEM-1', email: 'member@example.com' }),
+          );
+        }
+        return Promise.resolve(new Response('Unexpected', { status: 500 }));
+      };
+
+      try {
+        const unauthRes = await handleGetPublicEvent(buildRequest({ slug: 'members-retreat' }));
+        assertEquals(unauthRes.status, 200);
+        assertEquals(await unauthRes.json(), {
+          success: true,
+          event: null,
+          registration_count: 0,
+          auth_required: true,
+          auth_reason: 'unauthenticated',
+        });
+
+        const authReq = new Request('https://example.functions/get-public-event', {
+          method: 'POST',
+          headers: {
+            origin: TEST_ORIGIN,
+            'content-type': 'application/json',
+            authorization: 'Bearer valid-member-jwt',
+            'x-forwarded-for': `203.0.113.${++requestNumber}`,
+          },
+          body: JSON.stringify({ slug: 'members-retreat' }),
+        });
+        const authRes = await handleGetPublicEvent(authReq);
+        assertEquals(authRes.status, 200);
+        assertEquals(await authRes.json(), {
+          success: true,
+          event: signedInEvent,
+          registration_count: 12,
+        });
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+  },
+);

@@ -58,8 +58,14 @@ export function useEventRegistrationPageState() {
   const currentProfile = isKioskSession ? null : profileQuery.data;
   const isSignedIn = !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
   const shouldSkipCaptcha = isSignedIn || hasAuthSession;
+  let eventAuthScope = 'anon';
+  if (isSignedIn) {
+    eventAuthScope = `member:${currentProfile?.member_id}`;
+  } else if (hasAuthSession) {
+    eventAuthScope = `user:${adminAuthQuery.data?.session?.user?.id ?? 'session'}`;
+  }
 
-  const eventQuery = usePublicEventQuery(slug ?? null);
+  const eventQuery = usePublicEventQuery(slug ?? null, eventAuthScope);
   const availability = eventQuery.data;
   const isGateReady = availability?.status === 'available';
 
@@ -90,6 +96,7 @@ export function useEventRegistrationPageState() {
     });
   }, [availability]);
   const isPublicOnly = publicRegistrationAccess === 'public';
+  const isSignedInMembersOnly = publicRegistrationAccess === 'signed_in_members';
 
   const isDynamicFieldGateReady =
     isGateReady &&
@@ -180,11 +187,16 @@ export function useEventRegistrationPageState() {
   const isRfidCaptureActive =
     isGateReady &&
     !isPublicOnly &&
+    !isSignedInMembersOnly &&
     activeWizardStep === 1 &&
     memberLookup.matchedMember === null &&
     !memberLookup.isLookupPending;
   const isConfirmedStepScanCaptureActive =
-    isGateReady && !isPublicOnly && activeWizardStep === 3 && isRegistrationConfirmed;
+    isGateReady &&
+    !isPublicOnly &&
+    !isSignedInMembersOnly &&
+    activeWizardStep === 3 &&
+    isRegistrationConfirmed;
   const isScanCaptureActive = isRfidCaptureActive || isConfirmedStepScanCaptureActive;
   const focusMemberIdInput = useRfidAutoFocus(memberIdInputRef, isRfidCaptureActive);
 
@@ -480,5 +492,6 @@ export function useEventRegistrationPageState() {
     isVerifyingSignedInMember,
     publicRegistrationAccess,
     isPublicOnly,
+    isSignedInMembersOnly,
   };
 }

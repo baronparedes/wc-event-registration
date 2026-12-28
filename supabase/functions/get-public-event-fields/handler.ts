@@ -4,6 +4,7 @@ import {
   errorResponse as sharedErrorResponse,
   successResponse as sharedSuccessResponse,
 } from '@/shared/http.ts';
+import { isSignedInMembersOnlyEvent, resolveVerifiedMember } from '@/shared/memberAuth.ts';
 import { z } from '@/shared/validation.ts';
 
 const schema = z.object({
@@ -28,7 +29,7 @@ export async function handleGetPublicEventFields(req: Request): Promise<Response
 
   const { data: event, error: eventError } = await client
     .from('events')
-    .select('id')
+    .select('id, metadata')
     .eq('id', event_id)
     .eq('status', 'published')
     .maybeSingle();
@@ -40,6 +41,13 @@ export async function handleGetPublicEventFields(req: Request): Promise<Response
 
   if (!event) {
     return sharedSuccessResponse(corsHeaders, { fields: [] });
+  }
+
+  if (isSignedInMembersOnlyEvent(event)) {
+    const memberAuth = await resolveVerifiedMember(req, client);
+    if (!memberAuth.isVerifiedMember) {
+      return sharedSuccessResponse(corsHeaders, { fields: [] });
+    }
   }
 
   let query = client

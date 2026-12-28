@@ -4,6 +4,7 @@ import {
   errorResponse as sharedErrorResponse,
   successResponse as sharedSuccessResponse,
 } from '@/shared/http.ts';
+import { isSignedInMembersOnlyForm, resolveVerifiedMember } from '@/shared/memberAuth.ts';
 import { z } from '@/shared/validation.ts';
 
 const schema = z.object({
@@ -28,7 +29,7 @@ export async function handleGetPublicFormFields(req: Request): Promise<Response>
 
   const { data: form, error: formError } = await client
     .from('forms')
-    .select('id')
+    .select('id, audience')
     .eq('id', form_id)
     .eq('status', 'published')
     .maybeSingle();
@@ -40,6 +41,13 @@ export async function handleGetPublicFormFields(req: Request): Promise<Response>
 
   if (!form) {
     return sharedSuccessResponse(corsHeaders, { fields: [] });
+  }
+
+  if (isSignedInMembersOnlyForm(form)) {
+    const memberAuth = await resolveVerifiedMember(req, client);
+    if (!memberAuth.isVerifiedMember) {
+      return sharedSuccessResponse(corsHeaders, { fields: [] });
+    }
   }
 
   let query = client

@@ -3,7 +3,12 @@ import { z } from '@/shared/validation.ts';
 export const entityBlueprintDomainSchema = z.enum(['event', 'form']);
 export type EntityBlueprintDomain = z.infer<typeof entityBlueprintDomainSchema>;
 
-export const entityAudienceSchema = z.enum(['members', 'public', 'members_and_public']);
+export const entityAudienceSchema = z.enum([
+  'members',
+  'signed_in_members',
+  'public',
+  'members_and_public',
+]);
 export type EntityAudience = z.infer<typeof entityAudienceSchema>;
 
 export const generateEntityBlueprintPayloadSchema = z.object({

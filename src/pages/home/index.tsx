@@ -43,18 +43,30 @@ export function HomePage() {
   const { data: myConnectedApps } = useMyConnectedAppsQuery(hasSignedInSession);
   const isVerifiedMember =
     !isAdminAuthLoading && !isKioskSession && Boolean(currentProfile?.member_id);
+  const publicListingAuthScope = isVerifiedMember ? `member:${currentProfile?.member_id}` : 'anon';
   const {
     data: events,
     isLoading: eventsLoading,
     isError: eventsError,
-  } = usePublicEventListingQuery();
-  const { data: forms, isLoading: formsLoading, isError: formsError } = usePublicFormsQuery();
+  } = usePublicEventListingQuery(publicListingAuthScope);
+  const {
+    data: forms,
+    isLoading: formsLoading,
+    isError: formsError,
+  } = usePublicFormsQuery(publicListingAuthScope);
 
-  const openEvents = events?.filter((e) => e.listingStatus === 'open') ?? [];
-  const upcomingEvents = events?.filter((e) => e.listingStatus === 'upcoming') ?? [];
-  const pastEvents = events?.filter((e) => e.listingStatus === 'past') ?? [];
+  const visibleEvents =
+    events?.filter(
+      (e) => e.public_registration_access !== 'signed_in_members' || isVerifiedMember,
+    ) ?? [];
+  const openEvents = visibleEvents.filter((e) => e.listingStatus === 'open');
+  const upcomingEvents = visibleEvents.filter((e) => e.listingStatus === 'upcoming');
+  const pastEvents = visibleEvents.filter((e) => e.listingStatus === 'past');
 
-  const openForms = forms?.filter((f) => isFormSubmissionOpenNow(f)) ?? [];
+  const openForms =
+    forms?.filter(
+      (f) => isFormSubmissionOpenNow(f) && (f.audience !== 'signed_in_members' || isVerifiedMember),
+    ) ?? [];
 
   const isLoading = eventsLoading || formsLoading;
 

@@ -95,3 +95,58 @@ Deno.test('get-public-forms maps query errors to a server error', async () => {
     }
   });
 });
+
+Deno.test(
+  'get-public-forms hides signed_in_members forms from unauthenticated callers and shows them to verified members',
+  async () => {
+    await withFunctionEnv(async () => {
+      const publicForm = { id: 'form-1', slug: 'public-survey', audience: 'members' };
+      const signedInForm = {
+        id: 'form-2',
+        slug: 'member-only-survey',
+        audience: 'signed_in_members',
+      };
+      const originalFetch = globalThis.fetch;
+      globalThis.fetch = (input) => {
+        const url = new URL(input instanceof Request ? input.url : input.toString());
+        if (url.pathname === '/rest/v1/forms') {
+          return Promise.resolve(Response.json([publicForm, signedInForm]));
+        }
+        if (url.pathname === '/auth/v1/user') {
+          return Promise.resolve(Response.json({ id: 'auth-1', email: 'member@example.com' }));
+        }
+        if (url.pathname === '/rest/v1/admins') {
+          return Promise.resolve(Response.json(null));
+        }
+        if (url.pathname === '/rest/v1/users') {
+          return Promise.resolve(
+            Response.json({ id: 'u-1', member_id: 'MEM-1', email: 'member@example.com' }),
+          );
+        }
+        return Promise.resolve(new Response('Unexpected', { status: 500 }));
+      };
+
+      try {
+        const unauthRes = await handleGetPublicForms(buildRequest());
+        assertEquals(unauthRes.status, 200);
+        assertEquals(await unauthRes.json(), { success: true, forms: [publicForm] });
+
+        const authReq = new Request('https://example.functions/get-public-forms', {
+          method: 'POST',
+          headers: {
+            origin: TEST_ORIGIN,
+            'content-type': 'application/json',
+            authorization: 'Bearer valid-member-jwt',
+            'x-forwarded-for': `203.0.113.${++requestNumber}`,
+          },
+          body: '{}',
+        });
+        const authRes = await handleGetPublicForms(authReq);
+        assertEquals(authRes.status, 200);
+        assertEquals(await authRes.json(), { success: true, forms: [publicForm, signedInForm] });
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+  },
+);

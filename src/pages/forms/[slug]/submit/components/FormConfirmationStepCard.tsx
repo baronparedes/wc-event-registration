@@ -7,7 +7,7 @@ type FormConfirmationStepCardProps = {
   submissionId: string;
   status: 'submitted' | 'updated' | 'pending_approval';
   message?: string | null;
-  onReset: () => void;
+  onReset?: () => void;
   onGoHome: () => void;
   countdownMs?: number;
   onCountdownTimeout?: () => void;
@@ -97,10 +97,17 @@ export function FormConfirmationStepCard({
         )}
 
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button className="w-full" onClick={onReset} size="lg" variant="default">
-            Submit Another Response
-          </Button>
-          <Button className="w-full" onClick={onGoHome} size="lg" variant="primaryOutline">
+          {onReset && (
+            <Button className="w-full" onClick={onReset} size="lg" variant="default">
+              Submit Another Response
+            </Button>
+          )}
+          <Button
+            className="w-full"
+            onClick={onGoHome}
+            size="lg"
+            variant={onReset ? 'primaryOutline' : 'default'}
+          >
             Go Home
           </Button>
         </div>

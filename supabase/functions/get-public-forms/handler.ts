@@ -4,6 +4,7 @@ import {
   errorResponse as sharedErrorResponse,
   successResponse as sharedSuccessResponse,
 } from '@/shared/http.ts';
+import { isSignedInMembersOnlyForm, resolveVerifiedMember } from '@/shared/memberAuth.ts';
 import { z } from '@/shared/validation.ts';
 
 const schema = z.object({});
@@ -35,5 +36,16 @@ export async function handleGetPublicForms(req: Request): Promise<Response> {
     return sharedErrorResponse(corsHeaders, 500, 'Failed to fetch form listing');
   }
 
-  return sharedSuccessResponse(corsHeaders, { forms: forms ?? [] });
+  const allForms = forms ?? [];
+  const hasSignedInOnlyForms = allForms.some((form) => isSignedInMembersOnlyForm(form));
+  if (!hasSignedInOnlyForms) {
+    return sharedSuccessResponse(corsHeaders, { forms: allForms });
+  }
+
+  const memberAuth = await resolveVerifiedMember(req, client);
+  const visibleForms = memberAuth.isVerifiedMember
+    ? allForms
+    : allForms.filter((form) => !isSignedInMembersOnlyForm(form));
+
+  return sharedSuccessResponse(corsHeaders, { forms: visibleForms });
 }

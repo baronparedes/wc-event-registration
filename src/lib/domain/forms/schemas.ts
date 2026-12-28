@@ -1,7 +1,12 @@
 import { z } from 'zod';
 
 export const formStatusSchema = z.enum(['draft', 'published', 'archived']);
-export const formAudienceSchema = z.enum(['members', 'public', 'members_and_public']);
+export const formAudienceSchema = z.enum([
+  'members',
+  'signed_in_members',
+  'public',
+  'members_and_public',
+]);
 export const formMemberLookupModeSchema = z.enum(['both', 'rfid', 'name']);
 export type FormMemberLookupMode = z.infer<typeof formMemberLookupModeSchema>;
 

@@ -3,6 +3,7 @@ import { useRef } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
+import { MemberSignInRequiredCard } from '@/components/domain/auth';
 import {
   EmptyState,
   LoadingState,
@@ -63,6 +64,7 @@ export function EventRegistrationPage() {
     isVerifyingSignedInMember,
     publicRegistrationAccess,
     isPublicOnly,
+    isSignedInMembersOnly,
   } = useEventRegistrationPageState();
 
   useWizardStepScroll(activeWizardStep, [stepOneRef, stepTwoRef, dynamicFieldsStepRef]);
@@ -85,6 +87,12 @@ export function EventRegistrationPage() {
           </div>
         </SectionCard>
       </section>
+    );
+  }
+
+  if (eventQuery.data?.status === 'unavailable' && eventQuery.data?.reason === 'auth_required') {
+    return (
+      <MemberSignInRequiredCard entityLabel="event" authReason={eventQuery.data.auth_reason} />
     );
   }
 
@@ -169,7 +177,7 @@ export function EventRegistrationPage() {
 
           {activeWizardStep === 1 && (
             <div ref={stepOneRef} className="space-y-4 scroll-mt-24">
-              {isVerifyingSignedInMember ? (
+              {isVerifyingSignedInMember || isSignedInMembersOnly ? (
                 <SectionCard title="Verifying Registration Details">
                   <LoadingState
                     layout="horizontal"
@@ -194,7 +202,10 @@ export function EventRegistrationPage() {
                       : false
                   }
                   allowMemberRegistration={publicRegistrationAccess !== 'public'}
-                  allowPublicRegistration={publicRegistrationAccess !== 'members'}
+                  allowPublicRegistration={
+                    publicRegistrationAccess === 'members_and_public' ||
+                    publicRegistrationAccess === 'public'
+                  }
                 />
               )}
             </div>
@@ -214,17 +225,19 @@ export function EventRegistrationPage() {
                 }
               />
 
-              <div className="flex flex-wrap gap-2">
-                <Button
-                  className="w-full"
-                  onClick={resetToStepOne}
-                  size="lg"
-                  type="button"
-                  variant={isEffectiveRegistrationBlocked ? 'accent' : 'primaryOutline'}
-                >
-                  Scan Another Member
-                </Button>
-              </div>
+              {!isSignedInMembersOnly && (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    className="w-full"
+                    onClick={resetToStepOne}
+                    size="lg"
+                    type="button"
+                    variant={isEffectiveRegistrationBlocked ? 'accent' : 'primaryOutline'}
+                  >
+                    Scan Another Member
+                  </Button>
+                </div>
+              )}
             </div>
           )}
 
