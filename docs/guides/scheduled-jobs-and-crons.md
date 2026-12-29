@@ -74,11 +74,12 @@ All cron schedules defined in PostgreSQL migrations run against **UTC**. The app
 
 ### 2.2 Infrastructure & CI/CD Scheduled Workflows (GitHub Actions)
 
-| Workflow File                              | Cron Expression | Schedule (UTC)                  | Purpose                                                                                                 |
-| :----------------------------------------- | :-------------- | :------------------------------ | :------------------------------------------------------------------------------------------------------ |
-| `.github/workflows/supabase-backup.yml`    | `0 17 * * 0`    | Sunday 17:00 (Monday 01:00 PHT) | Runs `pg_dump` on production PostgreSQL database, compresses dump, and uploads to Cloudflare R2 bucket. |
-| `.github/workflows/supabase_keepalive.yml` | `0 0 */4 * *`   | Every 4 days at 00:00           | Headless Playwright browser ping to prevent Supabase inactivity pausing.                                |
-| `.github/workflows/codeql.yml`             | `30 3 * * 1`    | Monday 03:30                    | Automated security code scanning and vulnerability detection across TypeScript/JavaScript.              |
+| Workflow File                                    | Cron Expression | Schedule (UTC)                      | Purpose                                                                                                                                                           |
+| :----------------------------------------------- | :-------------- | :---------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/supabase-backup.yml`          | `0 17 * * 0`    | Sunday 17:00 (Monday 01:00 PHT)     | Runs `pg_dump` on production PostgreSQL database, compresses dump, and uploads to Cloudflare R2 bucket.                                                           |
+| `.github/workflows/archive-cron-run-details.yml` | `0 17 14 * *`   | 14th 17:00 (15th 01:00 PHT) monthly | Exports `cron.job_run_details` older than the current Asia/Manila month to Cloudflare R2 (`cron-run-details/` CSV), deletes archived rows, and vacuums the table. |
+| `.github/workflows/supabase_keepalive.yml`       | `0 0 */4 * *`   | Every 4 days at 00:00               | Headless Playwright browser ping to prevent Supabase inactivity pausing.                                                                                          |
+| `.github/workflows/codeql.yml`                   | `30 3 * * 1`    | Monday 03:30                        | Automated security code scanning and vulnerability detection across TypeScript/JavaScript.                                                                        |
 
 ---
 
