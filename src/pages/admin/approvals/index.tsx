@@ -16,6 +16,7 @@ import { useCurrentProfileQuery } from '@/hooks/domain/members';
 import { useIsMobileViewport } from '@/hooks/utils';
 import type { ApprovalEntityType, ApprovalRequest, ApprovalStatus } from '@/lib/domain/approvals';
 import { isSuperAdminRole } from '@/lib/domain/auth';
+import { OverrideEndorsementDialog } from '@/pages/admin/recruitment/components/dialog/OverrideEndorsementDialog';
 
 import {
   ApprovalFiltersToolbar,
@@ -29,10 +30,13 @@ export function AdminApprovalsPage() {
   const isMobileViewport = useIsMobileViewport();
   const { data: authData, can } = useAdminAuthQuery();
   const canDelegate = can('canWriteAdminData');
+  const canOverrideEndorsement = can('canOverrideRecruitmentEndorsement');
   const [selectedStatus, setSelectedStatus] = useState<ApprovalStatus | 'all'>('pending');
   const [selectedEntity, setSelectedEntity] = useState<ApprovalEntityType | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [inspectingRequest, setInspectingRequest] = useState<ApprovalRequest | null>(null);
+  const [overrideEndorsementRequest, setOverrideEndorsementRequest] =
+    useState<ApprovalRequest | null>(null);
   const [decisionNotes, setDecisionNotes] = useState('');
   const [delegatedEmail, setDelegatedEmail] = useState('');
 
@@ -299,6 +303,12 @@ export function AdminApprovalsPage() {
         onClose={closeInspectRequest}
         canDelegate={canDelegateInspectingRequest}
         canDecide={canDecideInspectingRequest}
+        canOverrideEndorsement={canOverrideEndorsement}
+        onOpenEndorsementOverride={() => {
+          if (!inspectingRequest) return;
+          setOverrideEndorsementRequest(inspectingRequest);
+          closeInspectRequest();
+        }}
         isOverrideDecision={isOverrideDecision}
         isSuperAdminProtected={isProtectedFromCurrentAdmin(inspectingRequest)}
         slodUsers={slodUsers}
@@ -313,6 +323,25 @@ export function AdminApprovalsPage() {
         isSubmitting={isSubmitting}
         attestationAnswers={attestationAnswers}
       />
+
+      {/* Endorsement Fill-Out Override Modal */}
+      {overrideEndorsementRequest && (
+        <OverrideEndorsementDialog
+          open={Boolean(overrideEndorsementRequest)}
+          onClose={() => setOverrideEndorsementRequest(null)}
+          approvalId={overrideEndorsementRequest.id}
+          applicantName={overrideEndorsementRequest.requester_name}
+          leaderName={
+            typeof overrideEndorsementRequest.metadata?.leader_name === 'string'
+              ? overrideEndorsementRequest.metadata.leader_name
+              : undefined
+          }
+          leaderEmail={overrideEndorsementRequest.assigned_to_email}
+          onSuccess={() => {
+            refetch();
+          }}
+        />
+      )}
     </AdminPageShell>
   );
 }

@@ -189,6 +189,11 @@ export const AUDIT_ACTION_CATALOG: Record<string, AuditActionMeta> = {
     category: 'recruitment',
     variant: 'accent',
   },
+  override_dgroup_endorsement_fill_out: {
+    label: 'Override Endorsement Fill-Out',
+    category: 'recruitment',
+    variant: 'accent',
+  },
   change_recruitment_dgroup_leader: {
     label: 'Change DGroup Leader',
     category: 'recruitment',

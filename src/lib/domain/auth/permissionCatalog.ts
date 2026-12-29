@@ -91,7 +91,13 @@ export const PERMISSION_CATALOG_GROUPS: readonly PermissionCatalogGroup[] = [
         key: 'canManageRecruitment',
         label: 'Manage Recruitment Pipeline & Settings',
         description:
-          'Schedule and complete coaching steps, add notes, manage and override endorsements, edit profiles, import CSVs, and configure recruitment settings.',
+          'Schedule and complete coaching steps, add notes, manage endorsements, bypass Step 4 endorsement gate, edit profiles, import CSVs, and configure recruitment settings.',
+      },
+      {
+        key: 'canOverrideRecruitmentEndorsement',
+        label: 'Override DGroup Endorsement Fill-Out',
+        description:
+          'Fill out and submit pending DGroup Leader endorsement questionnaires on a leader’s behalf with an audited override reason.',
       },
       {
         key: 'canDeployRecruitment',
@@ -133,6 +139,7 @@ export const PERMISSION_LABEL_MAP: Record<AdminPermissionKey, string> = {
   canManageAppAccess: 'Manage Connected Apps & Access',
   canReviewRecruitment: 'View Recruitment Pipeline',
   canManageRecruitment: 'Manage Recruitment Pipeline & Settings',
+  canOverrideRecruitmentEndorsement: 'Override DGroup Endorsement Fill-Out',
   canDeployRecruitment: 'Deploy Applicants',
   canSubmitRecruitmentApplication: 'Submit Walk-In Applications',
 };

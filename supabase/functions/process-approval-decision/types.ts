@@ -22,6 +22,7 @@ export const processApprovalDecisionSchema = z
     action: z.enum(['get_review_data', 'submit_decision', 'delegate_approval']),
     token: z.string().trim().optional(),
     approval_id: z.string().uuid().optional(),
+    application_id: z.string().uuid().optional(),
     decision: z.enum(['approved', 'rejected']).optional(),
     notes: z.string().trim().max(1000).optional().nullable(),
     reviewer_email: z.string().trim().email().optional().nullable(),
@@ -29,9 +30,13 @@ export const processApprovalDecisionSchema = z
     assigned_to_user_id: z.string().uuid().optional().nullable(),
     attestation_answers: z.record(z.string(), z.unknown()).optional(),
   })
-  .refine((data) => Boolean(data.token || data.approval_id), {
-    message: 'Either token or approval_id must be provided',
+  .refine((data) => Boolean(data.token || data.approval_id || data.application_id), {
+    message: 'Either token, approval_id, or application_id must be provided',
     path: ['token'],
+  })
+  .refine((data) => !data.application_id || data.action === 'submit_decision', {
+    message: 'application_id is only supported when submitting an endorsement override decision',
+    path: ['application_id'],
   })
   .refine((data) => data.action !== 'submit_decision' || Boolean(data.decision), {
     message: 'Decision (approved or rejected) is required when submitting a decision',

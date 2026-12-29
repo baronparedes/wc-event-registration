@@ -20,6 +20,7 @@ interface ProcessApprovalDecisionPayload {
   action: 'get_review_data' | 'submit_decision' | 'delegate_approval';
   token?: string;
   approval_id?: string;
+  application_id?: string;
   decision?: 'approved' | 'rejected';
   notes?: string | null;
   reviewer_email?: string | null;
@@ -231,6 +232,7 @@ export async function submitApprovalDecision(
     action: 'submit_decision',
     token: validated.token,
     approval_id: validated.approval_id,
+    application_id: validated.application_id,
     decision: validated.decision,
     notes: validated.notes,
     reviewer_email: validated.reviewer_email,

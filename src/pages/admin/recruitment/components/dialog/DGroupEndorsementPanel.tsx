@@ -10,6 +10,7 @@ import {
   Phone,
   RefreshCw,
   Send,
+  ShieldAlert,
   UserCheck,
   UserCog,
   XCircle,
@@ -31,6 +32,7 @@ import { formatDateTime } from '@/lib/infrastructure';
 import { RecruitmentEndorsementInspectSection } from '@/pages/admin/approvals/components/RecruitmentEndorsementInspectSection';
 
 import { EndorsementActionDialog } from './EndorsementActionDialog';
+import { OverrideEndorsementDialog } from './OverrideEndorsementDialog';
 
 function getErrorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
@@ -80,12 +82,14 @@ export function DGroupEndorsementPanel({
   const [actionDialogMode, setActionDialogMode] = useState<'change_leader' | 're_request' | null>(
     null,
   );
+  const [isOverrideDialogOpen, setIsOverrideDialogOpen] = useState(false);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
 
   const { can } = useAdminAuthQuery();
   const updateStageMutation = useUpdateRecruitmentStageMutation();
 
   const canManageEndorsement = can('canManageRecruitment');
+  const canOverrideEndorsement = can('canOverrideRecruitmentEndorsement');
 
   const isApproved =
     endorsement?.status === 'approved' ||
@@ -94,6 +98,14 @@ export function DGroupEndorsementPanel({
   const isDeployed = application.status === 'deployed';
   const isPending = !isApproved && !isDeclined && !isDeployed;
   const canResend = canManageEndorsement && isPending && application.status === 'active';
+  const canFillOutOverride = canOverrideEndorsement && isPending && application.status === 'active';
+  const overrideInfo = endorsement?.overridden_by_admin
+    ? {
+        overriddenByEmail: endorsement.overridden_by_email,
+        overriddenAt: endorsement.overridden_at,
+        overrideReason: endorsement.override_reason ?? endorsement.decision_notes,
+      }
+    : null;
 
   const handleResendMagicLink = async () => {
     setIsResending(true);
@@ -225,6 +237,7 @@ export function DGroupEndorsementPanel({
         <div className="space-y-4 rounded-2xl border border-border bg-surface p-4 sm:p-5 shadow-2xs">
           <RecruitmentEndorsementInspectSection
             attestationAnswers={endorsement.attestation_answers}
+            overrideInfo={overrideInfo}
           />
         </div>
       )}
@@ -246,6 +259,18 @@ export function DGroupEndorsementPanel({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {canFillOutOverride && (
+                <Button
+                  variant="accent"
+                  size="sm"
+                  onClick={() => setIsOverrideDialogOpen(true)}
+                  className="gap-1.5 shrink-0"
+                >
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                  <span>Override &amp; Fill Out</span>
+                </Button>
+              )}
+
               {canManageEndorsement && application.status === 'active' && (
                 <Button
                   variant="outline"
@@ -416,6 +441,19 @@ export function DGroupEndorsementPanel({
           initialLeaderEmail={application.dgroup_info.leader_email}
           initialLeaderPhone={application.dgroup_info.leader_phone}
           isEndorsed={isApproved}
+        />
+      )}
+
+      {/* Admin Override Fill-Out Dialog */}
+      {isOverrideDialogOpen && (
+        <OverrideEndorsementDialog
+          open={isOverrideDialogOpen}
+          onClose={() => setIsOverrideDialogOpen(false)}
+          approvalId={application.dgroup_approval_id}
+          applicationId={application.id}
+          applicantName={application.full_name}
+          leaderName={application.dgroup_info.leader_name}
+          leaderEmail={application.dgroup_info.leader_email}
         />
       )}
     </div>

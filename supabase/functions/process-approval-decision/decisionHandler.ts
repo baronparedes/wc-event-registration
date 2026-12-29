@@ -19,6 +19,7 @@ export interface SubmitDecisionParams {
   authenticatedEmail: string | null;
   requestData: ProcessApprovalDecisionRequest;
   corsHeaders: Record<string, string>;
+  isEndorsementAdminOverride?: boolean;
 }
 
 async function resolvePublicUserIdByEmail(
@@ -51,7 +52,15 @@ async function resolvePublicUserIdByEmail(
 }
 
 export async function handleSubmitDecision(params: SubmitDecisionParams): Promise<Response> {
-  const { supabase, approval, isExpired, authenticatedEmail, requestData, corsHeaders } = params;
+  const {
+    supabase,
+    approval,
+    isExpired,
+    authenticatedEmail,
+    requestData,
+    corsHeaders,
+    isEndorsementAdminOverride = false,
+  } = params;
   const { token, decision, notes, reviewer_email, attestation_answers } = requestData;
 
   if (approval.status !== 'pending') {
@@ -104,11 +113,21 @@ export async function handleSubmitDecision(params: SubmitDecisionParams): Promis
       return validationResult.response;
     }
 
+    const overrideMetadata = isEndorsementAdminOverride
+      ? {
+          overridden_by_admin: true as const,
+          overridden_by_email: authenticatedEmail?.trim().toLowerCase() ?? null,
+          overridden_at: new Date().toISOString(),
+          override_reason: notes?.trim() ?? '',
+        }
+      : undefined;
+
     const persistResult = await persistEndorsementAnswers(
       supabase,
       approval,
       validationResult.visibleAnswers,
       corsHeaders,
+      overrideMetadata,
     );
     if (!persistResult.ok) {
       return persistResult.response;

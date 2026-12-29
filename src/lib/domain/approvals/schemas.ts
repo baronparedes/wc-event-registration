@@ -11,13 +11,14 @@ export const submitApprovalDecisionSchema = z
   .object({
     token: z.string().trim().optional(),
     approval_id: z.string().uuid().optional(),
+    application_id: z.string().uuid().optional(),
     decision: z.enum(['approved', 'rejected']),
     notes: z.string().trim().max(1000).optional().nullable(),
     reviewer_email: z.string().trim().email().optional().nullable(),
     attestation_answers: z.record(z.string(), z.unknown()).optional(),
   })
-  .refine((data) => Boolean(data.token || data.approval_id), {
-    message: 'Either token or approval_id is required',
+  .refine((data) => Boolean(data.token || data.approval_id || data.application_id), {
+    message: 'Either token, approval_id, or application_id is required',
     path: ['token'],
   });
 
