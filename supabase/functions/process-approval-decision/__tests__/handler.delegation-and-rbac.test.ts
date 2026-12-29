@@ -550,3 +550,163 @@ Deno.test(
     });
   },
 );
+
+Deno.test(
+  'process-approval-decision enforces canOverrideRecruitmentEndorsement and override reason for non-token endorsement fill-out',
+  async () => {
+    await withEnv(async () => {
+      const endorsementApproval = {
+        id: APPROVAL_ID,
+        entity_type: 'recruitment_endorsement',
+        entity_id: '55555555-5555-4555-8555-555555555555',
+        status: 'pending',
+        title: 'DGroup Endorsement – Sample Applicant',
+        requester_name: 'Sample Applicant',
+        requester_email: 'applicant@example.com',
+        assigned_to_email: 'leader@example.com',
+        assigned_to_user_id: null,
+        assigned_to_role: null,
+        access_token: VALID_TOKEN,
+        token_expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        metadata: { application_id: '55555555-5555-4555-8555-555555555555' },
+      };
+
+      const recruitmentSettings = {
+        endorsement_questions: [
+          {
+            id: 'q1',
+            field_key: 'leader_full_name',
+            label: 'DGroup Leader Full Name',
+            field_type: 'text',
+            is_required: true,
+            is_active: true,
+            options: [],
+          },
+          {
+            id: 'q2',
+            field_key: 'recommendation_decision',
+            label: 'Recommendation',
+            field_type: 'radio',
+            is_required: true,
+            is_active: true,
+            options: [
+              { label: 'Highly Recommended', value: 'Highly Recommended' },
+              { label: 'Not Recommended', value: 'Not Recommended' },
+            ],
+          },
+        ],
+      };
+
+      // 1. Admin without canOverrideRecruitmentEndorsement is rejected with 403
+      const forbiddenMock = mockFetch({
+        authUser: { id: 'auth-vmt-1', email: 'vmt@example.com' },
+        adminRecord: { id: 'admin-row-vmt', role: 'vmt' },
+        adminPermissions: [
+          { permission: 'canWriteAdminData' },
+          { permission: 'canManageRecruitment' },
+        ],
+        approvalRecord: endorsementApproval,
+        recruitmentSettings,
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'submit_decision',
+              approval_id: APPROVAL_ID,
+              decision: 'approved',
+              notes: 'Leader replied via Viber',
+              attestation_answers: {
+                leader_full_name: 'Leader Name',
+                recommendation_decision: 'Highly Recommended',
+              },
+            },
+            'Bearer valid-vmt-jwt',
+          ),
+        );
+        assertEquals(res.status, 403);
+        assertEquals((await res.json()).error_code, 'FORBIDDEN_ENDORSEMENT_OVERRIDE');
+      } finally {
+        forbiddenMock.restore();
+      }
+
+      // 2. Admin WITH canOverrideRecruitmentEndorsement but missing override reason is rejected with 400
+      const missingReasonMock = mockFetch({
+        authUser: { id: 'auth-admin-1', email: 'admin@example.com' },
+        adminRecord: { id: 'admin-row-1', role: 'admin' },
+        adminPermissions: [{ permission: 'canOverrideRecruitmentEndorsement' }],
+        approvalRecord: endorsementApproval,
+        recruitmentSettings,
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'submit_decision',
+              approval_id: APPROVAL_ID,
+              decision: 'approved',
+              notes: '   ',
+              attestation_answers: {
+                leader_full_name: 'Leader Name',
+                recommendation_decision: 'Highly Recommended',
+              },
+            },
+            'Bearer valid-admin-jwt',
+          ),
+        );
+        assertEquals(res.status, 400);
+        assertEquals((await res.json()).error_code, 'OVERRIDE_REASON_REQUIRED');
+      } finally {
+        missingReasonMock.restore();
+      }
+
+      // 3. Admin WITH canOverrideRecruitmentEndorsement + valid reason + valid answers succeeds,
+      //    persists override provenance metadata, and writes override_dgroup_endorsement_fill_out audit log
+      const okMock = mockFetch({
+        authUser: { id: 'auth-admin-1', email: 'admin@example.com' },
+        adminRecord: { id: 'admin-row-1', role: 'admin' },
+        adminPermissions: [{ permission: 'canOverrideRecruitmentEndorsement' }],
+        approvalRecord: endorsementApproval,
+        recruitmentSettings,
+      });
+      try {
+        const res = await handleProcessApprovalDecision(
+          createRequest(
+            {
+              action: 'submit_decision',
+              approval_id: APPROVAL_ID,
+              decision: 'approved',
+              notes: 'Leader confirmed verbally after Sunday service',
+              attestation_answers: {
+                leader_full_name: 'Leader Name',
+                recommendation_decision: 'Highly Recommended',
+              },
+            },
+            'Bearer valid-admin-jwt',
+          ),
+        );
+        assertEquals(res.status, 200);
+
+        const metadataPatch = okMock.calls.find(
+          (call) => call.path === '/rest/v1/approval_requests' && call.method === 'PATCH',
+        );
+        const patchedMeta = (metadataPatch?.body as { metadata?: Record<string, unknown> })
+          ?.metadata;
+        assertEquals(patchedMeta?.overridden_by_admin, true);
+        assertEquals(patchedMeta?.overridden_by_email, 'admin@example.com');
+        assertEquals(
+          patchedMeta?.override_reason,
+          'Leader confirmed verbally after Sunday service',
+        );
+
+        const auditInsert = okMock.calls.find(
+          (call) => call.path === '/rest/v1/admin_audit_logs' && call.method === 'POST',
+        );
+        const auditBody = auditInsert?.body as Record<string, unknown> | undefined;
+        assertEquals(auditBody?.action, 'override_dgroup_endorsement_fill_out');
+      } finally {
+        okMock.restore();
+      }
+    });
+  },
+);

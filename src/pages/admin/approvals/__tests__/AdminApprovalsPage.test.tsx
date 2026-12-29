@@ -936,4 +936,53 @@ describe('AdminApprovalsPage', () => {
 
     mockCan.mockReturnValue(true);
   });
+
+  it('shows Override & Fill Out Endorsement for pending recruitment_endorsement only when canOverrideRecruitmentEndorsement is granted', () => {
+    const pendingEndorsement = {
+      ...mockRequests[0],
+      id: 'req-pending-endorsement',
+      entity_type: 'recruitment_endorsement' as const,
+      title: 'DGroup Endorsement – Sample Applicant',
+      assigned_to_email: 'leader@example.com',
+      metadata: { leader_name: 'Test Leader' },
+    };
+
+    mockUseApprovalRequestsQuery.mockReturnValue({
+      data: [pendingEndorsement],
+      isLoading: false,
+      isError: false,
+      error: null,
+      refetch: mockRefetch,
+    });
+
+    // Authorized admin sees Override & Fill Out Endorsement (and NOT raw Approve Request)
+    mockCan.mockImplementation((perm: string) => perm === 'canOverrideRecruitmentEndorsement');
+    const { unmount } = renderWithClient(<AdminApprovalsPage />);
+    fireEvent.click(screen.getByRole('button', { name: /^(Override|Review)$/i }));
+
+    const overrideBtn = screen.getByRole('button', { name: /Override & Fill Out Endorsement/i });
+    expect(overrideBtn).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Approve Request/i })).not.toBeInTheDocument();
+
+    fireEvent.click(overrideBtn);
+    expect(
+      screen.getByRole('heading', { name: /Override DGroup Endorsement/i }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Close dialog$/i }));
+    unmount();
+
+    // Admin without canOverrideRecruitmentEndorsement sees read-only notice
+    mockCan.mockImplementation((perm: string) => perm === 'canWriteAdminData');
+    renderWithClient(<AdminApprovalsPage />);
+    fireEvent.click(screen.getByRole('button', { name: /^(Override|Review)$/i }));
+
+    expect(
+      screen.queryByRole('button', { name: /Override & Fill Out Endorsement/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/overridden by an administrator with endorsement override permission/i),
+    ).toBeInTheDocument();
+
+    mockCan.mockReturnValue(true);
+  });
 });

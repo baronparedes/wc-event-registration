@@ -1,4 +1,4 @@
-import { CheckCircle2, XCircle } from 'lucide-react';
+import { CheckCircle2, ShieldAlert, XCircle } from 'lucide-react';
 
 import { AlertBanner, Avatar, Badge, Button, Dialog } from '@/components/ui';
 import {
@@ -22,6 +22,8 @@ export interface ApprovalInspectDialogProps {
   onClose: () => void;
   canDelegate?: boolean;
   canDecide?: boolean;
+  canOverrideEndorsement?: boolean;
+  onOpenEndorsementOverride?: () => void;
   isOverrideDecision?: boolean;
   isSuperAdminProtected?: boolean;
   slodUsers: SlodUserItem[];
@@ -42,6 +44,8 @@ export function ApprovalInspectDialog({
   onClose,
   canDelegate = true,
   canDecide = true,
+  canOverrideEndorsement = false,
+  onOpenEndorsementOverride,
   isOverrideDecision = false,
   isSuperAdminProtected = false,
   slodUsers,
@@ -59,6 +63,25 @@ export function ApprovalInspectDialog({
   if (!request) return null;
 
   const isPending = request.status === 'pending';
+  const isEndorsement = request.entity_type === 'recruitment_endorsement';
+  const isPendingEndorsement = isPending && isEndorsement;
+  const endorsementOverrideInfo =
+    isEndorsement && request.metadata?.overridden_by_admin
+      ? {
+          overriddenByEmail:
+            typeof request.metadata.overridden_by_email === 'string'
+              ? request.metadata.overridden_by_email
+              : request.decided_by_email,
+          overriddenAt:
+            typeof request.metadata.overridden_at === 'string'
+              ? request.metadata.overridden_at
+              : request.decided_at,
+          overrideReason:
+            typeof request.metadata.override_reason === 'string'
+              ? request.metadata.override_reason
+              : request.decision_notes,
+        }
+      : null;
 
   return (
     <Dialog isOpen={Boolean(request)} onClose={onClose} size="4xl">
@@ -133,7 +156,15 @@ export function ApprovalInspectDialog({
                   'access_token',
                   'token_expires_at',
                   'token',
-                  ...(isEndorsement ? ['attestation_answers'] : []),
+                  ...(isEndorsement
+                    ? [
+                        'attestation_answers',
+                        'overridden_by_admin',
+                        'overridden_by_email',
+                        'overridden_at',
+                        'override_reason',
+                      ]
+                    : []),
                 ].includes(key) &&
                 val != null &&
                 val !== '',
@@ -197,8 +228,11 @@ export function ApprovalInspectDialog({
           })()}
 
         {/* Endorsement Questionnaire Results Grouped by Approval Sequence */}
-        {request.entity_type === 'recruitment_endorsement' && attestationAnswers && (
-          <RecruitmentEndorsementInspectSection attestationAnswers={attestationAnswers} />
+        {isEndorsement && attestationAnswers && (
+          <RecruitmentEndorsementInspectSection
+            attestationAnswers={attestationAnswers}
+            overrideInfo={endorsementOverrideInfo}
+          />
         )}
 
         {/* Decision Record */}
@@ -217,8 +251,24 @@ export function ApprovalInspectDialog({
           </div>
         )}
 
-        {/* Explicit Admin Override Warning */}
-        {isPending && canDecide && isOverrideDecision && (
+        {/* Pending Endorsement Override Notice */}
+        {isPendingEndorsement && canOverrideEndorsement && (
+          <AlertBanner
+            variant="warning"
+            title="DGroup Leader Endorsement Required"
+            description="DGroup endorsements are normally completed by the DGroup Leader via their email link. Because you have override permission, you can fill out and submit the endorsement questionnaire on the leader’s behalf."
+          />
+        )}
+
+        {isPendingEndorsement && !canOverrideEndorsement && (
+          <div className="rounded-xl border border-border bg-surface-subtle p-3.5 text-xs text-muted">
+            DGroup endorsements must be completed by the DGroup Leader via their email link, or
+            overridden by an administrator with endorsement override permission.
+          </div>
+        )}
+
+        {/* Explicit Admin Override Warning (non-endorsement approvals) */}
+        {isPending && !isPendingEndorsement && canDecide && isOverrideDecision && (
           <AlertBanner
             variant="warning"
             title="Overriding Assigned Approver"
@@ -239,8 +289,8 @@ export function ApprovalInspectDialog({
           />
         )}
 
-        {/* Decision Notes Input */}
-        {isPending && canDecide && (
+        {/* Decision Notes Input (non-endorsement approvals) */}
+        {isPending && !isPendingEndorsement && canDecide && (
           <div>
             <label
               htmlFor="admin-decision-notes"
@@ -262,7 +312,7 @@ export function ApprovalInspectDialog({
           </div>
         )}
 
-        {isPending && !canDecide && (
+        {isPending && !isPendingEndorsement && !canDecide && (
           <div className="rounded-xl border border-border bg-surface-subtle p-3.5 text-xs text-muted">
             {(() => {
               if (isSuperAdminProtected) {
@@ -280,14 +330,31 @@ export function ApprovalInspectDialog({
       <Dialog.Footer>
         <Button
           type="button"
-          variant={isPending && canDecide ? 'outline' : 'primaryOutline'}
+          variant={
+            (isPending && !isPendingEndorsement && canDecide) ||
+            (isPendingEndorsement && canOverrideEndorsement)
+              ? 'outline'
+              : 'primaryOutline'
+          }
           disabled={isSubmitting}
           onClick={onClose}
         >
           Close
         </Button>
 
-        {isPending && canDecide && (
+        {isPendingEndorsement && canOverrideEndorsement && onOpenEndorsementOverride && (
+          <Button
+            type="button"
+            variant="accent"
+            disabled={isSubmitting}
+            onClick={onOpenEndorsementOverride}
+          >
+            <ShieldAlert className="mr-1.5 h-4 w-4" />
+            Override &amp; Fill Out Endorsement
+          </Button>
+        )}
+
+        {isPending && !isPendingEndorsement && canDecide && (
           <>
             <Button
               type="button"

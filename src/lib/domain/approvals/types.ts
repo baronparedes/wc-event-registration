@@ -54,6 +54,7 @@ export interface ApprovalReviewData {
 export interface SubmitApprovalDecisionInput {
   token?: string;
   approval_id?: string;
+  application_id?: string;
   decision: 'approved' | 'rejected';
   notes?: string | null;
   reviewer_email?: string | null;

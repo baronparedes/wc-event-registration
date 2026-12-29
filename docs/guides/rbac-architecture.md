@@ -76,6 +76,7 @@ Custom roles created by Super Admins have `is_system = false` and `is_assignable
 | `canManageAppAccess`                  |      Yes      |   Yes   |   No   |  Yes  |  No   |   No    |
 | `canReviewRecruitment`                |      Yes      |   Yes   |  Yes   |  Yes  |  No   |   No    |
 | `canManageRecruitment`                |      Yes      |   Yes   |   No   |  Yes  |  No   |   No    |
+| `canOverrideRecruitmentEndorsement`   |      Yes      |   Yes   |   No   |  No   |  No   |   No    |
 | `canDeployRecruitment`                |      Yes      |   Yes   |  Yes   |  No   |  No   |   No    |
 | `canSubmitRecruitmentApplication`     |      Yes      |   Yes   |   No   |  Yes  |  No   |   Yes   |
 

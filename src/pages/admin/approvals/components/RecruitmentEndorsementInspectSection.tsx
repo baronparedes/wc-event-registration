@@ -1,13 +1,24 @@
-import { Badge } from '@/components/ui';
+import { ShieldAlert } from 'lucide-react';
+
+import { AlertBanner, Badge } from '@/components/ui';
+import { formatDateTime } from '@/lib/infrastructure';
 
 import { ENDORSEMENT_GROUPS, renderEndorsementAnswerValue } from './helpers';
 
+export interface EndorsementOverrideProvenance {
+  overriddenByEmail?: string | null;
+  overriddenAt?: string | null;
+  overrideReason?: string | null;
+}
+
 export interface RecruitmentEndorsementInspectSectionProps {
   attestationAnswers: Record<string, unknown>;
+  overrideInfo?: EndorsementOverrideProvenance | null;
 }
 
 export function RecruitmentEndorsementInspectSection({
   attestationAnswers,
+  overrideInfo,
 }: RecruitmentEndorsementInspectSectionProps) {
   const mappedKeys = new Set(ENDORSEMENT_GROUPS.flatMap((g) => g.questions.map((q) => q.key)));
   const extraEntries = Object.entries(attestationAnswers).filter(
@@ -16,17 +27,54 @@ export function RecruitmentEndorsementInspectSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between border-b border-border pb-2 pt-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2 pt-1">
         <div>
           <h4 className="font-heading text-sm font-bold text-text">
             DGroup Leader Endorsement Questionnaire
           </h4>
           <p className="text-xs text-muted">
-            Observations submitted by the DGroup Leader grouped by the endorsement sequence.
+            {overrideInfo
+              ? 'Observations recorded via admin override on behalf of the DGroup Leader.'
+              : 'Observations submitted by the DGroup Leader grouped by the endorsement sequence.'}
           </p>
         </div>
-        <Badge variant="outline">5 Sections</Badge>
+        <div className="flex items-center gap-1.5">
+          {overrideInfo && (
+            <Badge variant="accent" className="gap-1">
+              <ShieldAlert className="h-3 w-3" />
+              <span>Admin Override</span>
+            </Badge>
+          )}
+          <Badge variant="outline">5 Sections</Badge>
+        </div>
       </div>
+
+      {overrideInfo && (
+        <AlertBanner
+          variant="warning"
+          title="Submitted via Admin Override"
+          description={
+            <div className="space-y-1 text-xs">
+              <p>
+                Filled out on behalf of the DGroup Leader by{' '}
+                <strong className="font-semibold text-text">
+                  {overrideInfo.overriddenByEmail || 'an administrator'}
+                </strong>
+                {overrideInfo.overriddenAt
+                  ? ` on ${formatDateTime(overrideInfo.overriddenAt)}`
+                  : ''}
+                .
+              </p>
+              {overrideInfo.overrideReason && (
+                <p>
+                  <span className="font-semibold text-text">Override Reason:</span>{' '}
+                  {overrideInfo.overrideReason}
+                </p>
+              )}
+            </div>
+          }
+        />
+      )}
 
       {ENDORSEMENT_GROUPS.map((group) => {
         const groupEntries = group.questions

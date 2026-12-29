@@ -106,6 +106,40 @@ describe('useSubmitApprovalDecisionMutation', () => {
     });
   });
 
+  it('invalidates recruitment queries when attestation_answers are submitted', async () => {
+    const mockResponse: ApprovalDecisionResponse = {
+      success: true,
+      message: 'Endorsed',
+      status: 'approved',
+    };
+    vi.mocked(submitApprovalDecision).mockResolvedValue(mockResponse);
+
+    const queryClient = new QueryClient();
+    const invalidateQueriesSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    const { result } = renderHook(() => useSubmitApprovalDecisionMutation(), {
+      wrapper: createWrapper(queryClient),
+    });
+
+    result.current.mutate({
+      approval_id: 'req-endorsement',
+      decision: 'approved',
+      notes: 'Verbal confirmation',
+      attestation_answers: { leader_full_name: 'Test Leader' },
+    });
+
+    await waitFor(() => {
+      expect(result.current.isSuccess).toBe(true);
+    });
+
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: ['admin-recruitment-applications'],
+    });
+    expect(invalidateQueriesSpy).toHaveBeenCalledWith({
+      queryKey: ['admin-recruitment-application'],
+    });
+  });
+
   it('handles error state properly', async () => {
     const error = new Error('Failed to submit decision');
     vi.mocked(submitApprovalDecision).mockRejectedValue(error);

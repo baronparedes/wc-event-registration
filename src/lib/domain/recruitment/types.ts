@@ -456,6 +456,10 @@ export type EndorsementRecord = {
   assigned_to_email?: string | null;
   created_at?: string | null;
   attestation_answers?: Record<string, unknown> | null;
+  overridden_by_admin?: boolean;
+  overridden_by_email?: string | null;
+  overridden_at?: string | null;
+  override_reason?: string | null;
 };
 
 export type RecruitmentApplicationDetail = {

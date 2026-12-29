@@ -113,22 +113,33 @@ export function validateEndorsementAnswers(
   return { ok: true, visibleAnswers };
 }
 
+export interface EndorsementOverrideMetadata {
+  overridden_by_admin: true;
+  overridden_by_email: string | null;
+  overridden_at: string;
+  override_reason: string;
+}
+
 export async function persistEndorsementAnswers(
   supabase: SupabaseClient,
   approval: ApprovalRequestRow,
   validatedAnswers: Record<string, unknown>,
   corsHeaders: Record<string, string>,
+  overrideMetadata?: EndorsementOverrideMetadata,
 ): Promise<{ ok: true } | { ok: false; response: Response }> {
   const existingMetadata =
     (asRecord(approval.metadata) as Record<string, Json | undefined> | null) ?? {};
 
+  const nextMetadata: Record<string, Json | undefined> = {
+    ...existingMetadata,
+    attestation_answers: JSON.parse(JSON.stringify(validatedAnswers)) as Json,
+    ...(overrideMetadata ?? {}),
+  };
+
   const { data: updatedApproval, error: metadataError } = await supabase
     .from('approval_requests')
     .update({
-      metadata: {
-        ...existingMetadata,
-        attestation_answers: JSON.parse(JSON.stringify(validatedAnswers)) as Json,
-      },
+      metadata: nextMetadata,
     })
     .eq('id', approval.id)
     .eq('status', 'pending')

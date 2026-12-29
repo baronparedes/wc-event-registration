@@ -606,6 +606,14 @@ export async function fetchAdminRecruitmentApplicationDetail(
         }
       }
 
+      const overriddenByAdmin = Boolean(rawMeta?.overridden_by_admin);
+      const overriddenByEmail =
+        typeof rawMeta?.overridden_by_email === 'string' ? rawMeta.overridden_by_email : null;
+      const overriddenAt =
+        typeof rawMeta?.overridden_at === 'string' ? rawMeta.overridden_at : null;
+      const overrideReason =
+        typeof rawMeta?.override_reason === 'string' ? rawMeta.override_reason : null;
+
       dgroupEndorsementHistory.push(
         normalizeEndorsementRecord({
           approval_id: approvalData.id,
@@ -616,6 +624,14 @@ export async function fetchAdminRecruitmentApplicationDetail(
           assigned_to_email: approvalData.assigned_to_email,
           created_at: approvalData.created_at ?? '',
           attestation_answers: attestationAnswers,
+          ...(overriddenByAdmin
+            ? {
+                overridden_by_admin: true,
+                overridden_by_email: overriddenByEmail,
+                overridden_at: overriddenAt,
+                override_reason: overrideReason,
+              }
+            : {}),
         }),
       );
     }

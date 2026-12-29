@@ -8,7 +8,7 @@ import type { RecruitmentApplication } from '@/lib/domain/recruitment';
 import { DGroupEndorsementPanel } from '../DGroupEndorsementPanel';
 
 const mockMutateAsync = vi.fn().mockResolvedValue({ success: true });
-const mockCan = vi.fn(() => true);
+const mockCan = vi.fn<(perm: string) => boolean>(() => true);
 
 vi.mock('@/hooks/domain/auth', () => ({
   useAdminAuthQuery: () => ({
@@ -272,11 +272,11 @@ describe('DGroupEndorsementPanel', () => {
     );
   });
 
-  it('hides Resend Endorsement Link and Change DGroup Leader for read-only reviewers', () => {
-    mockCan.mockReturnValueOnce(false);
+  it('hides Resend Endorsement Link, Change DGroup Leader, and Override & Fill Out for read-only reviewers', () => {
+    mockCan.mockReturnValue(false);
     renderPanel(
       <DGroupEndorsementPanel
-        application={mockApplication}
+        application={{ ...mockApplication, dgroup_approval_id: 'approval-1' }}
         endorsement={{ approval_id: 'approval-1', status: 'pending' }}
       />,
     );
@@ -285,5 +285,57 @@ describe('DGroupEndorsementPanel', () => {
       screen.queryByRole('button', { name: /Resend Endorsement Link/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Change DGroup Leader/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Override & Fill Out/i })).not.toBeInTheDocument();
+    mockCan.mockReturnValue(true);
+  });
+
+  it('shows Override & Fill Out button only when canOverrideRecruitmentEndorsement is granted and opens dialog on click', async () => {
+    const user = userEvent.setup();
+    const pendingWithApproval = { ...mockApplication, dgroup_approval_id: 'appr-pending-1' };
+
+    mockCan.mockImplementation((perm: string) => perm === 'canOverrideRecruitmentEndorsement');
+    const { rerender } = renderPanel(<DGroupEndorsementPanel application={pendingWithApproval} />);
+    const overrideBtn = screen.getByRole('button', { name: /Override & Fill Out/i });
+    expect(overrideBtn).toBeInTheDocument();
+
+    await user.click(overrideBtn);
+    expect(
+      screen.getByRole('heading', { name: /Override DGroup Endorsement/i }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Close dialog$/i }));
+
+    mockCan.mockImplementation((perm: string) => perm === 'canManageRecruitment');
+    rerender(
+      <QueryClientProvider client={new QueryClient()}>
+        <DGroupEndorsementPanel application={pendingWithApproval} />
+      </QueryClientProvider>,
+    );
+    expect(screen.queryByRole('button', { name: /Override & Fill Out/i })).not.toBeInTheDocument();
+
+    mockCan.mockImplementation(() => true);
+  });
+
+  it('displays Admin Override provenance banner when endorsement was submitted via override', () => {
+    const endorsedApp = { ...mockApplication, dgroup_approval_id: 'appr-override-1' };
+    renderPanel(
+      <DGroupEndorsementPanel
+        application={endorsedApp}
+        endorsement={{
+          approval_id: 'appr-override-1',
+          status: 'approved',
+          overridden_by_admin: true,
+          overridden_by_email: 'admin@example.com',
+          overridden_at: '2026-12-29T10:00:00Z',
+          override_reason: 'Leader confirmed verbally',
+          attestation_answers: {
+            leader_full_name: 'Test Barnabas Leader',
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Admin Override')).toBeInTheDocument();
+    expect(screen.getByText(/Submitted via Admin Override/i)).toBeInTheDocument();
+    expect(screen.getByText(/Leader confirmed verbally/i)).toBeInTheDocument();
   });
 });
