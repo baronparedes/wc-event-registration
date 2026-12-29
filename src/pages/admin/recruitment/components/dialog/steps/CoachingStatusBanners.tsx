@@ -11,7 +11,6 @@ interface CoachingStatusBannersProps {
   application: RecruitmentApplication;
   isCompletedStep: boolean;
   isDGroupEndorsed: boolean;
-  canOverrideGate: boolean;
   isPending: boolean;
   onRequestSchedule: (options: {
     scheduledAt: string;
@@ -27,7 +26,6 @@ export function CoachingStatusBanners({
   application,
   isCompletedStep,
   isDGroupEndorsed,
-  canOverrideGate,
   isPending,
   onRequestSchedule,
 }: CoachingStatusBannersProps) {
@@ -103,19 +101,23 @@ export function CoachingStatusBanners({
         </div>
       )}
 
-      {!isCompletedStep && stepNumber === 4 && !isDGroupEndorsed && (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text space-y-1">
-          <p className="font-semibold text-amber-700 flex items-center gap-1.5">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            DGroup Leader Endorsement Pending
-          </p>
-          <p className="text-muted text-[11px]">
-            Pastoral / DGroup endorsement from{' '}
-            <strong>{application.dgroup_info.leader_name}</strong> is required before observation.
-            {!canOverrideGate && ' Completing this step is locked until endorsement is approved.'}
-          </p>
-        </div>
-      )}
+      {!isCompletedStep &&
+        stepNumber >= 4 &&
+        !isDGroupEndorsed &&
+        application.application_type !== 'reactivation_orientation' && (
+          <div className="space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text">
+            <p className="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              DGroup Leader Endorsement Pending
+            </p>
+            <p className="text-[11px] text-muted">
+              Pastoral / DGroup endorsement from{' '}
+              <strong>{application.dgroup_info.leader_name}</strong> is required before observation.
+              Scheduling and completing this stage is locked until endorsement is approved (or
+              overridden in the DGroup Endorsement tab).
+            </p>
+          </div>
+        )}
     </>
   );
 }

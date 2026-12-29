@@ -99,9 +99,12 @@ describe('DGroupEndorsementPanel', () => {
     expect(screen.getByText('Pending Leader Review')).toBeInTheDocument();
     expect(screen.getByText(/Awaiting DGroup Leader Endorsement/i)).toBeInTheDocument();
 
-    const resendBtn = screen.getByRole('button', { name: /Resend Endorsement Link/i });
+    const resendBtn = screen.getByRole('button', { name: /Resend Endorsement Email/i });
     expect(resendBtn).toBeInTheDocument();
     await user.click(resendBtn);
+
+    expect(screen.getByRole('heading', { name: /Resend Endorsement Email/i })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Resend Email$/i }));
 
     expect(mockMutateAsync).toHaveBeenCalledWith({
       action: 'resend_endorsement',
@@ -272,7 +275,7 @@ describe('DGroupEndorsementPanel', () => {
     );
   });
 
-  it('hides Resend Endorsement Link, Change DGroup Leader, and Override & Fill Out for read-only reviewers', () => {
+  it('hides Resend Endorsement Email, Change DGroup Leader, and Override & Fill Out for read-only reviewers', () => {
     mockCan.mockReturnValue(false);
     renderPanel(
       <DGroupEndorsementPanel
@@ -282,7 +285,7 @@ describe('DGroupEndorsementPanel', () => {
     );
 
     expect(
-      screen.queryByRole('button', { name: /Resend Endorsement Link/i }),
+      screen.queryByRole('button', { name: /Resend Endorsement Email/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Change DGroup Leader/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Override & Fill Out/i })).not.toBeInTheDocument();

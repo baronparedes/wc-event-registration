@@ -137,13 +137,128 @@ describe('RecruitmentDetailDialog - Navigation & Profile Tabs', () => {
       screen.getByRole('heading', { name: 'Test Timothy Paul (Test Tim)' }),
     ).toBeInTheDocument();
     expect(screen.getAllByText('Usher').length).toBeGreaterThan(0);
-    expect(screen.getByText('Step 4: Observation')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /9-step pipeline/i })).toBeInTheDocument();
+    expect(screen.getAllByText('Step 4: Observation').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/9-step pipeline/i)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^observation$/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /biblical survey/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /dgroup endorsement/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /applicant profile/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /transaction history/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /interview form/i })).toBeInTheDocument();
+  });
+
+  it('collapses and expands the desktop navigation sidebar via the header toggle', async () => {
+    const user = userEvent.setup();
+    renderDialog(
+      <RecruitmentApplicantDetailDialog
+        application={mockApplication}
+        isOpen={true}
+        onClose={onClose}
+      />,
+    );
+
+    const collapseBtn = screen.getByRole('button', { name: /collapse navigation menu/i });
+    expect(collapseBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText(/forms & records/i)).toBeInTheDocument();
+
+    await user.click(collapseBtn);
+
+    const expandBtn = screen.getByRole('button', { name: /expand navigation menu/i });
+    expect(expandBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByText(/forms & records/i)).not.toBeInTheDocument();
+
+    await user.click(expandBtn);
+    expect(screen.getByText(/forms & records/i)).toBeInTheDocument();
+  });
+
+  it('opens mobile navigation drawer, switches section, and auto-closes on selection', async () => {
+    const user = userEvent.setup();
+    renderDialog(
+      <RecruitmentApplicantDetailDialog
+        application={mockApplication}
+        isOpen={true}
+        onClose={onClose}
+      />,
+    );
+
+    const openDrawerBtn = screen.getByRole('button', { name: /open navigation menu/i });
+    expect(openDrawerBtn).toHaveAttribute('aria-expanded', 'false');
+    await user.click(openDrawerBtn);
+
+    const drawer = screen.getByRole('region', { name: /recruitment navigation drawer/i });
+    expect(drawer).toBeInTheDocument();
+
+    await user.click(within(drawer).getByRole('tab', { name: /biblical survey/i }));
+
+    expect(
+      screen.queryByRole('region', { name: /recruitment navigation drawer/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText('Doctrinal Survey Score')).toBeInTheDocument();
+
+    // Re-open drawer and close via close button
+    await user.click(screen.getByRole('button', { name: /open navigation menu/i }));
+    await user.click(screen.getByRole('button', { name: /close navigation menu/i }));
+    expect(
+      screen.queryByRole('region', { name: /recruitment navigation drawer/i }),
+    ).not.toBeInTheDocument();
+
+    // Re-open drawer and close via backdrop overlay
+    await user.click(screen.getByRole('button', { name: /open navigation menu/i }));
+    await user.click(screen.getByRole('button', { name: /close navigation overlay/i }));
+    expect(
+      screen.queryByRole('region', { name: /recruitment navigation drawer/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('opens and closes Share / Print dialog and renders fallback state when loading by applicationId', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderDialog(
+      <RecruitmentApplicantDetailDialog
+        application={mockApplication}
+        isOpen={true}
+        onClose={onClose}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /share \/ print/i }));
+    expect(
+      screen.getByRole('heading', { name: /share \/ print applicant info/i }),
+    ).toBeInTheDocument();
+    const closeButtons = screen.getAllByRole('button', { name: /close dialog/i });
+    await user.click(closeButtons[closeButtons.length - 1]);
+
+    // Switch to Evaluation Form record tab
+    await user.click(screen.getByRole('tab', { name: /evaluation form/i }));
+
+    // Test loading fallback when opened with applicationId and no data yet
+    mockDetailQuery.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+    });
+    rerender(
+      <RecruitmentApplicantDetailDialog
+        application={null}
+        applicationId="app-missing"
+        isOpen={true}
+        onClose={onClose}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Recruitment Applicant' })).toBeInTheDocument();
+
+    // Test error fallback when loading finished with no application data
+    mockDetailQuery.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+    });
+    rerender(
+      <RecruitmentApplicantDetailDialog
+        application={null}
+        applicationId="app-missing"
+        isOpen={true}
+        onClose={onClose}
+      />,
+    );
+    expect(screen.getByText('Unable to load recruitment applicant details.')).toBeInTheDocument();
   });
 
   it('switches to Interview Form tab from Step 2 summary card', async () => {
@@ -308,7 +423,7 @@ describe('RecruitmentDetailDialog - Navigation & Profile Tabs', () => {
 
     await user.click(screen.getByRole('tab', { name: /applicant profile/i }));
 
-    expect(screen.getByText('Endorsed')).toBeInTheDocument();
+    expect(screen.getAllByText('Endorsed').length).toBeGreaterThanOrEqual(1);
     expect(
       screen.queryByRole('button', { name: /Resend Endorsement Email/i }),
     ).not.toBeInTheDocument();
@@ -453,7 +568,7 @@ describe('RecruitmentDetailDialog - Navigation & Profile Tabs', () => {
 
     expect(screen.getByText('DGroup & Leader Information')).toBeInTheDocument();
     expect(screen.getAllByText('Test Paul Mentor').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Endorsed')).toBeInTheDocument();
+    expect(screen.getAllByText('Endorsed').length).toBeGreaterThanOrEqual(1);
   });
 
   it('allows archiving an active applicant with notes', async () => {

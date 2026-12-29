@@ -16,6 +16,7 @@ import { CancelScheduleConfirmDialog } from './CancelScheduleConfirmDialog';
 import { CompleteStepConfirmDialog } from './CompleteStepConfirmDialog';
 import {
   type ScheduleActionKind,
+  type ScheduleConfirmPayload,
   ScheduleSessionConfirmDialog,
 } from './ScheduleSessionConfirmDialog';
 
@@ -78,7 +79,7 @@ interface PipelineConfirmDialogsProps {
   isUpdateStagePending: boolean;
   isDeployPending: boolean;
   onCloseSchedule: () => void;
-  onConfirmSchedule: () => void;
+  onConfirmSchedule: (payload: ScheduleConfirmPayload) => void;
   onCloseComplete: () => void;
   onConfirmComplete: (completionComment?: string) => void;
   onCloseDeploy: () => void;

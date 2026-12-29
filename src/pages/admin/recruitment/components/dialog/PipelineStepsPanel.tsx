@@ -30,6 +30,8 @@ import {
   PipelineConfirmDialogs,
 } from './PipelineConfirmDialogs';
 import { PipelineStepHeader, PipelineStepperNav } from './PipelineStepperNav';
+import type { ScheduleConfirmPayload } from './ScheduleSessionConfirmDialog';
+import { isStep3CompletedInParallel as checkStep3CompletedInParallel } from './pipelineStepUtils';
 import {
   Step1SurveyReviewPanel,
   Step7VmtRegistrationPanel,
@@ -64,6 +66,9 @@ interface PipelineStepsPanelProps {
   evaluationSheets?: RecruitmentEvaluationSheet[];
   evaluationTemplates?: EvaluationTemplatesMap | null;
   onOpenEvaluationTab?: () => void;
+  selectedStep?: RecruitmentStepNumber;
+  onSelectStep?: (step: RecruitmentStepNumber) => void;
+  hideStepperNav?: boolean;
 }
 
 export function PipelineStepsPanel({
@@ -77,8 +82,14 @@ export function PipelineStepsPanel({
   evaluationSheets = [],
   evaluationTemplates,
   onOpenEvaluationTab,
+  selectedStep: controlledSelectedStep,
+  onSelectStep: onControlledSelectStep,
+  hideStepperNav = false,
 }: PipelineStepsPanelProps) {
-  const [selectedStep, setSelectedStep] = useState<RecruitmentStepNumber>(application.current_step);
+  const [internalSelectedStep, setInternalSelectedStep] = useState<RecruitmentStepNumber>(
+    application.current_step,
+  );
+  const selectedStep = controlledSelectedStep ?? internalSelectedStep;
   const navigate = useNavigate();
   const { can } = useAdminAuthQuery();
 
@@ -93,17 +104,7 @@ export function PipelineStepsPanel({
   const [isPendingDeployConfirm, setIsPendingDeployConfirm] = useState(false);
   const [isCancelScheduleOpen, setIsCancelScheduleOpen] = useState(false);
 
-  const latestStep3Tx = transactions
-    .filter((t) => t.step_number === 3)
-    .sort((a, b) => {
-      if (a.attempt_number !== b.attempt_number) return b.attempt_number - a.attempt_number;
-      if (a.created_at > b.created_at) return -1;
-      if (a.created_at < b.created_at) return 1;
-      return 0;
-    })[0];
-
-  const isStep3CompletedInParallel =
-    application.current_step === 2 && latestStep3Tx?.status === 'completed';
+  const isStep3CompletedInParallel = checkStep3CompletedInParallel(application, transactions);
 
   const isCurrentActiveStep = application.current_step === selectedStep;
   const isCompletedStep =
@@ -117,7 +118,6 @@ export function PipelineStepsPanel({
   const isFutureStep = !isCompletedStep && !isActionableStep;
 
   const canManageRecruitment = can('canManageRecruitment');
-  const canOverrideGate = canManageRecruitment;
   const isDGroupEndorsed =
     endorsement?.status === 'approved' ||
     Boolean(application.dgroup_approval_id && endorsement?.attestation_answers);
@@ -125,7 +125,11 @@ export function PipelineStepsPanel({
   const canDeploy = isActionableStep && selectedStep === 9 && can('canDeployRecruitment');
 
   const handleStepSelect = (stepNum: RecruitmentStepNumber) => {
-    setSelectedStep(stepNum);
+    if (onControlledSelectStep) {
+      onControlledSelectStep(stepNum);
+    } else {
+      setInternalSelectedStep(stepNum);
+    }
     setPendingScheduleAction(null);
     setPendingCompleteOptions(null);
     setIsPendingDeployConfirm(false);
@@ -199,12 +203,12 @@ export function PipelineStepsPanel({
     );
   };
 
-  const handleConfirmSchedule = () => {
+  const handleConfirmSchedule = (payload: ScheduleConfirmPayload) => {
     if (!pendingScheduleAction) return;
     handleExecuteUpdateStage(pendingScheduleAction.status, pendingScheduleAction.action, {
-      scheduledAt: pendingScheduleAction.scheduledAt,
-      reviewerId: pendingScheduleAction.reviewerId,
-      reviewerName: pendingScheduleAction.reviewerName,
+      scheduledAt: payload.scheduledAt,
+      reviewerId: payload.reviewerId,
+      reviewerName: payload.reviewerName,
     });
   };
 
@@ -279,6 +283,7 @@ export function PipelineStepsPanel({
         selectedStep={selectedStep}
         isAllowedParallelStep={isAllowedParallelStep}
         isStep3CompletedInParallel={isStep3CompletedInParallel}
+        hideStepperTabs={hideStepperNav}
         onSelectStep={handleStepSelect}
       />
 
@@ -311,7 +316,6 @@ export function PipelineStepsPanel({
             isCompletedStep={isCompletedStep}
             isFutureStep={isFutureStep}
             canManage={canManageRecruitment}
-            canOverrideGate={canOverrideGate}
             isDGroupEndorsed={isDGroupEndorsed}
             isPending={updateStageMutation.isPending}
             onJumpToActive={() => handleStepSelect(application.current_step)}

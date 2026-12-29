@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
+import { createPortal } from 'react-dom';
+
 import { Calendar, ChevronDown, Clock, X } from 'lucide-react';
 import { DayPicker } from 'react-day-picker';
 import 'react-day-picker/style.css';
@@ -70,7 +72,6 @@ export function SundayDateTimePicker({
   monthsInFuture = 6,
   placeholder = 'Select Sunday date & time...',
   className = '',
-  align = 'left',
   popoverClassName = '',
 }: SundayDateTimePickerProps) {
   const generatedId = useId();
@@ -79,6 +80,7 @@ export function SundayDateTimePicker({
 
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
 
   const { datePart, timePart } = parseDateTimeParts(value);
 
@@ -102,23 +104,27 @@ export function SundayDateTimePicker({
     if (!isOpen) return;
 
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      const target = event.target as Node;
+      const isInsideContainer = containerRef.current?.contains(target) ?? false;
+      const isInsidePopover = popoverRef.current?.contains(target) ?? false;
+      if (!isInsideContainer && !isInsidePopover) {
         setIsOpen(false);
       }
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.stopPropagation();
         setIsOpen(false);
       }
     };
 
     document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, true);
 
     return () => {
       document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('keydown', handleKeyDown, true);
     };
   }, [isOpen]);
 
@@ -278,147 +284,159 @@ export function SundayDateTimePicker({
             </div>
           </button>
 
-          {/* Unified Date & Time Popover */}
-          {isOpen && (
-            <div
-              id={popoverId}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Select Sunday session date and time"
-              className={`absolute z-30 mt-2 w-[340px] max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-surface p-4 shadow-xl ${
-                align === 'right' ? 'right-0' : 'left-0'
-              } ${popoverClassName}`}
-            >
-              {/* Sunday Calendar */}
-              <DayPicker
-                className={calendarDayPickerClassName}
-                mode="single"
-                selected={selectedDate}
-                defaultMonth={selectedDate ?? new Date()}
-                disabled={disabledDays}
-                onSelect={handleDateSelect}
-              />
-
-              {/* Integrated Time Section (disabled until Sunday date is picked) */}
-              <div
-                className={`space-y-2 border-t border-border mt-3 pt-3 transition-opacity ${!datePart ? 'opacity-50' : 'opacity-100'}`}
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-1.5">
-                    <Clock
-                      className={`h-3.5 w-3.5 ${!datePart ? 'text-muted' : 'text-primary'}`}
-                      aria-hidden="true"
-                    />
-                    <span
-                      className={`text-xs font-semibold ${!datePart ? 'text-muted' : 'text-text'}`}
-                    >
-                      Session Time
-                    </span>
-                    {!datePart && (
-                      <span className="text-[10px] text-muted font-normal">(Pick date first)</span>
-                    )}
-                  </div>
-
-                  {/* 1-Click CCF Sunday Service Presets */}
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      disabled={isInactive || !datePart}
-                      onClick={() => handlePresetClick('09:00')}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition ${
-                        timePart === '09:00' && datePart
-                          ? 'bg-primary text-white'
-                          : 'bg-background text-muted hover:text-text border border-border/60'
-                      } ${!datePart ? 'cursor-not-allowed opacity-50' : ''}`}
-                    >
-                      9 AM
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isInactive || !datePart}
-                      onClick={() => handlePresetClick('12:00')}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition ${
-                        timePart === '12:00' && datePart
-                          ? 'bg-primary text-white'
-                          : 'bg-background text-muted hover:text-text border border-border/60'
-                      } ${!datePart ? 'cursor-not-allowed opacity-50' : ''}`}
-                    >
-                      12 NN
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isInactive || !datePart}
-                      onClick={() => handlePresetClick('15:00')}
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition ${
-                        timePart === '15:00' && datePart
-                          ? 'bg-primary text-white'
-                          : 'bg-background text-muted hover:text-text border border-border/60'
-                      }`}
-                    >
-                      3 PM
-                    </button>
-                  </div>
-                </div>
-
-                {/* Custom Time Input & AM/PM Toggle */}
-                <div className="flex items-center gap-1.5">
-                  <div
-                    className={`relative flex-1 flex items-center rounded-lg border bg-background px-2.5 py-1.5 ${
-                      !datePart
-                        ? 'border-border/60 bg-muted/10 cursor-not-allowed'
-                        : 'border-border focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20'
-                    }`}
-                  >
-                    <input
-                      id={`${pickerId}-time`}
-                      type="text"
-                      aria-label="Session Time"
-                      placeholder={!datePart ? 'Select a Sunday date first...' : 'e.g. 1:52 PM'}
-                      value={datePart ? timeInput : ''}
-                      onChange={handleTimeInputChange}
-                      onBlur={handleTimeInputBlur}
-                      disabled={isInactive || !datePart}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          handleTimeInputBlur();
-                        }
-                      }}
-                      className="w-full bg-transparent text-xs font-semibold text-text outline-none placeholder:text-muted/60 disabled:cursor-not-allowed disabled:opacity-60"
-                    />
-                  </div>
-
-                  <ButtonGroup<'AM' | 'PM'>
-                    value={datePart ? period : undefined}
-                    onChange={handlePeriodToggle}
-                    disabled={isInactive || !datePart}
-                    size="xs"
-                    ariaLabel="AM or PM"
-                    className="shrink-0"
-                    options={[
-                      { value: 'AM', label: 'AM' },
-                      { value: 'PM', label: 'PM' },
-                    ]}
-                  />
-                </div>
-              </div>
-
-              {/* Popover Footer */}
-              <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
-                <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
-                  Only upcoming Sundays
-                </span>
+          {/* Unified Date & Time Popover (portaled & viewport-centered to prevent modal/viewport overflow) */}
+          {isOpen &&
+            createPortal(
+              <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
                 <button
                   type="button"
+                  aria-label="Close date picker overlay"
+                  tabIndex={-1}
                   onClick={() => setIsOpen(false)}
-                  className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white shadow-xs transition hover:bg-primary/90"
+                  className="fixed inset-0 cursor-default bg-black/30 outline-none"
+                />
+                <div
+                  ref={popoverRef}
+                  id={popoverId}
+                  role="dialog"
+                  aria-modal="true"
+                  aria-label="Select Sunday session date and time"
+                  className={`relative z-10 w-[340px] max-w-[calc(100vw-2rem)] max-h-[calc(100vh-2rem)] overflow-y-auto rounded-2xl border border-border bg-surface p-4 shadow-xl ${popoverClassName}`}
                 >
-                  Done
-                </button>
-              </div>
-            </div>
-          )}
+                  {/* Sunday Calendar */}
+                  <DayPicker
+                    className={calendarDayPickerClassName}
+                    mode="single"
+                    selected={selectedDate}
+                    defaultMonth={selectedDate ?? new Date()}
+                    disabled={disabledDays}
+                    onSelect={handleDateSelect}
+                  />
+
+                  {/* Integrated Time Section (disabled until Sunday date is picked) */}
+                  <div
+                    className={`space-y-2 border-t border-border mt-3 pt-3 transition-opacity ${!datePart ? 'opacity-50' : 'opacity-100'}`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <Clock
+                          className={`h-3.5 w-3.5 ${!datePart ? 'text-muted' : 'text-primary'}`}
+                          aria-hidden="true"
+                        />
+                        <span
+                          className={`text-xs font-semibold ${!datePart ? 'text-muted' : 'text-text'}`}
+                        >
+                          Session Time
+                        </span>
+                        {!datePart && (
+                          <span className="text-[10px] text-muted font-normal">
+                            (Pick date first)
+                          </span>
+                        )}
+                      </div>
+
+                      {/* 1-Click CCF Sunday Service Presets */}
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={isInactive || !datePart}
+                          onClick={() => handlePresetClick('09:00')}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition ${
+                            timePart === '09:00' && datePart
+                              ? 'bg-primary text-white'
+                              : 'bg-background text-muted hover:text-text border border-border/60'
+                          } ${!datePart ? 'cursor-not-allowed opacity-50' : ''}`}
+                        >
+                          9 AM
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isInactive || !datePart}
+                          onClick={() => handlePresetClick('12:00')}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition ${
+                            timePart === '12:00' && datePart
+                              ? 'bg-primary text-white'
+                              : 'bg-background text-muted hover:text-text border border-border/60'
+                          } ${!datePart ? 'cursor-not-allowed opacity-50' : ''}`}
+                        >
+                          12 NN
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isInactive || !datePart}
+                          onClick={() => handlePresetClick('15:00')}
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-semibold transition ${
+                            timePart === '15:00' && datePart
+                              ? 'bg-primary text-white'
+                              : 'bg-background text-muted hover:text-text border border-border/60'
+                          }`}
+                        >
+                          3 PM
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Custom Time Input & AM/PM Toggle */}
+                    <div className="flex items-center gap-1.5">
+                      <div
+                        className={`relative flex-1 flex items-center rounded-lg border bg-background px-2.5 py-1.5 ${
+                          !datePart
+                            ? 'border-border/60 bg-muted/10 cursor-not-allowed'
+                            : 'border-border focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/20'
+                        }`}
+                      >
+                        <input
+                          id={`${pickerId}-time`}
+                          type="text"
+                          aria-label="Session Time"
+                          placeholder={!datePart ? 'Select a Sunday date first...' : 'e.g. 1:52 PM'}
+                          value={datePart ? timeInput : ''}
+                          onChange={handleTimeInputChange}
+                          onBlur={handleTimeInputBlur}
+                          disabled={isInactive || !datePart}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              handleTimeInputBlur();
+                            }
+                          }}
+                          className="w-full bg-transparent text-xs font-semibold text-text outline-none placeholder:text-muted/60 disabled:cursor-not-allowed disabled:opacity-60"
+                        />
+                      </div>
+
+                      <ButtonGroup<'AM' | 'PM'>
+                        value={datePart ? period : undefined}
+                        onChange={handlePeriodToggle}
+                        disabled={isInactive || !datePart}
+                        size="xs"
+                        ariaLabel="AM or PM"
+                        className="shrink-0"
+                        options={[
+                          { value: 'AM', label: 'AM' },
+                          { value: 'PM', label: 'PM' },
+                        ]}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Popover Footer */}
+                  <div className="mt-3 flex items-center justify-between border-t border-border pt-2.5">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] text-muted">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                      Only upcoming Sundays
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsOpen(false)}
+                      className="rounded-md bg-primary px-3 py-1 text-xs font-semibold text-white shadow-xs transition hover:bg-primary/90"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              </div>,
+              document.body,
+            )}
         </div>
       )}
 

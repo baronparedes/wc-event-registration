@@ -48,7 +48,7 @@ describe('ScheduleSessionConfirmDialog', () => {
     recruitmentNotes: 'Strong leadership and active in CCF for 5 years.',
   };
 
-  it('renders applicant info, step title, formatted session date & time, reviewer, and assigned role', () => {
+  it('renders applicant info, step title, interactive schedule & reviewer pickers, and assigned role', () => {
     renderWithClient(<ScheduleSessionConfirmDialog {...defaultProps} />);
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -59,8 +59,13 @@ describe('ScheduleSessionConfirmDialog', () => {
     expect(screen.getByText('Step 2: Interview')).toBeInTheDocument();
     expect(screen.getByText(/Sun, Nov 8, 2026 · 9:00 AM/i)).toBeInTheDocument();
     expect(screen.getByText('Aaron Atienza (Aey)')).toBeInTheDocument();
-    expect(screen.getByText('OIC')).toBeInTheDocument();
     expect(screen.getByText('Prayer Coach')).toBeInTheDocument();
+  });
+
+  it('disables confirm button when scheduledAt is empty on editable actions', () => {
+    renderWithClient(<ScheduleSessionConfirmDialog {...defaultProps} scheduledAt="" />);
+
+    expect(screen.getByRole('button', { name: /confirm & schedule/i })).toBeDisabled();
   });
 
   it('renders recruitment notes preview when provided', () => {
@@ -91,27 +96,33 @@ describe('ScheduleSessionConfirmDialog', () => {
     ).toBeInTheDocument();
   });
 
-  it('handles return_to_interview action kind', () => {
+  it('handles return_to_interview action kind in read-only confirmation mode', () => {
     renderWithClient(
       <ScheduleSessionConfirmDialog
         {...defaultProps}
+        scheduledAt=""
+        reviewer={null}
         actionKind="return_to_interview"
         stepNumber={3}
       />,
     );
 
     expect(screen.getByText('Confirm Return to Interview Schedule')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /confirm & return to interview/i }),
-    ).toBeInTheDocument();
+    expect(screen.getByText('To be scheduled in Step 2')).toBeInTheDocument();
+    expect(screen.getByText(/Unassigned \(Assign on service day\)/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /confirm & return to interview/i })).toBeEnabled();
   });
 
-  it('triggers onConfirm when confirm button is clicked', () => {
+  it('triggers onConfirm with schedule payload when confirm button is clicked', () => {
     const onConfirm = vi.fn();
     renderWithClient(<ScheduleSessionConfirmDialog {...defaultProps} onConfirm={onConfirm} />);
 
     fireEvent.click(screen.getByRole('button', { name: /confirm & schedule/i }));
-    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(onConfirm).toHaveBeenCalledWith({
+      scheduledAt: '2026-11-08T09:00',
+      reviewerId: 'rev-1',
+      reviewerName: 'Aaron Atienza (Aey)',
+    });
   });
 
   it('triggers onClose when cancel button is clicked', () => {

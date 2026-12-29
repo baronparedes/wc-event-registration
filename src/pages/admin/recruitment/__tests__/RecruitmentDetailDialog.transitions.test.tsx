@@ -281,6 +281,11 @@ describe('RecruitmentDetailDialog - Step Repeats & Return Transitions', () => {
       createMockDetailQueryValue({
         application: activeStep5Application,
         transactions: [mockStep5Tx],
+        dgroup_endorsement: {
+          approval_id: 'appr-1',
+          status: 'approved',
+          attestation_answers: { q1: true },
+        },
         isError: false,
       }),
     );
@@ -422,6 +427,11 @@ describe('RecruitmentDetailDialog - Step Repeats & Return Transitions', () => {
       createMockDetailQueryValue({
         application: activeStep4Application,
         transactions: [mockStep4Tx],
+        dgroup_endorsement: {
+          approval_id: 'appr-1',
+          status: 'approved',
+          attestation_answers: { q1: true },
+        },
         isError: false,
       }),
     );
@@ -445,7 +455,7 @@ describe('RecruitmentDetailDialog - Step Repeats & Return Transitions', () => {
     expect(screen.getByText('Confirm Re-Observation Schedule')).toBeInTheDocument();
     expect(
       screen.getByText(
-        'A new attempt session will be scheduled while preserving candidate pipeline history.',
+        'Select the date and reviewer for the new attempt while preserving pipeline history.',
       ),
     ).toBeInTheDocument();
 

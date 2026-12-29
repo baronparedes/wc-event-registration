@@ -75,6 +75,16 @@ describe('RecruitmentDetailDialog - Step Views, Survey, Endorsement & Notes', ()
   });
 
   it('renders Step 4 Observation controls in Pipeline tab and history in Transaction History tab', async () => {
+    mockDetailQuery.mockReturnValue(
+      createMockDetailQueryValue({
+        dgroup_endorsement: {
+          approval_id: 'appr-1',
+          status: 'approved',
+          attestation_answers: { q1: true },
+        },
+      }),
+    );
+
     renderDialog(
       <RecruitmentApplicantDetailDialog
         application={mockApplication}

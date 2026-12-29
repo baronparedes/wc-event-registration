@@ -226,13 +226,12 @@ describe('SundayDateTimePicker & Utils', () => {
       expect(screen.queryByText('Please select an upcoming Sunday')).not.toBeInTheDocument();
     });
 
-    it('applies right-aligned popover styling when align="right" is passed', () => {
+    it('renders portaled popover with custom popoverClassName and closes on overlay click', () => {
       render(
         <SundayDateTimePicker
           id="test-session"
           value="2026-11-08T09:00"
           onChange={vi.fn()}
-          align="right"
           popoverClassName="custom-popover"
         />,
       );
@@ -240,9 +239,57 @@ describe('SundayDateTimePicker & Utils', () => {
       fireEvent.click(screen.getByRole('button', { name: /Nov 8, 2026 · 9:00 AM/i }));
       const dialog = screen.getByRole('dialog');
       expect(dialog).toBeInTheDocument();
-      expect(dialog).toHaveClass('right-0');
       expect(dialog).toHaveClass('w-[340px]');
       expect(dialog).toHaveClass('custom-popover');
+
+      fireEvent.click(screen.getByRole('button', { name: /close date picker overlay/i }));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('supports Escape close, outside mousedown, 9 AM / 3 PM presets, AM/PM toggle, and invalid time blur recovery', () => {
+      const onChange = vi.fn();
+      render(
+        <SundayDateTimePicker
+          id="test-session"
+          value="2026-11-08T09:00"
+          onChange={onChange}
+          maxPastDays={7}
+        />,
+      );
+
+      // Clear via keyboard Enter
+      fireEvent.keyDown(screen.getByRole('button', { name: /clear session date and time/i }), {
+        key: 'Enter',
+      });
+      expect(onChange).toHaveBeenCalledWith('');
+
+      // Open popover and test presets + AM/PM toggle + invalid blur
+      fireEvent.click(screen.getByRole('button', { name: /Nov 8, 2026 · 9:00 AM/i }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '9 AM' }));
+      expect(onChange).toHaveBeenCalledWith('2026-11-08T09:00');
+
+      fireEvent.click(screen.getByRole('button', { name: '3 PM' }));
+      expect(onChange).toHaveBeenCalledWith('2026-11-08T15:00');
+
+      fireEvent.click(screen.getByRole('button', { name: 'AM' }));
+      expect(onChange).toHaveBeenCalledWith('2026-11-08T03:00');
+
+      const timeInput = screen.getByRole('textbox', { name: /session time/i });
+      fireEvent.change(timeInput, { target: { value: 'invalid' } });
+      fireEvent.keyDown(timeInput, { key: 'Enter' });
+      fireEvent.blur(timeInput);
+
+      // Close via Escape
+      fireEvent.keyDown(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+      // Reopen and close via outside mousedown
+      fireEvent.click(screen.getByRole('button', { name: /Nov 8, 2026 · 9:00 AM/i }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      fireEvent.mouseDown(document.body);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
   });
 });
