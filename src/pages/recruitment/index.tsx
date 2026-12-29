@@ -11,7 +11,7 @@ import {
   useRecruitmentApplicationByTokenQuery,
   useUpdateRecruitmentStageMutation,
 } from '@/hooks/domain/recruitment';
-import { RECRUITMENT_STEPS } from '@/lib/domain/recruitment';
+import { RECRUITMENT_STEPS, isStepSkippedForRole } from '@/lib/domain/recruitment';
 import type {
   ApplicantRecruitmentTimelineItem,
   RecruitmentStepNumber,
@@ -31,10 +31,11 @@ function getStepStatus(
   currentStep: RecruitmentStepNumber,
   targetRole: string,
   transactions: Partial<Record<RecruitmentStepNumber, ApplicantRecruitmentTimelineItem>>,
+  applicationType?: string | null,
 ) {
   if (stepNumber === 1) return 'completed' as const;
   if (stepNumber > currentStep) return 'locked' as const;
-  if (stepNumber === 6 && targetRole !== 'Prayer Coach') return 'skipped' as const;
+  if (isStepSkippedForRole(stepNumber, targetRole, applicationType)) return 'skipped' as const;
   return transactions[stepNumber]?.status ?? (stepNumber < currentStep ? 'completed' : 'pending');
 }
 

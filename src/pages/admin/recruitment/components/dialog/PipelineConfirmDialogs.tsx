@@ -10,12 +10,14 @@ import {
   type RecruitmentStepNumber,
   type ReviewerUserItem,
   getEvaluationTemplateForRole,
+  getNextStepForRole,
 } from '@/lib/domain/recruitment';
 
 import { CancelScheduleConfirmDialog } from './CancelScheduleConfirmDialog';
 import { CompleteStepConfirmDialog } from './CompleteStepConfirmDialog';
 import {
   type ScheduleActionKind,
+  type ScheduleConfirmPayload,
   ScheduleSessionConfirmDialog,
 } from './ScheduleSessionConfirmDialog';
 
@@ -66,6 +68,7 @@ function resolveDialogReviewer(
 interface PipelineConfirmDialogsProps {
   application: RecruitmentApplication;
   selectedStep: RecruitmentStepNumber;
+  isStep3CompletedInParallel?: boolean;
   latestStepTransaction: RecruitmentPipelineTransaction | undefined;
   latestInterviewSheet?: RecruitmentInterviewSheet;
   latestEvaluationSheet?: RecruitmentEvaluationSheet;
@@ -78,7 +81,7 @@ interface PipelineConfirmDialogsProps {
   isUpdateStagePending: boolean;
   isDeployPending: boolean;
   onCloseSchedule: () => void;
-  onConfirmSchedule: () => void;
+  onConfirmSchedule: (payload: ScheduleConfirmPayload) => void;
   onCloseComplete: () => void;
   onConfirmComplete: (completionComment?: string) => void;
   onCloseDeploy: () => void;
@@ -90,6 +93,7 @@ interface PipelineConfirmDialogsProps {
 export function PipelineConfirmDialogs({
   application,
   selectedStep,
+  isStep3CompletedInParallel = false,
   latestStepTransaction,
   latestInterviewSheet,
   latestEvaluationSheet,
@@ -111,7 +115,16 @@ export function PipelineConfirmDialogs({
   onConfirmCancelSchedule,
 }: PipelineConfirmDialogsProps) {
   const stepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === selectedStep);
-  const nextStepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === selectedStep + 1);
+  const effectiveRole =
+    pendingCompleteOptions?.confirmedRole || application.confirmed_role || application.desired_role;
+  const computedNextStepNumber = getNextStepForRole(
+    selectedStep,
+    effectiveRole,
+    application.current_step,
+    isStep3CompletedInParallel,
+    application.application_type,
+  );
+  const nextStepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === computedNextStepNumber);
   const applicantSummary = {
     name: `${application.full_name}${application.nickname ? ` (${application.nickname})` : ''}`,
     email: application.email,

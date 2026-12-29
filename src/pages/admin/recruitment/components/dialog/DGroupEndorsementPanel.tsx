@@ -9,7 +9,6 @@ import {
   Mail,
   Phone,
   RefreshCw,
-  Send,
   ShieldAlert,
   UserCheck,
   UserCog,
@@ -17,6 +16,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { ConfirmDialog } from '@/components/ui';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ContactButtons } from '@/components/ui/ContactButtons';
@@ -79,6 +79,7 @@ export function DGroupEndorsementPanel({
   endorsementHistory = [],
 }: DGroupEndorsementPanelProps) {
   const [isResending, setIsResending] = useState(false);
+  const [isConfirmResendOpen, setIsConfirmResendOpen] = useState(false);
   const [actionDialogMode, setActionDialogMode] = useState<'change_leader' | 're_request' | null>(
     null,
   );
@@ -117,6 +118,7 @@ export function DGroupEndorsementPanel({
       toast.success(
         `A fresh secure endorsement link has been emailed to ${application.dgroup_info.leader_email}.`,
       );
+      setIsConfirmResendOpen(false);
     } catch (err) {
       toast.error(getErrorMessage(err, 'Please try again later.'));
     }
@@ -244,27 +246,31 @@ export function DGroupEndorsementPanel({
 
       {/* Pending State Card */}
       {isPending && (
-        <div className="rounded-2xl border border-secondary/30 bg-secondary/10 p-4 sm:p-5 shadow-2xs space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="space-y-1">
-              <h4 className="font-heading text-sm font-bold text-text flex items-center gap-1.5">
-                <Clock className="h-4 w-4 text-secondary shrink-0" />
-                Awaiting DGroup Leader Endorsement
-              </h4>
-              <p className="text-xs text-muted max-w-xl">
-                A secure endorsement link was automatically sent to{' '}
-                <strong>{application.dgroup_info.leader_email}</strong>. Once submitted, their
-                character observations and recommendation will appear here.
-              </p>
-            </div>
+        <div className="space-y-3.5 rounded-2xl border border-secondary/30 bg-secondary/10 p-4 shadow-2xs sm:p-5">
+          <div className="space-y-1">
+            <h4 className="flex items-center gap-1.5 font-heading text-sm font-bold text-text">
+              <Clock className="h-4 w-4 shrink-0 text-secondary" />
+              Awaiting DGroup Leader Endorsement
+            </h4>
+            <p className="text-xs leading-relaxed text-muted">
+              A secure endorsement link was automatically sent to{' '}
+              <strong className="break-all text-text">
+                {application.dgroup_info.leader_email}
+              </strong>
+              . Once submitted, their character observations and recommendation will appear here.
+            </p>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {(canFillOutOverride ||
+            (canManageEndorsement && application.status === 'active') ||
+            canResend) && (
+            <div className="flex flex-col gap-2 border-t border-secondary/20 pt-3 sm:flex-row sm:flex-wrap sm:items-center [&>button]:w-full sm:[&>button]:w-auto">
               {canFillOutOverride && (
                 <Button
                   variant="accent"
                   size="sm"
                   onClick={() => setIsOverrideDialogOpen(true)}
-                  className="gap-1.5 shrink-0"
+                  className="shrink-0 gap-1.5"
                 >
                   <ShieldAlert className="h-3.5 w-3.5" />
                   <span>Override &amp; Fill Out</span>
@@ -276,7 +282,7 @@ export function DGroupEndorsementPanel({
                   variant="outline"
                   size="sm"
                   onClick={() => setActionDialogMode('change_leader')}
-                  className="gap-1.5 shrink-0"
+                  className="shrink-0 gap-1.5"
                 >
                   <UserCog className="h-3.5 w-3.5" />
                   <span>Change DGroup Leader</span>
@@ -285,27 +291,19 @@ export function DGroupEndorsementPanel({
 
               {canResend && (
                 <Button
-                  variant="outline"
+                  type="button"
+                  variant="primaryOutline"
                   size="sm"
-                  onClick={handleResendMagicLink}
+                  onClick={() => setIsConfirmResendOpen(true)}
                   disabled={isResending}
-                  className="gap-1.5 shrink-0"
+                  className="shrink-0 gap-1.5"
                 >
-                  {isResending ? (
-                    <>
-                      <Spinner size="sm" />
-                      <span>Resending...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="h-3.5 w-3.5" />
-                      <span>Resend Endorsement Link</span>
-                    </>
-                  )}
+                  {isResending ? <Spinner size="sm" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                  <span>Resend Endorsement Email</span>
                 </Button>
               )}
             </div>
-          </div>
+          )}
         </div>
       )}
 
@@ -427,6 +425,27 @@ export function DGroupEndorsementPanel({
             </div>
           )}
         </div>
+      )}
+
+      {canResend && (
+        <ConfirmDialog
+          isOpen={isConfirmResendOpen}
+          title="Resend Endorsement Email"
+          description={
+            <>
+              Are you sure you want to resend the endorsement email to{' '}
+              <strong className="text-text">{application.dgroup_info.leader_name}</strong> at{' '}
+              <strong className="text-text">{application.dgroup_info.leader_email}</strong>? This
+              will dispatch a fresh magic link to their inbox.
+            </>
+          }
+          confirmLabel="Resend Email"
+          confirmLoadingLabel="Resending..."
+          confirmVariant="default"
+          isPending={isResending}
+          onConfirm={handleResendMagicLink}
+          onCancel={() => setIsConfirmResendOpen(false)}
+        />
       )}
 
       {/* Action Dialog for Change Leader or Re-Request */}

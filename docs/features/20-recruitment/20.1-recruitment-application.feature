@@ -11,15 +11,15 @@ Feature: Welcome Center Recruitment Application Workflow
       1. Registration and Biblical Survey
       2. Interview
       3. Orientation
-      4. Observation
-      5. Evaluation
-      6. Prayer Coach Onboarding (required only for Prayer Coach candidates; automatically skipped for other roles)
+      4. Observation (automatically skipped for IMT Support)
+      5. Evaluation (automatically skipped for IMT Support and VMT Support)
+      6. Prayer Coach Onboarding (required only for Prayer Coach candidates; automatically skipped for all other roles)
       7. CCF VMT Registration
       8. RFID Releasing and Service Commitments
       9. Deployment
     - DGroup Leader Endorsement:
       - An endorsement request is automatically dispatched to the applicant's DGroup Leader upon completing Step 1 (Registration).
-      - Approved DGroup Leader endorsement gates Step 4 (Observation) and Step 9 (Deployment), unless a Recruitment Manager explicitly overrides the endorsement gate.
+      - Approved DGroup Leader endorsement gates Step 4 (Observation), Step 7 (CCF VMT Registration, including IMT Support candidates who skip Step 4), and Step 9 (Deployment), unless an authorized administrator completes an audited endorsement override on the leader's behalf.
     - Application Statuses:
       - An application can be in one of six statuses: Active, Archived, On Hold, Deployed, Declined, or Withdrawn.
     - Applicant Progress Tracking Portal:
@@ -99,6 +99,16 @@ Feature: Welcome Center Recruitment Application Workflow
     And I reach Step 6 in the recruitment timeline
     When I view my application steps
     Then Step 6 is automatically marked as "Skipped"
+
+  Scenario: IMT Support and VMT Support applicants follow streamlined post-orientation steps
+    Given my target role is "IMT Support"
+    When I view my recruitment timeline
+    Then Steps 4 (Observation), 5 (Evaluation), and 6 (Prayer Coach Onboarding) are marked as "Skipped"
+    And completing Orientation advances my application directly to Step 7 (CCF VMT Registration)
+    Given another applicant's target role is "VMT Support"
+    When they complete Step 4 (Observation)
+    Then Steps 5 (Evaluation) and 6 (Prayer Coach Onboarding) are marked as "Skipped"
+    And their application advances directly to Step 7 (CCF VMT Registration)
 
   Scenario: Applicant confirms CCF VMT Registration
     Given I am at Step 7 (CCF VMT Registration) in the timeline

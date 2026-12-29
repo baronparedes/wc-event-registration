@@ -147,7 +147,7 @@ Features are organized into 21 epic folders:
 - **User Roles & RBAC Management** (`19.1-user-roles.feature`): Super admins assign roles to users and create, edit, or delete custom and non-Super Admin system roles and permissions
 - **Email Templates** (`19.2-email-templates.feature`): Admins configure, preview, and maintain standardized notification email templates with fallback layouts
 - **AI Generator** (`19.3-ai-generator.feature`): Admins generate draft event and form blueprints using Hub AI
-- **Recruitment Settings** (`19.4-recruitment-settings.feature`): Recruitment managers configure general rules, member reactivation thresholds, role copy & attestations, doctrinal survey questions, and DGroup endorsement prompts
+- **Recruitment Settings** (`19.4-recruitment-settings.feature`): Recruitment managers configure general rules, member reactivation thresholds, role copy & attestations, doctrinal survey questions, Step 2 interview form templates, Step 5 role-based evaluation form templates (with live previews), and DGroup endorsement prompts
 - **Admin Audit Logs** (`19.5-admin-audit-logs.feature`): Super admins search, filter by facets/source/date/correlation ID, inspect field-level diffs, and export immutable audit trails
 - **Connected Apps & Identity Broker** (`19.6-connected-apps-and-identity-broker.feature`): Admins register partner apps, rotate API keys with zero downtime, bulk-manage member/role access, embed "Sign in with Welcome Hub", and dispatch revocation webhooks
 - **System & Service Settings** (`19.7-system-and-service-settings.feature`): Admins navigate the permission-filtered Settings launchpad and configure staffing quotas, forecast thresholds, scoring & leave policies, roles/time slots, and automated jobs
@@ -155,7 +155,7 @@ Features are organized into 21 epic folders:
 ### 20. Volunteer Recruitment (5 features)
 
 - **Recruitment Application & Progress Portal** (`20.1-recruitment-application.feature`): Staff submit walk-in applications (including inactive member full-reactivation pre-fill) and applicants track 9-step progress via expiring magic tracking links
-- **Admin Recruitment Pipeline** (`20.2-admin-recruitment-pipeline.feature`): Reviewers, managers, and deployers manage the 9-step pipeline with batch orientation scheduling, batch step completion, reactivation badges, deep-linking, and shareable/printable applicant info sheets
+- **Admin Recruitment Pipeline** (`20.2-admin-recruitment-pipeline.feature`): Reviewers, managers, assigned coaches, and deployers manage the 9-step pipeline with collapsible sidebar/drawer navigation, sub-modal scheduling, digital interview and role-based evaluation wizards, audited DGroup endorsement overrides, batch scheduling and completion, reactivation badges, deep-linking, and shareable/printable applicant info sheets
 - **Legacy Recruitment CSV Import** (`20.3-legacy-recruitment-csv-import.feature`): Recruitment managers download a 42-column template, preview/validate legacy rows, and bulk-import historical applications
 - **Inactive Member Reactivation** (`20.4-inactive-member-reactivation.feature`): Admins evaluate deactivated members against configurable inactivity thresholds for direct restore, orientation-only reactivation, full recruitment, or audited admin bypass
 - **Recruitment Activity Reminders** (`20.5-recruitment-activity-reminders.feature`): Automated and manually triggered email, push, and in-app reminders for upcoming scheduled recruitment sessions
@@ -294,6 +294,6 @@ If a feature is unclear or a scenario is ambiguous:
 
 ---
 
-**Last updated**: 2026-12-27  
+**Last updated**: 2026-12-29  
 **Created for**: Event Registration Platform  
 **Audience**: Product, QA, Development, Business Stakeholders

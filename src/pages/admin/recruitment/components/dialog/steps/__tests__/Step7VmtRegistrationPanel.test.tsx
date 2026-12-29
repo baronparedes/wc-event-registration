@@ -135,4 +135,29 @@ describe('Step7VmtRegistrationPanel', () => {
       ccfVmtDate: '2026-11-06',
     });
   });
+
+  it('blocks Step 7 completion when DGroup endorsement is still pending', () => {
+    render(
+      <Step7VmtRegistrationPanel
+        application={{
+          ...mockApplication,
+          confirmed_role: 'IMT Support',
+          current_step: 7,
+          ccf_vmt_id: 'VMT-99999',
+          ccf_vmt_date: '2026-11-06',
+          vmt_registered: true,
+        }}
+        isCompletedStep={false}
+        isFutureStep={false}
+        isDGroupEndorsed={false}
+        isPending={false}
+        onJumpToActive={vi.fn()}
+        onRequestComplete={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('DGroup Leader Endorsement Pending')).toBeInTheDocument();
+    expect(screen.getByText('DGroup Leader Endorsement')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Verify & Complete Step 7/i })).toBeDisabled();
+  });
 });

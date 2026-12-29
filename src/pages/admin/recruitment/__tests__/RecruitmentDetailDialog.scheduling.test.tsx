@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -93,20 +93,24 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
       />,
     );
 
-    // Verify required notice is displayed
+    // Verify required notice is displayed and Stage Outcome is hidden
     expect(screen.getByText(/Required before completing Step 2/i)).toBeInTheDocument();
     expect(screen.getByText('Session must be scheduled first')).toBeInTheDocument();
-    expect(screen.getByText(/requires scheduled session before completion/i)).toBeInTheDocument();
     expect(screen.getAllByText('Assigned To').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Session Date & Time').length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /select sunday date & time/i })).toBeInTheDocument();
+    expect(screen.getByText('Not yet scheduled')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /schedule session/i })).toBeEnabled();
 
-    // Verify Complete Step button is disabled
-    const completeBtn = screen.getByRole('button', { name: /complete step 2/i });
-    expect(completeBtn).toBeDisabled();
+    // Stage Outcome (Complete Step button) is hidden while required details are missing
+    expect(screen.queryByText(/stage outcome/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /complete step 2/i })).not.toBeInTheDocument();
+
+    // Jump to missing field focuses the Schedule Session button
+    fireEvent.click(screen.getByRole('button', { name: /jump to missing field/i }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /schedule session/i }));
   });
 
-  it('disables Complete Step button when session fields are filled but session has not been scheduled yet', async () => {
+  it('keeps Complete Step button disabled if scheduling sub-modal is cancelled before saving', async () => {
     const user = userEvent.setup();
     const localOnClose = vi.fn();
 
@@ -137,13 +141,16 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
       />,
     );
 
-    // Pick reviewer
+    // Open Schedule Session sub-modal
+    await user.click(screen.getByRole('button', { name: /schedule session/i }));
+    expect(screen.getByText('Confirm Session Schedule')).toBeInTheDocument();
+
+    // Pick reviewer inside sub-modal
     const reviewerSearchInput = screen.getByPlaceholderText(/search coach|search user/i);
     await user.click(reviewerSearchInput);
-    const reviewerOption = screen.getByText('Test Lead Usher');
-    await user.click(reviewerOption);
+    await user.click(screen.getByText('Test Lead Usher'));
 
-    // Pick Sunday date & time
+    // Pick Sunday date & time inside sub-modal
     const dateTrigger = screen.getByRole('button', { name: /select sunday date & time/i });
     await user.click(dateTrigger);
     const popover = screen.getByRole('dialog', { name: /select sunday session date/i });
@@ -154,17 +161,15 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
     await user.click(sundayBtn!);
     await user.click(within(popover).getByRole('button', { name: 'Done' }));
 
-    // Reviewer and Date are set, Note exists, but session is NOT saved yet
-    expect(screen.getByText('Session must be scheduled first')).toBeInTheDocument();
-    const completeBtn = screen.getByRole('button', { name: /complete step 2/i });
-    expect(completeBtn).toBeDisabled();
+    // Cancel without saving
+    await user.click(screen.getByRole('button', { name: /^cancel$/i }));
 
-    // Save Schedule button is enabled with prominent text
-    const saveScheduleBtn = screen.getByRole('button', { name: /save schedule/i });
-    expect(saveScheduleBtn).toBeEnabled();
+    // Session is NOT saved yet, so Stage Outcome remains hidden
+    expect(screen.getByText('Session must be scheduled first')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /complete step 2/i })).not.toBeInTheDocument();
   });
 
-  it('allows scheduling session with date/time and blank coach', async () => {
+  it('allows scheduling session with date/time and blank coach via sub-modal', async () => {
     const user = userEvent.setup();
     const localOnClose = vi.fn();
 
@@ -185,11 +190,15 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
       />,
     );
 
-    // Save schedule button should be disabled when date is not set
-    const saveScheduleBtn = screen.getByRole('button', { name: /save schedule/i });
-    expect(saveScheduleBtn).toBeDisabled();
+    // Open Schedule Session sub-modal
+    await user.click(screen.getByRole('button', { name: /schedule session/i }));
+    expect(screen.getByText('Confirm Session Schedule')).toBeInTheDocument();
 
-    // Select Sunday date & time (leaving coach blank)
+    // Confirm button should be disabled when date is not set
+    const confirmBtn = screen.getByRole('button', { name: /confirm & schedule/i });
+    expect(confirmBtn).toBeDisabled();
+
+    // Select Sunday date & time inside sub-modal (leaving coach blank)
     const dateTrigger = screen.getByRole('button', { name: /select sunday date & time/i });
     await user.click(dateTrigger);
     const popover = screen.getByRole('dialog', { name: /select sunday session date/i });
@@ -200,16 +209,8 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
     await user.click(sundayBtn!);
     await user.click(within(popover).getByRole('button', { name: 'Done' }));
 
-    // Now Save Schedule button is enabled even though reviewer is blank!
-    expect(saveScheduleBtn).toBeEnabled();
-    await user.click(saveScheduleBtn);
-
-    // Confirm dialog should open and display the Unassigned badge
-    expect(screen.getByText('Confirm Session Schedule')).toBeInTheDocument();
-    expect(screen.getByText(/Unassigned \(Assign on service day\)/i)).toBeInTheDocument();
-
-    // Confirm scheduling
-    const confirmBtn = screen.getByRole('button', { name: /confirm & schedule/i });
+    // Now Confirm & Schedule button is enabled even though reviewer is blank!
+    expect(confirmBtn).toBeEnabled();
     await user.click(confirmBtn);
 
     expect(mockUpdateStageMutate).toHaveBeenCalledWith(
@@ -224,7 +225,7 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
     );
   });
 
-  it('displays unassigned badge on scheduled session and blocks completion until coach is assigned', async () => {
+  it('displays unassigned badge on scheduled session and allows assigning coach via Update Schedule sub-modal', async () => {
     const user = userEvent.setup();
     const localOnClose = vi.fn();
 
@@ -259,20 +260,29 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
     // Notice should show unassigned badge
     expect(screen.getAllByText(/Unassigned \(Assign on service day\)/i).length).toBeGreaterThan(0);
 
-    // Complete Step button must be disabled because coach is still unassigned
-    const completeBtn = screen.getByRole('button', { name: /complete step 2/i });
-    expect(completeBtn).toBeDisabled();
+    // Stage Outcome is hidden because coach is still unassigned
+    expect(screen.queryByRole('button', { name: /complete step 2/i })).not.toBeInTheDocument();
     expect(screen.getByText(/Required before completing Step 2/i)).toBeInTheDocument();
     expect(screen.getAllByText('Assigned To').length).toBeGreaterThan(0);
 
-    // Now assign a coach on service day
+    // Open Update Schedule sub-modal and assign a coach on service day
+    await user.click(screen.getByRole('button', { name: /update schedule/i }));
     const reviewerSearchInput = screen.getByPlaceholderText(/search coach|search user/i);
     await user.click(reviewerSearchInput);
-    const reviewerOption = screen.getByText('Test Lead Usher');
-    await user.click(reviewerOption);
+    await user.click(screen.getByText('Test Lead Usher'));
 
-    // Now Complete Step button should be enabled!
-    expect(completeBtn).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: /confirm & reschedule/i }));
+
+    expect(mockUpdateStageMutate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: 'update_stage',
+        status: 'scheduled',
+        step_number: 2,
+        assigned_reviewer_id: 'user-1',
+        assigned_reviewer_name: 'Test Lead Usher',
+      }),
+      expect.any(Object),
+    );
   });
 
   it('opens confirmation modal before completing step and submits upon confirmation', async () => {
@@ -423,6 +433,11 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
       createMockDetailQueryValue({
         application: activeStep4Application,
         transactions: [mockStep4Tx],
+        dgroup_endorsement: {
+          approval_id: 'appr-1',
+          status: 'approved',
+          attestation_answers: { q1: true },
+        },
         isError: false,
       }),
     );
@@ -442,11 +457,9 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
 
     await user.click(updateScheduleBtn);
 
-    // Confirmation modal should be visible
+    // Confirmation modal should be visible with prefilled reviewer
     expect(screen.getByText('Confirm Session Reschedule')).toBeInTheDocument();
-    expect(screen.getAllByText('Test Paul Apostle (Test OIC Paul)').length).toBeGreaterThanOrEqual(
-      1,
-    );
+    expect(screen.getAllByText('Test Lead Usher').length).toBeGreaterThanOrEqual(1);
 
     // Cancel closes dialog without mutation
     const cancelBtn = screen.getByRole('button', { name: /^cancel$/i });
@@ -468,5 +481,35 @@ describe('RecruitmentDetailDialog - Session Scheduling & Completion', () => {
       }),
       expect.any(Object),
     );
+  });
+
+  it('hides Schedule Session and Stage Outcome on Step 4 when DGroup endorsement is not yet approved', () => {
+    const unendorsedStep4App: RecruitmentApplication = {
+      ...mockApplication,
+      current_step: 4,
+      dgroup_approval_id: null,
+    };
+
+    mockDetailQuery.mockReturnValue(
+      createMockDetailQueryValue({
+        application: unendorsedStep4App,
+        transactions: [],
+        isError: false,
+      }),
+    );
+
+    renderDialog(
+      <RecruitmentApplicantDetailDialog
+        application={unendorsedStep4App}
+        isOpen={true}
+        onClose={onClose}
+      />,
+    );
+
+    expect(screen.getByText('DGroup Leader Endorsement Pending')).toBeInTheDocument();
+    expect(screen.getByText('DGroup Leader Endorsement')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /schedule session/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/stage outcome/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /complete step 4/i })).not.toBeInTheDocument();
   });
 });

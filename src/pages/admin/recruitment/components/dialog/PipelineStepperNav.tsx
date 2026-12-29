@@ -65,6 +65,7 @@ interface PipelineStepperNavProps {
   selectedStep: RecruitmentStepNumber;
   isAllowedParallelStep: boolean;
   isStep3CompletedInParallel?: boolean;
+  hideStepperTabs?: boolean;
   onSelectStep: (stepNum: RecruitmentStepNumber) => void;
 }
 
@@ -73,44 +74,47 @@ export function PipelineStepperNav({
   selectedStep,
   isAllowedParallelStep,
   isStep3CompletedInParallel = false,
+  hideStepperTabs = false,
   onSelectStep,
 }: PipelineStepperNavProps) {
   const stepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === selectedStep);
 
   return (
     <>
-      <Tabs
-        value={String(selectedStep)}
-        onValueChange={(val) => onSelectStep(Number(val) as RecruitmentStepNumber)}
-      >
-        <TabsList containerClassName="justify-start" className="w-full">
-          {RECRUITMENT_STEPS.map((s) => {
-            const isStepCurrent = application.current_step === s.stepNumber;
-            const isStepCompleted =
-              application.current_step > s.stepNumber ||
-              application.status === 'deployed' ||
-              (s.stepNumber === 3 && isStep3CompletedInParallel);
-            const isStepSelected = selectedStep === s.stepNumber;
-            const isAllowedParallel = application.current_step === 2 && s.stepNumber === 3;
-            const isStepLocked = !isStepCompleted && !isStepCurrent && !isAllowedParallel;
+      {!hideStepperTabs && (
+        <Tabs
+          value={String(selectedStep)}
+          onValueChange={(val) => onSelectStep(Number(val) as RecruitmentStepNumber)}
+        >
+          <TabsList containerClassName="justify-start" className="w-full">
+            {RECRUITMENT_STEPS.map((s) => {
+              const isStepCurrent = application.current_step === s.stepNumber;
+              const isStepCompleted =
+                application.current_step > s.stepNumber ||
+                application.status === 'deployed' ||
+                (s.stepNumber === 3 && isStep3CompletedInParallel);
+              const isStepSelected = selectedStep === s.stepNumber;
+              const isAllowedParallel = application.current_step === 2 && s.stepNumber === 3;
+              const isStepLocked = !isStepCompleted && !isStepCurrent && !isAllowedParallel;
 
-            return (
-              <TabsTrigger
-                key={s.stepNumber}
-                value={String(s.stepNumber)}
-                className={`px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm gap-2 rounded-full whitespace-nowrap transition-all border-2 ${getStepTabClass(
-                  isStepSelected,
-                  isStepCurrent,
-                  isStepCompleted,
-                )}`}
-              >
-                {renderStepIcon(s.stepNumber, isStepCompleted, isStepLocked, isStepSelected)}
-                <span>{s.shortLabel}</span>
-              </TabsTrigger>
-            );
-          })}
-        </TabsList>
-      </Tabs>
+              return (
+                <TabsTrigger
+                  key={s.stepNumber}
+                  value={String(s.stepNumber)}
+                  className={`px-3 sm:px-3.5 py-1.5 sm:py-2 text-xs sm:text-sm gap-2 rounded-full whitespace-nowrap transition-all border-2 ${getStepTabClass(
+                    isStepSelected,
+                    isStepCurrent,
+                    isStepCompleted,
+                  )}`}
+                >
+                  {renderStepIcon(s.stepNumber, isStepCompleted, isStepLocked, isStepSelected)}
+                  <span>{s.shortLabel}</span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
+      )}
 
       {isAllowedParallelStep && (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 rounded-xl border border-border bg-surface p-3 text-xs text-text">

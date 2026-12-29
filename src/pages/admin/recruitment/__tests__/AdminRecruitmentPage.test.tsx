@@ -227,11 +227,12 @@ describe('AdminRecruitmentPage', () => {
     const reviewButton = screen.getByRole('button', { name: /review/i });
     await user.click(reviewButton);
 
-    // Dialog title should appear
+    // Dialog title and unified sidebar sections should appear
     expect(
       screen.getByRole('heading', { name: 'Test Maria Santos (Test Mars)' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: /9-step pipeline/i })).toBeInTheDocument();
+    expect(screen.getByText(/9-step pipeline/i)).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /^interview$/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /biblical survey/i })).toBeInTheDocument();
     expect(screen.getByRole('tab', { name: /applicant profile/i })).toBeInTheDocument();
   });

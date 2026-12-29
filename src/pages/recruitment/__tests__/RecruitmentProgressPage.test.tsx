@@ -229,4 +229,49 @@ describe('RecruitmentProgressPage', () => {
     expect(screen.getByText('Endorsement: Submitted')).toBeInTheDocument();
     expect(screen.getByText('CCF VMT registration confirmed')).toBeInTheDocument();
   });
+
+  it('marks Steps 4-6 as Skipped for IMT Support at Step 7 and allows confirming VMT registration', () => {
+    mockUseRecruitmentApplicationByTokenQuery.mockReturnValue({
+      data: {
+        ...activeApplication,
+        desired_role: 'IMT Support',
+        confirmed_role: 'IMT Support',
+        current_step: 7,
+        vmt_registered: false,
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    renderPage('/recruitment?token=test-token-123');
+
+    expect(screen.getByRole('heading', { name: 'Observation' }).parentElement).toHaveTextContent(
+      'Skipped',
+    );
+    expect(screen.getByRole('heading', { name: 'Evaluation' }).parentElement).toHaveTextContent(
+      'Skipped',
+    );
+    expect(
+      screen.getByRole('heading', { name: 'Prayer Coach Onboarding' }).parentElement,
+    ).toHaveTextContent('Skipped');
+
+    mockMutate.mockImplementationOnce((_payload, callbacks) => {
+      callbacks?.onSuccess?.();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /I Have Completed CCF VMT Registration/i }));
+    expect(mockMutate).toHaveBeenCalledWith(
+      {
+        action: 'complete_vmt',
+        application_id: activeApplication.id,
+        token: 'test-token-123',
+        override_endorsement_gate: false,
+      },
+      expect.any(Object),
+    );
+
+    mockMutate.mockImplementationOnce((_payload, callbacks) => {
+      callbacks?.onError?.(new Error('VMT update failed'));
+    });
+    fireEvent.click(screen.getByRole('button', { name: /I Have Completed CCF VMT Registration/i }));
+  });
 });

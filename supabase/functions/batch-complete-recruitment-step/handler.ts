@@ -48,6 +48,19 @@ type FailedApplicantItem = {
   error: string;
 };
 
+function isStepSkippedForRole(stepNumber: number, role: string | null | undefined): boolean {
+  if (role === 'IMT Support') {
+    return stepNumber === 4 || stepNumber === 5 || stepNumber === 6;
+  }
+  if (role === 'VMT Support') {
+    return stepNumber === 5 || stepNumber === 6;
+  }
+  if (stepNumber === 6) {
+    return role !== 'Prayer Coach';
+  }
+  return false;
+}
+
 function computeNextStep(
   stepNumber: number,
   effectiveRole: string | null,
@@ -55,12 +68,18 @@ function computeNextStep(
   orientationAlreadyCompleted: boolean,
   applicationType?: string | null,
 ): number {
-  if (stepNumber === 2) return orientationAlreadyCompleted ? 4 : 3;
+  if (stepNumber === 2) {
+    if (!orientationAlreadyCompleted) return 3;
+    return effectiveRole === 'IMT Support' ? 7 : 4;
+  }
   if (stepNumber === 3) {
     if (applicationType === 'reactivation_orientation') return 9;
-    return currentStep === 2 ? 2 : 4;
+    if (currentStep === 2) return 2;
+    return effectiveRole === 'IMT Support' ? 7 : 4;
   }
-  if (stepNumber === 4) return 5;
+  if (stepNumber === 4) {
+    return effectiveRole === 'VMT Support' ? 7 : 5;
+  }
   if (stepNumber === 5) return effectiveRole === 'Prayer Coach' ? 6 : 7;
   if (stepNumber === 6) return 7;
   return currentStep;
@@ -371,36 +390,71 @@ export async function handleBatchCompleteRecruitmentStep(req: Request): Promise<
         continue;
       }
 
-      // Sync Step 6 (Prayer Coach Onboarding) when Step 2 confirms role for the first time
+      // Sync role-conditional skipped steps (Steps 4, 5, 6) when Step 2 confirms role for the first time
       if (stepNumber === 2 && effectiveRole && effectiveRole !== application.confirmed_role) {
-        const shouldSkipOnboarding = effectiveRole !== 'Prayer Coach';
-        const targetStatus = shouldSkipOnboarding ? 'skipped' : 'pending';
-        const targetType = shouldSkipOnboarding ? 'skipped' : 'scheduled';
-        const latestStep6 = latestTxMap.get(`${applicationId}:6`);
+        const conditionalSteps: Array<{
+          stepNumber: 4 | 5 | 6;
+          stepKey: 'observation' | 'evaluation' | 'onboarding';
+          fromStep: number;
+          skipNote: string;
+          requireNote: string;
+          createWhenPending: boolean;
+        }> = [
+          {
+            stepNumber: 4,
+            stepKey: 'observation',
+            fromStep: 3,
+            skipNote: `Observation skipped (${effectiveRole} does not require observation)`,
+            requireNote: `Observation required for confirmed ${effectiveRole} role`,
+            createWhenPending: false,
+          },
+          {
+            stepNumber: 5,
+            stepKey: 'evaluation',
+            fromStep: 4,
+            skipNote: `Evaluation skipped (${effectiveRole} does not require evaluation)`,
+            requireNote: `Evaluation required for confirmed ${effectiveRole} role`,
+            createWhenPending: false,
+          },
+          {
+            stepNumber: 6,
+            stepKey: 'onboarding',
+            fromStep: 5,
+            skipNote: 'Onboarding skipped (role does not require Prayer Coach onboarding)',
+            requireNote: 'Onboarding required for confirmed Prayer Coach role',
+            createWhenPending: true,
+          },
+        ];
 
-        if (latestStep6?.status !== targetStatus) {
-          if (latestStep6?.id) {
+        for (const cfg of conditionalSteps) {
+          const shouldSkip = isStepSkippedForRole(cfg.stepNumber, effectiveRole);
+          const targetStatus = shouldSkip ? 'skipped' : 'pending';
+          const targetType = shouldSkip ? 'skipped' : 'scheduled';
+          const latestStepTx = latestTxMap.get(`${applicationId}:${cfg.stepNumber}`);
+
+          if (latestStepTx?.status === targetStatus) continue;
+          if (!shouldSkip && !latestStepTx?.id && !cfg.createWhenPending) continue;
+
+          if (latestStepTx?.id) {
             await supabase
               .from('recruitment_pipeline_transactions')
               .update({
                 status: targetStatus,
                 transaction_type: targetType,
-                to_step: shouldSkipOnboarding ? 7 : 6,
-                from_step: 5,
-                notes: shouldSkipOnboarding
-                  ? 'Onboarding skipped (role does not require Prayer Coach onboarding)'
-                  : 'Onboarding required for confirmed Prayer Coach role',
+                to_step: shouldSkip ? 7 : cfg.stepNumber,
+                from_step: cfg.fromStep,
+                notes: shouldSkip ? cfg.skipNote : cfg.requireNote,
               })
-              .eq('id', latestStep6.id);
+              .eq('id', latestStepTx.id);
           } else {
             await supabase.from('recruitment_pipeline_transactions').insert({
               application_id: applicationId,
-              step_number: 6,
-              step_key: 'onboarding',
+              step_number: cfg.stepNumber,
+              step_key: cfg.stepKey,
               attempt_number: 1,
               transaction_type: targetType,
-              from_step: 5,
-              to_step: shouldSkipOnboarding ? 7 : 6,
+              from_step: cfg.fromStep,
+              to_step: shouldSkip ? 7 : cfg.stepNumber,
               status: targetStatus,
               rubric_data: {},
               created_by_user_id: actorUserId,

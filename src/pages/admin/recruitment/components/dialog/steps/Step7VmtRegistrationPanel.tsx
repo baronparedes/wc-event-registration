@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 
 import { Button, FormErrorSummary, FormInputField } from '@/components/ui';
 import { useFormErrorFocus } from '@/hooks/utils';
@@ -14,6 +14,7 @@ interface Step7VmtRegistrationPanelProps {
   application: RecruitmentApplication;
   isCompletedStep: boolean;
   isFutureStep: boolean;
+  isDGroupEndorsed?: boolean;
   canManage?: boolean;
   isPending: boolean;
   onJumpToActive: () => void;
@@ -24,6 +25,7 @@ export function Step7VmtRegistrationPanel({
   application,
   isCompletedStep,
   isFutureStep,
+  isDGroupEndorsed = true,
   canManage = true,
   isPending,
   onJumpToActive,
@@ -45,17 +47,35 @@ export function Step7VmtRegistrationPanel({
 
   const effectiveVmtId = ccfVmtId || application.ccf_vmt_id || '';
   const effectiveVmtDate = ccfVmtDate || application.ccf_vmt_date || '';
-  const canComplete = Boolean(effectiveVmtId.trim() && effectiveVmtDate.trim());
+  const requiresDGroupEndorsement =
+    !isDGroupEndorsed && application.application_type !== 'reactivation_orientation';
 
   const missingDetails: string[] = [];
+  if (requiresDGroupEndorsement) missingDetails.push('DGroup Leader Endorsement');
   if (!effectiveVmtId.trim()) missingDetails.push('CCF VMT ID');
   if (!effectiveVmtDate.trim()) missingDetails.push('CCF VMT Registration Date');
 
+  const canComplete = missingDetails.length === 0;
   const isReadOnly = isCompletedStep || !canManage;
 
   return (
     <div className="space-y-3">
       {isCompletedStep && <CompletedStepCard stepNumber={7} />}
+
+      {!isCompletedStep && requiresDGroupEndorsement && (
+        <div className="space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-text">
+          <p className="flex items-center gap-1.5 font-semibold text-amber-700 dark:text-amber-300">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            DGroup Leader Endorsement Pending
+          </p>
+          <p className="text-[11px] text-muted">
+            Pastoral / DGroup endorsement from{' '}
+            <strong>{application.dgroup_info.leader_name}</strong> is required before completing CCF
+            VMT Registration. Completing this step is locked until endorsement is approved (or
+            overridden in the DGroup Endorsement tab).
+          </p>
+        </div>
+      )}
 
       <div className="text-xs">
         <p>

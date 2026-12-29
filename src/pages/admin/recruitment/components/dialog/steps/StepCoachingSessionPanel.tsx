@@ -43,7 +43,6 @@ interface StepCoachingSessionPanelProps {
   isFutureStep: boolean;
   canManage?: boolean;
   isPending: boolean;
-  canOverrideGate: boolean;
   isDGroupEndorsed: boolean;
   onJumpToActive: () => void;
   onRequestSchedule: (options: {
@@ -87,7 +86,6 @@ export function StepCoachingSessionPanel({
   isCompletedStep,
   isFutureStep,
   canManage = true,
-  canOverrideGate,
   isDGroupEndorsed,
   isPending,
   onJumpToActive,
@@ -116,29 +114,11 @@ export function StepCoachingSessionPanel({
   const [isNotesDialogOpen, setIsNotesDialogOpen] = useState(false);
   const [shouldFocusNoteComposer, setShouldFocusNoteComposer] = useState(false);
 
-  const targetReviewerId = latestStepTransaction?.assigned_reviewer_id ?? '';
-  const targetReviewerName = latestStepTransaction?.assigned_reviewer_name ?? '';
-  const [reviewerId, setReviewerId] = useState<string>(targetReviewerId);
-  const [reviewerName, setReviewerName] = useState<string>(targetReviewerName);
-  const [selectedReviewerUser, setSelectedReviewerUser] = useState<ReviewerUserItem | null>(null);
-  const [prevReviewerId, setPrevReviewerId] = useState<string>(targetReviewerId);
-
-  if (targetReviewerId !== prevReviewerId) {
-    setPrevReviewerId(targetReviewerId);
-    setReviewerId(targetReviewerId);
-    setReviewerName(targetReviewerName);
-    setSelectedReviewerUser(null);
-  }
-  const targetScheduledAt = toDatetimeLocal(
+  const reviewerId = latestStepTransaction?.assigned_reviewer_id ?? '';
+  const reviewerName = latestStepTransaction?.assigned_reviewer_name ?? '';
+  const scheduledAtLocal = toDatetimeLocal(
     latestStepTransaction?.completed_at ?? latestStepTransaction?.scheduled_at,
   );
-  const [scheduledAtLocal, setScheduledAtLocal] = useState<string>(targetScheduledAt);
-  const [prevScheduledAt, setPrevScheduledAt] = useState(targetScheduledAt);
-
-  if (targetScheduledAt !== prevScheduledAt) {
-    setPrevScheduledAt(targetScheduledAt);
-    setScheduledAtLocal(targetScheduledAt);
-  }
   const [confirmedRole, setConfirmedRole] = useState<string>(
     application.confirmed_role ?? application.desired_role,
   );
@@ -161,18 +141,24 @@ export function StepCoachingSessionPanel({
   const hasAssignedReviewer = Boolean(reviewerId?.trim() || reviewerName?.trim());
   const hasScheduledAt = Boolean(scheduledAtLocal?.trim() || latestStepTransaction?.scheduled_at);
 
+  const requiresDGroupEndorsement =
+    stepNumber >= 4 &&
+    !isDGroupEndorsed &&
+    application.application_type !== 'reactivation_orientation';
+
   const missingDetails: string[] = [];
+  if (requiresDGroupEndorsement) {
+    missingDetails.push('DGroup Leader Endorsement');
+  }
   if (!isSessionScheduled) {
     missingDetails.push('Session must be scheduled first');
   }
   if (!hasAssignedReviewer) missingDetails.push('Assigned To');
   if (!hasScheduledAt) missingDetails.push('Session Date & Time');
   if (stepNumber === 2 && !confirmedRole) missingDetails.push('Confirmed Ministry Role');
-  if (stepNumber === 4 && !isDGroupEndorsed && !canOverrideGate) {
-    missingDetails.push('DGroup Leader Endorsement');
-  }
 
   const canComplete = missingDetails.length === 0;
+  const canSchedule = !requiresDGroupEndorsement;
 
   const isReadOnly = isCompletedStep || !canManage;
 
@@ -183,7 +169,6 @@ export function StepCoachingSessionPanel({
         application={application}
         isCompletedStep={isCompletedStep}
         isDGroupEndorsed={isDGroupEndorsed}
-        canOverrideGate={canOverrideGate}
         isPending={isPending}
         onRequestSchedule={onRequestSchedule}
       />
@@ -269,39 +254,38 @@ export function StepCoachingSessionPanel({
         </div>
 
         <div className="space-y-3.5">
-          <ReviewerUserPicker
-            id="assignedReviewer"
-            label="Assigned To"
-            required={false}
-            disabled={isReadOnly}
-            value={reviewerId}
-            reviewerName={reviewerName}
-            onChange={(id, user) => {
-              setReviewerId(id);
-              setReviewerName(user?.name || user?.full_name || '');
-              setSelectedReviewerUser(user ?? null);
-            }}
-          />
+          {isCompletedStep ? (
+            <>
+              <ReviewerUserPicker
+                id="assignedReviewer"
+                label="Assigned To"
+                required={false}
+                disabled={true}
+                value={reviewerId}
+                reviewerName={reviewerName}
+                onChange={() => {}}
+              />
 
-          <SundayDateTimePicker
-            id="sessionDateTime"
-            label={isCompletedStep ? 'Session / Completion Date & Time' : 'Session Date & Time'}
-            required={!isReadOnly}
-            disabled={isReadOnly}
-            readOnly={isReadOnly}
-            value={scheduledAtLocal}
-            onChange={(value) => setScheduledAtLocal(value)}
-            maxPastDays={null}
-          />
-
-          {!isReadOnly && (
+              <SundayDateTimePicker
+                id="sessionDateTime"
+                label="Session / Completion Date & Time"
+                required={false}
+                disabled={true}
+                readOnly={true}
+                value={scheduledAtLocal}
+                onChange={() => {}}
+                maxPastDays={null}
+              />
+            </>
+          ) : (
             <CoachingScheduleActionBar
               latestStepTransaction={latestStepTransaction}
               isSessionScheduled={isSessionScheduled}
               scheduledAtLocal={scheduledAtLocal}
               reviewerId={reviewerId}
               reviewerName={reviewerName}
-              selectedReviewerUser={selectedReviewerUser}
+              canManage={canManage}
+              canSchedule={canSchedule}
               isPending={isPending}
               onRequestSchedule={onRequestSchedule}
               onRequestCancelSchedule={onRequestCancelSchedule}
@@ -363,7 +347,7 @@ export function StepCoachingSessionPanel({
           scheduledAtLocal={scheduledAtLocal}
           reviewerId={reviewerId}
           reviewerName={reviewerName}
-          selectedReviewerUser={selectedReviewerUser}
+          selectedReviewerUser={null}
           isPending={isPending}
           onOpenNoteComposer={() => {
             setShouldFocusNoteComposer(true);
