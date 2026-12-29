@@ -19,7 +19,7 @@ Feature: Welcome Center Recruitment Application Workflow
       9. Deployment
     - DGroup Leader Endorsement:
       - An endorsement request is automatically dispatched to the applicant's DGroup Leader upon completing Step 1 (Registration).
-      - Approved DGroup Leader endorsement gates Step 4 (Observation) and Step 9 (Deployment), unless a Recruitment Manager explicitly overrides the endorsement gate.
+      - Approved DGroup Leader endorsement gates Step 4 (Observation) and Step 9 (Deployment), unless an authorized administrator completes an audited endorsement override on the leader's behalf.
     - Application Statuses:
       - An application can be in one of six statuses: Active, Archived, On Hold, Deployed, Declined, or Withdrawn.
     - Applicant Progress Tracking Portal:

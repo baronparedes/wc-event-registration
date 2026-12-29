@@ -5,11 +5,13 @@ Feature: Volunteer Recruitment Settings
 
   Context: Business Rules
     - Access to Volunteer Recruitment Settings is granted to users holding Recruitment Management permission (including VMT managers alongside authorized administrators)
-    - The settings interface is organized into four tabs:
+    - The settings interface is organized into six tabs:
       1. "General & Status": Controls global intake open/closed status, pre-qualification gates (age range, minimum DGroup months, GLC completion), external VMT registration link, Step 3 Orientation instructions, and Member Reactivation Rules thresholds
       2. "Roles & Applicant Copy": Configures recruitable ministry role overviews, responsibilities, role categories, applicant privacy waiver text, and applicant attestation statements
       3. "Doctrinal Survey Questions": Manages the True/False statements, expected answers, Biblical guides, and active status for the 20-Question Doctrinal Survey Bank
-      4. "DGroup Endorsement Prompts": Configures the dynamic questions, help text, active status, and required flags shown in the DGroup Leader endorsement review flow
+      4. "Interview Form": Configures the Step 2 digital interview checklist items, role-specific interview prompts, and offers a live interactive preview dialog
+      5. "Evaluation Forms": Configures role-specific Step 5 evaluation form templates (metadata fields, conditional sections, rating criteria, and score-based recommendation bands) with a live interactive preview dialog
+      6. "DGroup Endorsement Prompts": Configures the dynamic questions, help text, active status, and required flags shown in the DGroup Leader endorsement review flow
     - Opening or closing recruitment intake updates the intake visibility across the Welcome Hub homepage and walk-in kiosk
     - Member Reactivation Rules define the thresholds governing when returning or previously inactive members follow reactivation rules during intake
     - The "Save Settings" button remains disabled until unsaved changes are made
@@ -42,6 +44,17 @@ Feature: Volunteer Recruitment Settings
     When I update a question's statement text, change its expected answer, revise its Biblical Guide reference, and toggle its active status
     And I click "Save Settings"
     Then the doctrinal survey question updates are saved for future applicants and Step 2 interviewers
+
+  Scenario: Administrator configures Step 2 Interview Form and Step 5 Evaluation Forms with live preview
+    Given I am on the Volunteer Recruitment Settings page
+    When I switch to the "Interview Form" tab
+    And I update checklist items and role-specific interview questions and open the live preview
+    Then I can inspect how interviewers will experience the Step 2 digital interview wizard
+    When I switch to the "Evaluation Forms" tab and select a ministry role template
+    And I configure evaluation criteria, conditional sections, and recommendation score bands and open the live preview
+    Then I can test the Step 5 evaluation scoring behavior before saving
+    When I click "Save Settings"
+    Then the updated interview and evaluation templates are saved for future sessions
 
   Scenario: Administrator configures DGroup Endorsement Prompts
     Given I am on the Volunteer Recruitment Settings page
