@@ -4,11 +4,13 @@ import { Clock, MessageSquare, RotateCcw } from 'lucide-react';
 
 import { Badge, Button, FormSelectField, SundayDateTimePicker } from '@/components/ui';
 import {
+  type EvaluationTemplatesMap,
   type InterviewTemplateConfig,
   RECRUITMENT_ROLES,
   RECRUITMENT_STEPS,
   type RecruiterNote,
   type RecruitmentApplication,
+  type RecruitmentEvaluationSheet,
   type RecruitmentInterviewSheet,
   type RecruitmentPipelineTransaction,
   type ReviewerUserItem,
@@ -19,6 +21,7 @@ import { ReviewerUserPicker } from '../ReviewerUserPicker';
 import { type ScheduleActionKind } from '../ScheduleSessionConfirmDialog';
 import { StepAttemptsHistoryDialog } from '../StepAttemptsHistoryDialog';
 import { StepRecruiterNotesDialog } from '../StepRecruiterNotesDialog';
+import { EvaluationSummaryCard } from '../evaluation';
 import { InterviewSummaryCard } from '../interview';
 import { CoachingScheduleActionBar } from './CoachingScheduleActionBar';
 import { CoachingStageOutcomeSection } from './CoachingStageOutcomeSection';
@@ -33,6 +36,9 @@ interface StepCoachingSessionPanelProps {
   interviewSheets?: RecruitmentInterviewSheet[];
   interviewTemplate?: InterviewTemplateConfig | null;
   onOpenInterviewTab?: () => void;
+  evaluationSheets?: RecruitmentEvaluationSheet[];
+  evaluationTemplates?: EvaluationTemplatesMap | null;
+  onOpenEvaluationTab?: () => void;
   isCompletedStep: boolean;
   isFutureStep: boolean;
   canManage?: boolean;
@@ -75,6 +81,9 @@ export function StepCoachingSessionPanel({
   interviewSheets,
   interviewTemplate,
   onOpenInterviewTab,
+  evaluationSheets,
+  evaluationTemplates,
+  onOpenEvaluationTab,
   isCompletedStep,
   isFutureStep,
   canManage = true,
@@ -184,6 +193,15 @@ export function StepCoachingSessionPanel({
           interviewSheets={interviewSheets}
           interviewTemplate={interviewTemplate}
           onOpenInterviewTab={onOpenInterviewTab}
+        />
+      )}
+
+      {stepNumber === 5 && (
+        <EvaluationSummaryCard
+          role={application.confirmed_role || application.desired_role}
+          evaluationSheets={evaluationSheets}
+          evaluationTemplates={evaluationTemplates}
+          onOpenEvaluationTab={onOpenEvaluationTab}
         />
       )}
 

@@ -6,6 +6,7 @@ import type {
   MyRecruitmentAssignment,
   RecruiterNote,
   RecruitmentApplication,
+  RecruitmentEvaluationSheet,
   RecruitmentInterviewSheet,
   RecruitmentPipelineTransaction,
   ReviewerUserItem,
@@ -131,6 +132,15 @@ export function normalizeRecruitmentInterviewSheet(
   return {
     ...sheet,
     interviewer_name: normalizePersonName(sheet.interviewer_name),
+  };
+}
+
+export function normalizeRecruitmentEvaluationSheet(
+  sheet: RecruitmentEvaluationSheet,
+): RecruitmentEvaluationSheet {
+  return {
+    ...sheet,
+    evaluator_name: normalizePersonName(sheet.evaluator_name),
   };
 }
 

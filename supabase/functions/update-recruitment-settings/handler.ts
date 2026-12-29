@@ -89,6 +89,76 @@ const interviewTemplateSchema = z.object({
   ending_note: z.string().trim().max(2000),
 });
 
+const evaluationMetadataFieldSchema = z.object({
+  field_key: z.string().trim().min(1).max(100),
+  label: z.string().trim().min(1).max(200),
+  field_type: z.enum(['text', 'number', 'textarea', 'multi_select', 'checkbox']),
+  placeholder: z.string().trim().max(200).nullable().optional(),
+  options: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+  default_values: z.array(z.string().trim().min(1).max(200)).max(20).optional(),
+  is_required: z.boolean(),
+  is_active: z.boolean(),
+  display_order: z.number().int().min(0),
+});
+
+const evaluationRatingScaleItemSchema = z.object({
+  value: z.number().int().min(1).max(4),
+  label: z.string().trim().min(1).max(100),
+  description: z.string().trim().min(1).max(500),
+});
+
+const evaluationRecommendationBandSchema = z.object({
+  code: z.enum(['passed', 're_evaluate', 're_train', 'trial_assignment', 'fail']),
+  short_code: z.string().trim().min(1).max(10),
+  label: z.string().trim().min(1).max(100),
+  min_score: z.number().min(0).max(4),
+  max_score: z.number().min(0).max(4),
+});
+
+const evaluationCriterionItemSchema = z.object({
+  item_key: z.string().trim().min(1).max(100),
+  label: z.string().trim().min(1).max(500),
+  help_text: z.string().trim().max(1000).nullable().optional(),
+  is_active: z.boolean(),
+  display_order: z.number().int().min(0),
+});
+
+const evaluationSectionVisibilitySchema = z.object({
+  field_key: z.string().trim().min(1).max(100),
+  includes_any: z.array(z.string().trim().min(1).max(200)).min(1).max(20),
+});
+
+const evaluationSectionSchema = z.object({
+  section_key: z.string().trim().min(1).max(100),
+  roman_numeral: z.string().trim().min(1).max(16),
+  title: z.string().trim().min(1).max(200),
+  allow_na: z.boolean(),
+  is_active: z.boolean(),
+  display_order: z.number().int().min(0),
+  visible_when_metadata: evaluationSectionVisibilitySchema.nullable().optional(),
+  items: z.array(evaluationCriterionItemSchema).min(1),
+});
+
+const evaluationTemplateSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  guidance_notes: z.array(z.string().trim().min(1).max(1000)).max(15),
+  metadata_fields: z.array(evaluationMetadataFieldSchema).max(20).default([]),
+  rating_scale: z.array(evaluationRatingScaleItemSchema).min(1).max(10),
+  recommendation_bands: z.array(evaluationRecommendationBandSchema).min(1).max(10),
+  sections: z
+    .array(evaluationSectionSchema)
+    .min(1)
+    .refine(
+      (sections) =>
+        sections.some(
+          (section) => section.is_active && section.items.some((item) => item.is_active),
+        ),
+      {
+        message: 'At least one active evaluation criterion is required',
+      },
+    ),
+});
+
 const updateRecruitmentSettingsSchema = z.object({
   is_recruitment_open: z.boolean(),
   eligibility_rules: z
@@ -142,6 +212,9 @@ const updateRecruitmentSettingsSchema = z.object({
   applicant_attestation: z.array(z.string().trim().min(1).max(1000)).optional(),
   applicant_attestation_confirmation: z.string().trim().max(2000).optional(),
   interview_template: interviewTemplateSchema.optional(),
+  evaluation_templates: z
+    .record(z.string().trim().min(1).max(80), evaluationTemplateSchema)
+    .optional(),
 });
 
 function response(
@@ -198,6 +271,7 @@ export async function handleUpdateRecruitmentSettings(req: Request): Promise<Res
     applicant_attestation,
     applicant_attestation_confirmation,
     interview_template,
+    evaluation_templates,
     ...settings
   } = guard.data;
 
@@ -217,6 +291,7 @@ export async function handleUpdateRecruitmentSettings(req: Request): Promise<Res
       ? { applicant_attestation_confirmation }
       : {}),
     ...(interview_template !== undefined ? { interview_template } : {}),
+    ...(evaluation_templates !== undefined ? { evaluation_templates } : {}),
   };
 
   const { data, error } = await guard.client

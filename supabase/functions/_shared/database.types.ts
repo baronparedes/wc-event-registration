@@ -422,6 +422,89 @@ export type Database = {
           },
         ];
       };
+      recruitment_evaluation_sheets: {
+        Row: {
+          application_id: string;
+          attempt_number: number;
+          comments: string | null;
+          computed_rating: number | null;
+          computed_recommendation: string | null;
+          created_at: string;
+          criterion_ratings: Json;
+          evaluation_date: string | null;
+          evaluator_name: string;
+          evaluator_user_id: string | null;
+          id: string;
+          metadata_responses: Json;
+          rated_items_count: number;
+          recommendation: string | null;
+          role: string;
+          status: string;
+          submitted_at: string | null;
+          submitted_by: string | null;
+          template_snapshot: Json | null;
+          total_score: number | null;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          application_id: string;
+          attempt_number?: number;
+          comments?: string | null;
+          computed_rating?: number | null;
+          computed_recommendation?: string | null;
+          created_at?: string;
+          criterion_ratings?: Json;
+          evaluation_date?: string | null;
+          evaluator_name?: string;
+          evaluator_user_id?: string | null;
+          id?: string;
+          metadata_responses?: Json;
+          rated_items_count?: number;
+          recommendation?: string | null;
+          role: string;
+          status?: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          template_snapshot?: Json | null;
+          total_score?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          application_id?: string;
+          attempt_number?: number;
+          comments?: string | null;
+          computed_rating?: number | null;
+          computed_recommendation?: string | null;
+          created_at?: string;
+          criterion_ratings?: Json;
+          evaluation_date?: string | null;
+          evaluator_name?: string;
+          evaluator_user_id?: string | null;
+          id?: string;
+          metadata_responses?: Json;
+          rated_items_count?: number;
+          recommendation?: string | null;
+          role?: string;
+          status?: string;
+          submitted_at?: string | null;
+          submitted_by?: string | null;
+          template_snapshot?: Json | null;
+          total_score?: number | null;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recruitment_evaluation_sheets_application_id_fkey';
+            columns: ['application_id'];
+            isOneToOne: false;
+            referencedRelation: 'recruitment_applications';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       recruitment_interview_sheets: {
         Row: {
           application_id: string;

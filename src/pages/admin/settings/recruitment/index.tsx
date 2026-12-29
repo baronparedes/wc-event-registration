@@ -13,11 +13,13 @@ import {
   useUpdateRecruitmentSettingsMutation,
 } from '@/hooks/domain/recruitment';
 import {
+  DEFAULT_EVALUATION_TEMPLATES,
   DEFAULT_INTERVIEW_TEMPLATE,
   DEFAULT_REACTIVATION_RULES,
   RECRUITMENT_CATEGORIES,
   type RecruitmentSettingsInput,
   recruitmentSettingsSchema,
+  resolveEvaluationTemplates,
   resolveInterviewTemplate,
   resolveReactivationRules,
 } from '@/lib/domain/recruitment';
@@ -31,19 +33,21 @@ import {
 
 import {
   EndorsementQuestionsTab,
+  EvaluationTemplatesTab,
   GeneralSettingsTab,
   InterviewTemplateTab,
   RolesAndCopyTab,
   SurveyQuestionsTab,
 } from './components';
 
-type SettingsTab = 'general' | 'roles_copy' | 'survey' | 'interview' | 'endorsement';
+type SettingsTab = 'general' | 'roles_copy' | 'survey' | 'interview' | 'evaluation' | 'endorsement';
 
 const TAB_OPTIONS: readonly { value: SettingsTab; label: string }[] = [
   { value: 'general', label: 'General & Status' },
   { value: 'roles_copy', label: 'Roles & Applicant Copy' },
   { value: 'survey', label: 'Doctrinal Survey Questions' },
   { value: 'interview', label: 'Interview Form' },
+  { value: 'evaluation', label: 'Evaluation Forms' },
   { value: 'endorsement', label: 'DGroup Endorsement Prompts' },
 ];
 
@@ -77,6 +81,7 @@ export function AdminRecruitmentSettingsPage() {
             settings.applicant_attestation_confirmation ??
             RECRUITMENT_APPLICANT_ATTESTATION_CONFIRMATION,
           interview_template: resolveInterviewTemplate(settings.interview_template),
+          evaluation_templates: resolveEvaluationTemplates(settings.evaluation_templates),
         }
       : undefined,
     defaultValues: {
@@ -99,6 +104,7 @@ export function AdminRecruitmentSettingsPage() {
       applicant_attestation: [...RECRUITMENT_APPLICANT_ATTESTATION],
       applicant_attestation_confirmation: RECRUITMENT_APPLICANT_ATTESTATION_CONFIRMATION,
       interview_template: DEFAULT_INTERVIEW_TEMPLATE,
+      evaluation_templates: DEFAULT_EVALUATION_TEMPLATES,
     },
   });
 
@@ -219,6 +225,9 @@ export function AdminRecruitmentSettingsPage() {
                   setValue={setValue}
                   errors={errors}
                 />
+              )}
+              {activeTab === 'evaluation' && (
+                <EvaluationTemplatesTab control={control} setValue={setValue} />
               )}
               {activeTab === 'endorsement' && (
                 <EndorsementQuestionsTab control={control} register={register} errors={errors} />

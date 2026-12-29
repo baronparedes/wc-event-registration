@@ -20,10 +20,12 @@ import { Dialog } from '@/components/ui/Dialog';
 import { FormTextareaField } from '@/components/ui/FormTextareaField';
 import { Spinner } from '@/components/ui/Spinner';
 import { formatDisplayDateTime, parseDateTimeParts } from '@/components/ui/sundayDateTimeUtils';
-import type {
-  ApplicantCommitments,
-  InterviewRecommendation,
-  RecruitmentInterviewSheet,
+import {
+  type ApplicantCommitments,
+  EVALUATION_RECOMMENDATION_META,
+  type InterviewRecommendation,
+  type RecruitmentEvaluationSheet,
+  type RecruitmentInterviewSheet,
 } from '@/lib/domain/recruitment';
 
 const INTERVIEW_RECOMMENDATION_BADGE: Record<
@@ -67,6 +69,8 @@ export interface CompleteStepConfirmDialogProps {
   } | null;
   assignedRole?: string | null;
   latestInterviewSheet?: RecruitmentInterviewSheet | null;
+  latestEvaluationSheet?: RecruitmentEvaluationSheet | null;
+  hasEvaluationTemplateForRole?: boolean;
   recruitmentNotes?: string;
   ccfVmtId?: string | null;
   ccfVmtDate?: string | null;
@@ -88,6 +92,8 @@ export function CompleteStepConfirmDialog({
   reviewer,
   assignedRole,
   latestInterviewSheet,
+  latestEvaluationSheet,
+  hasEvaluationTemplateForRole = false,
   recruitmentNotes,
   ccfVmtId,
   ccfVmtDate,
@@ -269,6 +275,48 @@ export function CompleteStepConfirmDialog({
                 description="You can still complete Step 2 now, or open the Interview Form tab to finalize it first."
               />
             )}
+
+            {/* Evaluation Form Status (Step 5) */}
+            {stepNumber === 5 && latestEvaluationSheet?.status === 'submitted' && (
+              <div className="flex items-center justify-between border-b border-border/60 pb-2">
+                <div className="flex items-center gap-1.5 text-muted font-medium">
+                  <FileText className="h-3.5 w-3.5 text-primary shrink-0" aria-hidden="true" />
+                  <span>Evaluation Form</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {latestEvaluationSheet.computed_rating !== null && (
+                    <Badge variant="outline" className="text-[10px]">
+                      Rating {latestEvaluationSheet.computed_rating.toFixed(2)}
+                    </Badge>
+                  )}
+                  {latestEvaluationSheet.recommendation && (
+                    <Badge
+                      variant={
+                        EVALUATION_RECOMMENDATION_META[latestEvaluationSheet.recommendation]
+                          .badgeVariant
+                      }
+                      className="text-[10px]"
+                    >
+                      {EVALUATION_RECOMMENDATION_META[latestEvaluationSheet.recommendation].label}
+                    </Badge>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {stepNumber === 5 &&
+              hasEvaluationTemplateForRole &&
+              latestEvaluationSheet?.status !== 'submitted' && (
+                <AlertBanner
+                  variant="warning"
+                  title={
+                    latestEvaluationSheet?.status === 'draft'
+                      ? 'Evaluation Form is still a draft'
+                      : 'No submitted Evaluation Form on file'
+                  }
+                  description="You can still complete Step 5 now, or open the Evaluation Form tab to finalize it first."
+                />
+              )}
 
             {/* Recruitment Notes */}
             {recruitmentNotes?.trim() && (

@@ -11,10 +11,12 @@ import {
 } from '@/hooks/domain/recruitment';
 import {
   type ApplicantCommitments,
+  type EvaluationTemplatesMap,
   type InterviewTemplateConfig,
   type RecruiterNote,
   type RecruitmentApplication,
   type RecruitmentApplicationDetail,
+  type RecruitmentEvaluationSheet,
   type RecruitmentInterviewSheet,
   type RecruitmentPipelineTransaction,
   type RecruitmentRole,
@@ -59,6 +61,9 @@ interface PipelineStepsPanelProps {
   interviewSheets?: RecruitmentInterviewSheet[];
   interviewTemplate?: InterviewTemplateConfig | null;
   onOpenInterviewTab?: () => void;
+  evaluationSheets?: RecruitmentEvaluationSheet[];
+  evaluationTemplates?: EvaluationTemplatesMap | null;
+  onOpenEvaluationTab?: () => void;
 }
 
 export function PipelineStepsPanel({
@@ -69,6 +74,9 @@ export function PipelineStepsPanel({
   interviewSheets = [],
   interviewTemplate,
   onOpenInterviewTab,
+  evaluationSheets = [],
+  evaluationTemplates,
+  onOpenEvaluationTab,
 }: PipelineStepsPanelProps) {
   const [selectedStep, setSelectedStep] = useState<RecruitmentStepNumber>(application.current_step);
   const navigate = useNavigate();
@@ -297,6 +305,9 @@ export function PipelineStepsPanel({
             interviewSheets={interviewSheets}
             interviewTemplate={interviewTemplate}
             onOpenInterviewTab={onOpenInterviewTab}
+            evaluationSheets={evaluationSheets}
+            evaluationTemplates={evaluationTemplates}
+            onOpenEvaluationTab={onOpenEvaluationTab}
             isCompletedStep={isCompletedStep}
             isFutureStep={isFutureStep}
             canManage={canManageRecruitment}
@@ -390,6 +401,8 @@ export function PipelineStepsPanel({
         selectedStep={selectedStep}
         latestStepTransaction={latestStepTransaction}
         latestInterviewSheet={interviewSheets[0]}
+        latestEvaluationSheet={evaluationSheets[0]}
+        evaluationTemplates={evaluationTemplates}
         currentStepNotes={currentStepNotes}
         pendingScheduleAction={pendingScheduleAction}
         pendingCompleteOptions={pendingCompleteOptions}
