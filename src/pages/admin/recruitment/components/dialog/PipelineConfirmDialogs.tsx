@@ -10,6 +10,7 @@ import {
   type RecruitmentStepNumber,
   type ReviewerUserItem,
   getEvaluationTemplateForRole,
+  getNextStepForRole,
 } from '@/lib/domain/recruitment';
 
 import { CancelScheduleConfirmDialog } from './CancelScheduleConfirmDialog';
@@ -67,6 +68,7 @@ function resolveDialogReviewer(
 interface PipelineConfirmDialogsProps {
   application: RecruitmentApplication;
   selectedStep: RecruitmentStepNumber;
+  isStep3CompletedInParallel?: boolean;
   latestStepTransaction: RecruitmentPipelineTransaction | undefined;
   latestInterviewSheet?: RecruitmentInterviewSheet;
   latestEvaluationSheet?: RecruitmentEvaluationSheet;
@@ -91,6 +93,7 @@ interface PipelineConfirmDialogsProps {
 export function PipelineConfirmDialogs({
   application,
   selectedStep,
+  isStep3CompletedInParallel = false,
   latestStepTransaction,
   latestInterviewSheet,
   latestEvaluationSheet,
@@ -112,7 +115,16 @@ export function PipelineConfirmDialogs({
   onConfirmCancelSchedule,
 }: PipelineConfirmDialogsProps) {
   const stepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === selectedStep);
-  const nextStepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === selectedStep + 1);
+  const effectiveRole =
+    pendingCompleteOptions?.confirmedRole || application.confirmed_role || application.desired_role;
+  const computedNextStepNumber = getNextStepForRole(
+    selectedStep,
+    effectiveRole,
+    application.current_step,
+    isStep3CompletedInParallel,
+    application.application_type,
+  );
+  const nextStepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === computedNextStepNumber);
   const applicantSummary = {
     name: `${application.full_name}${application.nickname ? ` (${application.nickname})` : ''}`,
     email: application.email,

@@ -272,6 +272,19 @@ export async function notifyApplicant(
   }
 }
 
+export function isStepSkippedForRole(stepNumber: number, role: string | null | undefined): boolean {
+  if (role === 'IMT Support') {
+    return stepNumber === 4 || stepNumber === 5 || stepNumber === 6;
+  }
+  if (role === 'VMT Support') {
+    return stepNumber === 5 || stepNumber === 6;
+  }
+  if (stepNumber === 6) {
+    return role !== 'Prayer Coach';
+  }
+  return false;
+}
+
 export function nextStepForCompletion(
   stepNumber: number,
   confirmedRole: string | null,
@@ -279,12 +292,18 @@ export function nextStepForCompletion(
   orientationAlreadyCompleted: boolean,
   applicationType?: string | null,
 ): number {
-  if (stepNumber === 2) return orientationAlreadyCompleted ? 4 : 3;
+  if (stepNumber === 2) {
+    if (!orientationAlreadyCompleted) return 3;
+    return confirmedRole === 'IMT Support' ? 7 : 4;
+  }
   if (stepNumber === 3) {
     if (applicationType === 'reactivation_orientation') return 9;
-    return currentStep === 2 ? 2 : 4;
+    if (currentStep === 2) return 2;
+    return confirmedRole === 'IMT Support' ? 7 : 4;
   }
-  if (stepNumber === 4) return 5;
+  if (stepNumber === 4) {
+    return confirmedRole === 'VMT Support' ? 7 : 5;
+  }
   if (stepNumber === 5) return confirmedRole === 'Prayer Coach' ? 6 : 7;
   if (stepNumber === 6 || stepNumber === 7 || stepNumber === 8) return stepNumber + 1;
   return 9;

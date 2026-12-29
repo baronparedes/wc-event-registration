@@ -5,6 +5,7 @@ import type {
 } from '../types.ts';
 import {
   findLatestTransaction,
+  isStepSkippedForRole,
   nextStepForCompletion,
   notifyApplicant,
   response,
@@ -292,52 +293,96 @@ export async function handleUpdateStage(context: RecruitmentActionContext): Prom
   }
 
   if (request.confirmed_role && request.confirmed_role !== application.confirmed_role) {
-    const shouldSkipOnboarding = request.confirmed_role !== 'Prayer Coach';
-    const targetStatus = shouldSkipOnboarding ? 'skipped' : 'pending';
-    const targetType = shouldSkipOnboarding ? 'skipped' : 'scheduled';
+    const roleConditionalSteps: Array<{
+      stepNumber: 4 | 5 | 6;
+      stepKey: string;
+      fromStep: number;
+      skipNote: string;
+      requireNote: string;
+      createWhenPending: boolean;
+    }> = [
+      {
+        stepNumber: 4,
+        stepKey: 'observation',
+        fromStep: 3,
+        skipNote: `Observation skipped (${request.confirmed_role} does not require observation)`,
+        requireNote: `Observation required for confirmed ${request.confirmed_role} role`,
+        createWhenPending: false,
+      },
+      {
+        stepNumber: 5,
+        stepKey: 'evaluation',
+        fromStep: 4,
+        skipNote: `Evaluation skipped (${request.confirmed_role} does not require evaluation)`,
+        requireNote: `Evaluation required for confirmed ${request.confirmed_role} role`,
+        createWhenPending: false,
+      },
+      {
+        stepNumber: 6,
+        stepKey: 'onboarding',
+        fromStep: 5,
+        skipNote: 'Onboarding skipped (role does not require Prayer Coach onboarding)',
+        requireNote: 'Onboarding required for confirmed Prayer Coach role',
+        createWhenPending: true,
+      },
+    ];
 
-    const latestStep6 = await findLatestTransaction(supabase, application.id, 6);
-    const currentStatus = latestStep6.data?.status;
+    for (const cfg of roleConditionalSteps) {
+      const shouldSkip = isStepSkippedForRole(cfg.stepNumber, request.confirmed_role);
+      const targetStatus = shouldSkip ? 'skipped' : 'pending';
+      const targetType = shouldSkip ? 'skipped' : 'scheduled';
 
-    // Only synchronize if Step 6 is not already in the target state
-    if (currentStatus !== targetStatus) {
-      if (latestStep6.data?.id) {
-        // Update the existing Step 6 transaction in place instead of creating duplicate attempt records
+      const latest = await findLatestTransaction(supabase, application.id, cfg.stepNumber);
+      const currentStatus = latest.data?.status;
+
+      if (currentStatus === targetStatus) continue;
+      if (
+        currentStatus === 'completed' ||
+        currentStatus === 'scheduled' ||
+        currentStatus === 'in_progress'
+      ) {
+        continue;
+      }
+      if (!shouldSkip && !latest.data?.id && !cfg.createWhenPending) continue;
+
+      if (latest.data?.id) {
         const { error: updateError } = await supabase
           .from('recruitment_pipeline_transactions')
           .update({
             status: targetStatus,
             transaction_type: targetType,
-            to_step: shouldSkipOnboarding ? 7 : 6,
-            from_step: 5,
-            notes: shouldSkipOnboarding
-              ? 'Onboarding skipped (role does not require Prayer Coach onboarding)'
-              : 'Onboarding required for confirmed Prayer Coach role',
+            to_step: shouldSkip ? 7 : cfg.stepNumber,
+            from_step: cfg.fromStep,
+            notes: shouldSkip ? cfg.skipNote : cfg.requireNote,
           })
-          .eq('id', latestStep6.data.id);
+          .eq('id', latest.data.id);
 
         if (updateError) {
           return response(
             500,
-            { success: false, error: 'Failed to synchronize onboarding step' },
+            { success: false, error: 'Failed to synchronize role-conditional step' },
             corsHeaders,
           );
         }
       } else {
-        const onboarding = await saveTransaction(
+        const synced = await saveTransaction(
           supabase,
           application,
-          6,
-          'onboarding',
+          cfg.stepNumber,
+          cfg.stepKey,
           targetStatus,
           targetType,
           userId,
-          { fromStep: 5, toStep: shouldSkipOnboarding ? 7 : 6 },
+          {
+            fromStep: cfg.fromStep,
+            toStep: shouldSkip ? 7 : cfg.stepNumber,
+            notes: shouldSkip ? cfg.skipNote : undefined,
+          },
         );
-        if (onboarding.error) {
+        if (synced.error) {
           return response(
             500,
-            { success: false, error: 'Failed to synchronize onboarding step' },
+            { success: false, error: 'Failed to synchronize role-conditional step' },
             corsHeaders,
           );
         }

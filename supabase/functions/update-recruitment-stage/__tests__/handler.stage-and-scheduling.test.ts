@@ -588,6 +588,102 @@ Deno.test(
 );
 
 Deno.test(
+  'update-recruitment-stage advances IMT Support from Step 3 Orientation directly to Step 7 VMT Registration',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        adminRole: 'admin',
+        approvalStatus: 'approved',
+        application: {
+          ...applicationRecord,
+          current_step: 3,
+          desired_role: 'IMT Support',
+          confirmed_role: 'IMT Support',
+        },
+        transactions: [
+          {
+            id: 'tx-orient-3',
+            step_number: 3,
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-11-15T09:00:00+08:00',
+            assigned_reviewer_id: 'rev-1',
+            assigned_reviewer_name: 'Test Coach',
+            notes: null,
+          },
+        ],
+      });
+
+      try {
+        const response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 3,
+            status: 'completed',
+          }),
+        );
+
+        assertEquals(response.status, 200);
+        const body = await response.json();
+        assertEquals(body.success, true);
+        assertEquals(body.current_step, 7);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'update-recruitment-stage advances VMT Support from Step 4 Observation directly to Step 7 VMT Registration',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        adminRole: 'admin',
+        approvalStatus: 'approved',
+        application: {
+          ...applicationRecord,
+          current_step: 4,
+          desired_role: 'VMT Support',
+          confirmed_role: 'VMT Support',
+        },
+        transactions: [
+          {
+            id: 'tx-obs-4',
+            step_number: 4,
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-11-22T09:00:00+08:00',
+            assigned_reviewer_id: 'rev-1',
+            assigned_reviewer_name: 'Test Coach',
+            notes: null,
+          },
+        ],
+      });
+
+      try {
+        const response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 4,
+            status: 'completed',
+          }),
+        );
+
+        assertEquals(response.status, 200);
+        const body = await response.json();
+        assertEquals(body.success, true);
+        assertEquals(body.current_step, 7);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
   'update-recruitment-stage allows scheduling a session with assigned_reviewer_id as null (unassigned)',
   async () => {
     await withEnv(async () => {

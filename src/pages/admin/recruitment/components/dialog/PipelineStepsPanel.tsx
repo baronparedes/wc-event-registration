@@ -362,6 +362,7 @@ export function PipelineStepsPanel({
             application={application}
             isCompletedStep={isCompletedStep}
             isFutureStep={isFutureStep}
+            isDGroupEndorsed={isDGroupEndorsed}
             canManage={canManageRecruitment}
             isPending={updateStageMutation.isPending}
             onJumpToActive={() => handleStepSelect(application.current_step)}
@@ -403,6 +404,7 @@ export function PipelineStepsPanel({
       <PipelineConfirmDialogs
         application={application}
         selectedStep={selectedStep}
+        isStep3CompletedInParallel={isStep3CompletedInParallel}
         latestStepTransaction={latestStepTransaction}
         latestInterviewSheet={interviewSheets[0]}
         latestEvaluationSheet={evaluationSheets[0]}

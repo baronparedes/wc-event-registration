@@ -91,3 +91,59 @@ export const RECRUITMENT_STEPS = [
     isRoleConditional: false,
   },
 ] as const;
+
+export function isStepSkippedForRole(
+  stepNumber: number,
+  role: string | null | undefined,
+  applicationType?: string | null,
+): boolean {
+  if (applicationType === 'reactivation_orientation') {
+    return stepNumber !== 3 && stepNumber !== 9;
+  }
+  if (role === 'IMT Support') {
+    return stepNumber === 4 || stepNumber === 5 || stepNumber === 6;
+  }
+  if (role === 'VMT Support') {
+    return stepNumber === 5 || stepNumber === 6;
+  }
+  if (stepNumber === 6) {
+    return role !== 'Prayer Coach';
+  }
+  return false;
+}
+
+export function doesRoleUseEvaluationForm(
+  role: string | null | undefined,
+  applicationType?: string | null,
+): boolean {
+  if (applicationType === 'reactivation_orientation') return false;
+  return role !== 'IMT Support' && role !== 'VMT Support';
+}
+
+export function getNextStepForRole(
+  stepNumber: number,
+  role: string | null | undefined,
+  currentStep: number,
+  orientationAlreadyCompleted: boolean,
+  applicationType?: string | null,
+): number {
+  if (stepNumber === 2) {
+    if (!orientationAlreadyCompleted) return 3;
+    return role === 'IMT Support' ? 7 : 4;
+  }
+  if (stepNumber === 3) {
+    if (applicationType === 'reactivation_orientation') return 9;
+    if (currentStep === 2) return 2;
+    return role === 'IMT Support' ? 7 : 4;
+  }
+  if (stepNumber === 4) {
+    return role === 'VMT Support' ? 7 : 5;
+  }
+  if (stepNumber === 5) {
+    return role === 'Prayer Coach' ? 6 : 7;
+  }
+  if (stepNumber === 6 || stepNumber === 7 || stepNumber === 8) {
+    return stepNumber + 1;
+  }
+  return 9;
+}

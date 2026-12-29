@@ -150,6 +150,48 @@ describe('RecruitmentDialogSidebar', () => {
     expect(screen.getByText('Declined')).toBeInTheDocument();
   });
 
+  it('marks Steps 4-6 Skipped and hides Evaluation Form for IMT Support', () => {
+    render(
+      <RecruitmentDialogSidebar
+        application={{
+          ...baseApplication,
+          confirmed_role: 'IMT Support',
+          current_step: 7,
+        }}
+        activeView="pipeline"
+        selectedStep={7}
+        isStep3CompletedInParallel={false}
+        transactionCount={0}
+        onSelectStep={vi.fn()}
+        onSelectRecord={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText('Skipped')).toHaveLength(3);
+    expect(screen.queryByRole('tab', { name: /evaluation form/i })).not.toBeInTheDocument();
+  });
+
+  it('marks Steps 5-6 Skipped and hides Evaluation Form for VMT Support', () => {
+    render(
+      <RecruitmentDialogSidebar
+        application={{
+          ...baseApplication,
+          confirmed_role: 'VMT Support',
+          current_step: 4,
+        }}
+        activeView="pipeline"
+        selectedStep={4}
+        isStep3CompletedInParallel={false}
+        transactionCount={0}
+        onSelectStep={vi.fn()}
+        onSelectRecord={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText('Skipped')).toHaveLength(2);
+    expect(screen.queryByRole('tab', { name: /evaluation form/i })).not.toBeInTheDocument();
+  });
+
   it('detects Step 3 completed in parallel from latest attempt and timestamp', () => {
     expect(isStep3CompletedInParallel({ current_step: 3 }, [])).toBe(false);
     expect(

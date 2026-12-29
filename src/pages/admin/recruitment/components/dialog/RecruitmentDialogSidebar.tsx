@@ -7,6 +7,7 @@ import {
   FileCheck2,
   History,
   Lock,
+  MinusCircle,
   User,
   UserCheck,
 } from 'lucide-react';
@@ -16,6 +17,8 @@ import {
   type RecruitmentApplication,
   type RecruitmentApplicationDetail,
   type RecruitmentStepNumber,
+  doesRoleUseEvaluationForm,
+  isStepSkippedForRole,
 } from '@/lib/domain/recruitment';
 
 export type RecruitmentDialogRecordTab =
@@ -60,6 +63,7 @@ function getStepButtonClass(isSelected: boolean, isStepLocked: boolean): string 
 function renderStepStatusPill(
   isStepCurrent: boolean,
   isAllowedParallel: boolean,
+  isStepSkipped: boolean,
   isStepCompleted: boolean,
 ): ReactNode {
   if (isStepCurrent) {
@@ -82,6 +86,13 @@ function renderStepStatusPill(
       </span>
     );
   }
+  if (isStepSkipped) {
+    return (
+      <span aria-hidden="true" className="shrink-0 text-[11px] font-medium text-muted">
+        Skipped
+      </span>
+    );
+  }
   if (isStepCompleted) {
     return (
       <span aria-hidden="true" className="shrink-0 text-[11px] font-medium text-secondary">
@@ -94,11 +105,20 @@ function renderStepStatusPill(
 
 function renderStepLeadingIcon(
   stepNumber: number,
+  isSkipped: boolean,
   isCompleted: boolean,
   isCurrent: boolean,
   isAllowedParallel: boolean,
   isSelected: boolean,
 ) {
+  if (isSkipped) {
+    return (
+      <MinusCircle
+        aria-hidden="true"
+        className={`h-4 w-4 shrink-0 ${isSelected ? 'text-primary' : 'text-muted/60'}`}
+      />
+    );
+  }
   if (isCompleted) {
     return (
       <CheckCircle2
@@ -173,6 +193,8 @@ export function RecruitmentDialogSidebar({
 }: RecruitmentDialogSidebarProps) {
   const isDeployed = application.status === 'deployed';
   const progressLabel = isDeployed ? 'Deployed' : `Step ${application.current_step} of 9`;
+  const effectiveRole = application.confirmed_role ?? application.desired_role;
+  const showEvaluationForm = doesRoleUseEvaluationForm(effectiveRole, application.application_type);
 
   const recordItems: RecordNavItem[] = [
     ...(application.application_type !== 'reactivation_orientation'
@@ -184,11 +206,15 @@ export function RecruitmentDialogSidebar({
           },
         ]
       : []),
-    {
-      value: 'evaluation',
-      label: 'Evaluation Form',
-      icon: <FileCheck2 aria-hidden="true" className="h-4 w-4 shrink-0" />,
-    },
+    ...(showEvaluationForm
+      ? [
+          {
+            value: 'evaluation' as const,
+            label: 'Evaluation Form',
+            icon: <FileCheck2 aria-hidden="true" className="h-4 w-4 shrink-0" />,
+          },
+        ]
+      : []),
     {
       value: 'survey',
       label: 'Biblical Survey',
@@ -242,17 +268,24 @@ export function RecruitmentDialogSidebar({
 
         <div className="space-y-0.5">
           {RECRUITMENT_STEPS.map((s) => {
+            const isStepSkipped = isStepSkippedForRole(
+              s.stepNumber,
+              effectiveRole,
+              application.application_type,
+            );
             const isStepCurrent = !isDeployed && application.current_step === s.stepNumber;
             const isStepCompleted =
-              application.current_step > s.stepNumber ||
-              isDeployed ||
-              (s.stepNumber === 3 && isStep3CompletedInParallel);
+              !isStepSkipped &&
+              (application.current_step > s.stepNumber ||
+                isDeployed ||
+                (s.stepNumber === 3 && isStep3CompletedInParallel));
             const isAllowedParallel =
               !isDeployed &&
               application.current_step === 2 &&
               s.stepNumber === 3 &&
               !isStep3CompletedInParallel;
-            const isStepLocked = !isStepCompleted && !isStepCurrent && !isAllowedParallel;
+            const isStepLocked =
+              !isStepSkipped && !isStepCompleted && !isStepCurrent && !isAllowedParallel;
             const isSelected = activeView === 'pipeline' && selectedStep === s.stepNumber;
 
             return (
@@ -265,12 +298,13 @@ export function RecruitmentDialogSidebar({
                 onClick={() => onSelectStep(s.stepNumber)}
                 className={`flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${getStepButtonClass(
                   isSelected,
-                  isStepLocked,
+                  isStepLocked || isStepSkipped,
                 )}`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   {renderStepLeadingIcon(
                     s.stepNumber,
+                    isStepSkipped,
                     isStepCompleted,
                     isStepCurrent,
                     isAllowedParallel,
@@ -279,7 +313,12 @@ export function RecruitmentDialogSidebar({
                   <span className="truncate">{s.shortLabel}</span>
                 </span>
 
-                {renderStepStatusPill(isStepCurrent, isAllowedParallel, isStepCompleted)}
+                {renderStepStatusPill(
+                  isStepCurrent,
+                  isAllowedParallel,
+                  isStepSkipped,
+                  isStepCompleted,
+                )}
               </button>
             );
           })}
