@@ -1,0 +1,202 @@
+name: Archive & Prune Cron Run Details
+
+on:
+  schedule:
+    # Runs on the 14th of every month at 17:00 UTC (15th at 01:00 AM PHT / UTC+8)
+    - cron: '0 17 14 * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Export and count rows without uploading to R2 or deleting from database'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: archive-cron-run-details
+  cancel-in-progress: false
+
+jobs:
+  archive-and-prune:
+    name: Export Cron Run Details to R2 and Prune Old Rows
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ensure PostgreSQL client is available
+        run: |
+          set -euo pipefail
+          if ! command -v psql >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq postgresql-client
+          fi
+          psql --version
+
+      - name: Compute Cutoff and Count Eligible Rows
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${SUPABASE_DB_URL}" ]; then
+            echo "Error: SUPABASE_DB_URL secret is not set."
+            exit 1
+          fi
+
+          CUTOFF_TS=$(psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -At <<'SQL'
+          SELECT to_char(
+            (date_trunc('month', now() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'UTC',
+            'YYYY-MM-DD"T"HH24:MI:SS"Z"'
+          );
+          SQL
+          )
+
+          CUTOFF_DATE_PHT=$(psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -At <<'SQL'
+          SELECT to_char(date_trunc('month', now() AT TIME ZONE 'Asia/Manila'), 'YYYY-MM-DD');
+          SQL
+          )
+
+          BEFORE_SIZE=$(psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -At <<'SQL'
+          SELECT pg_size_pretty(pg_total_relation_size('cron.job_run_details'));
+          SQL
+          )
+
+          ROW_COUNT=$(psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -v cutoff_ts="${CUTOFF_TS}" -At <<'SQL'
+          SELECT count(*)
+          FROM cron.job_run_details
+          WHERE start_time < :'cutoff_ts'::timestamptz;
+          SQL
+          )
+
+          echo "Cutoff (start of current Asia/Manila month): ${CUTOFF_DATE_PHT} 00:00:00+08:00 (UTC: ${CUTOFF_TS})"
+          echo "Current cron.job_run_details size: ${BEFORE_SIZE}"
+          echo "Rows eligible for archive & deletion: ${ROW_COUNT}"
+
+          if [ "${ROW_COUNT}" = "0" ]; then
+            echo "No cron.job_run_details rows older than ${CUTOFF_DATE_PHT} (PHT). Skipping export and deletion."
+          fi
+
+          {
+            echo "CUTOFF_TS=${CUTOFF_TS}"
+            echo "CUTOFF_DATE_PHT=${CUTOFF_DATE_PHT}"
+            echo "ROW_COUNT=${ROW_COUNT}"
+          } >> "${GITHUB_ENV}"
+
+      - name: Export Eligible Cron Run Details to CSV
+        if: env.ROW_COUNT != '0'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+
+          TIMESTAMP=$(date -u +"%Y%m%d-%H%M%SZ")
+          CSV_FILE="cron-job-run-details-before-${CUTOFF_DATE_PHT}-${TIMESTAMP}.csv"
+          R2_KEY="cron-run-details/${CSV_FILE}"
+
+          psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -v cutoff_ts="${CUTOFF_TS}" <<'SQL' > "${CSV_FILE}"
+          COPY (
+            SELECT
+              d.runid,
+              d.jobid,
+              j.jobname,
+              d.job_pid,
+              d.database,
+              d.username,
+              d.command,
+              d.status,
+              d.return_message,
+              d.start_time,
+              d.end_time
+            FROM cron.job_run_details d
+            LEFT JOIN cron.job j ON j.jobid = d.jobid
+            WHERE d.start_time < :'cutoff_ts'::timestamptz
+            ORDER BY d.start_time ASC, d.runid ASC
+          ) TO STDOUT WITH (FORMAT csv, HEADER true);
+          SQL
+
+          if [ ! -s "${CSV_FILE}" ]; then
+            echo "Error: Exported CSV file is empty."
+            exit 1
+          fi
+
+          LINE_COUNT=$(wc -l < "${CSV_FILE}")
+          FILE_SIZE=$(du -h "${CSV_FILE}" | cut -f1)
+          echo "Exported ${CSV_FILE} (${FILE_SIZE}, ${LINE_COUNT} lines)"
+
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            echo "Dry run enabled: skipping R2 upload and database deletion."
+          fi
+
+          {
+            echo "CSV_FILE=${CSV_FILE}"
+            echo "R2_KEY=${R2_KEY}"
+          } >> "${GITHUB_ENV}"
+
+      - name: Upload CSV to Cloudflare R2 and Verify
+        if: env.ROW_COUNT != '0' && inputs.dry_run != true
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.CF_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.CF_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          CF_R2_ACCOUNT_ID: ${{ secrets.CF_R2_ACCOUNT_ID }}
+          CF_R2_BUCKET_NAME: ${{ secrets.CF_R2_BUCKET_NAME }}
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CF_R2_ACCOUNT_ID}" ] || [ -z "${CF_R2_BUCKET_NAME}" ]; then
+            echo "Error: Cloudflare R2 bucket configuration secrets are missing."
+            exit 1
+          fi
+
+          ENDPOINT_URL="https://${CF_R2_ACCOUNT_ID}.r2.cloudflarestorage.com"
+
+          echo "Uploading ${CSV_FILE} to s3://${CF_R2_BUCKET_NAME}/${R2_KEY}..."
+          aws s3 cp "${CSV_FILE}" "s3://${CF_R2_BUCKET_NAME}/${R2_KEY}" \
+            --endpoint-url "${ENDPOINT_URL}" \
+            --content-type "text/csv"
+
+          echo "Verifying uploaded object in R2..."
+          aws s3api head-object \
+            --bucket "${CF_R2_BUCKET_NAME}" \
+            --key "${R2_KEY}" \
+            --endpoint-url "${ENDPOINT_URL}" > /dev/null
+
+          echo "R2 upload verified: s3://${CF_R2_BUCKET_NAME}/${R2_KEY}"
+
+      - name: Delete Archived Rows and Vacuum Table
+        if: env.ROW_COUNT != '0' && inputs.dry_run != true
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          set -euo pipefail
+
+          DELETED_COUNT=$(psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -v cutoff_ts="${CUTOFF_TS}" -At <<'SQL'
+          WITH deleted AS (
+            DELETE FROM cron.job_run_details
+            WHERE start_time < :'cutoff_ts'::timestamptz
+            RETURNING 1
+          )
+          SELECT count(*) FROM deleted;
+          SQL
+          )
+
+          echo "Deleted ${DELETED_COUNT} rows from cron.job_run_details."
+
+          echo "Reclaiming disk space with VACUUM (FULL, ANALYZE)..."
+          if ! psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 <<'SQL'
+          SET lock_timeout = '10s';
+          VACUUM (FULL, ANALYZE) cron.job_run_details;
+          SQL
+          then
+            echo "VACUUM FULL could not acquire lock within 10s; falling back to VACUUM (ANALYZE)..."
+            psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -c "VACUUM (ANALYZE) cron.job_run_details;"
+          fi
+
+          AFTER_SIZE=$(psql "${SUPABASE_DB_URL}" -v ON_ERROR_STOP=1 -At <<'SQL'
+          SELECT pg_size_pretty(pg_total_relation_size('cron.job_run_details'));
+          SQL
+          )
+
+          echo "Post-cleanup cron.job_run_details size: ${AFTER_SIZE}"
