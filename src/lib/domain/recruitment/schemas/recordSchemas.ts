@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { RECRUITMENT_ROLES } from '../constants';
+import { evaluationTemplatesMapSchema } from './evaluationSchemas';
 import { interviewTemplateSchema } from './interviewSchemas';
 import {
   commitmentsShapeSchema,
@@ -35,6 +36,7 @@ export const recruitmentSettingsSchema = z.object({
   applicant_attestation: z.array(z.string().trim().min(1).max(1000)).optional(),
   applicant_attestation_confirmation: z.string().trim().max(2000).optional(),
   interview_template: interviewTemplateSchema.optional(),
+  evaluation_templates: evaluationTemplatesMapSchema.optional(),
 });
 
 export const recruitmentSettingsRecordSchema = recruitmentSettingsSchema.extend({

@@ -569,6 +569,93 @@ describe('MyAssignmentsPage', () => {
     expect(screen.getByText('Submitted')).toBeInTheDocument();
   });
 
+  it('shows Step 5 Evaluation Form CTA, tab, and status badges for Prayer Coach assignments', () => {
+    const step5Assignment = {
+      ...mockAssignments[0],
+      step_number: 5 as const,
+      step_key: 'evaluation' as const,
+      desired_role: 'Prayer Coach' as const,
+      confirmed_role: 'Prayer Coach' as const,
+      current_step: 5 as const,
+    };
+    mockUseMyRecruitmentAssignmentsQuery.mockReturnValue({
+      data: [step5Assignment],
+      isLoading: false,
+      isError: false,
+      error: null,
+    });
+    const baseEvalSheet = {
+      id: 'eval-sheet-1',
+      application_id: 'app-1',
+      attempt_number: 1,
+      role: 'Prayer Coach',
+      status: 'submitted' as const,
+      evaluator_user_id: 'user-1',
+      evaluator_name: 'Test Coach',
+      evaluation_date: '2026-12-29T09:00:00Z',
+      metadata_responses: { number_of_visitors: 2 },
+      criterion_ratings: { greeting_1: 4 as const },
+      total_score: 4,
+      rated_items_count: 1,
+      computed_rating: 4,
+      computed_recommendation: 'passed' as const,
+      recommendation: 'passed' as const,
+      comments: 'Great work',
+      submitted_at: '2026-12-29T09:30:00Z',
+      submitted_by: 'user-1',
+      created_at: '2026-12-29T09:00:00Z',
+      updated_at: '2026-12-29T09:30:00Z',
+      updated_by: 'user-1',
+    };
+    mockUseMyRecruitmentAssignmentDetailQuery.mockReturnValue({
+      data: {
+        ...mockDetail,
+        application: {
+          ...mockDetail.application,
+          desired_role: 'Prayer Coach',
+          confirmed_role: 'Prayer Coach',
+          current_step: 5,
+        },
+        evaluation_sheets: [baseEvalSheet],
+        assigned_steps: [5],
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+    });
+
+    const { unmount } = renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: 'View' })[0]);
+    expect(screen.getByText('Evaluation Form (Prayer Coach):')).toBeInTheDocument();
+    expect(screen.getByText('Rating 4.00')).toBeInTheDocument();
+    expect(screen.getByText('PASSED (P)')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Evaluation Form' }));
+    expect(screen.getByText('Evaluation Report for Prayer Coach')).toBeInTheDocument();
+    unmount();
+
+    mockUseMyRecruitmentAssignmentDetailQuery.mockReturnValue({
+      data: {
+        ...mockDetail,
+        application: {
+          ...mockDetail.application,
+          desired_role: 'Prayer Coach',
+          confirmed_role: 'Prayer Coach',
+          current_step: 5,
+        },
+        evaluation_sheets: [{ ...baseEvalSheet, status: 'draft', recommendation: null }],
+        assigned_steps: [5],
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+    });
+    renderPage();
+    fireEvent.click(screen.getAllByRole('button', { name: 'View' })[0]);
+    expect(screen.getByText('Draft Saved')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Open Evaluation Wizard/i }));
+  });
+
   it('formats assignment dates and statuses for edge cases', () => {
     expect(formatAssignmentDateTime(null)).toBe('Not yet scheduled');
     expect(formatAssignmentDateTime('not-a-date')).toBe('not-a-date');

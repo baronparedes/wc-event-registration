@@ -1,12 +1,15 @@
 import {
   type ApplicantCommitments,
+  type EvaluationTemplatesMap,
   RECRUITMENT_STEPS,
   type RecruiterNote,
   type RecruitmentApplication,
+  type RecruitmentEvaluationSheet,
   type RecruitmentInterviewSheet,
   type RecruitmentPipelineTransaction,
   type RecruitmentStepNumber,
   type ReviewerUserItem,
+  getEvaluationTemplateForRole,
 } from '@/lib/domain/recruitment';
 
 import { CancelScheduleConfirmDialog } from './CancelScheduleConfirmDialog';
@@ -65,6 +68,8 @@ interface PipelineConfirmDialogsProps {
   selectedStep: RecruitmentStepNumber;
   latestStepTransaction: RecruitmentPipelineTransaction | undefined;
   latestInterviewSheet?: RecruitmentInterviewSheet;
+  latestEvaluationSheet?: RecruitmentEvaluationSheet;
+  evaluationTemplates?: EvaluationTemplatesMap | null;
   currentStepNotes: RecruiterNote[];
   pendingScheduleAction: PendingScheduleAction | null;
   pendingCompleteOptions: PendingCompleteOptions | null;
@@ -87,6 +92,8 @@ export function PipelineConfirmDialogs({
   selectedStep,
   latestStepTransaction,
   latestInterviewSheet,
+  latestEvaluationSheet,
+  evaluationTemplates,
   currentStepNotes,
   pendingScheduleAction,
   pendingCompleteOptions,
@@ -162,6 +169,17 @@ export function PipelineConfirmDialogs({
               : undefined
           }
           latestInterviewSheet={selectedStep === 2 ? latestInterviewSheet : undefined}
+          latestEvaluationSheet={selectedStep === 5 ? latestEvaluationSheet : undefined}
+          hasEvaluationTemplateForRole={
+            selectedStep === 5
+              ? Boolean(
+                  getEvaluationTemplateForRole(
+                    application.confirmed_role || application.desired_role,
+                    evaluationTemplates,
+                  ),
+                )
+              : false
+          }
           recruitmentNotes={latestNoteContent}
           ccfVmtId={pendingCompleteOptions.ccfVmtId || application.ccf_vmt_id}
           ccfVmtDate={pendingCompleteOptions.ccfVmtDate || application.ccf_vmt_date}

@@ -17,13 +17,16 @@ import {
 import { toRoute } from '@/config/constants';
 import { useMyRecruitmentAssignmentDetailQuery } from '@/hooks/domain/recruitment';
 import {
+  EVALUATION_RECOMMENDATION_META,
   type MyRecruitmentAssignment,
   RECRUITMENT_STEPS,
   type RecruiterNote,
+  getEvaluationTemplateForRole,
 } from '@/lib/domain/recruitment';
 import { ApplicantProfilePanel } from '@/pages/admin/recruitment/components/dialog/ApplicantProfilePanel';
 import { BiblicalSurveyReviewPanel } from '@/pages/admin/recruitment/components/dialog/BiblicalSurveyReviewPanel';
 import { StepRecruiterNotesThread } from '@/pages/admin/recruitment/components/dialog/StepRecruiterNotesThread';
+import { EvaluationSummaryView } from '@/pages/admin/recruitment/components/dialog/evaluation';
 import { InterviewSummaryView } from '@/pages/admin/recruitment/components/dialog/interview';
 
 import {
@@ -38,7 +41,7 @@ interface AssignmentDetailDialogProps {
   onClose: () => void;
 }
 
-type DetailTab = 'assignment' | 'interview' | 'profile' | 'survey';
+type DetailTab = 'assignment' | 'interview' | 'evaluation' | 'profile' | 'survey';
 
 const BASE_TAB_OPTIONS: Array<{ value: DetailTab; label: string }> = [
   { value: 'assignment', label: 'Assignment & Notes' },
@@ -86,22 +89,40 @@ export function AssignmentDetailDialog({ assignment, onClose }: AssignmentDetail
     .filter((group) => group.notes.length > 0);
 
   const isStep2Interview = assignment.step_number === 2;
-  const tabOptions: Array<{ value: DetailTab; label: string }> = isStep2Interview
-    ? [
-        BASE_TAB_OPTIONS[0],
-        { value: 'interview', label: 'Interview Form' },
-        BASE_TAB_OPTIONS[1],
-        BASE_TAB_OPTIONS[2],
-      ]
-    : BASE_TAB_OPTIONS;
+  const isStep5Evaluation = assignment.step_number === 5;
+  const hasEvaluationForm =
+    isStep5Evaluation &&
+    Boolean(
+      detail?.evaluation_sheets?.[0] ||
+      getEvaluationTemplateForRole(role, detail?.evaluation_templates),
+    );
+
+  const tabOptions: Array<{ value: DetailTab; label: string }> = [BASE_TAB_OPTIONS[0]];
+  if (isStep2Interview) {
+    tabOptions.push({ value: 'interview', label: 'Interview Form' });
+  } else if (hasEvaluationForm) {
+    tabOptions.push({ value: 'evaluation', label: 'Evaluation Form' });
+  }
+  tabOptions.push(BASE_TAB_OPTIONS[1], BASE_TAB_OPTIONS[2]);
 
   const isInterviewReadOnly =
     assignment.assignment_bucket === 'completed' || (detail?.application.current_step ?? 2) > 2;
+  const isEvaluationReadOnly =
+    assignment.assignment_bucket === 'completed' || (detail?.application.current_step ?? 5) > 5;
 
   const handleLaunchInterviewWizard = () => {
     navigate(toRoute('recruitmentInterview', { applicationId: assignment.application_id }), {
       state: { returnTo: `${location.pathname}${location.search}` },
     });
+  };
+
+  const handleLaunchEvaluationWizard = () => {
+    navigate(
+      `${toRoute('recruitmentEvaluation', { applicationId: assignment.application_id })}?attempt=${assignment.attempt_number}`,
+      {
+        state: { returnTo: `${location.pathname}${location.search}` },
+      },
+    );
   };
 
   const handleClose = () => {
@@ -239,6 +260,53 @@ export function AssignmentDetailDialog({ assignment, onClose }: AssignmentDetail
                   </Button>
                 </div>
               )}
+              {hasEvaluationForm && (
+                <div className="mt-3 flex flex-col gap-2 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span className="font-semibold text-text">Evaluation Form ({role}):</span>
+                    {detail.evaluation_sheets?.[0]?.status === 'submitted' && (
+                      <Badge variant="default">Submitted</Badge>
+                    )}
+                    {detail.evaluation_sheets?.[0]?.status === 'draft' && (
+                      <Badge variant="accent">Draft Saved</Badge>
+                    )}
+                    {!detail.evaluation_sheets?.[0] && (
+                      <Badge variant="secondary">Not Started</Badge>
+                    )}
+                    {detail.evaluation_sheets?.[0]?.computed_rating !== null &&
+                      detail.evaluation_sheets?.[0]?.computed_rating !== undefined && (
+                        <Badge variant="outline">
+                          Rating {detail.evaluation_sheets[0].computed_rating.toFixed(2)}
+                        </Badge>
+                      )}
+                    {detail.evaluation_sheets?.[0]?.recommendation && (
+                      <Badge
+                        variant={
+                          EVALUATION_RECOMMENDATION_META[detail.evaluation_sheets[0].recommendation]
+                            .badgeVariant
+                        }
+                      >
+                        {
+                          EVALUATION_RECOMMENDATION_META[detail.evaluation_sheets[0].recommendation]
+                            .label
+                        }
+                      </Badge>
+                    )}
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={isEvaluationReadOnly ? 'outline' : 'default'}
+                    onClick={handleLaunchEvaluationWizard}
+                    className="w-full sm:w-auto"
+                  >
+                    <ExternalLink className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+                    {detail.evaluation_sheets?.[0]
+                      ? 'Open Evaluation Wizard'
+                      : 'Start Evaluation Wizard'}
+                  </Button>
+                </div>
+              )}
             </div>
 
             {/* Assigned Step Notes + Composer */}
@@ -290,6 +358,16 @@ export function AssignmentDetailDialog({ assignment, onClose }: AssignmentDetail
             interviewSheets={detail.interview_sheets}
             interviewTemplate={detail.interview_template}
             canEdit={!isInterviewReadOnly}
+          />
+        )}
+
+        {!isLoading && !isError && detail && activeTab === 'evaluation' && hasEvaluationForm && (
+          <EvaluationSummaryView
+            application={detail.application}
+            transactions={detail.transactions}
+            evaluationSheets={detail.evaluation_sheets}
+            evaluationTemplates={detail.evaluation_templates}
+            canEdit={!isEvaluationReadOnly}
           />
         )}
 

@@ -10,6 +10,7 @@ import {
   normalizeMyRecruitmentAssignment,
   normalizeRecruiterNote,
   normalizeRecruitmentApplication,
+  normalizeRecruitmentEvaluationSheet,
   normalizeRecruitmentInterviewSheet,
   normalizeRecruitmentPipelineTransaction,
   normalizeReviewerUser,
@@ -20,9 +21,11 @@ import {
   type RecruitmentSettingsInput,
   type RecruitmentStep1Input,
   applicantRecruitmentViewSchema,
+  evaluationTemplatesMapSchema,
   interviewTemplateSchema,
   publicRecruitmentConfigSchema,
   recruitmentApplicationRecordSchema,
+  recruitmentEvaluationSheetSchema,
   recruitmentInterviewSheetSchema,
   recruitmentPipelineTransactionSchema,
   recruitmentSettingsRecordSchema,
@@ -48,10 +51,13 @@ import type {
   RecruitmentApplicationByTokenResult,
   RecruitmentApplicationDetail,
   RecruitmentEdgeResponse,
+  RecruitmentEvaluationSheet,
   RecruitmentInterviewSheet,
   RecruitmentSettings,
   RecruitmentStepNumber,
   ReviewerUserItem,
+  SaveRecruitmentEvaluationInput,
+  SaveRecruitmentEvaluationResponse,
   SaveRecruitmentInterviewInput,
   SaveRecruitmentInterviewResponse,
   StartMemberReactivationPayload,
@@ -83,6 +89,11 @@ const callSaveRecruitmentInterview = createEdgeFunctionCaller<
   SaveRecruitmentInterviewInput,
   SaveRecruitmentInterviewResponse
 >('save-recruitment-interview');
+
+const callSaveRecruitmentEvaluation = createEdgeFunctionCaller<
+  SaveRecruitmentEvaluationInput,
+  SaveRecruitmentEvaluationResponse
+>('save-recruitment-evaluation');
 
 const callBatchScheduleOrientation = createEdgeFunctionCaller<
   BatchScheduleOrientationInput,
@@ -479,30 +490,53 @@ export async function saveRecruitmentInterview(
   };
 }
 
+export async function saveRecruitmentEvaluation(
+  input: SaveRecruitmentEvaluationInput,
+): Promise<SaveRecruitmentEvaluationResponse> {
+  const response = await callSaveRecruitmentEvaluation(input);
+  if (!response.success) {
+    throw new Error(response.error || 'Failed to save evaluation form');
+  }
+  return {
+    ...response,
+    evaluation_sheet: normalizeRecruitmentEvaluationSheet(response.evaluation_sheet),
+  };
+}
+
 export async function fetchAdminRecruitmentApplicationDetail(
   applicationId: string,
 ): Promise<RecruitmentApplicationDetail> {
-  const [applicationResult, transactionsResult, notesResult, interviewSheetsResult] =
-    await Promise.all([
-      supabase.from('recruitment_applications').select('*').eq('id', applicationId).single(),
-      supabase
-        .from('recruitment_pipeline_transactions')
-        .select('*')
-        .eq('application_id', applicationId)
-        .order('created_at', { ascending: false })
-        .order('step_number', { ascending: false })
-        .order('attempt_number', { ascending: false }),
-      supabase
-        .from('recruitment_step_notes')
-        .select('*')
-        .eq('application_id', applicationId)
-        .order('created_at', { ascending: true }),
-      supabase
-        .from('recruitment_interview_sheets')
-        .select('*')
-        .eq('application_id', applicationId)
-        .order('attempt_number', { ascending: false }),
-    ]);
+  const [
+    applicationResult,
+    transactionsResult,
+    notesResult,
+    interviewSheetsResult,
+    evaluationSheetsResult,
+  ] = await Promise.all([
+    supabase.from('recruitment_applications').select('*').eq('id', applicationId).single(),
+    supabase
+      .from('recruitment_pipeline_transactions')
+      .select('*')
+      .eq('application_id', applicationId)
+      .order('created_at', { ascending: false })
+      .order('step_number', { ascending: false })
+      .order('attempt_number', { ascending: false }),
+    supabase
+      .from('recruitment_step_notes')
+      .select('*')
+      .eq('application_id', applicationId)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('recruitment_interview_sheets')
+      .select('*')
+      .eq('application_id', applicationId)
+      .order('attempt_number', { ascending: false }),
+    supabase
+      .from('recruitment_evaluation_sheets')
+      .select('*')
+      .eq('application_id', applicationId)
+      .order('attempt_number', { ascending: false }),
+  ]);
 
   if (applicationResult.error) {
     throw new Error(`Failed to fetch recruitment application: ${applicationResult.error.message}`);
@@ -599,11 +633,19 @@ export async function fetchAdminRecruitmentApplicationDetail(
     },
   );
 
+  const evaluationSheets: RecruitmentEvaluationSheet[] = (
+    evaluationSheetsResult.data ?? []
+  ).flatMap((row) => {
+    const parsed = recruitmentEvaluationSheetSchema.safeParse(row);
+    return parsed.success ? [normalizeRecruitmentEvaluationSheet(parsed.data)] : [];
+  });
+
   return {
     application: normalizeRecruitmentApplication(application.data),
     transactions,
     step_notes: stepNotes,
     interview_sheets: interviewSheets,
+    evaluation_sheets: evaluationSheets,
     dgroup_endorsement: dgroupEndorsement,
     dgroup_endorsement_history: dgroupEndorsementHistory,
   };
@@ -1005,6 +1047,19 @@ export async function fetchMyRecruitmentAssignmentDetail(
     return parsed.success ? [normalizeRecruitmentInterviewSheet(parsed.data)] : [];
   });
 
+  const evaluationTemplatesParsed = raw.evaluation_templates
+    ? evaluationTemplatesMapSchema.safeParse(raw.evaluation_templates)
+    : null;
+  const evaluationTemplates = evaluationTemplatesParsed?.success
+    ? evaluationTemplatesParsed.data
+    : null;
+
+  const rawEvaluationSheets = Array.isArray(raw.evaluation_sheets) ? raw.evaluation_sheets : [];
+  const evaluationSheets: RecruitmentEvaluationSheet[] = rawEvaluationSheets.flatMap((row) => {
+    const parsed = recruitmentEvaluationSheetSchema.safeParse(row);
+    return parsed.success ? [normalizeRecruitmentEvaluationSheet(parsed.data)] : [];
+  });
+
   const dgroupEndorsement =
     raw.dgroup_endorsement && typeof raw.dgroup_endorsement === 'object'
       ? normalizeEndorsementRecord(raw.dgroup_endorsement as EndorsementRecord)
@@ -1020,6 +1075,8 @@ export async function fetchMyRecruitmentAssignmentDetail(
     step_notes: stepNotes,
     interview_sheets: interviewSheets,
     interview_template: interviewTemplate,
+    evaluation_sheets: evaluationSheets,
+    evaluation_templates: evaluationTemplates,
     dgroup_endorsement: dgroupEndorsement,
     survey_questions: surveyQuestions,
     assigned_steps: assignedSteps,

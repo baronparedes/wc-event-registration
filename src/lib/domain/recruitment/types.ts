@@ -143,6 +143,124 @@ export type SaveRecruitmentInterviewResponse = {
   error?: string;
 };
 
+export type EvaluationMetadataField = {
+  field_key: string;
+  label: string;
+  field_type: 'text' | 'number' | 'textarea' | 'multi_select' | 'checkbox';
+  placeholder?: string | null;
+  options?: string[];
+  default_values?: string[];
+  is_required: boolean;
+  is_active: boolean;
+  display_order: number;
+};
+
+export type EvaluationRatingScaleItem = {
+  value: number;
+  label: string;
+  description: string;
+};
+
+export type EvaluationRecommendation =
+  | 'passed'
+  | 're_evaluate'
+  | 're_train'
+  | 'trial_assignment'
+  | 'fail';
+
+export type EvaluationRecommendationBand = {
+  code: EvaluationRecommendation;
+  short_code: string;
+  label: string;
+  min_score: number;
+  max_score: number;
+};
+
+export type EvaluationCriterionItem = {
+  item_key: string;
+  label: string;
+  help_text?: string | null;
+  is_active: boolean;
+  display_order: number;
+};
+
+export type EvaluationSectionVisibilityRule = {
+  field_key: string;
+  includes_any: string[];
+};
+
+export type EvaluationSectionConfig = {
+  section_key: string;
+  roman_numeral: string;
+  title: string;
+  allow_na: boolean;
+  is_active: boolean;
+  display_order: number;
+  visible_when_metadata?: EvaluationSectionVisibilityRule | null;
+  items: EvaluationCriterionItem[];
+};
+
+export type EvaluationTemplateConfig = {
+  title: string;
+  guidance_notes: string[];
+  metadata_fields: EvaluationMetadataField[];
+  rating_scale: EvaluationRatingScaleItem[];
+  recommendation_bands: EvaluationRecommendationBand[];
+  sections: EvaluationSectionConfig[];
+};
+
+export type EvaluationTemplatesMap = Record<string, EvaluationTemplateConfig>;
+
+export type EvaluationCriterionRatingValue = 1 | 2 | 3 | 4 | 'NA' | null;
+
+export type EvaluationMetadataValue = string | number | boolean | string[] | null;
+
+export type RecruitmentEvaluationSheetStatus = 'draft' | 'submitted';
+
+export type RecruitmentEvaluationSheet = {
+  id: string;
+  application_id: string;
+  attempt_number: number;
+  role: string;
+  status: RecruitmentEvaluationSheetStatus;
+  evaluator_user_id: string | null;
+  evaluator_name: string;
+  evaluation_date: string | null;
+  metadata_responses: Record<string, EvaluationMetadataValue>;
+  criterion_ratings: Record<string, EvaluationCriterionRatingValue>;
+  total_score: number | null;
+  rated_items_count: number;
+  computed_rating: number | null;
+  computed_recommendation: EvaluationRecommendation | null;
+  recommendation: EvaluationRecommendation | null;
+  comments: string | null;
+  template_snapshot?: EvaluationTemplateConfig | null;
+  submitted_at: string | null;
+  submitted_by: string | null;
+  created_at: string;
+  updated_at: string;
+  updated_by: string | null;
+};
+
+export type SaveRecruitmentEvaluationInput = {
+  application_id: string;
+  attempt_number: number;
+  role?: string;
+  mode: 'draft' | 'submit';
+  evaluator_name: string;
+  evaluation_date: string | null;
+  metadata_responses: Record<string, EvaluationMetadataValue>;
+  criterion_ratings: Record<string, EvaluationCriterionRatingValue>;
+  recommendation: EvaluationRecommendation | null;
+  comments: string | null;
+};
+
+export type SaveRecruitmentEvaluationResponse = {
+  success: boolean;
+  evaluation_sheet: RecruitmentEvaluationSheet;
+  error?: string;
+};
+
 export type RecruitmentSettings = {
   id: 1;
   is_recruitment_open: boolean;
@@ -159,6 +277,7 @@ export type RecruitmentSettings = {
   applicant_attestation?: string[];
   applicant_attestation_confirmation?: string;
   interview_template?: InterviewTemplateConfig;
+  evaluation_templates?: EvaluationTemplatesMap;
   updated_at: string;
 };
 
@@ -344,6 +463,7 @@ export type RecruitmentApplicationDetail = {
   transactions: RecruitmentPipelineTransaction[];
   step_notes: RecruiterNote[];
   interview_sheets?: RecruitmentInterviewSheet[];
+  evaluation_sheets?: RecruitmentEvaluationSheet[];
   dgroup_endorsement?: EndorsementRecord | null;
   dgroup_endorsement_history?: EndorsementRecord[];
 };
@@ -562,5 +682,6 @@ export type MyRecruitmentAssignment = {
 export type MyRecruitmentAssignmentDetail = RecruitmentApplicationDetail & {
   survey_questions: SurveyQuestionItem[];
   interview_template?: InterviewTemplateConfig | null;
+  evaluation_templates?: EvaluationTemplatesMap | null;
   assigned_steps: RecruitmentStepNumber[];
 };

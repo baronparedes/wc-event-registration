@@ -73,6 +73,11 @@ const RecruitmentInterviewWizardPage = lazy(() =>
     default: module.InterviewWizardPage,
   })),
 );
+const RecruitmentEvaluationWizardPage = lazy(() =>
+  import('../pages/recruitment/evaluation').then((module) => ({
+    default: module.EvaluationWizardPage,
+  })),
+);
 const MyApprovalsPage = lazy(() =>
   import('../pages/approvals').then((module) => ({ default: module.MyApprovalsPage })),
 );
@@ -466,6 +471,7 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   recruitment: RecruitmentProgressPage,
   recruitmentApply: RecruitmentApplyPage,
   recruitmentInterview: RecruitmentInterviewWizardPage,
+  recruitmentEvaluation: RecruitmentEvaluationWizardPage,
 };
 
 function OfflineNavigationFallback({ onGoBack }: { onGoBack: () => void }) {

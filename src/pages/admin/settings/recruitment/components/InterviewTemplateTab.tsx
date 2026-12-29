@@ -1,4 +1,6 @@
-import { Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+
+import { Eye, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import {
   type Control,
   type FieldErrors,
@@ -14,7 +16,10 @@ import {
   INTERVIEW_PROFILE_REF_OPTIONS,
   RECRUITMENT_ROLES,
   type RecruitmentSettingsInput,
+  resolveInterviewTemplate,
 } from '@/lib/domain/recruitment';
+
+import { InterviewFormPreviewDialog } from './InterviewFormPreviewDialog';
 
 interface InterviewTemplateTabProps {
   control: Control<RecruitmentSettingsInput>;
@@ -34,6 +39,12 @@ export function InterviewTemplateTab({
   setValue,
   errors,
 }: InterviewTemplateTabProps) {
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
+  const watchedInterviewTemplate = useWatch({
+    control,
+    name: 'interview_template',
+  });
   const {
     fields: checklistFields,
     append: appendChecklist,
@@ -119,17 +130,36 @@ export function InterviewTemplateTab({
             during Step 2 interviews in both My Assignments and the Admin Recruitment Pipeline.
           </p>
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={handleResetToDefault}
-          className="w-full sm:w-auto shrink-0"
-        >
-          <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
-          Reset to Default WC Form
-        </Button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setIsPreviewOpen(true)}
+            className="w-full sm:w-auto shrink-0"
+          >
+            <Eye className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            Preview Form
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleResetToDefault}
+            className="w-full sm:w-auto shrink-0"
+          >
+            <RotateCcw className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            Reset to Default WC Form
+          </Button>
+        </div>
       </div>
+
+      <InterviewFormPreviewDialog
+        key={isPreviewOpen ? 'open' : 'closed'}
+        isOpen={isPreviewOpen}
+        onClose={() => setIsPreviewOpen(false)}
+        template={resolveInterviewTemplate(watchedInterviewTemplate)}
+      />
 
       {/* Interviewer Guidance & Ending Note */}
       <div className="space-y-4 rounded-2xl border border-border bg-surface p-5">

@@ -19,6 +19,7 @@ import {
   fetchReviewerUserById,
   fetchReviewerUsers,
   restoreRecruitmentApplicant,
+  saveRecruitmentEvaluation,
   saveRecruitmentInterview,
   submitRecruitmentApplication,
   updateRecruitmentSettings,
@@ -485,22 +486,26 @@ describe('recruitment API', () => {
     transactions = [transaction],
     notes = [],
     interviewSheets = [],
+    evaluationSheets = [],
   }: {
     app?: unknown;
     transactions?: unknown;
     notes?: unknown;
     interviewSheets?: unknown;
+    evaluationSheets?: unknown;
   } = {}) {
     const appQuery = queryFor(app);
     const historyQuery = queryFor(transactions);
     const notesQuery = queryFor(notes);
     const interviewSheetsQuery = queryFor(interviewSheets);
+    const evaluationSheetsQuery = queryFor(evaluationSheets);
     mocks.from
       .mockReturnValueOnce(appQuery)
       .mockReturnValueOnce(historyQuery)
       .mockReturnValueOnce(notesQuery)
-      .mockReturnValueOnce(interviewSheetsQuery);
-    return { appQuery, historyQuery, notesQuery, interviewSheetsQuery };
+      .mockReturnValueOnce(interviewSheetsQuery)
+      .mockReturnValueOnce(evaluationSheetsQuery);
+    return { appQuery, historyQuery, notesQuery, interviewSheetsQuery, evaluationSheetsQuery };
   }
 
   it('loads validated application details, history and recruiter notes', async () => {
@@ -536,13 +541,41 @@ describe('recruitment API', () => {
       updated_at: timestamp,
       updated_by: null,
     };
-    const queries = detailQueries({ notes: [note], interviewSheets: [validSheet, { bad: true }] });
+    const validEvalSheet = {
+      id: '55555555-5555-4555-8555-555555555555',
+      application_id: applicationId,
+      attempt_number: 1,
+      role: 'Prayer Coach',
+      status: 'submitted' as const,
+      evaluator_user_id: null,
+      evaluator_name: 'Test Coach',
+      evaluation_date: timestamp,
+      metadata_responses: { number_of_visitors: 2 },
+      criterion_ratings: { greeting_1: 4 as const },
+      total_score: 4,
+      rated_items_count: 1,
+      computed_rating: 4,
+      computed_recommendation: 'passed' as const,
+      recommendation: 'passed' as const,
+      comments: 'Ready',
+      submitted_at: timestamp,
+      submitted_by: null,
+      created_at: timestamp,
+      updated_at: timestamp,
+      updated_by: null,
+    };
+    const queries = detailQueries({
+      notes: [note],
+      interviewSheets: [validSheet, { bad: true }],
+      evaluationSheets: [validEvalSheet, { bad: true }],
+    });
     const result = await fetchAdminRecruitmentApplicationDetail(applicationId);
     expect(result).toEqual({
       application: expect.objectContaining({ id: applicationId }),
       transactions: [transaction],
       step_notes: [note],
       interview_sheets: [validSheet],
+      evaluation_sheets: [validEvalSheet],
       dgroup_endorsement: null,
       dgroup_endorsement_history: [],
     });
@@ -569,6 +602,7 @@ describe('recruitment API', () => {
         queryFor(application, target === 'application' ? { message: 'Offline' } : null),
       )
       .mockReturnValueOnce(queryFor([], target === 'history' ? { message: 'Offline' } : null))
+      .mockReturnValueOnce(queryFor([]))
       .mockReturnValueOnce(queryFor([]))
       .mockReturnValueOnce(queryFor([]));
     await expect(fetchAdminRecruitmentApplicationDetail(applicationId)).rejects.toThrow(message);
@@ -1097,6 +1131,59 @@ describe('batch orientation and batch completion recruitment api', () => {
     mocks.edge.mockResolvedValueOnce({ success: false });
     await expect(saveRecruitmentInterview(payload)).rejects.toThrow(
       'Failed to save interview form',
+    );
+  });
+
+  it('saves recruitment evaluation sheets via Edge Function and surfaces errors', async () => {
+    const evalSheet = {
+      id: '55555555-5555-4555-8555-555555555555',
+      application_id: applicationId,
+      attempt_number: 1,
+      role: 'Prayer Coach',
+      status: 'submitted' as const,
+      evaluator_user_id: null,
+      evaluator_name: 'Test Coach',
+      evaluation_date: timestamp,
+      metadata_responses: { number_of_visitors: 2 },
+      criterion_ratings: { greeting_1: 4 as const },
+      total_score: 4,
+      rated_items_count: 1,
+      computed_rating: 4,
+      computed_recommendation: 'passed' as const,
+      recommendation: 'passed' as const,
+      comments: 'Great',
+      submitted_at: timestamp,
+      submitted_by: null,
+      created_at: timestamp,
+      updated_at: timestamp,
+      updated_by: null,
+    };
+    const payload = {
+      application_id: applicationId,
+      attempt_number: 1,
+      role: 'Prayer Coach',
+      mode: 'submit' as const,
+      evaluator_name: 'Test Coach',
+      evaluation_date: timestamp,
+      metadata_responses: { number_of_visitors: 2 },
+      criterion_ratings: { greeting_1: 4 as const },
+      recommendation: 'passed' as const,
+      comments: 'Great',
+    };
+
+    mocks.edge.mockResolvedValueOnce({ success: true, evaluation_sheet: evalSheet });
+    await expect(saveRecruitmentEvaluation(payload)).resolves.toEqual({
+      success: true,
+      evaluation_sheet: evalSheet,
+    });
+    expect(mocks.edge).toHaveBeenCalledWith('save-recruitment-evaluation', payload);
+
+    mocks.edge.mockResolvedValueOnce({ success: false, error: 'Permission denied' });
+    await expect(saveRecruitmentEvaluation(payload)).rejects.toThrow('Permission denied');
+
+    mocks.edge.mockResolvedValueOnce({ success: false });
+    await expect(saveRecruitmentEvaluation(payload)).rejects.toThrow(
+      'Failed to save evaluation form',
     );
   });
 });

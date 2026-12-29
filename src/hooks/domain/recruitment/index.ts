@@ -4,6 +4,7 @@ export * from './mutations/useBatchScheduleOrientationMutation';
 export * from './mutations/useBulkImportRecruitmentMutation';
 export * from './mutations/useDeployRecruitmentApplicantMutation';
 export * from './mutations/useParseRecruitmentCsvMutation';
+export * from './mutations/useSaveRecruitmentEvaluationMutation';
 export * from './mutations/useSaveRecruitmentInterviewMutation';
 export * from './mutations/useStartMemberReactivationMutation';
 export * from './mutations/useSubmitRecruitmentApplicationMutation';

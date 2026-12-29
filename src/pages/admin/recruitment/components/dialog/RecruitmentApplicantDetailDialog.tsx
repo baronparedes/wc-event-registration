@@ -28,6 +28,7 @@ import { BiblicalSurveyReviewPanel } from './BiblicalSurveyReviewPanel';
 import { DGroupEndorsementPanel } from './DGroupEndorsementPanel';
 import { PipelineHistoryPanel } from './PipelineHistoryPanel';
 import { PipelineStepsPanel } from './PipelineStepsPanel';
+import { EvaluationSummaryView } from './evaluation';
 import { InterviewSummaryView } from './interview';
 import { ShareApplicantInfoDialog } from './share';
 
@@ -38,11 +39,19 @@ interface RecruitmentApplicantDetailDialogProps {
   onClose: () => void;
 }
 
-type DialogTab = 'pipeline' | 'interview' | 'survey' | 'endorsement' | 'profile' | 'history';
+type DialogTab =
+  | 'pipeline'
+  | 'interview'
+  | 'evaluation'
+  | 'survey'
+  | 'endorsement'
+  | 'profile'
+  | 'history';
 
 const TAB_OPTIONS: Array<{ value: DialogTab; label: string }> = [
   { value: 'pipeline', label: '9-Step Pipeline' },
   { value: 'interview', label: 'Interview Form' },
+  { value: 'evaluation', label: 'Evaluation Form' },
   { value: 'survey', label: 'Biblical Survey' },
   { value: 'endorsement', label: 'DGroup Endorsement' },
   { value: 'profile', label: 'Applicant Profile' },
@@ -233,6 +242,9 @@ export function RecruitmentApplicantDetailDialog({
                     interviewSheets={detailData?.interview_sheets}
                     interviewTemplate={recruitmentSettings?.interview_template}
                     onOpenInterviewTab={() => setActiveTab('interview')}
+                    evaluationSheets={detailData?.evaluation_sheets}
+                    evaluationTemplates={recruitmentSettings?.evaluation_templates}
+                    onOpenEvaluationTab={() => setActiveTab('evaluation')}
                   />
                 )}
                 {activeTab === 'interview' && (
@@ -241,6 +253,15 @@ export function RecruitmentApplicantDetailDialog({
                     transactions={transactions}
                     interviewSheets={detailData?.interview_sheets}
                     interviewTemplate={recruitmentSettings?.interview_template}
+                    canEdit={canManageRecruitment}
+                  />
+                )}
+                {activeTab === 'evaluation' && (
+                  <EvaluationSummaryView
+                    application={currentApp}
+                    transactions={transactions}
+                    evaluationSheets={detailData?.evaluation_sheets}
+                    evaluationTemplates={recruitmentSettings?.evaluation_templates}
                     canEdit={canManageRecruitment}
                   />
                 )}

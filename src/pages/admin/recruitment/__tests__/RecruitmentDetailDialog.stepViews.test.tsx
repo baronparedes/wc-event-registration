@@ -145,7 +145,7 @@ describe('RecruitmentDetailDialog - Step Views, Survey, Endorsement & Notes', ()
     );
 
     // Click on Step 5 (Evaluation) while candidate is at Step 2
-    await user.click(screen.getByRole('tab', { name: /eval/i }));
+    await user.click(screen.getByRole('tab', { name: /^evaluation$/i }));
 
     // Verify it displays the Step Locked card
     expect(screen.getByText('Step 5 is Locked')).toBeInTheDocument();
