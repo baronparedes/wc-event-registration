@@ -3,7 +3,10 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OverrideEndorsementDialog } from '../OverrideEndorsementDialog';
+import {
+  OverrideEndorsementDialog,
+  OverrideEndorsementFormContent,
+} from '../OverrideEndorsementDialog';
 
 const mockSubmitMutateAsync = vi.fn();
 
@@ -226,5 +229,35 @@ describe('OverrideEndorsementDialog', () => {
     await waitFor(() => {
       expect(onClose).toHaveBeenCalled();
     });
+  });
+
+  it('renders OverrideEndorsementFormContent in full-page layout without Dialog wrappers', () => {
+    const onClose = vi.fn();
+    render(
+      <OverrideEndorsementFormContent
+        approvalId="appr-123"
+        applicationId="app-123"
+        applicantName="Test Applicant"
+        leaderName="Test Leader"
+        leaderEmail="leader@example.com"
+        questions={[
+          {
+            id: 'q1',
+            field_key: 'leader_full_name',
+            label: 'DGroup Leader Full Name',
+            field_type: 'text',
+            is_required: true,
+            is_active: true,
+            display_order: 1,
+            options: [],
+          },
+        ]}
+        onClose={onClose}
+        layout="page"
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: /Override & Endorse/i })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

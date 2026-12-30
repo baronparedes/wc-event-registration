@@ -195,6 +195,16 @@ const AdminRecruitmentImportPage = lazy(() =>
     default: module.AdminRecruitmentImportPage,
   })),
 );
+const AdminRecruitmentOverridesPage = lazy(() =>
+  import('../pages/admin/recruitment/overrides').then((module) => ({
+    default: module.AdminRecruitmentOverridesPage,
+  })),
+);
+const AdminRecruitmentEndorsementOverridePage = lazy(() =>
+  import('../pages/admin/recruitment/overrides/endorsement').then((module) => ({
+    default: module.AdminRecruitmentEndorsementOverridePage,
+  })),
+);
 const AdminRecruitmentSettingsPage = lazy(() =>
   import('../pages/admin/settings/recruitment').then((module) => ({
     default: module.AdminRecruitmentSettingsPage,
@@ -467,6 +477,8 @@ const routeComponents: Record<AppRouteKey, ComponentType> = {
   approvalReview: ApprovalReviewPage,
   adminRecruitment: AdminRecruitmentPage,
   adminRecruitmentImport: AdminRecruitmentImportPage,
+  adminRecruitmentOverrides: AdminRecruitmentOverridesPage,
+  adminRecruitmentEndorsementOverride: AdminRecruitmentEndorsementOverridePage,
   adminSettingsRecruitment: AdminRecruitmentSettingsPage,
   recruitment: RecruitmentProgressPage,
   recruitmentApply: RecruitmentApplyPage,

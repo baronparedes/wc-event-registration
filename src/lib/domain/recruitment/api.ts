@@ -45,6 +45,8 @@ import type {
   EndorsementRecord,
   MyRecruitmentAssignment,
   MyRecruitmentAssignmentDetail,
+  OverrideRecruitmentDetailsInput,
+  OverrideRecruitmentDetailsResponse,
   PublicRecruitmentConfig,
   RecruiterNote,
   RecruitmentApplication,
@@ -53,6 +55,9 @@ import type {
   RecruitmentEdgeResponse,
   RecruitmentEvaluationSheet,
   RecruitmentInterviewSheet,
+  RecruitmentOverrideRowItem,
+  RecruitmentOverridesQuickFilter,
+  RecruitmentPipelineTransaction,
   RecruitmentSettings,
   RecruitmentStepNumber,
   ReviewerUserItem,
@@ -129,6 +134,11 @@ const callUpdateRecruitmentSettings = createEdgeFunctionCaller<
   RecruitmentSettingsInput,
   RecruitmentEdgeResponse
 >('update-recruitment-settings');
+
+const callOverrideRecruitmentDetails = createEdgeFunctionCaller<
+  OverrideRecruitmentDetailsInput,
+  OverrideRecruitmentDetailsResponse
+>('override-recruitment-details');
 
 function escapeOrFilterValue(value: string): string {
   return value.replace(/[,%_]/g, (character) => `\\${character}`);
@@ -1097,4 +1107,185 @@ export async function fetchMyRecruitmentAssignmentDetail(
     survey_questions: surveyQuestions,
     assigned_steps: assignedSteps,
   };
+}
+
+const COACHING_STEP_NUMBERS: readonly RecruitmentStepNumber[] = [2, 3, 4, 5, 6];
+const ACTIVE_COACH_STATUSES = new Set(['scheduled', 'in_progress', 'completed']);
+
+function isLegacyApplication(transactions: RecruitmentPipelineTransaction[]): boolean {
+  return transactions.some((tx) => (tx.notes ?? '').toLowerCase().includes('migrated from legacy'));
+}
+
+export async function fetchAdminRecruitmentOverridesPage(params: {
+  offset: number;
+  pageSize: number;
+  searchTerm?: string;
+  status?: RecruitmentApplication['status'];
+  currentStep?: number;
+  quickFilter?: RecruitmentOverridesQuickFilter;
+}): Promise<{ rows: RecruitmentOverrideRowItem[]; count: number | null }> {
+  const { offset, pageSize, searchTerm, status, currentStep, quickFilter = 'all' } = params;
+
+  let constrainedIds: string[] | null = null;
+
+  if (quickFilter === 'missing_coach') {
+    const { data: missingCoachRows, error: missingCoachError } = await supabase
+      .from('recruitment_pipeline_transactions')
+      .select('application_id')
+      .in('step_number', [...COACHING_STEP_NUMBERS])
+      .in('status', ['scheduled', 'in_progress', 'completed'])
+      .is('assigned_reviewer_id', null);
+
+    if (missingCoachError) {
+      throw new Error(`Failed to filter missing coach assignments: ${missingCoachError.message}`);
+    }
+
+    constrainedIds = Array.from(new Set((missingCoachRows ?? []).map((row) => row.application_id)));
+    if (constrainedIds.length === 0) {
+      return { rows: [], count: 0 };
+    }
+  } else if (quickFilter === 'legacy') {
+    const { data: legacyTxRows, error: legacyTxError } = await supabase
+      .from('recruitment_pipeline_transactions')
+      .select('application_id')
+      .ilike('notes', '%Migrated from legacy%');
+
+    if (legacyTxError) {
+      throw new Error(`Failed to filter legacy recruitment records: ${legacyTxError.message}`);
+    }
+
+    constrainedIds = Array.from(new Set((legacyTxRows ?? []).map((row) => row.application_id)));
+    if (constrainedIds.length === 0) {
+      return { rows: [], count: 0 };
+    }
+  }
+
+  let query = supabase
+    .from('recruitment_applications')
+    .select('*', { count: 'exact' })
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .range(offset, offset + pageSize - 1);
+
+  if (constrainedIds) {
+    query = query.in('id', constrainedIds);
+  }
+  if (status) {
+    query = query.eq('status', status);
+  }
+  if (currentStep) {
+    query = query.eq('current_step', currentStep);
+  }
+  if (searchTerm?.trim()) {
+    const term = escapeOrFilterValue(searchTerm.trim());
+    query = query.or(
+      `full_name.ilike.%${term}%,email.ilike.%${term}%,phone.ilike.%${term}%,desired_role.ilike.%${term}%`,
+    );
+  }
+
+  const { data, error, count } = await query;
+  if (error) {
+    throw new Error(`Failed to fetch recruitment override records: ${error.message}`);
+  }
+
+  const approvalIds = (data ?? [])
+    .map((row) =>
+      typeof row === 'object' && row !== null && 'dgroup_approval_id' in row
+        ? (row as { dgroup_approval_id?: unknown }).dgroup_approval_id
+        : null,
+    )
+    .filter((id): id is string => typeof id === 'string' && id.length > 0);
+
+  const approvalStatusMap = new Map<string, string>();
+  if (approvalIds.length > 0) {
+    const { data: approvals, error: approvalsError } = await supabase
+      .from('approval_requests')
+      .select('id, status')
+      .in('id', approvalIds);
+    if (!approvalsError && approvals) {
+      for (const appr of approvals) {
+        approvalStatusMap.set(appr.id, appr.status);
+      }
+    }
+  }
+
+  const applications: RecruitmentApplication[] = (data ?? []).map((row) => {
+    const approvalId =
+      typeof row === 'object' && row !== null && 'dgroup_approval_id' in row
+        ? (row as { dgroup_approval_id?: string | null }).dgroup_approval_id
+        : null;
+    const approvalStatus = approvalId ? (approvalStatusMap.get(approvalId) ?? null) : null;
+    const parsed = recruitmentApplicationRecordSchema.safeParse({
+      ...row,
+      dgroup_approval_status: approvalStatus,
+    });
+    if (!parsed.success) {
+      throw new Error('Recruitment application response is invalid');
+    }
+    return normalizeRecruitmentApplication(parsed.data);
+  });
+
+  if (applications.length === 0) {
+    return { rows: [], count: count ?? 0 };
+  }
+
+  const applicationIds = applications.map((app) => app.id);
+  const { data: txData, error: txError } = await supabase
+    .from('recruitment_pipeline_transactions')
+    .select('*')
+    .in('application_id', applicationIds)
+    .order('step_number', { ascending: true })
+    .order('attempt_number', { ascending: false });
+
+  if (txError) {
+    throw new Error(`Failed to fetch recruitment step transactions: ${txError.message}`);
+  }
+
+  const txByAppId = new Map<string, RecruitmentPipelineTransaction[]>();
+  for (const rawTx of txData ?? []) {
+    const parsedTx = recruitmentPipelineTransactionSchema.safeParse(rawTx);
+    if (!parsedTx.success) continue;
+    const normalized = normalizeRecruitmentPipelineTransaction(parsedTx.data);
+    const list = txByAppId.get(normalized.application_id) ?? [];
+    list.push(normalized);
+    txByAppId.set(normalized.application_id, list);
+  }
+
+  const rows: RecruitmentOverrideRowItem[] = applications.map((application) => {
+    const appTxs = txByAppId.get(application.id) ?? [];
+    const latestTransactionsByStep: Partial<
+      Record<RecruitmentStepNumber, RecruitmentPipelineTransaction>
+    > = {};
+
+    for (const tx of appTxs) {
+      const stepNum = tx.step_number as RecruitmentStepNumber;
+      if (!latestTransactionsByStep[stepNum]) {
+        latestTransactionsByStep[stepNum] = tx;
+      }
+    }
+
+    const missingCoachSteps = COACHING_STEP_NUMBERS.filter((stepNum) => {
+      const tx = latestTransactionsByStep[stepNum];
+      return Boolean(tx && ACTIVE_COACH_STATUSES.has(tx.status) && !tx.assigned_reviewer_id);
+    });
+
+    return {
+      application,
+      latestTransactionsByStep,
+      missingCoachSteps,
+      isLegacyImport: isLegacyApplication(appTxs),
+    };
+  });
+
+  return { rows, count };
+}
+
+export async function overrideRecruitmentDetails(
+  input: OverrideRecruitmentDetailsInput,
+): Promise<OverrideRecruitmentDetailsResponse> {
+  const response = await callOverrideRecruitmentDetails(input);
+  if (!response.success) {
+    throw new Error(response.error || 'Failed to override recruitment details');
+  }
+  return response;
 }

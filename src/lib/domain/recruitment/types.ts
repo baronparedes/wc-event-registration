@@ -697,3 +697,42 @@ export type MyRecruitmentAssignmentDetail = RecruitmentApplicationDetail & {
   evaluation_templates?: EvaluationTemplatesMap | null;
   assigned_steps: RecruitmentStepNumber[];
 };
+
+export type RecruitmentOverridesQuickFilter = 'all' | 'missing_coach' | 'legacy';
+
+export type RecruitmentOverrideRowItem = {
+  application: RecruitmentApplication;
+  latestTransactionsByStep: Partial<Record<RecruitmentStepNumber, RecruitmentPipelineTransaction>>;
+  missingCoachSteps: RecruitmentStepNumber[];
+  isLegacyImport: boolean;
+};
+
+export type OverrideRecruitmentStepInput = {
+  step_number: RecruitmentStepNumber;
+  status: RecruitmentStageStatus;
+  scheduled_at?: string | null;
+  completed_at?: string | null;
+  assigned_reviewer_id?: string | null;
+  assigned_reviewer_name?: string | null;
+  notes?: string | null;
+};
+
+export type OverrideRecruitmentDetailsInput = {
+  application_id: string;
+  override_reason: string;
+  application_updates?: {
+    status?: RecruitmentApplicationStatus;
+    current_step?: RecruitmentStepNumber;
+    desired_role?: RecruitmentRole;
+    confirmed_role?: RecruitmentRole | null;
+  };
+  step_overrides?: OverrideRecruitmentStepInput[];
+};
+
+export type OverrideRecruitmentDetailsResponse = {
+  success: boolean;
+  application_id: string;
+  updated_application: boolean;
+  overridden_steps: number[];
+  error?: string;
+};
