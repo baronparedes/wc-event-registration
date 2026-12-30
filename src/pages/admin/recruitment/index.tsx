@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Download,
   Settings,
+  SlidersHorizontal,
   Upload,
   Users,
 } from 'lucide-react';
@@ -79,6 +80,7 @@ export function AdminRecruitmentPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { can } = useAdminAuthQuery();
   const canManageRecruitment = can('canManageRecruitment');
+  const canOverrideRecruitmentDetails = can('canOverrideRecruitmentDetails');
   const isMobile = useIsMobileViewport();
 
   const deepLinkApplicationId = searchParams.get('applicationId')?.trim() || undefined;
@@ -228,6 +230,19 @@ export function AdminRecruitmentPage() {
                   <span className="flex items-center gap-2.5 whitespace-nowrap">
                     <Upload className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
                     <span>Import Legacy CSV</span>
+                  </span>
+                </DropdownMenuItem>
+              )}
+              {canOverrideRecruitmentDetails && (
+                <DropdownMenuItem
+                  onClick={() => {
+                    setIsActionsMenuOpen(false);
+                    navigate(ROUTE_PATHS.adminRecruitmentOverrides);
+                  }}
+                >
+                  <span className="flex items-center gap-2.5 whitespace-nowrap">
+                    <SlidersHorizontal className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    <span>Override Details</span>
                   </span>
                 </DropdownMenuItem>
               )}

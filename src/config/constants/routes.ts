@@ -77,6 +77,9 @@ export const ROUTE_PATHS = {
   approvalReviewPattern: '/approvals/review/:token',
   adminRecruitment: '/admin/recruitment',
   adminRecruitmentImport: '/admin/recruitment/import',
+  adminRecruitmentOverrides: '/admin/recruitment/overrides',
+  adminRecruitmentEndorsementOverridePattern:
+    '/admin/recruitment/overrides/:applicationId/endorsement',
   adminSettingsRecruitment: '/admin/settings/recruitment',
   recruitment: '/recruitment',
   recruitmentApply: '/recruitment/apply',
@@ -154,6 +157,8 @@ export type AppRouteKey =
   | 'approvalReview'
   | 'adminRecruitment'
   | 'adminRecruitmentImport'
+  | 'adminRecruitmentOverrides'
+  | 'adminRecruitmentEndorsementOverride'
   | 'adminSettingsRecruitment'
   | 'recruitment'
   | 'recruitmentApply'
@@ -178,13 +183,29 @@ export const APP_ROUTE_DEFINITIONS: AppRouteDefinition[] = [
     key: 'adminRecruitment',
     path: ROUTE_PATHS.adminRecruitment,
     layout: 'shell',
-    requiredPermission: ['canReviewRecruitment', 'canManageRecruitment'],
+    requiredPermission: [
+      'canReviewRecruitment',
+      'canManageRecruitment',
+      'canOverrideRecruitmentDetails',
+    ],
   },
   {
     key: 'adminRecruitmentImport',
     path: ROUTE_PATHS.adminRecruitmentImport,
     layout: 'shell',
     requiredPermission: 'canManageRecruitment',
+  },
+  {
+    key: 'adminRecruitmentOverrides',
+    path: ROUTE_PATHS.adminRecruitmentOverrides,
+    layout: 'shell',
+    requiredPermission: 'canOverrideRecruitmentDetails',
+  },
+  {
+    key: 'adminRecruitmentEndorsementOverride',
+    path: ROUTE_PATHS.adminRecruitmentEndorsementOverridePattern,
+    layout: 'shell',
+    requiredPermission: 'canOverrideRecruitmentEndorsement',
   },
   {
     key: 'adminSettingsRecruitment',

@@ -65,6 +65,7 @@ export const ALL_ADMIN_PERMISSION_KEYS = [
   'canReviewRecruitment',
   'canManageRecruitment',
   'canOverrideRecruitmentEndorsement',
+  'canOverrideRecruitmentDetails',
   'canDeployRecruitment',
   'canSubmitRecruitmentApplication',
 ] as const;

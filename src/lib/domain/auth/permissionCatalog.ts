@@ -100,6 +100,12 @@ export const PERMISSION_CATALOG_GROUPS: readonly PermissionCatalogGroup[] = [
           'Fill out and submit pending DGroup Leader endorsement questionnaires on a leader’s behalf with an audited override reason.',
       },
       {
+        key: 'canOverrideRecruitmentDetails',
+        label: 'Override Recruitment Details & Assignments',
+        description:
+          'Silently override recruitment application status, current step, roles, and step-level dates, statuses, coach assignments, and notes with a required audit reason.',
+      },
+      {
         key: 'canDeployRecruitment',
         label: 'Deploy Applicants',
         description: 'Complete Step 9 deployment to promote approved applicants into members.',
@@ -140,6 +146,7 @@ export const PERMISSION_LABEL_MAP: Record<AdminPermissionKey, string> = {
   canReviewRecruitment: 'View Recruitment Pipeline',
   canManageRecruitment: 'Manage Recruitment Pipeline & Settings',
   canOverrideRecruitmentEndorsement: 'Override DGroup Endorsement Fill-Out',
+  canOverrideRecruitmentDetails: 'Override Recruitment Details & Assignments',
   canDeployRecruitment: 'Deploy Applicants',
   canSubmitRecruitmentApplication: 'Submit Walk-In Applications',
 };

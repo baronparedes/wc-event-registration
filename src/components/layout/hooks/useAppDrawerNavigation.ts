@@ -118,6 +118,7 @@ export function useAppDrawerNavigation({
   const canAccessRecruitment = canAdminPerform(permissions, [
     'canReviewRecruitment',
     'canManageRecruitment',
+    'canOverrideRecruitmentDetails',
   ]);
   const canReadMembers = canAdminPerform(permissions, 'canReadAdminMemberData');
   const canAccessCheckIn = canAdminPerform(permissions, 'canAccessAttendanceCheckIn');

@@ -9,7 +9,11 @@ export function AdminBaseNavigation() {
   const canManageServices = can('canManageServices');
   const canWriteAdminData = can('canWriteAdminData');
   const canReadAdminData = can('canReadAdminData');
-  const canAccessRecruitment = can(['canReviewRecruitment', 'canManageRecruitment']);
+  const canAccessRecruitment = can([
+    'canReviewRecruitment',
+    'canManageRecruitment',
+    'canOverrideRecruitmentDetails',
+  ]);
 
   return (
     <AdminPageShell.SubNav>
