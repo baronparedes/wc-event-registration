@@ -164,6 +164,7 @@ export function PipelineConfirmDialogs({
           onClose={onCloseComplete}
           onConfirm={onConfirmComplete}
           isPending={isUpdateStagePending}
+          applicationId={application.id}
           applicant={applicantSummary}
           stepNumber={selectedStep}
           currentStepTitle={stepMeta?.title ?? `Step ${selectedStep}`}

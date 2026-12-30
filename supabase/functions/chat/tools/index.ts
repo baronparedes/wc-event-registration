@@ -7,11 +7,14 @@ import { createGetCommitmentSummaryStatsTool } from './getCommitmentSummaryStats
 import { createGetEventsTool } from './getEvents.ts';
 import { createGetExcusedMembersTool } from './getExcusedMembers.ts';
 import { createGetInactiveVolunteersTool } from './getInactiveVolunteers.ts';
+import { createGetRecruitmentApplicantLookupTool } from './getRecruitmentApplicantLookup.ts';
+import { createGetRecruitmentPipelineSummaryTool } from './getRecruitmentPipelineSummary.ts';
 import { createGetServiceAttendanceForecastTool } from './getServiceAttendanceForecast.ts';
 import { createGetServiceDashboardStatsTool } from './getServiceDashboardStats.ts';
 import { createGetTopVolunteersByCommitmentTool } from './getTopVolunteersByCommitment.ts';
 import { createGetUnexcusedVolunteersTool } from './getUnexcusedVolunteers.ts';
 import { createGetUpcomingMilestonesTool } from './getUpcomingMilestones.ts';
+import { createGetUpcomingRecruitmentSessionsTool } from './getUpcomingRecruitmentSessions.ts';
 import { createGetUserCommitmentsTool } from './getUserCommitments.ts';
 import { createGetUserDemographicsTool } from './getUserDemographics.ts';
 import { createGetUserServiceActivityTool } from './getUserServiceActivity.ts';
@@ -34,9 +37,12 @@ export * from './getUnexcusedVolunteers.ts';
 export * from './getTopVolunteersByCommitment.ts';
 export * from './getInactiveVolunteers.ts';
 export * from './getCommitmentSummaryStats.ts';
+export * from './getRecruitmentPipelineSummary.ts';
+export * from './getUpcomingRecruitmentSessions.ts';
+export * from './getRecruitmentApplicantLookup.ts';
 export * from './roles.ts';
 
-export type ToolDomain = 'attendance' | 'events' | 'demographics';
+export type ToolDomain = 'attendance' | 'events' | 'demographics' | 'recruitment';
 
 export interface CreateChatToolsOptions {
   includeCreationTools?: boolean;
@@ -54,7 +60,7 @@ export function resolveToolDomains(
   messages: Array<{ role: string; content: string }>,
 ): Set<ToolDomain> {
   if (!messages || messages.length === 0) {
-    return new Set(['attendance', 'events', 'demographics']);
+    return new Set(['attendance', 'events', 'demographics', 'recruitment']);
   }
 
   const text = messages
@@ -90,12 +96,22 @@ export function resolveToolDomains(
     domains.add('attendance');
   }
 
+  // 4. Volunteer Recruitment Pipeline domain
+  if (
+    /\b(recruit|recruitment|applicant|applicants|interview|orientation|observation|evaluation|endorsement|dgroup|vmt|rfid|deploy|deployed|pipeline|stalled|bottleneck|onboarding)\b/i.test(
+      text,
+    )
+  ) {
+    domains.add('recruitment');
+  }
+
   // If no specific domain was matched (e.g. "hello", "good morning", "help"):
   // Default to all domains so introductory queries can explore any topic
   if (domains.size === 0) {
     domains.add('attendance');
     domains.add('events');
     domains.add('demographics');
+    domains.add('recruitment');
   }
 
   return domains;
@@ -106,7 +122,8 @@ export function createChatTools(
   options: CreateChatToolsOptions = {},
 ): ToolSet {
   const { includeCreationTools = true, domains } = options;
-  const activeDomains = domains ?? new Set<ToolDomain>(['attendance', 'events', 'demographics']);
+  const activeDomains =
+    domains ?? new Set<ToolDomain>(['attendance', 'events', 'demographics', 'recruitment']);
 
   const tools: ToolSet = {};
 
@@ -135,7 +152,14 @@ export function createChatTools(
     tools.getCommitmentSummaryStats = createGetCommitmentSummaryStatsTool(context);
   }
 
-  // 4. Creation Tools (gated by creation intent)
+  // 4. Volunteer Recruitment Pipeline Tools
+  if (activeDomains.has('recruitment')) {
+    tools.getRecruitmentPipelineSummary = createGetRecruitmentPipelineSummaryTool(context);
+    tools.getUpcomingRecruitmentSessions = createGetUpcomingRecruitmentSessionsTool(context);
+    tools.getRecruitmentApplicantLookup = createGetRecruitmentApplicantLookupTool(context);
+  }
+
+  // 5. Creation Tools (gated by creation intent)
   if (includeCreationTools) {
     tools.createEvent = createCreateEventTool(context);
     tools.createForm = createCreateFormTool(context);

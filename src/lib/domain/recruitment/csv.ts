@@ -77,11 +77,10 @@ const DGROUP_STATUS_CSV_MAP: Record<string, string> = {
   rejected: 'Not Endorsed',
 };
 
-function resolveEndorsementCsvStatus(status?: string | null, approvalId?: string | null): string {
+function resolveEndorsementCsvStatus(status?: string | null): string {
   if (status && DGROUP_STATUS_CSV_MAP[status]) {
     return DGROUP_STATUS_CSV_MAP[status];
   }
-  if (!approvalId) return 'Not Endorsed';
   return 'Pending';
 }
 
@@ -109,10 +108,7 @@ export function formatRecruitmentCsvRow(record: RecruitmentCsvRecord): string {
     ? formatDateTime(record.applicant_attested_at)
     : 'No';
 
-  const endorsementStatus = resolveEndorsementCsvStatus(
-    record.dgroup_approval_status,
-    record.dgroup_approval_id,
-  );
+  const endorsementStatus = resolveEndorsementCsvStatus(record.dgroup_approval_status);
 
   const cells: (string | number | null | undefined)[] = [
     role,

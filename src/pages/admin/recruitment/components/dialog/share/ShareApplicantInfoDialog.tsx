@@ -4,11 +4,12 @@ import { createPortal } from 'react-dom';
 
 import { Printer } from 'lucide-react';
 
-import { Button, Dialog, ImageCanvas } from '@/components/ui';
-import { useRecruitmentSettingsQuery } from '@/hooks/domain/recruitment';
+import { Button, Dialog, ImageCanvas, Spinner } from '@/components/ui';
+import { useRecruitmentBriefQuery, useRecruitmentSettingsQuery } from '@/hooks/domain/recruitment';
 import type {
   RecruitmentApplication,
   RecruitmentApplicationDetail,
+  RecruitmentBriefMode,
   RecruitmentPipelineTransaction,
 } from '@/lib/domain/recruitment';
 import { isMobileDevice } from '@/lib/infrastructure';
@@ -26,13 +27,19 @@ export interface ShareApplicantInfoDialogProps {
 const EXPORT_WIDTH_PX = 920;
 
 const SECTION_TOGGLES: Array<{
-  key: keyof ApplicantInfoShareSections;
+  key: 'emergencyContact' | 'pipelineProgress' | 'surveySummary';
   label: string;
 }> = [
   { key: 'emergencyContact', label: 'Emergency Contact' },
   { key: 'pipelineProgress', label: '9-Step Pipeline Progress' },
   { key: 'surveySummary', label: 'Biblical Survey Summary' },
 ];
+
+function resolveShareBriefMode(currentStep: number): RecruitmentBriefMode {
+  if (currentStep <= 2) return 'interview_prep';
+  if (currentStep <= 5) return 'evaluation_prep';
+  return 'deployment_handoff';
+}
 
 function buildExportFilename(fullName: string): string {
   const slug = fullName
@@ -55,9 +62,25 @@ export function ShareApplicantInfoDialog({
     pipelineProgress: true,
     surveySummary: true,
   });
+  const [hubAiBriefOverride, setHubAiBriefOverride] = useState<boolean | null>(null);
   const previousTitleRef = useRef<string | null>(null);
   const { data: settings } = useRecruitmentSettingsQuery();
   const surveyQuestions = settings?.survey_questions ?? [];
+
+  const briefMode = resolveShareBriefMode(application.current_step);
+  const savedBriefQuery = useRecruitmentBriefQuery(isOpen ? application.id : '', briefMode, {
+    readOnly: true,
+  });
+  const generateBriefQuery = useRecruitmentBriefQuery(isOpen ? application.id : '', briefMode, {
+    autoLoad: false,
+  });
+
+  const activeBrief = generateBriefQuery.data?.brief ?? savedBriefQuery.data?.brief ?? null;
+  const includeHubAiBrief = hubAiBriefOverride ?? Boolean(activeBrief);
+  const effectiveSections: ApplicantInfoShareSections = {
+    ...sections,
+    hubAiBrief: includeHubAiBrief,
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -85,8 +108,16 @@ export function ShareApplicantInfoDialog({
   const isMobile = isMobileDevice();
   const exportFilename = buildExportFilename(application.full_name);
 
-  const handleToggleSection = (key: keyof ApplicantInfoShareSections) => {
+  const handleToggleSection = (key: 'emergencyContact' | 'pipelineProgress' | 'surveySummary') => {
     setSections((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleToggleHubAiBrief = () => {
+    const nextValue = !includeHubAiBrief;
+    setHubAiBriefOverride(nextValue);
+    if (nextValue && !activeBrief && !generateBriefQuery.isFetching) {
+      void generateBriefQuery.refetch();
+    }
   };
 
   const handlePrint = () => {
@@ -106,7 +137,8 @@ export function ShareApplicantInfoDialog({
               transactions={transactions}
               endorsement={endorsement}
               surveyQuestions={surveyQuestions}
-              sections={sections}
+              aiBrief={activeBrief}
+              sections={effectiveSections}
               fluidWidth
             />
           </div>,
@@ -157,6 +189,16 @@ export function ShareApplicantInfoDialog({
                     <span>{toggle.label}</span>
                   </label>
                 ))}
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-text select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeHubAiBrief}
+                    onChange={handleToggleHubAiBrief}
+                    className="h-4 w-4 rounded border-border accent-primary"
+                  />
+                  <span>Hub AI Prep Brief</span>
+                  {generateBriefQuery.isFetching && <Spinner size="sm" />}
+                </label>
               </div>
 
               {/* Scrollable Preview Surface */}
@@ -167,7 +209,8 @@ export function ShareApplicantInfoDialog({
                     transactions={transactions}
                     endorsement={endorsement}
                     surveyQuestions={surveyQuestions}
-                    sections={sections}
+                    aiBrief={activeBrief}
+                    sections={effectiveSections}
                   />
                 </div>
               </div>
@@ -179,7 +222,8 @@ export function ShareApplicantInfoDialog({
                   transactions={transactions}
                   endorsement={endorsement}
                   surveyQuestions={surveyQuestions}
-                  sections={sections}
+                  aiBrief={activeBrief}
+                  sections={effectiveSections}
                 />
               </ImageCanvas>
             </div>

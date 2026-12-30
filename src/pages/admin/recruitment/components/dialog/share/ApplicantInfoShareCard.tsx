@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Circle,
   Clock,
+  FileText,
   PhoneCall,
   ShieldCheck,
   SkipForward,
@@ -19,6 +20,7 @@ import {
   RECRUITMENT_STEPS,
   type RecruitmentApplication,
   type RecruitmentApplicationDetail,
+  type RecruitmentBrief,
   type RecruitmentPipelineTransaction,
   type SurveyQuestionItem,
   calculateAge,
@@ -28,6 +30,7 @@ export interface ApplicantInfoShareSections {
   emergencyContact: boolean;
   pipelineProgress: boolean;
   surveySummary: boolean;
+  hubAiBrief?: boolean;
 }
 
 export interface ApplicantInfoShareCardProps {
@@ -35,10 +38,17 @@ export interface ApplicantInfoShareCardProps {
   transactions: RecruitmentPipelineTransaction[];
   endorsement?: RecruitmentApplicationDetail['dgroup_endorsement'];
   surveyQuestions?: SurveyQuestionItem[];
+  aiBrief?: RecruitmentBrief | null;
   sections: ApplicantInfoShareSections;
   /** When true, adapts width to 100% for print output instead of fixed export pixel width. */
   fluidWidth?: boolean;
 }
+
+const BRIEF_MODE_TITLES = {
+  interview_prep: 'Hub AI Interview Prep Brief',
+  evaluation_prep: 'Hub AI Evaluation Prep Brief',
+  deployment_handoff: 'Hub AI Deployment Handoff Brief',
+} as const;
 
 const EXPORT_WIDTH_PX = 920;
 
@@ -187,6 +197,7 @@ export function ApplicantInfoShareCard({
   transactions,
   endorsement,
   surveyQuestions = [],
+  aiBrief = null,
   sections,
   fluidWidth = false,
 }: ApplicantInfoShareCardProps) {
@@ -661,6 +672,126 @@ export function ApplicantInfoShareCard({
                     <span className="font-mono font-semibold text-text">
                       {application.assigned_rfid_member_id}
                     </span>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* Optional Hub AI Prep Brief Section */}
+        {sections.hubAiBrief && aiBrief && (
+          <section className="rounded-xl border border-border bg-surface p-3.5">
+            <div className="mb-2 flex items-center justify-between gap-2 border-b border-border/70 pb-1.5">
+              <div className="flex items-center gap-1.5">
+                <FileText className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <h4 className="text-[11px] font-bold uppercase tracking-wider text-text">
+                  {BRIEF_MODE_TITLES[aiBrief.mode]}
+                </h4>
+              </div>
+              <Badge variant="outline" className="px-1.5 py-0 text-[9px]">
+                Hub AI
+              </Badge>
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-text">{aiBrief.summary}</p>
+
+            {aiBrief.mode === 'interview_prep' && (
+              <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                {aiBrief.highlights.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                      Highlights
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[10.5px] text-text">
+                      {aiBrief.highlights.slice(0, 4).map((item, idx) => (
+                        <li key={`brief-hl-${idx}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {aiBrief.suggestedQuestions.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                      Suggested Questions
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[10.5px] text-text">
+                      {aiBrief.suggestedQuestions.slice(0, 4).map((item, idx) => (
+                        <li key={`brief-q-${idx}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {aiBrief.surveyGapsToClarify.length > 0 && (
+                  <div className="sm:col-span-2">
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                      Survey Gaps to Clarify
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[10.5px] text-text">
+                      {aiBrief.surveyGapsToClarify.slice(0, 3).map((gap, idx) => (
+                        <li key={`brief-gap-${idx}`}>
+                          <strong>{gap.topic}</strong> ({gap.questionRef}): {gap.guidance}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {aiBrief.mode === 'evaluation_prep' && (
+              <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                {aiBrief.strengths.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                      Strengths
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[10.5px] text-text">
+                      {aiBrief.strengths.slice(0, 4).map((item, idx) => (
+                        <li key={`brief-str-${idx}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {aiBrief.suggestedFocusPoints.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                      Focus Points
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[10.5px] text-text">
+                      {aiBrief.suggestedFocusPoints.slice(0, 4).map((item, idx) => (
+                        <li key={`brief-fp-${idx}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {aiBrief.mode === 'deployment_handoff' && (
+              <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                {aiBrief.roleFitNotes.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                      Role Fit Notes
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[10.5px] text-text">
+                      {aiBrief.roleFitNotes.slice(0, 4).map((item, idx) => (
+                        <li key={`brief-rf-${idx}`}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {aiBrief.followUpItems.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wide text-muted">
+                      Follow-Up Items
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-[10.5px] text-text">
+                      {aiBrief.followUpItems.slice(0, 4).map((item, idx) => (
+                        <li key={`brief-fu-${idx}`}>{item}</li>
+                      ))}
+                    </ul>
                   </div>
                 )}
               </div>

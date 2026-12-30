@@ -158,8 +158,8 @@ describe('RecruitmentTable', () => {
     expect(screen.getByText('19 / 20')).toBeInTheDocument();
     expect(screen.getByText('15 / 20')).toBeInTheDocument();
     expect(screen.getByText('Endorsed')).toBeInTheDocument();
-    expect(screen.getByText('Pending')).toBeInTheDocument();
-    expect(screen.getAllByText('Not Endorsed').length).toBe(2);
+    expect(screen.getAllByText('Pending')).toHaveLength(2);
+    expect(screen.getByText('Not Endorsed')).toBeInTheDocument();
   });
 
   it('triggers onSelectApplication when Review button is clicked', () => {

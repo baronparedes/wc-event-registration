@@ -371,4 +371,16 @@ describe('PipelineStepsPanel', () => {
       fireEvent.click(jumpBtn);
     }
   });
+
+  it('opens and closes the AI applicant follow-up draft dialog on active steps 2-8', () => {
+    renderPanel(baseApplication, []);
+
+    fireEvent.click(screen.getByRole('button', { name: /Draft Follow-Up/i }));
+    expect(screen.getByRole('heading', { name: /Draft Applicant Follow-Up/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Close$/i }));
+    expect(
+      screen.queryByRole('heading', { name: /Draft Applicant Follow-Up/i }),
+    ).not.toBeInTheDocument();
+  });
 });

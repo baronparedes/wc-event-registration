@@ -17,6 +17,7 @@ import {
 } from '@/lib/domain/recruitment';
 import { toDatetimeLocal } from '@/lib/infrastructure';
 
+import { RecruitmentAiBriefCard } from '../RecruitmentAiBriefCard';
 import { ReviewerUserPicker } from '../ReviewerUserPicker';
 import { type ScheduleActionKind } from '../ScheduleSessionConfirmDialog';
 import { StepAttemptsHistoryDialog } from '../StepAttemptsHistoryDialog';
@@ -174,20 +175,26 @@ export function StepCoachingSessionPanel({
       />
 
       {stepNumber === 2 && (
-        <InterviewSummaryCard
-          interviewSheets={interviewSheets}
-          interviewTemplate={interviewTemplate}
-          onOpenInterviewTab={onOpenInterviewTab}
-        />
+        <>
+          <RecruitmentAiBriefCard applicationId={application.id} mode="interview_prep" />
+          <InterviewSummaryCard
+            interviewSheets={interviewSheets}
+            interviewTemplate={interviewTemplate}
+            onOpenInterviewTab={onOpenInterviewTab}
+          />
+        </>
       )}
 
       {stepNumber === 5 && (
-        <EvaluationSummaryCard
-          role={application.confirmed_role || application.desired_role}
-          evaluationSheets={evaluationSheets}
-          evaluationTemplates={evaluationTemplates}
-          onOpenEvaluationTab={onOpenEvaluationTab}
-        />
+        <>
+          <RecruitmentAiBriefCard applicationId={application.id} mode="evaluation_prep" />
+          <EvaluationSummaryCard
+            role={application.confirmed_role || application.desired_role}
+            evaluationSheets={evaluationSheets}
+            evaluationTemplates={evaluationTemplates}
+            onOpenEvaluationTab={onOpenEvaluationTab}
+          />
+        </>
       )}
 
       {/* Session & Evaluation Details */}

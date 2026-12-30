@@ -65,6 +65,7 @@ import {
 import { localDateTimeToUTC8ISO, toDatetimeLocal } from '@/lib/infrastructure';
 import { ApplicantProfilePanel } from '@/pages/admin/recruitment/components/dialog/ApplicantProfilePanel';
 import { BiblicalSurveyReviewPanel } from '@/pages/admin/recruitment/components/dialog/BiblicalSurveyReviewPanel';
+import { RecruitmentAiBriefCard } from '@/pages/admin/recruitment/components/dialog/RecruitmentAiBriefCard';
 
 interface InterviewFormValues {
   interviewer_name: string;
@@ -396,6 +397,14 @@ function InterviewWizardWorkspace({
           Applicant Info & Survey
         </Button>
       </div>
+
+      {/* Hub AI Interview Prep Brief */}
+      <RecruitmentAiBriefCard
+        applicationId={application.id}
+        mode="interview_prep"
+        defaultExpanded
+        autoLoad
+      />
 
       {/* Free-Jump 4-Step Progress Stepper */}
       <StepIndicator

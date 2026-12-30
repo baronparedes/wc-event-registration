@@ -17,6 +17,8 @@ import {
   type RecruitmentApplicationStatus,
 } from '@/lib/domain/recruitment';
 
+import { getRecruitmentRoleBadgeVariant } from './roleBadgeStyles';
+
 interface RecruitmentTableProps {
   applications: RecruitmentApplication[];
   onSelectApplication: (application: RecruitmentApplication) => void;
@@ -61,12 +63,6 @@ function getEndorsementBadge(app: RecruitmentApplication) {
   }
   if (app.dgroup_approval_status === 'rejected') {
     return <Badge variant="destructive">Not Endorsed</Badge>;
-  }
-  if (app.dgroup_approval_status === 'pending') {
-    return <Badge variant="secondary">Pending</Badge>;
-  }
-  if (!app.dgroup_approval_id) {
-    return <Badge variant="outline">Not Endorsed</Badge>;
   }
   return <Badge variant="secondary">Pending</Badge>;
 }
@@ -139,7 +135,7 @@ export function RecruitmentTable({ applications, onSelectApplication }: Recruitm
                 </ListTableCell>
 
                 <ListTableCell>
-                  <Badge variant="outline">{role}</Badge>
+                  <Badge variant={getRecruitmentRoleBadgeVariant(role)}>{role}</Badge>
                 </ListTableCell>
 
                 <ListTableCell>
