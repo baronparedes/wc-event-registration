@@ -44,12 +44,22 @@ export type RecruitmentBrief = InterviewPrepBrief | EvaluationPrepBrief | Deploy
 export interface GenerateRecruitmentBriefPayload {
   applicationId: string;
   mode: RecruitmentBriefMode;
+  forceRefresh?: boolean;
+  readOnly?: boolean;
 }
 
 export interface GenerateRecruitmentBriefResponse {
   success: boolean;
-  brief?: RecruitmentBrief;
+  brief?: RecruitmentBrief | null;
+  cached?: boolean;
+  isStale?: boolean;
   error?: string;
+}
+
+export interface RecruitmentBriefResult {
+  brief: RecruitmentBrief | null;
+  cached: boolean;
+  isStale: boolean;
 }
 
 const callGenerateRecruitmentBrief = createEdgeFunctionCaller<
@@ -59,10 +69,17 @@ const callGenerateRecruitmentBrief = createEdgeFunctionCaller<
 
 export async function generateRecruitmentBrief(
   payload: GenerateRecruitmentBriefPayload,
-): Promise<RecruitmentBrief> {
+): Promise<RecruitmentBriefResult> {
   const response = await callGenerateRecruitmentBrief(payload);
-  if (!response?.success || !response.brief) {
-    throw new Error(response?.error || 'Failed to generate AI recruitment brief');
+  if (!response?.success) {
+    throw new Error(response?.error || 'Failed to generate Hub AI recruitment brief');
   }
-  return response.brief;
+  if (!payload.readOnly && !response.brief) {
+    throw new Error(response?.error || 'Failed to generate Hub AI recruitment brief');
+  }
+  return {
+    brief: response.brief ?? null,
+    cached: Boolean(response.cached),
+    isStale: Boolean(response.isStale),
+  };
 }

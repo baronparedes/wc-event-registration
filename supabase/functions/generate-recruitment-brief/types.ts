@@ -11,9 +11,17 @@ export type RecruitmentBriefMode = z.infer<typeof recruitmentBriefModeSchema>;
 export const generateRecruitmentBriefPayloadSchema = z.object({
   applicationId: z.string().uuid('Valid applicationId UUID is required'),
   mode: recruitmentBriefModeSchema,
+  forceRefresh: z.boolean().optional().default(false),
+  readOnly: z.boolean().optional().default(false),
 });
 
 export type GenerateRecruitmentBriefPayload = z.infer<typeof generateRecruitmentBriefPayloadSchema>;
+
+export interface RecruitmentBriefResult {
+  brief: RecruitmentBrief | null;
+  cached: boolean;
+  isStale: boolean;
+}
 
 export const surveyGapToClarifySchema = z.object({
   topic: z.string().min(1),

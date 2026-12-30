@@ -423,6 +423,47 @@ export type Database = {
           },
         ];
       };
+      recruitment_ai_briefs: {
+        Row: {
+          application_id: string;
+          brief_data: Json;
+          generated_at: string;
+          generated_by: string | null;
+          id: string;
+          mode: string;
+          source_hash: string;
+          updated_at: string;
+        };
+        Insert: {
+          application_id: string;
+          brief_data: Json;
+          generated_at?: string;
+          generated_by?: string | null;
+          id?: string;
+          mode: string;
+          source_hash: string;
+          updated_at?: string;
+        };
+        Update: {
+          application_id?: string;
+          brief_data?: Json;
+          generated_at?: string;
+          generated_by?: string | null;
+          id?: string;
+          mode?: string;
+          source_hash?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recruitment_ai_briefs_application_id_fkey';
+            columns: ['application_id'];
+            isOneToOne: false;
+            referencedRelation: 'recruitment_applications';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
       recruitment_evaluation_sheets: {
         Row: {
           application_id: string;

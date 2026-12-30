@@ -533,11 +533,12 @@ function EvaluationWizardForm({
         </FormErrorSummary>
       )}
 
-      {/* On-Demand AI Evaluation Prep Brief */}
+      {/* Hub AI Evaluation Prep Brief */}
       <RecruitmentAiBriefCard
         applicationId={application.id}
         mode="evaluation_prep"
-        defaultExpanded={false}
+        defaultExpanded
+        autoLoad
       />
 
       {/* Stepper */}

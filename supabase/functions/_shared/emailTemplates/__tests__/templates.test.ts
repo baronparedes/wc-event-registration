@@ -454,6 +454,43 @@ Deno.test('buildRecruitmentCoachReminderEmail consolidates multiple assigned ses
   assertEquals(result.text.includes('Open Welcome Hub: https://welcomehub.app/'), true);
 });
 
+Deno.test(
+  'buildRecruitmentCoachReminderEmail renders escaped inline Hub AI Prep Brief with up to 3 highlights',
+  () => {
+    const result = buildRecruitmentCoachReminderEmail({
+      coachName: 'Pastor Joel',
+      sundayDate: '2027-01-03',
+      sundayLabel: 'Sunday, January 3, 2027',
+      sessions: [
+        {
+          stepLabel: 'Interview',
+          timeLabel: '9:00 AM',
+          applicantName: 'Juan Dela Cruz',
+          role: 'Prayer Coach',
+          aiBrief: {
+            label: 'Hub AI Interview Prep Brief',
+            summary: 'Ready for interview & <script>alert(1)</script> check.',
+            highlights: ['Point 1', 'Point 2', 'Point 3', 'Point 4 should be omitted'],
+          },
+        },
+      ],
+      actionUrl: 'https://welcomehub.app/',
+    });
+
+    assertEquals(result.html.includes('Hub AI Interview Prep Brief'), true);
+    assertEquals(
+      result.html.includes(
+        'Ready for interview &amp; &lt;script&gt;alert(1)&lt;/script&gt; check.',
+      ),
+      true,
+    );
+    assertEquals(result.html.includes('<script>'), false);
+    assertEquals(result.html.includes('Point 1'), true);
+    assertEquals(result.html.includes('Point 3'), true);
+    assertEquals(result.html.includes('Point 4 should be omitted'), false);
+  },
+);
+
 Deno.test('buildRecruitmentUpcomingDigestEmail renders summary counts and unassigned alert', () => {
   const result = buildRecruitmentUpcomingDigestEmail({
     sundayDate: '2027-01-03',

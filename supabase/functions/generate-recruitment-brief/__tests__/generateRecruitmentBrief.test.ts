@@ -7,7 +7,8 @@ import {
   sanitizeRecruitmentContext,
   scrubPiiText,
 } from '../prompt.ts';
-import { generateRecruitmentBriefPayloadSchema } from '../types.ts';
+import { computeSourceHash } from '../service.ts';
+import { type RecruitmentBrief, generateRecruitmentBriefPayloadSchema } from '../types.ts';
 
 const ORIGIN = 'https://app.example.com';
 const SAMPLE_APP_ID = '11111111-1111-4111-8111-111111111111';
@@ -144,6 +145,13 @@ interface EnvOptions {
   memberRowId?: string | null;
   geminiResponseText?: string;
   geminiStatus?: number;
+  cachedBriefRow?: {
+    brief_data: RecruitmentBrief;
+    source_hash: string;
+    generated_at: string;
+  } | null;
+  onGeminiCall?: () => void;
+  onBriefUpsert?: (body: unknown) => void;
 }
 
 async function withEnv(
@@ -184,8 +192,11 @@ async function withEnv(
   });
 
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = (input) => {
+  globalThis.fetch = (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input.toString());
+    const method = (
+      init?.method ?? (input instanceof Request ? input.method : 'GET')
+    ).toUpperCase();
 
     if (url.pathname === '/auth/v1/user') {
       return Promise.resolve(Response.json({ id: userId, email: 'reviewer@example.com' }));
@@ -245,10 +256,26 @@ async function withEnv(
     if (url.pathname === '/rest/v1/app_settings') {
       return Promise.resolve(Response.json({ value: raw.recruitmentSettings }));
     }
+    if (url.pathname === '/rest/v1/recruitment_ai_briefs') {
+      if (method === 'GET') {
+        return Promise.resolve(Response.json(options.cachedBriefRow ?? null));
+      }
+      if (method === 'POST' || method === 'PATCH') {
+        if (options.onBriefUpsert && init?.body) {
+          try {
+            options.onBriefUpsert(JSON.parse(String(init.body)));
+          } catch {
+            options.onBriefUpsert(init.body);
+          }
+        }
+        return Promise.resolve(Response.json([], { status: 201 }));
+      }
+    }
     if (
       isHostnameAllowed(url.hostname, 'googleapis.com') ||
       isHostnameAllowed(url.hostname, 'generativelanguage.googleapis.com')
     ) {
+      options.onGeminiCall?.();
       if (options.geminiStatus && options.geminiStatus >= 400) {
         return Promise.resolve(
           new Response(JSON.stringify({ error: { message: 'Upstream AI error' } }), {
@@ -628,3 +655,210 @@ Deno.test('generate-recruitment-brief enforces 20/min per-user rate limit', asyn
     assertEquals(body.error_code, 'RATE_LIMITED');
   });
 });
+
+// 6. Caching, staleness detection, forceRefresh, and readOnly tests
+Deno.test('computeSourceHash is deterministic and detects context changes', async () => {
+  const rawA = makeRawRecruitmentData();
+  const rawB = makeRawRecruitmentData();
+  // Reorder keys in service_commitments
+  rawB.application.service_commitments = {
+    second_sunday: '9:00 AM',
+    emergency_contact_name: 'Jose Santos',
+    first_sunday: '9:00 AM',
+  };
+
+  const hashA = await computeSourceHash(sanitizeRecruitmentContext(rawA));
+  const hashB = await computeSourceHash(sanitizeRecruitmentContext(rawB));
+  assertEquals(hashA, hashB);
+  assertEquals(hashA.length, 64);
+
+  const rawChanged = makeRawRecruitmentData();
+  rawChanged.application.survey_score = 2;
+  const hashChanged = await computeSourceHash(sanitizeRecruitmentContext(rawChanged));
+  assertEquals(hashChanged !== hashA, true);
+});
+
+Deno.test(
+  'generate-recruitment-brief returns cached brief without calling Gemini when hash matches',
+  async () => {
+    const raw = makeRawRecruitmentData();
+    const expectedContext = sanitizeRecruitmentContext({
+      ...raw,
+      transactions: [
+        {
+          step_number: 2,
+          step_key: 'interview',
+          attempt_number: 1,
+          status: 'scheduled',
+          notes: 'Scheduled for Sunday',
+        },
+      ],
+    });
+    const currentHash = await computeSourceHash(expectedContext);
+
+    const cachedBrief: RecruitmentBrief = {
+      mode: 'interview_prep',
+      summary: 'Cached interview summary.',
+      highlights: ['Cached highlight'],
+      surveyGapsToClarify: [],
+      suggestedQuestions: ['Cached question?'],
+      watchouts: [],
+      generatedAt: '2026-12-30T05:00:00.000Z',
+    };
+
+    let geminiCalls = 0;
+
+    await withEnv(
+      {
+        apiKey: undefined, // Cache hit should succeed even without API key
+        cachedBriefRow: {
+          brief_data: cachedBrief,
+          source_hash: currentHash,
+          generated_at: cachedBrief.generatedAt,
+        },
+        onGeminiCall: () => {
+          geminiCalls += 1;
+        },
+      },
+      async (handle) => {
+        const res = await handle(
+          makeRequest({ applicationId: SAMPLE_APP_ID, mode: 'interview_prep' }),
+        );
+        assertEquals(res.status, 200);
+        const body = await res.json();
+        assertEquals(body.success, true);
+        assertEquals(body.cached, true);
+        assertEquals(body.isStale, false);
+        assertEquals(body.brief.summary, 'Cached interview summary.');
+        assertEquals(geminiCalls, 0);
+      },
+    );
+  },
+);
+
+Deno.test(
+  'generate-recruitment-brief marks cached brief as stale when source hash differs without calling Gemini',
+  async () => {
+    const cachedBrief: RecruitmentBrief = {
+      mode: 'interview_prep',
+      summary: 'Older cached interview summary.',
+      highlights: ['Old highlight'],
+      surveyGapsToClarify: [],
+      suggestedQuestions: [],
+      watchouts: [],
+      generatedAt: '2026-12-29T05:00:00.000Z',
+    };
+
+    let geminiCalls = 0;
+
+    await withEnv(
+      {
+        apiKey: 'fake-key',
+        cachedBriefRow: {
+          brief_data: cachedBrief,
+          source_hash: 'outdated-source-hash',
+          generated_at: cachedBrief.generatedAt,
+        },
+        onGeminiCall: () => {
+          geminiCalls += 1;
+        },
+      },
+      async (handle) => {
+        const res = await handle(
+          makeRequest({ applicationId: SAMPLE_APP_ID, mode: 'interview_prep' }),
+        );
+        assertEquals(res.status, 200);
+        const body = await res.json();
+        assertEquals(body.success, true);
+        assertEquals(body.cached, true);
+        assertEquals(body.isStale, true);
+        assertEquals(body.brief.summary, 'Older cached interview summary.');
+        assertEquals(geminiCalls, 0);
+      },
+    );
+  },
+);
+
+Deno.test(
+  'generate-recruitment-brief bypasses cache and upserts when forceRefresh is true',
+  async () => {
+    const cachedBrief: RecruitmentBrief = {
+      mode: 'interview_prep',
+      summary: 'Old cached brief.',
+      highlights: [],
+      surveyGapsToClarify: [],
+      suggestedQuestions: [],
+      watchouts: [],
+      generatedAt: '2026-12-29T05:00:00.000Z',
+    };
+
+    let geminiCalls = 0;
+    const upsertedPayloads: unknown[] = [];
+
+    await withEnv(
+      {
+        apiKey: 'fake-key',
+        cachedBriefRow: {
+          brief_data: cachedBrief,
+          source_hash: 'any-hash',
+          generated_at: cachedBrief.generatedAt,
+        },
+        onGeminiCall: () => {
+          geminiCalls += 1;
+        },
+        onBriefUpsert: (body) => {
+          upsertedPayloads.push(body);
+        },
+      },
+      async (handle) => {
+        const res = await handle(
+          makeRequest({
+            applicationId: SAMPLE_APP_ID,
+            mode: 'interview_prep',
+            forceRefresh: true,
+          }),
+        );
+        assertEquals(res.status, 200);
+        const body = await res.json();
+        assertEquals(body.success, true);
+        assertEquals(body.cached, false);
+        assertEquals(body.isStale, false);
+        assertEquals(geminiCalls, 1);
+        assertEquals(upsertedPayloads.length, 1);
+      },
+    );
+  },
+);
+
+Deno.test(
+  'generate-recruitment-brief returns brief: null without calling Gemini when readOnly is true and no cache exists',
+  async () => {
+    let geminiCalls = 0;
+
+    await withEnv(
+      {
+        apiKey: undefined,
+        cachedBriefRow: null,
+        onGeminiCall: () => {
+          geminiCalls += 1;
+        },
+      },
+      async (handle) => {
+        const res = await handle(
+          makeRequest({
+            applicationId: SAMPLE_APP_ID,
+            mode: 'interview_prep',
+            readOnly: true,
+          }),
+        );
+        assertEquals(res.status, 200);
+        const body = await res.json();
+        assertEquals(body.success, true);
+        assertEquals(body.brief, null);
+        assertEquals(body.cached, false);
+        assertEquals(body.isStale, false);
+        assertEquals(geminiCalls, 0);
+      },
+    );
+  },
+);

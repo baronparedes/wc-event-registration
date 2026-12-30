@@ -17,6 +17,7 @@ export interface RecruitmentAiBriefCardProps {
   applicationId: string;
   mode: RecruitmentBriefMode;
   defaultExpanded?: boolean;
+  autoLoad?: boolean;
   className?: string;
 }
 
@@ -133,16 +134,29 @@ export function RecruitmentAiBriefCard({
   applicationId,
   mode,
   defaultExpanded = true,
+  autoLoad = false,
   className,
 }: RecruitmentAiBriefCardProps) {
   const [isExpanded, setIsExpanded] = useState(defaultExpanded);
-  const { data: brief, error, isFetching, refetch } = useRecruitmentBriefQuery(applicationId, mode);
+  const { data, error, isFetching, isRefreshing, refetch, refreshBrief } = useRecruitmentBriefQuery(
+    applicationId,
+    mode,
+    { autoLoad },
+  );
 
+  const brief = data?.brief ?? null;
+  const isStale = Boolean(data?.isStale);
+  const isBusy = isFetching || isRefreshing;
   const copy = MODE_COPY[mode];
 
   const handleGenerate = () => {
     setIsExpanded(true);
     void refetch();
+  };
+
+  const handleRefresh = () => {
+    setIsExpanded(true);
+    void refreshBrief();
   };
 
   return (
@@ -160,16 +174,21 @@ export function RecruitmentAiBriefCard({
         </div>
 
         <div className="flex items-center gap-1.5">
+          {brief && isStale && (
+            <Badge variant="accent" className="px-2 py-0.5 text-[11px]">
+              New updates available
+            </Badge>
+          )}
           {brief && (
             <Button
               variant="ghost"
               size="xs"
-              onClick={handleGenerate}
-              disabled={isFetching}
+              onClick={handleRefresh}
+              disabled={isBusy}
               aria-label="Refresh Hub AI Brief"
             >
               <RefreshCw
-                className={twMerge('h-3.5 w-3.5', isFetching && 'animate-spin')}
+                className={twMerge('h-3.5 w-3.5', isBusy && 'animate-spin')}
                 aria-hidden="true"
               />
               Refresh
@@ -193,7 +212,7 @@ export function RecruitmentAiBriefCard({
 
       {isExpanded && (
         <div className="border-t border-border px-4 py-3">
-          {isFetching && !brief && (
+          {isBusy && !brief && (
             <div
               className="flex items-center gap-2.5 rounded-md bg-surface-subtle px-3 py-3 text-sm text-muted"
               role="status"
@@ -206,7 +225,7 @@ export function RecruitmentAiBriefCard({
             </div>
           )}
 
-          {error && !isFetching && (
+          {error && !isBusy && (
             <div
               className="flex flex-col gap-3 rounded-md border border-border bg-surface-subtle p-3 sm:flex-row sm:items-center sm:justify-between"
               role="alert"
@@ -215,13 +234,13 @@ export function RecruitmentAiBriefCard({
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{error.message || 'Failed to generate Hub AI brief.'}</span>
               </div>
-              <Button variant="outline" size="xs" onClick={handleGenerate}>
+              <Button variant="outline" size="xs" onClick={brief ? handleRefresh : handleGenerate}>
                 Retry
               </Button>
             </div>
           )}
 
-          {!brief && !isFetching && !error && (
+          {!brief && !isBusy && !error && (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-muted">{copy.idleDescription}</p>
               <Button

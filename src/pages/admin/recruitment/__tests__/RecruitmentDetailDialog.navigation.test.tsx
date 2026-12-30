@@ -44,6 +44,11 @@ vi.mock('@/hooks/domain/recruitment', () => ({
     mutate: vi.fn(),
     isPending: false,
   }),
+  useRecruitmentBriefQuery: () => ({
+    data: { brief: null, cached: false, isStale: false },
+    isFetching: false,
+    refetch: vi.fn(),
+  }),
   useRecruitmentSettingsQuery: () => ({
     data: {
       survey_questions: [

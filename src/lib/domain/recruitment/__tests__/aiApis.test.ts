@@ -16,7 +16,7 @@ describe('Recruitment AI APIs', () => {
     vi.clearAllMocks();
   });
 
-  it('generateRecruitmentBrief returns brief on success and throws on error', async () => {
+  it('generateRecruitmentBrief returns RecruitmentBriefResult on success and throws on error', async () => {
     const mockBrief = {
       mode: 'interview_prep' as const,
       summary: 'Strong ministry background.',
@@ -27,12 +27,38 @@ describe('Recruitment AI APIs', () => {
       generatedAt: '2026-12-30T00:00:00Z',
     };
 
-    invokeMock.mockResolvedValueOnce({ success: true, brief: mockBrief });
+    invokeMock.mockResolvedValueOnce({
+      success: true,
+      brief: mockBrief,
+      cached: true,
+      isStale: true,
+    });
     const result = await generateRecruitmentBrief({
       applicationId: 'app-1',
       mode: 'interview_prep',
     });
-    expect(result).toEqual(mockBrief);
+    expect(result).toEqual({
+      brief: mockBrief,
+      cached: true,
+      isStale: true,
+    });
+
+    invokeMock.mockResolvedValueOnce({ success: true, brief: null, cached: false, isStale: false });
+    const readOnlyResult = await generateRecruitmentBrief({
+      applicationId: 'app-1',
+      mode: 'interview_prep',
+      readOnly: true,
+    });
+    expect(readOnlyResult).toEqual({
+      brief: null,
+      cached: false,
+      isStale: false,
+    });
+
+    invokeMock.mockResolvedValueOnce({ success: true, brief: null });
+    await expect(
+      generateRecruitmentBrief({ applicationId: 'app-1', mode: 'interview_prep' }),
+    ).rejects.toThrow('Failed to generate Hub AI recruitment brief');
 
     invokeMock.mockResolvedValueOnce({ success: false, error: 'Rate limited' });
     await expect(
@@ -42,7 +68,7 @@ describe('Recruitment AI APIs', () => {
     invokeMock.mockResolvedValueOnce({ success: false });
     await expect(
       generateRecruitmentBrief({ applicationId: 'app-1', mode: 'interview_prep' }),
-    ).rejects.toThrow('Failed to generate AI recruitment brief');
+    ).rejects.toThrow('Failed to generate Hub AI recruitment brief');
   });
 
   it('generateRecruitmentDraft returns draft on success and throws on error', async () => {

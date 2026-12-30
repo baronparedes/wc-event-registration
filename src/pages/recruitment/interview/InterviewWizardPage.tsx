@@ -398,11 +398,12 @@ function InterviewWizardWorkspace({
         </Button>
       </div>
 
-      {/* On-Demand AI Interview Prep Brief */}
+      {/* Hub AI Interview Prep Brief */}
       <RecruitmentAiBriefCard
         applicationId={application.id}
         mode="interview_prep"
-        defaultExpanded={false}
+        defaultExpanded
+        autoLoad
       />
 
       {/* Free-Jump 4-Step Progress Stepper */}

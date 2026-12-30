@@ -2,11 +2,18 @@ import { escapeHtml } from '../emailTemplate.ts';
 import type { EmailTemplateOutput } from './approvalReview.ts';
 import { renderBaseEmailLayout } from './base.ts';
 
+export interface CoachReminderSessionAiBrief {
+  summary: string;
+  highlights: string[];
+  label: string;
+}
+
 export interface CoachReminderSessionItem {
   stepLabel: string;
   timeLabel: string;
   applicantName: string;
   role: string;
+  aiBrief?: CoachReminderSessionAiBrief | null;
 }
 
 export interface RecruitmentCoachReminderEmailParams {
@@ -18,19 +25,52 @@ export interface RecruitmentCoachReminderEmailParams {
 }
 
 /**
- * Renders an HTML table of sessions assigned to a coach/reviewer.
+ * Renders an HTML table of sessions assigned to a coach/reviewer,
+ * including optional inline Hub AI Prep Brief blocks for interview/evaluation sessions.
  */
 export function formatCoachReminderSessionsHtml(sessions: CoachReminderSessionItem[]): string {
   const rows = sessions
-    .map(
-      (session) => `
+    .map((session) => {
+      const hasBrief = Boolean(session.aiBrief && session.aiBrief.summary.trim().length > 0);
+      const cellBorder = hasBrief ? 'none' : '1px solid #e4e4e7';
+
+      const mainRow = `
       <tr>
-        <td style="padding:8px 10px;border-bottom:1px solid #e4e4e7;font-size:13px;color:#18181b;white-space:nowrap">${escapeHtml(session.timeLabel)}</td>
-        <td style="padding:8px 10px;border-bottom:1px solid #e4e4e7;font-size:13px;color:#18181b;font-weight:600">${escapeHtml(session.stepLabel)}</td>
-        <td style="padding:8px 10px;border-bottom:1px solid #e4e4e7;font-size:13px;color:#18181b">${escapeHtml(session.applicantName)}</td>
-        <td style="padding:8px 10px;border-bottom:1px solid #e4e4e7;font-size:13px;color:#52525b">${escapeHtml(session.role)}</td>
-      </tr>`,
-    )
+        <td style="padding:8px 10px;border-bottom:${cellBorder};font-size:13px;color:#18181b;white-space:nowrap">${escapeHtml(session.timeLabel)}</td>
+        <td style="padding:8px 10px;border-bottom:${cellBorder};font-size:13px;color:#18181b;font-weight:600">${escapeHtml(session.stepLabel)}</td>
+        <td style="padding:8px 10px;border-bottom:${cellBorder};font-size:13px;color:#18181b">${escapeHtml(session.applicantName)}</td>
+        <td style="padding:8px 10px;border-bottom:${cellBorder};font-size:13px;color:#52525b">${escapeHtml(session.role)}</td>
+      </tr>`;
+
+      if (!hasBrief || !session.aiBrief) {
+        return mainRow;
+      }
+
+      const highlights = session.aiBrief.highlights
+        .map((item) => item.trim())
+        .filter((item) => item.length > 0)
+        .slice(0, 3);
+
+      const bulletsHtml =
+        highlights.length > 0
+          ? `<ul style="margin:6px 0 0 0;padding-left:16px;font-size:12px;line-height:150%;color:#3f3f46">${highlights
+              .map((item) => `<li style="margin:2px 0">${escapeHtml(item)}</li>`)
+              .join('')}</ul>`
+          : '';
+
+      const briefRow = `
+      <tr>
+        <td colspan="4" style="padding:0 10px 10px 10px;border-bottom:1px solid #e4e4e7">
+          <div style="background-color:#f8fafc;border:1px solid #e2e8f0;border-left:3px solid #1ca0b3;border-radius:4px;padding:8px 10px">
+            <p style="margin:0 0 4px 0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#0e7490">${escapeHtml(session.aiBrief.label)}</p>
+            <p style="margin:0;font-size:12px;line-height:150%;color:#18181b">${escapeHtml(session.aiBrief.summary)}</p>
+            ${bulletsHtml}
+          </div>
+        </td>
+      </tr>`;
+
+      return `${mainRow}${briefRow}`;
+    })
     .join('');
 
   return `

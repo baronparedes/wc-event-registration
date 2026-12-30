@@ -9,6 +9,8 @@ import type {
   DeploymentHandoffBrief,
   EvaluationPrepBrief,
   InterviewPrepBrief,
+  RecruitmentBrief,
+  RecruitmentBriefResult,
 } from '@/lib/domain/recruitment/aiBriefApi';
 import * as aiBriefApi from '@/lib/domain/recruitment/aiBriefApi';
 
@@ -55,6 +57,17 @@ const mockDeploymentBrief: DeploymentHandoffBrief = {
   generatedAt: '2026-12-30T06:00:00.000Z',
 };
 
+function wrapBriefResult(
+  brief: RecruitmentBrief | null,
+  overrides?: Partial<Omit<RecruitmentBriefResult, 'brief'>>,
+): RecruitmentBriefResult {
+  return {
+    brief,
+    cached: overrides?.cached ?? false,
+    isStale: overrides?.isStale ?? false,
+  };
+}
+
 function renderWithQueryClient(ui: ReactNode) {
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -84,7 +97,9 @@ describe('RecruitmentAiBriefCard', () => {
 
   it('generates and renders interview_prep brief on click', async () => {
     const user = userEvent.setup();
-    vi.mocked(aiBriefApi.generateRecruitmentBrief).mockResolvedValueOnce(mockInterviewBrief);
+    vi.mocked(aiBriefApi.generateRecruitmentBrief).mockResolvedValueOnce(
+      wrapBriefResult(mockInterviewBrief),
+    );
 
     renderWithQueryClient(
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="interview_prep" />,
@@ -108,9 +123,47 @@ describe('RecruitmentAiBriefCard', () => {
     expect(screen.getByText('Hub AI-assisted summary — human review required')).toBeInTheDocument();
   });
 
+  it('auto-loads the brief when autoLoad is true without clicking Generate', async () => {
+    vi.mocked(aiBriefApi.generateRecruitmentBrief).mockResolvedValueOnce(
+      wrapBriefResult(mockInterviewBrief, { cached: true }),
+    );
+
+    renderWithQueryClient(
+      <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="interview_prep" autoLoad />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(mockInterviewBrief.summary)).toBeInTheDocument();
+    });
+
+    expect(aiBriefApi.generateRecruitmentBrief).toHaveBeenCalledWith({
+      applicationId: APPLICATION_ID,
+      mode: 'interview_prep',
+    });
+    expect(screen.queryByText('New updates available')).not.toBeInTheDocument();
+  });
+
+  it('displays the staleness badge when isStale is true', async () => {
+    vi.mocked(aiBriefApi.generateRecruitmentBrief).mockResolvedValueOnce(
+      wrapBriefResult(mockInterviewBrief, { cached: true, isStale: true }),
+    );
+
+    renderWithQueryClient(
+      <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="interview_prep" autoLoad />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText(mockInterviewBrief.summary)).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('New updates available')).toBeInTheDocument();
+  });
+
   it('generates and renders evaluation_prep brief with readiness signal badge', async () => {
     const user = userEvent.setup();
-    vi.mocked(aiBriefApi.generateRecruitmentBrief).mockResolvedValueOnce(mockEvaluationBrief);
+    vi.mocked(aiBriefApi.generateRecruitmentBrief).mockResolvedValueOnce(
+      wrapBriefResult(mockEvaluationBrief),
+    );
 
     renderWithQueryClient(
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="evaluation_prep" />,
@@ -130,7 +183,9 @@ describe('RecruitmentAiBriefCard', () => {
 
   it('generates and renders deployment_handoff brief', async () => {
     const user = userEvent.setup();
-    vi.mocked(aiBriefApi.generateRecruitmentBrief).mockResolvedValueOnce(mockDeploymentBrief);
+    vi.mocked(aiBriefApi.generateRecruitmentBrief).mockResolvedValueOnce(
+      wrapBriefResult(mockDeploymentBrief),
+    );
 
     renderWithQueryClient(
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="deployment_handoff" />,
@@ -153,7 +208,7 @@ describe('RecruitmentAiBriefCard', () => {
     const user = userEvent.setup();
     vi.mocked(aiBriefApi.generateRecruitmentBrief)
       .mockRejectedValueOnce(new Error('AI service unavailable'))
-      .mockResolvedValueOnce(mockInterviewBrief);
+      .mockResolvedValueOnce(wrapBriefResult(mockInterviewBrief));
 
     renderWithQueryClient(
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="interview_prep" />,
@@ -173,7 +228,7 @@ describe('RecruitmentAiBriefCard', () => {
     expect(aiBriefApi.generateRecruitmentBrief).toHaveBeenCalledTimes(2);
   });
 
-  it('refreshes the brief when clicking Refresh', async () => {
+  it('refreshes the brief with forceRefresh: true when clicking Refresh', async () => {
     const user = userEvent.setup();
     const updatedBrief: InterviewPrepBrief = {
       ...mockInterviewBrief,
@@ -181,8 +236,8 @@ describe('RecruitmentAiBriefCard', () => {
     };
 
     vi.mocked(aiBriefApi.generateRecruitmentBrief)
-      .mockResolvedValueOnce(mockInterviewBrief)
-      .mockResolvedValueOnce(updatedBrief);
+      .mockResolvedValueOnce(wrapBriefResult(mockInterviewBrief, { cached: true, isStale: true }))
+      .mockResolvedValueOnce(wrapBriefResult(updatedBrief, { cached: false, isStale: false }));
 
     renderWithQueryClient(
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="interview_prep" />,
@@ -193,6 +248,7 @@ describe('RecruitmentAiBriefCard', () => {
     await waitFor(() => {
       expect(screen.getByText(mockInterviewBrief.summary)).toBeInTheDocument();
     });
+    expect(screen.getByText('New updates available')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /refresh hub ai brief/i }));
 
@@ -200,6 +256,12 @@ describe('RecruitmentAiBriefCard', () => {
       expect(screen.getByText('Refreshed interview prep summary.')).toBeInTheDocument();
     });
     expect(aiBriefApi.generateRecruitmentBrief).toHaveBeenCalledTimes(2);
+    expect(aiBriefApi.generateRecruitmentBrief).toHaveBeenNthCalledWith(2, {
+      applicationId: APPLICATION_ID,
+      mode: 'interview_prep',
+      forceRefresh: true,
+    });
+    expect(screen.queryByText('New updates available')).not.toBeInTheDocument();
   });
 
   it('toggles collapse and expand state from the header button', async () => {

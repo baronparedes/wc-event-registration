@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { getGoogleAiApiKey, getGoogleAiModel } from '@/shared/ai.ts';
 import {
   DEFAULT_UPCOMING_RECRUITMENT_REMINDERS_CONFIG,
   getAppSettingValue,
@@ -15,6 +16,7 @@ import {
 } from '@/shared/emailQueue.ts';
 import { toAbsoluteUrl } from '@/shared/emailTemplate.ts';
 import {
+  type CoachReminderSessionAiBrief,
   EMAIL_TEMPLATE_SLUGS,
   buildRecruitmentActivityReminderEmail,
   buildRecruitmentCoachReminderEmail,
@@ -28,6 +30,11 @@ import { errorResponse, jsonResponse } from '@/shared/http.ts';
 import { sendWebPushNotification } from '@/shared/push.ts';
 import { resolveRoleEmails } from '@/shared/roleEmails.ts';
 
+import { getOrGenerateRecruitmentBrief } from '../generate-recruitment-brief/service.ts';
+import type {
+  RecruitmentBrief,
+  RecruitmentBriefMode,
+} from '../generate-recruitment-brief/types.ts';
 import {
   computeStepCounts,
   fetchUpcomingRecruitmentActivities,
@@ -42,6 +49,38 @@ import {
 } from './types.ts';
 
 const UNASSIGNED_COACH_LABEL = 'To be assigned on service day';
+
+function getCoachBriefModeForStep(stepNumber: number): RecruitmentBriefMode | null {
+  if (stepNumber === 2) return 'interview_prep';
+  if (stepNumber === 5) return 'evaluation_prep';
+  return null;
+}
+
+function toCoachReminderAiBrief(brief: RecruitmentBrief): CoachReminderSessionAiBrief | null {
+  if (brief.mode === 'interview_prep') {
+    const highlights: string[] = [];
+    for (const gap of brief.surveyGapsToClarify) {
+      highlights.push(`Clarify ${gap.topic} (${gap.questionRef}): ${gap.guidance}`);
+    }
+    highlights.push(...brief.highlights, ...brief.watchouts);
+    return {
+      label: 'Hub AI Interview Prep Brief',
+      summary: brief.summary,
+      highlights: highlights.slice(0, 3),
+    };
+  }
+
+  if (brief.mode === 'evaluation_prep') {
+    const highlights = [...brief.suggestedFocusPoints, ...brief.areasToObserve, ...brief.strengths];
+    return {
+      label: 'Hub AI Evaluation Prep Brief',
+      summary: brief.summary,
+      highlights: highlights.slice(0, 3),
+    };
+  }
+
+  return null;
+}
 
 async function sendWebPushToUserIds(
   supabase: SupabaseClient<Database>,
@@ -264,15 +303,57 @@ export async function handleCronUpcomingRecruitmentReminders(req: Request): Prom
     }
 
     // 2. Assigned Coaches: Consolidated Reminder (Email + In-App + Web Push)
+    const briefCache = new Map<string, CoachReminderSessionAiBrief | null>();
+    const googleApiKey = getGoogleAiApiKey();
+    const googleModel = getGoogleAiModel();
+
+    for (const group of coachGroups) {
+      for (const activity of group.activities) {
+        const mode = getCoachBriefModeForStep(activity.stepNumber);
+        if (!mode) continue;
+
+        const cacheKey = `${activity.applicationId}:${mode}`;
+        if (briefCache.has(cacheKey)) continue;
+
+        try {
+          const result = await getOrGenerateRecruitmentBrief({
+            supabase,
+            applicationId: activity.applicationId,
+            mode,
+            requestId,
+            apiKey: googleApiKey,
+            model: googleModel,
+          });
+          briefCache.set(cacheKey, result.brief ? toCoachReminderAiBrief(result.brief) : null);
+        } catch (briefError) {
+          console.warn(
+            '[cron-upcoming-recruitment-reminders] Failed to resolve Hub AI brief for coach reminder',
+            {
+              requestId,
+              applicationId: activity.applicationId,
+              mode,
+              error: briefError instanceof Error ? briefError.message : String(briefError),
+            },
+          );
+          briefCache.set(cacheKey, null);
+        }
+      }
+    }
+
     for (const group of coachGroups) {
       const resolvedCoach = coachEmailMap.get(group.coachId);
       const coachName = resolvedCoach?.name || group.coachName;
-      const sessions = group.activities.map((a) => ({
-        stepLabel: a.stepLabel,
-        timeLabel: a.timeLabel,
-        applicantName: a.applicantName,
-        role: a.role,
-      }));
+      const sessions = group.activities.map((a) => {
+        const mode = getCoachBriefModeForStep(a.stepNumber);
+        const aiBrief = mode ? (briefCache.get(`${a.applicationId}:${mode}`) ?? null) : null;
+        return {
+          stepLabel: a.stepLabel,
+          timeLabel: a.timeLabel,
+          applicantName: a.applicantName,
+          role: a.role,
+          ...(aiBrief ? { aiBrief } : {}),
+        };
+      });
 
       const built = buildRecruitmentCoachReminderEmail({
         coachName,

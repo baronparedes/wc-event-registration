@@ -25,6 +25,7 @@ import {
 } from '@/lib/domain/recruitment';
 import { ApplicantProfilePanel } from '@/pages/admin/recruitment/components/dialog/ApplicantProfilePanel';
 import { BiblicalSurveyReviewPanel } from '@/pages/admin/recruitment/components/dialog/BiblicalSurveyReviewPanel';
+import { RecruitmentAiBriefCard } from '@/pages/admin/recruitment/components/dialog/RecruitmentAiBriefCard';
 import { StepRecruiterNotesThread } from '@/pages/admin/recruitment/components/dialog/StepRecruiterNotesThread';
 import { EvaluationSummaryView } from '@/pages/admin/recruitment/components/dialog/evaluation';
 import { InterviewSummaryView } from '@/pages/admin/recruitment/components/dialog/interview';
@@ -308,6 +309,16 @@ export function AssignmentDetailDialog({ assignment, onClose }: AssignmentDetail
                 </div>
               )}
             </div>
+
+            {/* Hub AI Prep Brief for Interview / Evaluation assignments */}
+            {(isStep2Interview || isStep5Evaluation) && (
+              <RecruitmentAiBriefCard
+                applicationId={assignment.application_id}
+                mode={isStep2Interview ? 'interview_prep' : 'evaluation_prep'}
+                defaultExpanded
+                autoLoad
+              />
+            )}
 
             {/* Assigned Step Notes + Composer */}
             <div className="rounded-2xl border border-border bg-surface p-4">

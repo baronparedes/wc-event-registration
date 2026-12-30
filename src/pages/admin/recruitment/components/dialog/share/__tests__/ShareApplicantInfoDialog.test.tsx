@@ -14,7 +14,15 @@ vi.mock('@/hooks/domain/members', () => ({
   useMemberAvatarQuery: vi.fn(() => ({ data: null })),
 }));
 
+const mockRefetchBrief = vi.fn();
+const mockUseRecruitmentBriefQuery = vi.fn<(...args: unknown[]) => unknown>(() => ({
+  data: { brief: null, cached: false, isStale: false },
+  isFetching: false,
+  refetch: mockRefetchBrief,
+}));
+
 vi.mock('@/hooks/domain/recruitment', () => ({
+  useRecruitmentBriefQuery: (...args: unknown[]) => mockUseRecruitmentBriefQuery(...args),
   useRecruitmentSettingsQuery: vi.fn(() => ({
     data: {
       survey_questions: [
@@ -43,6 +51,11 @@ describe('ShareApplicantInfoDialog', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUseRecruitmentBriefQuery.mockImplementation(() => ({
+      data: { brief: null, cached: false, isStale: false },
+      isFetching: false,
+      refetch: mockRefetchBrief,
+    }));
     document.title = 'Recruitment Admin';
     document.body.classList.remove('printing-sheet');
   });
@@ -165,5 +178,74 @@ describe('ShareApplicantInfoDialog', () => {
     expect(screen.getByRole('button', { name: /copy image/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /share image/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /download image/i })).not.toBeInTheDocument();
+  });
+
+  it('auto-enables Hub AI Prep Brief toggle when a saved brief exists and renders it in the card', () => {
+    mockUseRecruitmentBriefQuery.mockImplementation(
+      (_id: unknown, _mode: unknown, opts: unknown) => {
+        const options = opts as { readOnly?: boolean } | undefined;
+        if (options?.readOnly) {
+          return {
+            data: {
+              brief: {
+                mode: 'interview_prep',
+                summary: 'Strong servant leadership and DGroup consistency.',
+                highlights: ['Completed GLC 1'],
+                surveyGapsToClarify: [
+                  { topic: 'Grace', questionRef: 'Q4', guidance: 'Review Ephesians 2:8' },
+                ],
+                suggestedQuestions: ['What motivates you to serve?'],
+                watchouts: [],
+                generatedAt: '2026-12-30T00:00:00Z',
+              },
+              cached: true,
+              isStale: false,
+            },
+            isFetching: false,
+            refetch: mockRefetchBrief,
+          };
+        }
+        return {
+          data: undefined,
+          isFetching: false,
+          refetch: mockRefetchBrief,
+        };
+      },
+    );
+
+    render(
+      <ShareApplicantInfoDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        application={{ ...mockApplication, current_step: 2 }}
+        transactions={[mockTransaction]}
+      />,
+    );
+
+    expect(screen.getByLabelText('Hub AI Prep Brief')).toBeChecked();
+    expect(
+      screen.getAllByText('Strong servant leadership and DGroup consistency.').length,
+    ).toBeGreaterThan(0);
+    expect(screen.getAllByText('Hub AI Interview Prep Brief').length).toBeGreaterThan(0);
+  });
+
+  it('keeps Hub AI Prep Brief opt-in when no saved brief exists and triggers generation on toggle', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ShareApplicantInfoDialog
+        isOpen={true}
+        onClose={vi.fn()}
+        application={{ ...mockApplication, current_step: 2 }}
+        transactions={[mockTransaction]}
+      />,
+    );
+
+    const toggle = screen.getByLabelText('Hub AI Prep Brief');
+    expect(toggle).not.toBeChecked();
+
+    await user.click(toggle);
+    expect(toggle).toBeChecked();
+    expect(mockRefetchBrief).toHaveBeenCalledTimes(1);
   });
 });

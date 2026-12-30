@@ -1,7 +1,3 @@
-import { createGoogleGenerativeAI } from '@ai-sdk/google';
-import { generateText } from 'ai';
-
-import { getGoogleAiApiKey, getGoogleAiModel } from '@/shared/ai.ts';
 import { useEdgeHook } from '@/shared/edge.ts';
 import { errorResponse, jsonResponse } from '@/shared/http.ts';
 import {
@@ -10,12 +6,7 @@ import {
   shouldUseDistributedRateLimit,
 } from '@/shared/security.ts';
 
-import {
-  getSystemPrompt,
-  getUserPrompt,
-  parseBriefResponse,
-  sanitizeRecruitmentContext,
-} from './prompt.ts';
+import { AiBriefNotConfiguredError, getOrGenerateRecruitmentBrief } from './service.ts';
 import { generateRecruitmentBriefPayloadSchema } from './types.ts';
 
 const ALLOWED_RECRUITMENT_PERMISSIONS = new Set<string>([
@@ -34,8 +25,6 @@ const BRIEF_RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const BRIEF_RATE_LIMIT_MAX_HITS = 20;
 
 export async function handleGenerateRecruitmentBrief(req: Request): Promise<Response> {
-  const startTime = performance.now();
-
   const hook = await useEdgeHook({
     req,
     functionName: 'generate-recruitment-brief',
@@ -165,95 +154,31 @@ export async function handleGenerateRecruitmentBrief(req: Request): Promise<Resp
     }
   }
 
-  const apiKey = getGoogleAiApiKey();
-  const model = getGoogleAiModel();
-
-  if (!apiKey) {
-    console.error('[generate-recruitment-brief] GOOGLE_API_KEY is not configured', { requestId });
-    return errorResponse(corsHeaders, 500, 'AI brief service is not configured');
-  }
-
-  // Fetch supporting recruitment context in parallel
-  const [
-    stepNotesResult,
-    interviewSheetsResult,
-    evaluationSheetsResult,
-    settingsResult,
-    endorsementResult,
-  ] = await Promise.all([
-    supabase
-      .from('recruitment_step_notes')
-      .select('step_number, author_role, content, created_at')
-      .eq('application_id', payload.applicationId)
-      .order('created_at', { ascending: true }),
-    supabase
-      .from('recruitment_interview_sheets')
-      .select(
-        'attempt_number, status, recommendation, overall_remarks, checklist_responses, question_responses',
-      )
-      .eq('application_id', payload.applicationId)
-      .order('attempt_number', { ascending: false }),
-    supabase
-      .from('recruitment_evaluation_sheets')
-      .select(
-        'attempt_number, role, status, computed_rating, computed_recommendation, recommendation, comments, rated_items_count',
-      )
-      .eq('application_id', payload.applicationId)
-      .order('attempt_number', { ascending: false }),
-    supabase.from('app_settings').select('value').eq('key', 'recruitment').maybeSingle(),
-    application.dgroup_approval_id
-      ? supabase
-          .from('approval_requests')
-          .select('status, decision_notes, metadata')
-          .eq('id', application.dgroup_approval_id)
-          .maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
-  ]);
-
-  const sanitizedContext = sanitizeRecruitmentContext({
-    application,
-    transactions,
-    stepNotes: stepNotesResult.data ?? [],
-    interviewSheets: interviewSheetsResult.data ?? [],
-    evaluationSheets: evaluationSheetsResult.data ?? [],
-    endorsement: endorsementResult.data ?? null,
-    recruitmentSettings: settingsResult.data?.value ?? null,
-  });
-
   try {
-    const google = createGoogleGenerativeAI({ apiKey });
-    const systemPrompt = getSystemPrompt(payload.mode);
-    const userPrompt = getUserPrompt(payload.mode, sanitizedContext);
-
-    console.log('[generate-recruitment-brief] Requesting Gemini brief', {
-      requestId,
-      model,
-      mode: payload.mode,
+    const result = await getOrGenerateRecruitmentBrief({
+      supabase,
       applicationId: payload.applicationId,
-    });
-
-    const result = await generateText({
-      model: google(model),
-      system: systemPrompt,
-      prompt: userPrompt,
-    });
-
-    const durationMs = Math.round(performance.now() - startTime);
-    console.log('[generate-recruitment-brief] Brief generated successfully', {
-      requestId,
-      durationMs,
       mode: payload.mode,
-      finishReason: result.finishReason,
-      usage: result.usage,
+      forceRefresh: payload.forceRefresh,
+      readOnly: payload.readOnly,
+      generatedBy: userId,
+      requestId,
+      application,
+      transactions,
     });
-
-    const brief = parseBriefResponse(payload.mode, result.text);
 
     return jsonResponse(corsHeaders, {
       success: true,
-      brief,
+      brief: result.brief,
+      cached: result.cached,
+      isStale: result.isStale,
     });
   } catch (error) {
+    if (error instanceof AiBriefNotConfiguredError) {
+      console.error('[generate-recruitment-brief] GOOGLE_API_KEY is not configured', { requestId });
+      return errorResponse(corsHeaders, 500, 'AI brief service is not configured');
+    }
+
     console.error('[generate-recruitment-brief] Failed to generate recruitment brief', {
       requestId,
       mode: payload.mode,
