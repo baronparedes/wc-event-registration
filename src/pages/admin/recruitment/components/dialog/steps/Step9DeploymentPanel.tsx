@@ -8,6 +8,7 @@ import {
 } from '@/lib/domain/recruitment';
 import { formatDateTime } from '@/lib/infrastructure';
 
+import { RecruitmentAiBriefCard } from '../RecruitmentAiBriefCard';
 import { LockedStepCard } from './LockedStepCard';
 
 interface Step9DeploymentPanelProps {
@@ -64,6 +65,8 @@ export function Step9DeploymentPanel({
 
   return (
     <div className="space-y-3">
+      <RecruitmentAiBriefCard applicationId={application.id} mode="deployment_handoff" />
+
       <div className="text-xs space-y-2">
         <div className="space-y-1">
           <p>

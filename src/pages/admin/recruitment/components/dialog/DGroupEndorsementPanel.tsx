@@ -10,6 +10,7 @@ import {
   Phone,
   RefreshCw,
   ShieldAlert,
+  Sparkles,
   UserCheck,
   UserCog,
   XCircle,
@@ -33,6 +34,7 @@ import { RecruitmentEndorsementInspectSection } from '@/pages/admin/approvals/co
 
 import { EndorsementActionDialog } from './EndorsementActionDialog';
 import { OverrideEndorsementDialog } from './OverrideEndorsementDialog';
+import { RecruitmentFollowUpDraftDialog } from './RecruitmentFollowUpDraftDialog';
 
 function getErrorMessage(err: unknown, fallback: string): string {
   return err instanceof Error ? err.message : fallback;
@@ -84,6 +86,7 @@ export function DGroupEndorsementPanel({
     null,
   );
   const [isOverrideDialogOpen, setIsOverrideDialogOpen] = useState(false);
+  const [isLeaderDraftOpen, setIsLeaderDraftOpen] = useState(false);
   const [isHistoryExpanded, setIsHistoryExpanded] = useState(false);
 
   const { can } = useAdminAuthQuery();
@@ -290,17 +293,30 @@ export function DGroupEndorsementPanel({
               )}
 
               {canResend && (
-                <Button
-                  type="button"
-                  variant="primaryOutline"
-                  size="sm"
-                  onClick={() => setIsConfirmResendOpen(true)}
-                  disabled={isResending}
-                  className="shrink-0 gap-1.5"
-                >
-                  {isResending ? <Spinner size="sm" /> : <RefreshCw className="h-3.5 w-3.5" />}
-                  <span>Resend Endorsement Email</span>
-                </Button>
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsLeaderDraftOpen(true)}
+                    className="shrink-0 gap-1.5"
+                  >
+                    <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <span>Draft Leader Reminder</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="primaryOutline"
+                    size="sm"
+                    onClick={() => setIsConfirmResendOpen(true)}
+                    disabled={isResending}
+                    className="shrink-0 gap-1.5"
+                  >
+                    {isResending ? <Spinner size="sm" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                    <span>Resend Endorsement Email</span>
+                  </Button>
+                </>
               )}
             </div>
           )}
@@ -473,6 +489,20 @@ export function DGroupEndorsementPanel({
           applicantName={application.full_name}
           leaderName={application.dgroup_info.leader_name}
           leaderEmail={application.dgroup_info.leader_email}
+        />
+      )}
+
+      {/* AI Leader Reminder Draft Dialog */}
+      {isLeaderDraftOpen && (
+        <RecruitmentFollowUpDraftDialog
+          isOpen={isLeaderDraftOpen}
+          onClose={() => setIsLeaderDraftOpen(false)}
+          applicationId={application.id}
+          mode="endorsement_reminder"
+          recipientName={application.dgroup_info.leader_name || 'DGroup Leader'}
+          applicantName={application.nickname || application.first_name || application.full_name}
+          recipientPhone={application.dgroup_info.leader_phone}
+          recipientEmail={application.dgroup_info.leader_email}
         />
       )}
     </div>

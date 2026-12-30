@@ -28,6 +28,8 @@ import {
   type RecruitmentInterviewSheet,
 } from '@/lib/domain/recruitment';
 
+import { CoachingFeedbackDraftControl } from './CoachingFeedbackDraftControl';
+
 const INTERVIEW_RECOMMENDATION_BADGE: Record<
   InterviewRecommendation,
   { label: string; variant: 'default' | 'accent' | 'destructive' }
@@ -51,6 +53,7 @@ export interface CompleteStepConfirmDialogProps {
   onConfirm: (completionNotes?: string) => void;
   isPending: boolean;
   isDeployAction?: boolean;
+  applicationId?: string;
   applicant: {
     name: string;
     email: string;
@@ -84,6 +87,7 @@ export function CompleteStepConfirmDialog({
   onConfirm,
   isPending,
   isDeployAction = false,
+  applicationId,
   applicant,
   stepNumber,
   currentStepTitle,
@@ -457,7 +461,7 @@ export function CompleteStepConfirmDialog({
         )}
         {/* Required Step Completion Feedback / Comment */}
         {!isDeployAction && (
-          <div className="space-y-1 pt-1">
+          <div className="space-y-2 pt-1">
             <FormTextareaField
               id="stepCompletionComment"
               label="Completion Notes / Feedback *"
@@ -470,6 +474,15 @@ export function CompleteStepConfirmDialog({
               disabled={isPending}
               helperText="Required. This comment will be automatically recorded in the Recruiter Notes thread upon completion."
             />
+            {applicationId && stepNumber >= 2 && stepNumber <= 6 && (
+              <CoachingFeedbackDraftControl
+                applicationId={applicationId}
+                stepNumber={stepNumber}
+                outcomeIntent="complete"
+                currentNotes={completionComment}
+                onApplyFeedback={(feedback) => setCompletionComment(feedback)}
+              />
+            )}
           </div>
         )}
       </Dialog.Body>

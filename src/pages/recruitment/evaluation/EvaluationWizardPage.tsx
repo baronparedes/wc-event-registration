@@ -53,6 +53,8 @@ import {
   isEvaluationSectionVisible,
 } from '@/lib/domain/recruitment';
 import { localDateTimeToUTC8ISO, toDatetimeLocal } from '@/lib/infrastructure';
+import { CoachingFeedbackDraftControl } from '@/pages/admin/recruitment/components/dialog/CoachingFeedbackDraftControl';
+import { RecruitmentAiBriefCard } from '@/pages/admin/recruitment/components/dialog/RecruitmentAiBriefCard';
 
 type FormMetadataValue = string | boolean | string[];
 
@@ -531,6 +533,13 @@ function EvaluationWizardForm({
         </FormErrorSummary>
       )}
 
+      {/* On-Demand AI Evaluation Prep Brief */}
+      <RecruitmentAiBriefCard
+        applicationId={application.id}
+        mode="evaluation_prep"
+        defaultExpanded={false}
+      />
+
       {/* Stepper */}
       <div ref={stepCardRef} className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
         <StepIndicator
@@ -946,13 +955,25 @@ function EvaluationWizardForm({
                 </div>
 
                 {/* Comments & Suggestions */}
-                <FormTextareaField
-                  label="Comments and Suggestions"
-                  placeholder="Share observed strengths, growth areas, and coaching suggestions..."
-                  rows={4}
-                  disabled={isReadOnly}
-                  registration={register('comments')}
-                />
+                <div className="space-y-2.5">
+                  <FormTextareaField
+                    label="Comments and Suggestions"
+                    placeholder="Share observed strengths, growth areas, and coaching suggestions..."
+                    rows={4}
+                    disabled={isReadOnly}
+                    registration={register('comments')}
+                  />
+                  {!isReadOnly && (
+                    <CoachingFeedbackDraftControl
+                      applicationId={application.id}
+                      stepNumber={5}
+                      currentNotes={getValues('comments')}
+                      onApplyFeedback={(feedback) =>
+                        setValue('comments', feedback, { shouldDirty: true })
+                      }
+                    />
+                  )}
+                </div>
               </div>
             </WizardStep>
           )}

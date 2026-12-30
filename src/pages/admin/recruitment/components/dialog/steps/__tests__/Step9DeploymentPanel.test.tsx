@@ -1,9 +1,24 @@
+import type { ReactNode } from 'react';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { RecruitmentApplication } from '@/lib/domain/recruitment';
 
 import { Step9DeploymentPanel } from '../Step9DeploymentPanel';
+
+function renderWithQueryClient(ui: ReactNode) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  const utils = render(<QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>);
+  return {
+    ...utils,
+    rerender: (nextUi: ReactNode) =>
+      utils.rerender(<QueryClientProvider client={queryClient}>{nextUi}</QueryClientProvider>),
+  };
+}
 
 const baseApplication: RecruitmentApplication = {
   id: 'app-step9-1',
@@ -64,7 +79,7 @@ const baseApplication: RecruitmentApplication = {
 describe('Step9DeploymentPanel', () => {
   it('renders dual-role deployment summary and triggers deploy for role_upgrade', () => {
     const onRequestDeploy = vi.fn();
-    render(
+    renderWithQueryClient(
       <Step9DeploymentPanel
         application={{
           ...baseApplication,
@@ -92,7 +107,7 @@ describe('Step9DeploymentPanel', () => {
   });
 
   it('renders orientation reactivation copy and button label', () => {
-    render(
+    renderWithQueryClient(
       <Step9DeploymentPanel
         application={{
           ...baseApplication,
@@ -113,7 +128,7 @@ describe('Step9DeploymentPanel', () => {
 
   it('renders locked state, non-deployer notice, and deployed state', () => {
     const onJump = vi.fn();
-    const { rerender } = render(
+    const { rerender } = renderWithQueryClient(
       <Step9DeploymentPanel
         application={{ ...baseApplication, current_step: 5 }}
         confirmedRole="Prayer Coach"

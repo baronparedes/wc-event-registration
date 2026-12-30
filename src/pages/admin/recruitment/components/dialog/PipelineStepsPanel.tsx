@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 
+import { Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
+import { Button } from '@/components/ui';
 import { toRoute } from '@/config/constants';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
@@ -30,6 +32,7 @@ import {
   PipelineConfirmDialogs,
 } from './PipelineConfirmDialogs';
 import { PipelineStepHeader, PipelineStepperNav } from './PipelineStepperNav';
+import { RecruitmentFollowUpDraftDialog } from './RecruitmentFollowUpDraftDialog';
 import type { ScheduleConfirmPayload } from './ScheduleSessionConfirmDialog';
 import { isStep3CompletedInParallel as checkStep3CompletedInParallel } from './pipelineStepUtils';
 import {
@@ -103,6 +106,7 @@ export function PipelineStepsPanel({
     useState<PendingCompleteOptions | null>(null);
   const [isPendingDeployConfirm, setIsPendingDeployConfirm] = useState(false);
   const [isCancelScheduleOpen, setIsCancelScheduleOpen] = useState(false);
+  const [isFollowUpDraftOpen, setIsFollowUpDraftOpen] = useState(false);
 
   const isStep3CompletedInParallel = checkStep3CompletedInParallel(application, transactions);
 
@@ -296,6 +300,25 @@ export function PipelineStepsPanel({
           isFutureStep={isFutureStep}
         />
 
+        {canManageRecruitment &&
+          isActionableStep &&
+          application.status === 'active' &&
+          selectedStep >= 2 &&
+          selectedStep <= 8 && (
+            <div className="flex justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setIsFollowUpDraftOpen(true)}
+                className="gap-1.5"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <span>Draft Follow-Up</span>
+              </Button>
+            </div>
+          )}
+
         {selectedStep === 1 && (
           <Step1SurveyReviewPanel application={application} endorsement={endorsement} />
         )}
@@ -425,6 +448,20 @@ export function PipelineStepsPanel({
         onCloseCancelSchedule={() => setIsCancelScheduleOpen(false)}
         onConfirmCancelSchedule={handleConfirmCancelSchedule}
       />
+
+      {isFollowUpDraftOpen && (
+        <RecruitmentFollowUpDraftDialog
+          isOpen={isFollowUpDraftOpen}
+          onClose={() => setIsFollowUpDraftOpen(false)}
+          applicationId={application.id}
+          mode="applicant_nudge"
+          stepNumber={selectedStep}
+          recipientName={application.nickname || application.first_name || application.full_name}
+          applicantName={application.nickname || application.first_name || application.full_name}
+          recipientPhone={application.phone}
+          recipientEmail={application.email}
+        />
+      )}
     </div>
   );
 }
