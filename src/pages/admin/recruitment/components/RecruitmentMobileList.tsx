@@ -5,7 +5,7 @@ import {
   type RecruitmentApplicationStatus,
 } from '@/lib/domain/recruitment';
 
-import { getRecruitmentRoleBadgeClassName } from './roleBadgeStyles';
+import { getRecruitmentRoleBadgeVariant } from './roleBadgeStyles';
 
 interface RecruitmentMobileListProps {
   applications: RecruitmentApplication[];
@@ -108,9 +108,7 @@ export function RecruitmentMobileList({
 
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
               {getReactivationBadge(app)}
-              <Badge variant="outline" className={getRecruitmentRoleBadgeClassName(role)}>
-                {role}
-              </Badge>
+              <Badge variant={getRecruitmentRoleBadgeVariant(role)}>{role}</Badge>
               <Badge variant="secondary">
                 Step {app.current_step}: {stepMeta?.shortLabel}
               </Badge>

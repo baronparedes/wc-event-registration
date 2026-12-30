@@ -17,7 +17,7 @@ import {
   type RecruitmentApplicationStatus,
 } from '@/lib/domain/recruitment';
 
-import { getRecruitmentRoleBadgeClassName } from './roleBadgeStyles';
+import { getRecruitmentRoleBadgeVariant } from './roleBadgeStyles';
 
 interface RecruitmentTableProps {
   applications: RecruitmentApplication[];
@@ -135,9 +135,7 @@ export function RecruitmentTable({ applications, onSelectApplication }: Recruitm
                 </ListTableCell>
 
                 <ListTableCell>
-                  <Badge variant="outline" className={getRecruitmentRoleBadgeClassName(role)}>
-                    {role}
-                  </Badge>
+                  <Badge variant={getRecruitmentRoleBadgeVariant(role)}>{role}</Badge>
                 </ListTableCell>
 
                 <ListTableCell>

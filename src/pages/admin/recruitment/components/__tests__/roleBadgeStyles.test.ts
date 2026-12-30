@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { getRecruitmentRoleBadgeClassName } from '../roleBadgeStyles';
+import { getRecruitmentRoleBadgeVariant } from '../roleBadgeStyles';
 
-describe('getRecruitmentRoleBadgeClassName', () => {
-  it('returns distinct tinted badge classes for known recruitment roles', () => {
-    expect(getRecruitmentRoleBadgeClassName('Usher')).toContain('sky');
-    expect(getRecruitmentRoleBadgeClassName('Prayer Coach')).toContain('violet');
-    expect(getRecruitmentRoleBadgeClassName('VMT Support')).toContain('emerald');
-    expect(getRecruitmentRoleBadgeClassName('IMT Support')).toContain('indigo');
-    expect(getRecruitmentRoleBadgeClassName('Backroom Support')).toContain('amber');
+describe('getRecruitmentRoleBadgeVariant', () => {
+  it('maps known recruitment roles to theme Badge variants', () => {
+    expect(getRecruitmentRoleBadgeVariant('Usher')).toBe('default');
+    expect(getRecruitmentRoleBadgeVariant('Prayer Coach')).toBe('tertiary');
+    expect(getRecruitmentRoleBadgeVariant('VMT Support')).toBe('secondary');
+    expect(getRecruitmentRoleBadgeVariant('IMT Support')).toBe('accent');
+    expect(getRecruitmentRoleBadgeVariant('Backroom Support')).toBe('primaryOutline');
   });
 
-  it('falls back to primary tint for empty or custom roles', () => {
-    expect(getRecruitmentRoleBadgeClassName(null)).toContain('text-primary');
-    expect(getRecruitmentRoleBadgeClassName('')).toContain('text-primary');
-    expect(getRecruitmentRoleBadgeClassName('Usher / Prayer Coach')).toContain('text-primary');
+  it('falls back to default primary theme variant for empty or custom roles', () => {
+    expect(getRecruitmentRoleBadgeVariant(null)).toBe('default');
+    expect(getRecruitmentRoleBadgeVariant('')).toBe('default');
+    expect(getRecruitmentRoleBadgeVariant('Usher / Prayer Coach')).toBe('default');
   });
 });
