@@ -130,7 +130,7 @@ describe('Recruitment CSV Export', () => {
         { ...mockRecord, dgroup_approval_id: null, dgroup_approval_status: null },
       ]).csvText,
     )[1];
-    expect(unlinkedRow[12]).toBe('Not Endorsed');
+    expect(unlinkedRow[12]).toBe('Pending');
   });
 
   it('properly escapes commas, quotes, and newlines in cells', () => {
@@ -149,6 +149,45 @@ describe('Recruitment CSV Export', () => {
     const row = formatRecruitmentCsvRow(recordWithCommas);
     expect(row).toContain('"Lead, Senior Engineer"');
     expect(row).toContain('"Applied in ""2024"",\nwas out of country"');
+  });
+
+  it('handles sparse/nullable optional fields gracefully', () => {
+    const sparseRecord: RecruitmentCsvRecord = {
+      ...mockRecord,
+      confirmed_role: null,
+      nickname: '',
+      middle_name: null,
+      date_of_birth: '',
+      gender: 'Female',
+      life_stage: '',
+      phone: '',
+      personal_details: { occupation: '' },
+      emergency_contact: { name: '', phone: '', relation: '' },
+      spiritual_background: { ccf_member_since: '', glc1_status: 'None', glc2_status: 'None' },
+      dgroup_info: {
+        is_constant_attendee: false,
+        member_since: '',
+        leader_name: '',
+        leader_email: '',
+        leader_phone: '',
+        is_dgroup_leader: false,
+      },
+      application_history: { is_first_time_applicant: false },
+      applicant_attested_at: '',
+      survey_score: 0,
+      survey_total: 0,
+      vmt_registered: false,
+      ccf_vmt_id: null,
+      ccf_vmt_date: null,
+      assigned_rfid_member_id: null,
+      service_commitments: {},
+      latest_schedules: {},
+      deployed_at: null,
+    };
+
+    const rows = parseCsvTextToRows(buildRecruitmentCsvExport([sparseRecord]).csvText);
+    expect(rows[1][0]).toBe(mockRecord.desired_role);
+    expect(rows[1][12]).toBe('Endorsed');
   });
 
   it('builds full CSV export text and filename in Asia/Manila format', () => {

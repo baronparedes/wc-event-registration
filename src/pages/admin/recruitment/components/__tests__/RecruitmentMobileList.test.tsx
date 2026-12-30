@@ -261,8 +261,8 @@ describe('RecruitmentMobileList', () => {
     expect(screen.getByText('on hold')).toBeInTheDocument();
     expect(screen.getByText('withdrawn')).toBeInTheDocument();
     expect(screen.getByText('declined')).toBeInTheDocument();
-    expect(screen.getAllByText('Not Endorsed')).toHaveLength(2);
-    expect(screen.getByText('Pending')).toBeInTheDocument();
+    expect(screen.getByText('Not Endorsed')).toBeInTheDocument();
+    expect(screen.getAllByText('Pending')).toHaveLength(2);
 
     fireEvent.click(screen.getAllByRole('link', { name: 'test.applicant@example.com' })[0]);
     const contactWrapper = screen.getAllByTestId('contact-buttons')[0].parentElement;
