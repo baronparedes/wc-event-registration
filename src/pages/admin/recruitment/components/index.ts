@@ -1,3 +1,4 @@
+export * from './agent';
 export * from './BatchCompleteStepDialog';
 export * from './ExportRecruitmentCsvButton';
 export * from './exportRecruitmentCsv';

@@ -7,6 +7,7 @@ import { createGetCommitmentSummaryStatsTool } from './getCommitmentSummaryStats
 import { createGetEventsTool } from './getEvents.ts';
 import { createGetExcusedMembersTool } from './getExcusedMembers.ts';
 import { createGetInactiveVolunteersTool } from './getInactiveVolunteers.ts';
+import { createGetRecruitmentAgentQueueTool } from './getRecruitmentAgentQueue.ts';
 import { createGetRecruitmentApplicantLookupTool } from './getRecruitmentApplicantLookup.ts';
 import { createGetRecruitmentPipelineSummaryTool } from './getRecruitmentPipelineSummary.ts';
 import { createGetServiceAttendanceForecastTool } from './getServiceAttendanceForecast.ts';
@@ -18,6 +19,7 @@ import { createGetUpcomingRecruitmentSessionsTool } from './getUpcomingRecruitme
 import { createGetUserCommitmentsTool } from './getUserCommitments.ts';
 import { createGetUserDemographicsTool } from './getUserDemographics.ts';
 import { createGetUserServiceActivityTool } from './getUserServiceActivity.ts';
+import { createRunRecruitmentAgentScanTool } from './runRecruitmentAgentScan.ts';
 import type { ToolContext } from './types.ts';
 
 export * from './types.ts';
@@ -40,6 +42,8 @@ export * from './getCommitmentSummaryStats.ts';
 export * from './getRecruitmentPipelineSummary.ts';
 export * from './getUpcomingRecruitmentSessions.ts';
 export * from './getRecruitmentApplicantLookup.ts';
+export * from './getRecruitmentAgentQueue.ts';
+export * from './runRecruitmentAgentScan.ts';
 export * from './roles.ts';
 
 export type ToolDomain = 'attendance' | 'events' | 'demographics' | 'recruitment';
@@ -98,7 +102,7 @@ export function resolveToolDomains(
 
   // 4. Volunteer Recruitment Pipeline domain
   if (
-    /\b(recruit|recruitment|applicant|applicants|interview|orientation|observation|evaluation|endorsement|dgroup|vmt|rfid|deploy|deployed|pipeline|stalled|bottleneck|onboarding)\b/i.test(
+    /\b(recruit|recruitment|applicant|applicants|interview|orientation|observation|evaluation|endorsement|dgroup|vmt|rfid|deploy|deployed|pipeline|stalled|bottleneck|onboarding|agent|queue|triage|proposals?|scan\s+pipeline)\b/i.test(
       text,
     )
   ) {
@@ -157,6 +161,8 @@ export function createChatTools(
     tools.getRecruitmentPipelineSummary = createGetRecruitmentPipelineSummaryTool(context);
     tools.getUpcomingRecruitmentSessions = createGetUpcomingRecruitmentSessionsTool(context);
     tools.getRecruitmentApplicantLookup = createGetRecruitmentApplicantLookupTool(context);
+    tools.getRecruitmentAgentQueue = createGetRecruitmentAgentQueueTool(context);
+    tools.runRecruitmentAgentScan = createRunRecruitmentAgentScanTool(context);
   }
 
   // 5. Creation Tools (gated by creation intent)

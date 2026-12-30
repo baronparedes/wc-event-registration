@@ -56,15 +56,19 @@ Deno.test(
     assertEquals('getRecruitmentPipelineSummary' in defaultTools, true);
     assertEquals('getUpcomingRecruitmentSessions' in defaultTools, true);
     assertEquals('getRecruitmentApplicantLookup' in defaultTools, true);
+    assertEquals('getRecruitmentAgentQueue' in defaultTools, true);
+    assertEquals('runRecruitmentAgentScan' in defaultTools, true);
 
     const recruitmentOnlyTools = createChatTools(
       { client, requestId: 'req-tools-2' },
       { domains: new Set(['recruitment']), includeCreationTools: false },
     );
     assertEquals(Object.keys(recruitmentOnlyTools).sort(), [
+      'getRecruitmentAgentQueue',
       'getRecruitmentApplicantLookup',
       'getRecruitmentPipelineSummary',
       'getUpcomingRecruitmentSessions',
+      'runRecruitmentAgentScan',
     ]);
 
     const eventsOnlyTools = createChatTools(
@@ -74,6 +78,8 @@ Deno.test(
     assertEquals('getRecruitmentPipelineSummary' in eventsOnlyTools, false);
     assertEquals('getUpcomingRecruitmentSessions' in eventsOnlyTools, false);
     assertEquals('getRecruitmentApplicantLookup' in eventsOnlyTools, false);
+    assertEquals('getRecruitmentAgentQueue' in eventsOnlyTools, false);
+    assertEquals('runRecruitmentAgentScan' in eventsOnlyTools, false);
   },
 );
 

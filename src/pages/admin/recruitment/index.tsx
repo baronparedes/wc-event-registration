@@ -16,6 +16,7 @@ import { AdminBaseNavigation, AdminPageShell } from '@/components/layout';
 import {
   Badge,
   Button,
+  ButtonGroup,
   DropdownMenu,
   DropdownMenuItem,
   EmptyState,
@@ -31,6 +32,7 @@ import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
   useAdminRecruitmentApplicationDetailQuery,
   useAdminRecruitmentApplicationsInfiniteQuery,
+  useRecruitmentAgentQueueQuery,
 } from '@/hooks/domain/recruitment';
 import { useDebounceSearch, useInfiniteScrollTrigger, useIsMobileViewport } from '@/hooks/utils';
 import {
@@ -42,6 +44,7 @@ import {
 
 import {
   BatchCompleteStepDialog,
+  RecruitmentAgentQueuePanel,
   RecruitmentApplicantDetailDialog,
   RecruitmentMobileList,
   RecruitmentTable,
@@ -49,6 +52,7 @@ import {
   exportRecruitmentCsv,
 } from './components';
 
+type RecruitmentPageTab = 'pipeline' | 'agent';
 type StatusFilterOption = RecruitmentApplicationStatus | 'all';
 
 const STATUS_OPTIONS: Array<{ value: StatusFilterOption; label: string }> = [
@@ -84,6 +88,20 @@ export function AdminRecruitmentPage() {
   const isMobile = useIsMobileViewport();
 
   const deepLinkApplicationId = searchParams.get('applicationId')?.trim() || undefined;
+  const activeTab: RecruitmentPageTab = searchParams.get('tab') === 'agent' ? 'agent' : 'pipeline';
+
+  const handleTabChange = (nextTab: string) => {
+    const nextParams = new URLSearchParams(searchParams);
+    if (nextTab === 'agent') {
+      nextParams.set('tab', 'agent');
+    } else {
+      nextParams.delete('tab');
+    }
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const agentPendingQuery = useRecruitmentAgentQueueQuery({ status: 'pending' });
+  const pendingAgentCount = agentPendingQuery.data?.pendingCount ?? 0;
 
   const [statusFilter, setStatusFilter] = useState<StatusFilterOption>('active');
   const [stepFilter, setStepFilter] = useState<string>('');
@@ -142,6 +160,17 @@ export function AdminRecruitmentPage() {
       nextParams.delete('applicationId');
       setSearchParams(nextParams, { replace: true });
     }
+  };
+
+  const handleOpenApplicantById = (applicationId: string) => {
+    const matched = applications.find((app) => app.id === applicationId);
+    if (matched) {
+      setSelectedApplication(matched);
+      return;
+    }
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('applicationId', applicationId);
+    setSearchParams(nextParams, { replace: true });
   };
 
   const totalCount = data?.pages[0]?.totalCount ?? 0;
@@ -267,102 +296,121 @@ export function AdminRecruitmentPage() {
 
       <AdminBaseNavigation />
 
-      <Tabs
-        value={statusFilter}
-        onValueChange={(val) => setStatusFilter(val as StatusFilterOption)}
-        className="print:hidden"
-      >
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="print:hidden">
         <TabsList containerClassName="justify-center" className="w-auto">
-          {STATUS_OPTIONS.map((opt) => (
-            <TabsTrigger key={opt.value} value={opt.value}>
-              {opt.label}
-            </TabsTrigger>
-          ))}
+          <TabsTrigger value="pipeline">Pipeline</TabsTrigger>
+          <TabsTrigger value="agent" className="inline-flex items-center gap-2">
+            <span>Hub AI Agent</span>
+            {pendingAgentCount > 0 && (
+              <Badge variant="default" className="px-1.5 py-0 text-[11px]">
+                {pendingAgentCount}
+              </Badge>
+            )}
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 
-      <AdminPageShell.Filters>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <SearchInputField
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            onClear={clearSearch}
-            placeholder="Search by name, nickname, email, phone..."
-          />
-
-          <FormSelectField
-            placeholder=""
-            ariaLabel="Filter by Step"
-            value={stepFilter}
-            onChange={(val) => setStepFilter(val)}
-            options={STEP_OPTIONS}
-          />
-
-          <FormSelectField
-            placeholder=""
-            ariaLabel="Filter by Role"
-            value={roleFilter}
-            onChange={(val) => setRoleFilter(val)}
-            options={ROLE_OPTIONS}
-          />
-        </div>
-      </AdminPageShell.Filters>
-
-      <AdminPageShell.Content>
-        {(() => {
-          if (isLoading) {
-            return (
-              <div className="flex min-h-[350px] items-center justify-center rounded-2xl border border-border bg-surface">
-                <Spinner size="lg" />
-              </div>
-            );
-          }
-          if (isError) {
-            return (
-              <div className="rounded-2xl border border-danger/20 bg-danger/5 p-6 text-center text-sm text-danger">
-                {error instanceof Error
-                  ? error.message
-                  : 'Failed to load recruitment applications.'}
-              </div>
-            );
-          }
-          if (applications.length === 0) {
-            return (
-              <div className="rounded-2xl border border-border bg-surface px-6 py-12">
-                <EmptyState
-                  icon={<Users className="h-8 w-8 text-muted" />}
-                  title="No applicants found"
-                  description={
-                    searchTerm || stepFilter || roleFilter || statusFilter !== 'all'
-                      ? 'No recruitment applications match the current filter criteria.'
-                      : 'No volunteer recruitment applications have been received yet.'
-                  }
+      {activeTab === 'agent' ? (
+        <AdminPageShell.Content>
+          <RecruitmentAgentQueuePanel onOpenApplicant={handleOpenApplicantById} />
+        </AdminPageShell.Content>
+      ) : (
+        <>
+          <AdminPageShell.Filters>
+            <div className="space-y-3">
+              <div className="flex justify-start">
+                <ButtonGroup
+                  value={statusFilter}
+                  onChange={(val) => setStatusFilter(val as StatusFilterOption)}
+                  options={STATUS_OPTIONS}
+                  ariaLabel="Filter applicants by status"
+                  size="sm"
                 />
               </div>
-            );
-          }
-          return (
-            <div className="space-y-4">
-              {isMobile ? (
-                <RecruitmentMobileList
-                  applications={applications}
-                  onSelectApplication={(app) => setSelectedApplication(app)}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <SearchInputField
+                  value={searchTerm}
+                  onChange={(event) => setSearchTerm(event.target.value)}
+                  onClear={clearSearch}
+                  placeholder="Search by name, nickname, email, phone..."
                 />
-              ) : (
-                <RecruitmentTable
-                  applications={applications}
-                  onSelectApplication={(app) => setSelectedApplication(app)}
-                />
-              )}
 
-              {/* Infinite scroll sentinel */}
-              <div ref={sentinelRef} className="py-2 text-center">
-                {isFetchingNextPage && <Spinner size="sm" />}
+                <FormSelectField
+                  placeholder=""
+                  ariaLabel="Filter by Step"
+                  value={stepFilter}
+                  onChange={(val) => setStepFilter(val)}
+                  options={STEP_OPTIONS}
+                />
+
+                <FormSelectField
+                  placeholder=""
+                  ariaLabel="Filter by Role"
+                  value={roleFilter}
+                  onChange={(val) => setRoleFilter(val)}
+                  options={ROLE_OPTIONS}
+                />
               </div>
             </div>
-          );
-        })()}
-      </AdminPageShell.Content>
+          </AdminPageShell.Filters>
+
+          <AdminPageShell.Content>
+            {(() => {
+              if (isLoading) {
+                return (
+                  <div className="flex min-h-[350px] items-center justify-center rounded-2xl border border-border bg-surface">
+                    <Spinner size="lg" />
+                  </div>
+                );
+              }
+              if (isError) {
+                return (
+                  <div className="rounded-2xl border border-danger/20 bg-danger/5 p-6 text-center text-sm text-danger">
+                    {error instanceof Error
+                      ? error.message
+                      : 'Failed to load recruitment applications.'}
+                  </div>
+                );
+              }
+              if (applications.length === 0) {
+                return (
+                  <div className="rounded-2xl border border-border bg-surface px-6 py-12">
+                    <EmptyState
+                      icon={<Users className="h-8 w-8 text-muted" />}
+                      title="No applicants found"
+                      description={
+                        searchTerm || stepFilter || roleFilter || statusFilter !== 'all'
+                          ? 'No recruitment applications match the current filter criteria.'
+                          : 'No volunteer recruitment applications have been received yet.'
+                      }
+                    />
+                  </div>
+                );
+              }
+              return (
+                <div className="space-y-4">
+                  {isMobile ? (
+                    <RecruitmentMobileList
+                      applications={applications}
+                      onSelectApplication={(app) => setSelectedApplication(app)}
+                    />
+                  ) : (
+                    <RecruitmentTable
+                      applications={applications}
+                      onSelectApplication={(app) => setSelectedApplication(app)}
+                    />
+                  )}
+
+                  {/* Infinite scroll sentinel */}
+                  <div ref={sentinelRef} className="py-2 text-center">
+                    {isFetchingNextPage && <Spinner size="sm" />}
+                  </div>
+                </div>
+              );
+            })()}
+          </AdminPageShell.Content>
+        </>
+      )}
 
       <RecruitmentApplicantDetailDialog
         application={activeApplication}
