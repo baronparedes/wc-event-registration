@@ -209,7 +209,7 @@ export function RecruitmentFollowUpDraftDialog({
 
   const hasDraft = editableDraft !== null;
   const isGenerating = generateMutation.isPending;
-  let generateButtonLabel = 'Generate Draft';
+  let generateButtonLabel = 'Draft with Hub AI';
   if (isGenerating) {
     generateButtonLabel = 'Drafting...';
   } else if (hasDraft) {
@@ -222,6 +222,9 @@ export function RecruitmentFollowUpDraftDialog({
         <div className="flex items-center gap-2">
           <MessageSquare className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
           <Dialog.Title>{dialogTitle}</Dialog.Title>
+          <Badge variant="secondary" className="text-[10px]">
+            Hub AI
+          </Badge>
         </div>
         <Dialog.Description>{dialogSubtitle}</Dialog.Description>
       </Dialog.Header>
@@ -271,7 +274,7 @@ export function RecruitmentFollowUpDraftDialog({
           <div className="rounded-lg border border-dashed border-border bg-background/50 p-6 text-center space-y-2">
             <p className="text-sm font-medium text-text">Ready to draft a personalized follow-up</p>
             <p className="text-xs text-muted">
-              Choose a tone above and click <strong>Generate Draft</strong> to create Viber, SMS,
+              Choose a tone above and click <strong>Draft with Hub AI</strong> to create Viber, SMS,
               and Email messages tailored to this applicant&apos;s current pipeline stage.
             </p>
           </div>

@@ -58,7 +58,7 @@ describe('CoachingFeedbackDraftControl', () => {
     );
 
     await user.click(screen.getByRole('button', { name: 'Direct' }));
-    await user.click(screen.getByRole('button', { name: /draft with ai/i }));
+    await user.click(screen.getByRole('button', { name: /draft with hub ai/i }));
 
     await waitFor(() => {
       expect(mutateAsyncMock).toHaveBeenCalledWith({
@@ -98,7 +98,7 @@ describe('CoachingFeedbackDraftControl', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /draft with ai/i }));
+    await user.click(screen.getByRole('button', { name: /draft with hub ai/i }));
 
     await waitFor(() => {
       expect(toastErrorMock).toHaveBeenCalledWith('AI service unavailable');
@@ -120,13 +120,13 @@ describe('CoachingFeedbackDraftControl', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /draft with ai/i }));
+    await user.click(screen.getByRole('button', { name: /draft with hub ai/i }));
     await waitFor(() => {
       expect(toastErrorMock).toHaveBeenCalledWith('Unexpected draft format returned');
     });
 
     mutateAsyncMock.mockRejectedValueOnce('unknown error');
-    await user.click(screen.getByRole('button', { name: /draft with ai/i }));
+    await user.click(screen.getByRole('button', { name: /draft with hub ai/i }));
     await waitFor(() => {
       expect(toastErrorMock).toHaveBeenCalledWith('Failed to draft coaching feedback');
     });

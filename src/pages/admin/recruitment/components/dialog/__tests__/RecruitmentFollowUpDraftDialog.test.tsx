@@ -71,7 +71,7 @@ describe('RecruitmentFollowUpDraftDialog', () => {
 
     // Switch tone to Pastoral before generating
     await user.click(screen.getByRole('button', { name: 'Pastoral' }));
-    await user.click(screen.getByRole('button', { name: /generate draft/i }));
+    await user.click(screen.getByRole('button', { name: /draft with hub ai/i }));
 
     await waitFor(() => {
       expect(mutateAsyncMock).toHaveBeenCalledWith({
@@ -141,7 +141,7 @@ describe('RecruitmentFollowUpDraftDialog', () => {
       screen.getByRole('heading', { name: /draft dgroup leader reminder/i }),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /generate draft/i }));
+    await user.click(screen.getByRole('button', { name: /draft with hub ai/i }));
 
     expect(await screen.findByLabelText(/viber message/i)).toHaveValue(
       'Hi Pastor Mark, gentle reminder for Jane Doe endorsement.',
@@ -183,7 +183,7 @@ describe('RecruitmentFollowUpDraftDialog', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /generate draft/i }));
+    await user.click(screen.getByRole('button', { name: /draft with hub ai/i }));
     await screen.findByLabelText(/viber message/i);
 
     await user.click(screen.getByRole('button', { name: /copy/i }));
@@ -210,7 +210,7 @@ describe('RecruitmentFollowUpDraftDialog', () => {
       />,
     );
 
-    await user.click(screen.getByRole('button', { name: /generate draft/i }));
+    await user.click(screen.getByRole('button', { name: /draft with hub ai/i }));
     await waitFor(() => {
       expect(toastErrorMock).toHaveBeenCalledWith('Service temporarily unavailable');
     });
@@ -225,7 +225,7 @@ describe('RecruitmentFollowUpDraftDialog', () => {
       },
     });
 
-    await user.click(screen.getByRole('button', { name: /generate draft/i }));
+    await user.click(screen.getByRole('button', { name: /draft with hub ai/i }));
     await screen.findByLabelText(/viber message/i);
 
     // Edit Viber message

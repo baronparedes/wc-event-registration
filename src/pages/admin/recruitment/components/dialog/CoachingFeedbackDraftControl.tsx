@@ -68,7 +68,7 @@ export function CoachingFeedbackDraftControl({
   };
 
   const isPending = generateMutation.isPending;
-  let draftButtonLabel = 'Draft with AI';
+  let draftButtonLabel = 'Draft with Hub AI';
   if (isPending) {
     draftButtonLabel = 'Drafting...';
   } else if (draft) {
@@ -81,7 +81,7 @@ export function CoachingFeedbackDraftControl({
         <div className="flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text">
             <PenLine className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-            AI Coaching Draft
+            Hub AI Coaching Draft
           </span>
           <ButtonGroup<RecruitmentDraftTone>
             value={tone}

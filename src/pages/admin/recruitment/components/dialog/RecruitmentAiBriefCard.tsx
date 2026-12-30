@@ -25,22 +25,22 @@ const MODE_COPY: Record<
   { title: string; idleDescription: string; loadingMessage: string }
 > = {
   interview_prep: {
-    title: 'AI Interview Prep Brief',
+    title: 'Interview Prep Brief',
     idleDescription:
       'Synthesizes applicant background, biblical survey gaps, endorsement notes, and suggested questions for the interview.',
-    loadingMessage: 'Synthesizing interview prep brief...',
+    loadingMessage: 'Synthesizing interview prep brief with Hub AI...',
   },
   evaluation_prep: {
-    title: 'AI Evaluation Prep Brief',
+    title: 'Evaluation Prep Brief',
     idleDescription:
       'Synthesizes interview findings, prior step notes, strengths, and focus points to observe during evaluation.',
-    loadingMessage: 'Synthesizing evaluation prep brief...',
+    loadingMessage: 'Synthesizing evaluation prep brief with Hub AI...',
   },
   deployment_handoff: {
-    title: 'AI Deployment Handoff Brief',
+    title: 'Deployment Handoff Brief',
     idleDescription:
       'Synthesizes role fit, evaluation outcomes, onboarding milestones, and post-deployment follow-up items.',
-    loadingMessage: 'Synthesizing deployment handoff brief...',
+    loadingMessage: 'Synthesizing deployment handoff brief with Hub AI...',
   },
 };
 
@@ -155,7 +155,7 @@ export function RecruitmentAiBriefCard({
           <FileText className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <h3 className="truncate text-sm font-semibold text-text">{copy.title}</h3>
           <Badge variant="outline" className="px-2 py-0.5 text-[11px]">
-            AI
+            Hub AI
           </Badge>
         </div>
 
@@ -166,7 +166,7 @@ export function RecruitmentAiBriefCard({
               size="xs"
               onClick={handleGenerate}
               disabled={isFetching}
-              aria-label="Refresh AI Brief"
+              aria-label="Refresh Hub AI Brief"
             >
               <RefreshCw
                 className={twMerge('h-3.5 w-3.5', isFetching && 'animate-spin')}
@@ -180,7 +180,7 @@ export function RecruitmentAiBriefCard({
             size="xs"
             onClick={() => setIsExpanded((prev) => !prev)}
             aria-expanded={isExpanded}
-            aria-label={isExpanded ? 'Collapse AI Brief' : 'Expand AI Brief'}
+            aria-label={isExpanded ? 'Collapse Hub AI Brief' : 'Expand Hub AI Brief'}
           >
             {isExpanded ? (
               <ChevronUp className="h-4 w-4 text-muted" aria-hidden="true" />
@@ -213,7 +213,7 @@ export function RecruitmentAiBriefCard({
             >
               <div className="flex items-start gap-2 text-sm text-danger">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{error.message || 'Failed to generate AI brief.'}</span>
+                <span>{error.message || 'Failed to generate Hub AI brief.'}</span>
               </div>
               <Button variant="outline" size="xs" onClick={handleGenerate}>
                 Retry
@@ -231,7 +231,7 @@ export function RecruitmentAiBriefCard({
                 className="shrink-0"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
-                Generate AI Brief
+                Generate with Hub AI
               </Button>
             </div>
           )}
@@ -243,7 +243,7 @@ export function RecruitmentAiBriefCard({
               {brief.mode === 'deployment_handoff' && <DeploymentHandoffContent brief={brief} />}
 
               <p className="border-t border-border pt-2.5 text-xs text-muted">
-                AI-assisted summary — human review required
+                Hub AI-assisted summary — human review required
               </p>
             </div>
           )}

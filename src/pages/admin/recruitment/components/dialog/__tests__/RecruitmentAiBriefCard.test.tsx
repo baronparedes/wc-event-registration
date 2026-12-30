@@ -77,8 +77,8 @@ describe('RecruitmentAiBriefCard', () => {
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="interview_prep" />,
     );
 
-    expect(screen.getByText('AI Interview Prep Brief')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /generate ai brief/i })).toBeInTheDocument();
+    expect(screen.getByText('Interview Prep Brief')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /generate with hub ai/i })).toBeInTheDocument();
     expect(aiBriefApi.generateRecruitmentBrief).not.toHaveBeenCalled();
   });
 
@@ -90,7 +90,7 @@ describe('RecruitmentAiBriefCard', () => {
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="interview_prep" />,
     );
 
-    await user.click(screen.getByRole('button', { name: /generate ai brief/i }));
+    await user.click(screen.getByRole('button', { name: /generate with hub ai/i }));
 
     await waitFor(() => {
       expect(screen.getByText(mockInterviewBrief.summary)).toBeInTheDocument();
@@ -105,7 +105,7 @@ describe('RecruitmentAiBriefCard', () => {
     expect(screen.getByText('Q1 (q_salvation)')).toBeInTheDocument();
     expect(screen.getByText('What drew you to serve as a Prayer Coach?')).toBeInTheDocument();
     expect(screen.getByText('Verify Sunday 9:00 AM schedule availability.')).toBeInTheDocument();
-    expect(screen.getByText('AI-assisted summary — human review required')).toBeInTheDocument();
+    expect(screen.getByText('Hub AI-assisted summary — human review required')).toBeInTheDocument();
   });
 
   it('generates and renders evaluation_prep brief with readiness signal badge', async () => {
@@ -116,7 +116,7 @@ describe('RecruitmentAiBriefCard', () => {
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="evaluation_prep" />,
     );
 
-    await user.click(screen.getByRole('button', { name: /generate ai brief/i }));
+    await user.click(screen.getByRole('button', { name: /generate with hub ai/i }));
 
     await waitFor(() => {
       expect(screen.getByText(mockEvaluationBrief.summary)).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe('RecruitmentAiBriefCard', () => {
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="deployment_handoff" />,
     );
 
-    await user.click(screen.getByRole('button', { name: /generate ai brief/i }));
+    await user.click(screen.getByRole('button', { name: /generate with hub ai/i }));
 
     await waitFor(() => {
       expect(screen.getByText(mockDeploymentBrief.summary)).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe('RecruitmentAiBriefCard', () => {
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="interview_prep" />,
     );
 
-    await user.click(screen.getByRole('button', { name: /generate ai brief/i }));
+    await user.click(screen.getByRole('button', { name: /generate with hub ai/i }));
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('AI service unavailable');
@@ -188,13 +188,13 @@ describe('RecruitmentAiBriefCard', () => {
       <RecruitmentAiBriefCard applicationId={APPLICATION_ID} mode="interview_prep" />,
     );
 
-    await user.click(screen.getByRole('button', { name: /generate ai brief/i }));
+    await user.click(screen.getByRole('button', { name: /generate with hub ai/i }));
 
     await waitFor(() => {
       expect(screen.getByText(mockInterviewBrief.summary)).toBeInTheDocument();
     });
 
-    await user.click(screen.getByRole('button', { name: /refresh ai brief/i }));
+    await user.click(screen.getByRole('button', { name: /refresh hub ai brief/i }));
 
     await waitFor(() => {
       expect(screen.getByText('Refreshed interview prep summary.')).toBeInTheDocument();
@@ -212,15 +212,15 @@ describe('RecruitmentAiBriefCard', () => {
       />,
     );
 
-    const expandButton = screen.getByRole('button', { name: /expand ai brief/i });
+    const expandButton = screen.getByRole('button', { name: /expand hub ai brief/i });
     expect(expandButton).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('button', { name: /generate ai brief/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /generate with hub ai/i })).not.toBeInTheDocument();
 
     await user.click(expandButton);
-    expect(screen.getByRole('button', { name: /collapse ai brief/i })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: /collapse hub ai brief/i })).toHaveAttribute(
       'aria-expanded',
       'true',
     );
-    expect(screen.getByRole('button', { name: /generate ai brief/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /generate with hub ai/i })).toBeInTheDocument();
   });
 });
