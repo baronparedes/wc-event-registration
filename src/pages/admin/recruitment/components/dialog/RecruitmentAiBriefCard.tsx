@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { AlertCircle, ChevronDown, ChevronUp, RefreshCw, Sparkles } from 'lucide-react';
+import { AlertCircle, ChevronDown, ChevronUp, FileText, RefreshCw } from 'lucide-react';
 import { twMerge } from 'tailwind-merge';
 
 import { Badge, type BadgeVariant, Button } from '@/components/ui';
@@ -152,7 +152,7 @@ export function RecruitmentAiBriefCard({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
-          <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+          <FileText className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
           <h3 className="truncate text-sm font-semibold text-text">{copy.title}</h3>
           <Badge variant="outline" className="px-2 py-0.5 text-[11px]">
             AI
@@ -230,7 +230,7 @@ export function RecruitmentAiBriefCard({
                 onClick={handleGenerate}
                 className="shrink-0"
               >
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 Generate AI Brief
               </Button>
             </div>

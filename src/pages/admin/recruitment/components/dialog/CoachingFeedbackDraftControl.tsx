@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { Check, Loader2, RefreshCw, Sparkles } from 'lucide-react';
+import { Check, Loader2, PenLine, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Badge, Button, ButtonGroup, type ButtonGroupOption } from '@/components/ui';
@@ -80,7 +80,7 @@ export function CoachingFeedbackDraftControl({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-text">
-            <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+            <PenLine className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
             AI Coaching Draft
           </span>
           <ButtonGroup<RecruitmentDraftTone>
@@ -106,7 +106,7 @@ export function CoachingFeedbackDraftControl({
             <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
           )}
           {!generateMutation.isPending && !draft && (
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+            <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
           )}
           {draftButtonLabel}
         </Button>

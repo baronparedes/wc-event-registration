@@ -1,15 +1,6 @@
 import { useState } from 'react';
 
-import {
-  Check,
-  Copy,
-  ExternalLink,
-  Loader2,
-  Mail,
-  MessageSquare,
-  RefreshCw,
-  Sparkles,
-} from 'lucide-react';
+import { Check, Copy, ExternalLink, Loader2, Mail, MessageSquare, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 
 import {
@@ -229,7 +220,7 @@ export function RecruitmentFollowUpDraftDialog({
     <Dialog isOpen={isOpen} onClose={handleClose} size="lg">
       <Dialog.Header onClose={handleClose}>
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
+          <MessageSquare className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
           <Dialog.Title>{dialogTitle}</Dialog.Title>
         </div>
         <Dialog.Description>{dialogSubtitle}</Dialog.Description>
@@ -258,7 +249,9 @@ export function RecruitmentFollowUpDraftDialog({
           >
             {isGenerating && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
             {!isGenerating && hasDraft && <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />}
-            {!isGenerating && !hasDraft && <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+            {!isGenerating && !hasDraft && (
+              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
             {generateButtonLabel}
           </Button>
         </div>

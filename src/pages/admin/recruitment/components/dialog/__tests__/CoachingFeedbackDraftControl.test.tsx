@@ -105,4 +105,39 @@ describe('CoachingFeedbackDraftControl', () => {
     });
     expect(onApplyFeedbackMock).not.toHaveBeenCalled();
   });
+
+  it('handles unexpected draft format and pending state cleanly', async () => {
+    mutateAsyncMock.mockResolvedValueOnce({
+      success: true,
+      draft: { mode: 'applicant_nudge', viber: 'x', sms: 'x', email: { subject: 's', body: 'b' } },
+    });
+    const user = userEvent.setup();
+
+    const { rerender } = render(
+      <CoachingFeedbackDraftControl
+        applicationId="app-123"
+        onApplyFeedback={onApplyFeedbackMock}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /draft with ai/i }));
+    await waitFor(() => {
+      expect(toastErrorMock).toHaveBeenCalledWith('Unexpected draft format returned');
+    });
+
+    mutateAsyncMock.mockRejectedValueOnce('unknown error');
+    await user.click(screen.getByRole('button', { name: /draft with ai/i }));
+    await waitFor(() => {
+      expect(toastErrorMock).toHaveBeenCalledWith('Failed to draft coaching feedback');
+    });
+
+    mutationState = { ...mutationState, isPending: true };
+    rerender(
+      <CoachingFeedbackDraftControl
+        applicationId="app-123"
+        onApplyFeedback={onApplyFeedbackMock}
+      />,
+    );
+    expect(screen.getByRole('button', { name: /drafting/i })).toBeDisabled();
+  });
 });

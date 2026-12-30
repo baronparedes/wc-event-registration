@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { Sparkles } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 
@@ -313,7 +313,7 @@ export function PipelineStepsPanel({
                 onClick={() => setIsFollowUpDraftOpen(true)}
                 className="gap-1.5"
               >
-                <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                <MessageSquare className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                 <span>Draft Follow-Up</span>
               </Button>
             </div>

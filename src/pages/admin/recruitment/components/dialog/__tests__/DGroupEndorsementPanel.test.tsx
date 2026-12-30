@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -340,5 +340,19 @@ describe('DGroupEndorsementPanel', () => {
     expect(screen.getByText('Admin Override')).toBeInTheDocument();
     expect(screen.getByText(/Submitted via Admin Override/i)).toBeInTheDocument();
     expect(screen.getByText(/Leader confirmed verbally/i)).toBeInTheDocument();
+  });
+
+  it('opens and closes the AI leader reminder draft dialog while endorsement is pending', () => {
+    renderPanel(<DGroupEndorsementPanel application={mockApplication} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Draft Leader Reminder/i }));
+    expect(
+      screen.getByRole('heading', { name: /Draft DGroup Leader Reminder/i }),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Close$/i }));
+    expect(
+      screen.queryByRole('heading', { name: /Draft DGroup Leader Reminder/i }),
+    ).not.toBeInTheDocument();
   });
 });

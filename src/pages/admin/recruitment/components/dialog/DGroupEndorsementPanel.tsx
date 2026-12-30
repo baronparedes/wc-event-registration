@@ -7,10 +7,10 @@ import {
   Clock,
   History,
   Mail,
+  MessageSquare,
   Phone,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
   UserCheck,
   UserCog,
   XCircle,
@@ -301,7 +301,7 @@ export function DGroupEndorsementPanel({
                     onClick={() => setIsLeaderDraftOpen(true)}
                     className="shrink-0 gap-1.5"
                   >
-                    <Sparkles className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+                    <MessageSquare className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
                     <span>Draft Leader Reminder</span>
                   </Button>
 
