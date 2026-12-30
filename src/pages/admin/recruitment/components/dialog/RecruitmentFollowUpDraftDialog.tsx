@@ -15,7 +15,7 @@ import {
 } from '@/components/ui';
 import { useGenerateRecruitmentDraftMutation } from '@/hooks/domain/recruitment/mutations/useGenerateRecruitmentDraftMutation';
 import type { OutreachDraft, RecruitmentDraftTone } from '@/lib/domain/recruitment/aiDraftApi';
-import { buildMailtoUri, buildSmsUri } from '@/lib/infrastructure';
+import { buildMailtoUri, buildSmsUri, buildViberChatUri } from '@/lib/infrastructure';
 
 type OutreachChannel = 'viber' | 'sms' | 'email';
 
@@ -192,9 +192,15 @@ export function RecruitmentFollowUpDraftDialog({
     }
   };
 
-  const viberHref = activeMessage.trim()
-    ? `viber://forward?text=${encodeURIComponent(activeMessage.trim())}`
-    : '';
+  const directViberHref =
+    recipientPhone && activeMessage.trim()
+      ? buildViberChatUri(recipientPhone, { text: activeMessage.trim() })
+      : '';
+  const viberHref =
+    directViberHref ||
+    (activeMessage.trim()
+      ? `viber://forward?text=${encodeURIComponent(activeMessage.trim())}`
+      : '');
   const smsHref =
     recipientPhone && activeMessage.trim()
       ? buildSmsUri(recipientPhone, { body: activeMessage.trim() })

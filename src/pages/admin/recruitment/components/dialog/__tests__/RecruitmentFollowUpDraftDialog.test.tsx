@@ -82,11 +82,11 @@ describe('RecruitmentFollowUpDraftDialog', () => {
       });
     });
 
-    // Viber hydrated message and deep link
+    // Viber hydrated message and direct chat deep link with phone number
     const textarea = await screen.findByLabelText(/viber message/i);
     expect(textarea).toHaveValue('Hi Maria Santos, checking in on your Observation schedule!');
     const viberLink = screen.getByRole('link', { name: /open viber/i });
-    expect(viberLink.getAttribute('href')).toContain('viber://forward?text=');
+    expect(viberLink.getAttribute('href')).toContain('viber://chat?number=%2B639171234567&text=');
 
     // Switch to SMS tab
     await user.click(screen.getByRole('button', { name: 'SMS' }));
