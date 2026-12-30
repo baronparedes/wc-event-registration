@@ -81,8 +81,16 @@ export const submitRecruitmentApplicationSchema = z
       .optional()
       .nullable(),
     reactivating_user_id: z.string().uuid().optional().nullable(),
+    upgrading_user_id: z.string().uuid().optional().nullable(),
   })
   .superRefine((application, context) => {
+    if (application.reactivating_user_id && application.upgrading_user_id) {
+      context.addIssue({
+        code: 'custom',
+        message: 'Cannot specify both reactivating_user_id and upgrading_user_id',
+        path: ['upgrading_user_id'],
+      });
+    }
     if (
       !application.application_history.is_first_time_applicant &&
       !application.application_history.previous_application_notes?.trim()

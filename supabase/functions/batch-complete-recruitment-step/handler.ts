@@ -27,6 +27,7 @@ type ApplicationRow = Pick<
   | 'confirmed_role'
   | 'dgroup_approval_id'
   | 'application_type'
+  | 'source_member_role'
 >;
 
 type TransactionRow = Pick<
@@ -48,7 +49,28 @@ type FailedApplicantItem = {
   error: string;
 };
 
-function isStepSkippedForRole(stepNumber: number, role: string | null | undefined): boolean {
+function hasUsherOrBackroomRole(sourceMemberRole: string | null | undefined): boolean {
+  if (!sourceMemberRole) return false;
+  return sourceMemberRole
+    .split(/[/,]+/)
+    .map((part) => part.trim().toLowerCase())
+    .some((part) => part === 'usher' || part === 'backroom support');
+}
+
+function isStepSkippedForRole(
+  stepNumber: number,
+  role: string | null | undefined,
+  applicationType?: string | null,
+  sourceMemberRole?: string | null,
+): boolean {
+  if (applicationType === 'reactivation_orientation') {
+    return stepNumber !== 3 && stepNumber !== 9;
+  }
+  if (applicationType === 'role_upgrade') {
+    if (stepNumber === 7 || stepNumber === 8) return true;
+    if (stepNumber === 6) return hasUsherOrBackroomRole(sourceMemberRole);
+    return false;
+  }
   if (role === 'IMT Support') {
     return stepNumber === 4 || stepNumber === 5 || stepNumber === 6;
   }
@@ -67,7 +89,22 @@ function computeNextStep(
   currentStep: number,
   orientationAlreadyCompleted: boolean,
   applicationType?: string | null,
+  sourceMemberRole?: string | null,
 ): number {
+  if (applicationType === 'role_upgrade') {
+    if (stepNumber === 2) {
+      return orientationAlreadyCompleted ? 4 : 3;
+    }
+    if (stepNumber === 3) {
+      return currentStep === 2 ? 2 : 4;
+    }
+    if (stepNumber === 4) return 5;
+    if (stepNumber === 5) {
+      return hasUsherOrBackroomRole(sourceMemberRole) ? 9 : 6;
+    }
+    if (stepNumber === 6) return 9;
+    return currentStep;
+  }
   if (stepNumber === 2) {
     if (!orientationAlreadyCompleted) return 3;
     return effectiveRole === 'IMT Support' ? 7 : 4;
@@ -147,7 +184,7 @@ export async function handleBatchCompleteRecruitmentStep(req: Request): Promise<
       supabase
         .from('recruitment_applications')
         .select(
-          'id, auth_user_id, email, full_name, current_step, status, desired_role, confirmed_role, dgroup_approval_id, application_type',
+          'id, auth_user_id, email, full_name, current_step, status, desired_role, confirmed_role, dgroup_approval_id, application_type, source_member_role',
         )
         .in('id', uniqueApplicationIds),
       supabase
@@ -336,6 +373,7 @@ export async function handleBatchCompleteRecruitmentStep(req: Request): Promise<
         application.current_step,
         orientationAlreadyCompleted,
         application.application_type,
+        application.source_member_role,
       );
 
       const { error: txUpdateError } = await supabase
@@ -427,7 +465,12 @@ export async function handleBatchCompleteRecruitmentStep(req: Request): Promise<
         ];
 
         for (const cfg of conditionalSteps) {
-          const shouldSkip = isStepSkippedForRole(cfg.stepNumber, effectiveRole);
+          const shouldSkip = isStepSkippedForRole(
+            cfg.stepNumber,
+            effectiveRole,
+            application.application_type,
+            application.source_member_role,
+          );
           const targetStatus = shouldSkip ? 'skipped' : 'pending';
           const targetType = shouldSkip ? 'skipped' : 'scheduled';
           const latestStepTx = latestTxMap.get(`${applicationId}:${cfg.stepNumber}`);

@@ -9,6 +9,7 @@ import {
   type RecruitmentPipelineTransaction,
   type RecruitmentStepNumber,
   type ReviewerUserItem,
+  formatDualRoleWithPrayerCoach,
   getEvaluationTemplateForRole,
   getNextStepForRole,
 } from '@/lib/domain/recruitment';
@@ -123,6 +124,7 @@ export function PipelineConfirmDialogs({
     application.current_step,
     isStep3CompletedInParallel,
     application.application_type,
+    application.source_member_role,
   );
   const nextStepMeta = RECRUITMENT_STEPS.find((s) => s.stepNumber === computedNextStepNumber);
   const applicantSummary = {
@@ -211,7 +213,11 @@ export function PipelineConfirmDialogs({
           applicant={applicantSummary}
           stepNumber={9}
           currentStepTitle="Final Deployment"
-          assignedRole={application.confirmed_role || application.desired_role}
+          assignedRole={
+            application.application_type === 'role_upgrade'
+              ? formatDualRoleWithPrayerCoach(application.source_member_role)
+              : application.confirmed_role || application.desired_role
+          }
           rfidTag={application.assigned_rfid_member_id}
           serviceCommitments={application.service_commitments}
         />

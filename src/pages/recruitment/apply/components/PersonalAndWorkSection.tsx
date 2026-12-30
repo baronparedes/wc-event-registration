@@ -14,6 +14,7 @@ type PersonalAndWorkSectionProps = {
   form: UseFormReturn<RecruitmentStep1Input>;
   existingAvatarObjectKey?: string | null;
   existingAvatarName?: string;
+  lockDesiredRole?: boolean;
 };
 
 const genderOptions = [
@@ -30,6 +31,7 @@ export function PersonalAndWorkSection({
   form,
   existingAvatarObjectKey,
   existingAvatarName,
+  lockDesiredRole = false,
 }: PersonalAndWorkSectionProps) {
   const { data: publicSettings } = usePublicAppSettingsQuery();
   const dateOfBirth = useWatch({ control: form.control, name: 'date_of_birth' });
@@ -84,10 +86,16 @@ export function PersonalAndWorkSection({
               id="desired-role"
               label="Desired Role"
               required
+              disabled={lockDesiredRole}
               value={field.value ?? ''}
               onChange={field.onChange}
               options={configuredRoles}
               error={errors.desired_role?.message}
+              helperText={
+                lockDesiredRole
+                  ? 'Locked to Prayer Coach for dual-role upgrade applications.'
+                  : undefined
+              }
             />
           )}
         />

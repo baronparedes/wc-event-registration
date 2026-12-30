@@ -180,6 +180,7 @@ export const recruitmentApplicationRecordSchema = z
     assigned_rfid_member_id: z.string().nullable(),
     application_type: recruitmentApplicationTypeSchema.optional(),
     reactivating_user_id: z.string().uuid().nullable().optional(),
+    source_member_role: z.string().nullable().optional(),
     promoted_user_id: z.string().uuid().nullable(),
     deployed_at: timestampSchema.nullable(),
     created_at: timestampSchema,

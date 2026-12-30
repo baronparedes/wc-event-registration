@@ -43,6 +43,7 @@ type RecruitmentApplicationRow = {
   promoted_user_id: string | null;
   reactivating_user_id: string | null;
   service_commitments: Json;
+  source_member_role: string | null;
   spiritual_background: Json;
   status: string;
   survey_answers: Json;

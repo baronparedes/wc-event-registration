@@ -870,3 +870,167 @@ Deno.test(
     });
   },
 );
+
+Deno.test(
+  'update-recruitment-stage jumps role_upgrade Usher directly from Step 5 to Step 9',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        adminRole: 'admin',
+        approvalStatus: 'approved',
+        application: {
+          ...applicationRecord,
+          application_type: 'role_upgrade',
+          source_member_role: 'Usher',
+          desired_role: 'Prayer Coach',
+          confirmed_role: 'Prayer Coach',
+          current_step: 5,
+        },
+        transactions: [
+          {
+            id: 'tx-eval-upgrade-1',
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-11-22T09:00:00+08:00',
+            assigned_reviewer_id: USER_ID,
+            assigned_reviewer_name: 'Admin Reviewer',
+          },
+        ],
+      });
+      try {
+        const response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 5,
+            status: 'completed',
+            confirmed_role: 'Prayer Coach',
+          }),
+        );
+
+        assertEquals(response.status, 200);
+        const body = await response.json();
+        assertEquals(body.success, true);
+        assertEquals(body.current_step, 9);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'update-recruitment-stage advances role_upgrade VMT Support from Step 5 to Step 6 and from Step 6 to Step 9',
+  async () => {
+    await withEnv(async () => {
+      const step5Mock = mockFetch({
+        adminRole: 'admin',
+        approvalStatus: 'approved',
+        application: {
+          ...applicationRecord,
+          application_type: 'role_upgrade',
+          source_member_role: 'VMT Support',
+          desired_role: 'Prayer Coach',
+          confirmed_role: 'Prayer Coach',
+          current_step: 5,
+        },
+        transactions: [
+          {
+            id: 'tx-eval-vmt-1',
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-11-22T09:00:00+08:00',
+            assigned_reviewer_id: USER_ID,
+            assigned_reviewer_name: 'Admin Reviewer',
+          },
+        ],
+      });
+      try {
+        const step5Response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 5,
+            status: 'completed',
+            confirmed_role: 'Prayer Coach',
+          }),
+        );
+        assertEquals(step5Response.status, 200);
+        assertEquals((await step5Response.json()).current_step, 6);
+      } finally {
+        step5Mock.restore();
+      }
+
+      const step6Mock = mockFetch({
+        adminRole: 'admin',
+        approvalStatus: 'approved',
+        application: {
+          ...applicationRecord,
+          application_type: 'role_upgrade',
+          source_member_role: 'VMT Support',
+          desired_role: 'Prayer Coach',
+          confirmed_role: 'Prayer Coach',
+          current_step: 6,
+        },
+        transactions: [
+          {
+            id: 'tx-onb-vmt-1',
+            attempt_number: 1,
+            status: 'scheduled',
+            scheduled_at: '2026-11-29T09:00:00+08:00',
+            assigned_reviewer_id: USER_ID,
+            assigned_reviewer_name: 'Admin Reviewer',
+          },
+        ],
+      });
+      try {
+        const step6Response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 6,
+            status: 'completed',
+          }),
+        );
+        assertEquals(step6Response.status, 200);
+        assertEquals((await step6Response.json()).current_step, 9);
+      } finally {
+        step6Mock.restore();
+      }
+    });
+  },
+);
+
+Deno.test(
+  'update-recruitment-stage rejects changing confirmed_role away from Prayer Coach on role_upgrade',
+  async () => {
+    await withEnv(async () => {
+      const mock = mockFetch({
+        adminRole: 'admin',
+        application: {
+          ...applicationRecord,
+          application_type: 'role_upgrade',
+          source_member_role: 'Usher',
+          desired_role: 'Prayer Coach',
+          confirmed_role: 'Prayer Coach',
+          current_step: 2,
+        },
+      });
+      try {
+        const response = await handleUpdateRecruitmentStage(
+          createRequest({
+            action: 'update_stage',
+            application_id: APPLICATION_ID,
+            step_number: 2,
+            status: 'completed',
+            confirmed_role: 'Usher',
+          }),
+        );
+
+        assertEquals(response.status, 400);
+      } finally {
+        mock.restore();
+      }
+    });
+  },
+);

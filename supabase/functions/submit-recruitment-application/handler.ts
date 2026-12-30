@@ -62,6 +62,20 @@ async function removeIncompleteApplication(
   }
 }
 
+function hasRoleToken(rawRole: string | null | undefined, targetTokens: string[]): boolean {
+  if (!rawRole) return false;
+  const normalizedTargets = new Set(targetTokens.map((t) => t.toLowerCase()));
+  return rawRole
+    .split(/[/,]+/)
+    .map((part) => part.trim().toLowerCase())
+    .some((part) => normalizedTargets.has(part));
+}
+
+function getMetadataString(metadata: Record<string, unknown>, key: string): string {
+  const value = metadata[key];
+  return typeof value === 'string' ? value.trim() : '';
+}
+
 export async function handleSubmitRecruitmentApplication(req: Request): Promise<Response> {
   const guard = await useEdgeHook({
     req,
@@ -120,7 +134,9 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
   }
 
   const settings = settingsResult.data;
-  if (!settings.is_recruitment_open) {
+  const isRoleUpgrade = Boolean(application.upgrading_user_id);
+
+  if (!isRoleUpgrade && !settings.is_recruitment_open) {
     return jsonResponse(
       403,
       {
@@ -132,65 +148,67 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
     );
   }
 
-  // Validate desired_role against active recruitment-enabled roles in app_settings
-  const { data: rolesRow } = await supabase
-    .from('app_settings')
-    .select('value')
-    .eq('key', 'volunteer_roles')
-    .maybeSingle();
+  // Validate desired_role against active recruitment-enabled roles in app_settings (skipped for role upgrades which lock to Prayer Coach)
+  if (!isRoleUpgrade) {
+    const { data: rolesRow } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'volunteer_roles')
+      .maybeSingle();
 
-  if (Array.isArray(rolesRow?.value) && rolesRow.value.length > 0) {
-    const allowedRoles = (rolesRow.value as Array<Record<string, unknown>>)
-      .filter((r) => r.is_active === true && r.is_recruitment_enabled === true && !r.deleted_at)
-      .map((r) => String(r.key));
+    if (Array.isArray(rolesRow?.value) && rolesRow.value.length > 0) {
+      const allowedRoles = (rolesRow.value as Array<Record<string, unknown>>)
+        .filter((r) => r.is_active === true && r.is_recruitment_enabled === true && !r.deleted_at)
+        .map((r) => String(r.key));
 
-    if (allowedRoles.length > 0 && !allowedRoles.includes(application.desired_role)) {
+      if (allowedRoles.length > 0 && !allowedRoles.includes(application.desired_role)) {
+        return jsonResponse(
+          400,
+          {
+            success: false,
+            error: `Role "${application.desired_role}" is not currently open for recruitment`,
+            error_code: 'INVALID_DESIRED_ROLE',
+          },
+          guard.corsHeaders,
+        );
+      }
+    }
+
+    const age = calculateAge(application.date_of_birth);
+    const {
+      min_age: minAge,
+      max_age: maxAge,
+      min_dgroup_months: minDgroupMonths,
+    } = settings.eligibility_rules;
+    if (age < minAge || age > maxAge) {
       return jsonResponse(
         400,
         {
           success: false,
-          error: `Role "${application.desired_role}" is not currently open for recruitment`,
-          error_code: 'INVALID_DESIRED_ROLE',
+          error: `Applicants must be between ${minAge} and ${maxAge} years old`,
+          error_code: 'AGE_REQUIREMENT_NOT_MET',
         },
         guard.corsHeaders,
       );
     }
-  }
 
-  const age = calculateAge(application.date_of_birth);
-  const {
-    min_age: minAge,
-    max_age: maxAge,
-    min_dgroup_months: minDgroupMonths,
-  } = settings.eligibility_rules;
-  if (age < minAge || age > maxAge) {
-    return jsonResponse(
-      400,
-      {
-        success: false,
-        error: `Applicants must be between ${minAge} and ${maxAge} years old`,
-        error_code: 'AGE_REQUIREMENT_NOT_MET',
-      },
-      guard.corsHeaders,
-    );
-  }
-
-  if (
-    (settings.eligibility_rules.requires_glc1_completed &&
-      application.spiritual_background.glc1_status !== 'Completed') ||
-    !application.dgroup_info.is_constant_attendee ||
-    !hasMinimumTenure(application.dgroup_info.member_since, minDgroupMonths)
-  ) {
-    return jsonResponse(
-      400,
-      {
-        success: false,
-        error:
-          'Applicants must have completed GLC 1 and regularly attended a DGroup for the required period',
-        error_code: 'MINISTRY_ELIGIBILITY_NOT_MET',
-      },
-      guard.corsHeaders,
-    );
+    if (
+      (settings.eligibility_rules.requires_glc1_completed &&
+        application.spiritual_background.glc1_status !== 'Completed') ||
+      !application.dgroup_info.is_constant_attendee ||
+      !hasMinimumTenure(application.dgroup_info.member_since, minDgroupMonths)
+    ) {
+      return jsonResponse(
+        400,
+        {
+          success: false,
+          error:
+            'Applicants must have completed GLC 1 and regularly attended a DGroup for the required period',
+          error_code: 'MINISTRY_ELIGIBILITY_NOT_MET',
+        },
+        guard.corsHeaders,
+      );
+    }
   }
 
   const activeSurveyQuestions = settings.survey_questions.filter((question) => question.is_active);
@@ -228,9 +246,102 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
   let avatarObjectKey: string | null = null;
   let uploadedNewAvatar = false;
   let resolvedReactivatingUserId: string | null = null;
-  let resolvedApplicationType: 'new' | 'reactivation_full' = 'new';
+  let resolvedApplicationType: 'new' | 'reactivation_full' | 'role_upgrade' = 'new';
+  let resolvedSourceMemberRole: string | null = null;
+  let resolvedDesiredRole = application.desired_role;
+  let resolvedConfirmedRole: string | null = null;
+  let resolvedAssignedRfid: string | null = null;
+  let resolvedVmtRegistered = false;
+  let resolvedCcfVmtId: string | null = null;
+  let resolvedCcfVmtDate: string | null = null;
 
-  if (application.reactivating_user_id) {
+  if (application.upgrading_user_id) {
+    const { data: targetUser, error: targetUserError } = await supabase
+      .from('users')
+      .select('id, is_active, role, member_id, metadata, avatar_object_key')
+      .eq('id', application.upgrading_user_id)
+      .maybeSingle();
+
+    if (targetUserError || !targetUser) {
+      return jsonResponse(
+        404,
+        {
+          success: false,
+          error: 'Target member record not found for dual-role upgrade',
+          error_code: 'UPGRADE_MEMBER_NOT_FOUND',
+        },
+        guard.corsHeaders,
+      );
+    }
+
+    if (!targetUser.is_active) {
+      return jsonResponse(
+        409,
+        {
+          success: false,
+          error: 'Only active members can apply for a dual-role Prayer Coach upgrade',
+          error_code: 'MEMBER_NOT_ACTIVE',
+        },
+        guard.corsHeaders,
+      );
+    }
+
+    if (hasRoleToken(targetUser.role, ['Prayer Coach'])) {
+      return jsonResponse(
+        409,
+        {
+          success: false,
+          error: 'Member already holds the Prayer Coach role',
+          error_code: 'ALREADY_PRAYER_COACH',
+        },
+        guard.corsHeaders,
+      );
+    }
+
+    const { data: existingActiveUpgrade } = await supabase
+      .from('recruitment_applications')
+      .select('id')
+      .eq('reactivating_user_id', targetUser.id)
+      .eq('application_type', 'role_upgrade')
+      .eq('status', 'active')
+      .limit(1)
+      .maybeSingle();
+
+    if (existingActiveUpgrade) {
+      return jsonResponse(
+        409,
+        {
+          success: false,
+          error: 'An active dual-role Prayer Coach application already exists for this member',
+          error_code: 'UPGRADE_ALREADY_ACTIVE',
+        },
+        guard.corsHeaders,
+      );
+    }
+
+    const memberMetadata =
+      targetUser.metadata &&
+      typeof targetUser.metadata === 'object' &&
+      !Array.isArray(targetUser.metadata)
+        ? (targetUser.metadata as Record<string, unknown>)
+        : {};
+    const ccfVmtId = getMetadataString(memberMetadata, 'ccf_vmt_id') || null;
+    const ccfVmtDateRaw = getMetadataString(memberMetadata, 'ccf_vmt_date');
+    const ccfVmtDate = /^\d{4}-\d{2}-\d{2}$/.test(ccfVmtDateRaw) ? ccfVmtDateRaw : null;
+
+    resolvedReactivatingUserId = targetUser.id;
+    resolvedApplicationType = 'role_upgrade';
+    resolvedSourceMemberRole = targetUser.role?.trim() || null;
+    resolvedDesiredRole = 'Prayer Coach';
+    resolvedConfirmedRole = 'Prayer Coach';
+    resolvedAssignedRfid = targetUser.member_id || null;
+    resolvedVmtRegistered = Boolean(ccfVmtId);
+    resolvedCcfVmtId = ccfVmtId;
+    resolvedCcfVmtDate = ccfVmtDate;
+    if (targetUser.avatar_object_key) {
+      avatarObjectKey = targetUser.avatar_object_key;
+    }
+  } else if (application.reactivating_user_id) {
     const { data: targetUser, error: targetUserError } = await supabase
       .from('users')
       .select('id, is_active, avatar_object_key')
@@ -313,6 +424,7 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
       auth_user_id: null,
       application_type: resolvedApplicationType,
       reactivating_user_id: resolvedReactivatingUserId,
+      source_member_role: resolvedSourceMemberRole,
       email: application.email,
       first_name: application.first_name,
       middle_name: application.middle_name || null,
@@ -324,7 +436,12 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
       gender: application.gender,
       life_stage: application.life_stage,
       avatar_object_key: avatarObjectKey,
-      desired_role: application.desired_role,
+      desired_role: resolvedDesiredRole,
+      confirmed_role: resolvedConfirmedRole,
+      assigned_rfid_member_id: resolvedAssignedRfid,
+      vmt_registered: resolvedVmtRegistered,
+      ccf_vmt_id: resolvedCcfVmtId,
+      ccf_vmt_date: resolvedCcfVmtDate,
       personal_details: application.personal_details,
       emergency_contact: application.emergency_contact,
       application_history: application.application_history,
@@ -356,42 +473,86 @@ export async function handleSubmitRecruitmentApplication(req: Request): Promise<
     );
   }
 
-  const needsPrayerCoachOnboarding = application.desired_role === 'Prayer Coach';
+  const skipStep6ForRoleUpgrade =
+    resolvedApplicationType === 'role_upgrade' &&
+    hasRoleToken(resolvedSourceMemberRole, ['Usher', 'Backroom Support']);
+  const needsPrayerCoachOnboarding =
+    resolvedDesiredRole === 'Prayer Coach' && !skipStep6ForRoleUpgrade;
+  let step6ToStep = 7;
+  if (needsPrayerCoachOnboarding) {
+    step6ToStep = 6;
+  } else if (resolvedApplicationType === 'role_upgrade') {
+    step6ToStep = 9;
+  }
+  const initialTransactions = [
+    {
+      application_id: createdApplication.id,
+      step_number: 1,
+      step_key: 'register' as const,
+      attempt_number: 1,
+      transaction_type: 'completed' as const,
+      from_step: 1,
+      to_step: 2,
+      status: 'completed' as const,
+      completed_at: now,
+    },
+    {
+      application_id: createdApplication.id,
+      step_number: 2,
+      step_key: 'interview' as const,
+      attempt_number: 1,
+      transaction_type: 'scheduled' as const,
+      from_step: 1,
+      to_step: 2,
+      status: 'pending' as const,
+    },
+    {
+      application_id: createdApplication.id,
+      step_number: 6,
+      step_key: 'onboarding' as const,
+      attempt_number: 1,
+      transaction_type: needsPrayerCoachOnboarding ? ('scheduled' as const) : ('skipped' as const),
+      from_step: 5,
+      to_step: step6ToStep,
+      status: needsPrayerCoachOnboarding ? ('pending' as const) : ('skipped' as const),
+      ...(skipStep6ForRoleUpgrade
+        ? {
+            notes:
+              'Onboarding skipped (existing Usher or Backroom Support member upgrading to Prayer Coach)',
+          }
+        : {}),
+    },
+    ...(resolvedApplicationType === 'role_upgrade'
+      ? [
+          {
+            application_id: createdApplication.id,
+            step_number: 7,
+            step_key: 'vmt_registration' as const,
+            attempt_number: 1,
+            transaction_type: 'skipped' as const,
+            from_step: skipStep6ForRoleUpgrade ? 5 : 6,
+            to_step: 9,
+            status: 'skipped' as const,
+            notes: 'Skipped for active member dual-role Prayer Coach upgrade',
+          },
+          {
+            application_id: createdApplication.id,
+            step_number: 8,
+            step_key: 'rfid_releasing' as const,
+            attempt_number: 1,
+            transaction_type: 'skipped' as const,
+            from_step: skipStep6ForRoleUpgrade ? 5 : 6,
+            to_step: 9,
+            status: 'skipped' as const,
+            notes: 'Skipped for active member dual-role Prayer Coach upgrade',
+          },
+        ]
+      : []),
+  ];
+
   const { error: transactionError } = await supabase
     .from('recruitment_pipeline_transactions')
-    .insert([
-      {
-        application_id: createdApplication.id,
-        step_number: 1,
-        step_key: 'register',
-        attempt_number: 1,
-        transaction_type: 'completed',
-        from_step: 1,
-        to_step: 2,
-        status: 'completed',
-        completed_at: now,
-      },
-      {
-        application_id: createdApplication.id,
-        step_number: 2,
-        step_key: 'interview',
-        attempt_number: 1,
-        transaction_type: 'scheduled',
-        from_step: 1,
-        to_step: 2,
-        status: 'pending',
-      },
-      {
-        application_id: createdApplication.id,
-        step_number: 6,
-        step_key: 'onboarding',
-        attempt_number: 1,
-        transaction_type: needsPrayerCoachOnboarding ? 'scheduled' : 'skipped',
-        from_step: 5,
-        to_step: needsPrayerCoachOnboarding ? 6 : 7,
-        status: needsPrayerCoachOnboarding ? 'pending' : 'skipped',
-      },
-    ]);
+    .insert(initialTransactions);
 
   if (transactionError) {
     console.error('Failed to create initial recruitment steps:', transactionError);

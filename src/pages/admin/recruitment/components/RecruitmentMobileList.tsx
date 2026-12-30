@@ -34,6 +34,9 @@ function getReactivationBadge(app: RecruitmentApplication) {
   if (app.application_type === 'reactivation_full') {
     return <Badge variant="secondary">Reactivation · Full</Badge>;
   }
+  if (app.application_type === 'role_upgrade') {
+    return <Badge variant="accent">Dual Role</Badge>;
+  }
   return null;
 }
 

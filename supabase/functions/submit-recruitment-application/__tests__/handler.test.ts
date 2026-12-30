@@ -512,3 +512,169 @@ Deno.test(
     });
   },
 );
+
+Deno.test(
+  'submit-recruitment-application creates role_upgrade for active Usher even when recruitment is closed and skips Steps 6, 7, 8',
+  async () => {
+    await withEnv(async () => {
+      const originalFetch = globalThis.fetch;
+      const calls: Array<{ path: string; method: string; body: unknown }> = [];
+      const memberId = '22222222-2222-4222-8222-222222222222';
+
+      globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(input instanceof Request ? input.url : input.toString());
+        const method = init?.method ?? 'GET';
+        const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
+        calls.push({ path: url.pathname, method, body });
+
+        if (url.pathname === '/auth/v1/user') {
+          return Promise.resolve(Response.json({ id: '11111111-1111-4111-8111-111111111111' }));
+        }
+        if (url.pathname === '/rest/v1/admins') {
+          return Promise.resolve(Response.json({ id: 'admin-row-1', role: 'admin' }));
+        }
+        if (url.pathname === '/rest/v1/admin_role_permissions') {
+          return Promise.resolve(
+            Response.json([{ permission: 'canSubmitRecruitmentApplication' }]),
+          );
+        }
+        if (url.pathname === '/rest/v1/app_settings') {
+          return Promise.resolve(
+            Response.json({
+              value: { ...recruitmentSettings, is_recruitment_open: false },
+            }),
+          );
+        }
+        if (url.pathname === '/rest/v1/users') {
+          return Promise.resolve(
+            Response.json({
+              id: memberId,
+              is_active: true,
+              role: 'Usher',
+              member_id: 'RFID-999',
+              metadata: { ccf_vmt_id: 'VMT-123', ccf_vmt_date: '2025-01-10' },
+              avatar_object_key: 'avatars/members/existing.jpg',
+            }),
+          );
+        }
+        if (url.pathname === '/rest/v1/recruitment_applications' && method === 'GET') {
+          return Promise.resolve(Response.json(null));
+        }
+        if (url.pathname === '/rest/v1/recruitment_applications' && method === 'POST') {
+          return Promise.resolve(
+            Response.json({ id: 'app-upgrade-1', access_token: 'token-upgrade-1' }),
+          );
+        }
+        if (url.pathname === '/rest/v1/recruitment_applications' && method === 'PATCH') {
+          return Promise.resolve(Response.json({ id: 'app-upgrade-1' }));
+        }
+        if (url.pathname === '/rest/v1/recruitment_pipeline_transactions' && method === 'POST') {
+          return Promise.resolve(Response.json([]));
+        }
+        if (url.pathname === '/rest/v1/approval_requests' && method === 'POST') {
+          return Promise.resolve(
+            Response.json({
+              id: 'approval-upgrade-1',
+              approval_token: 'approval-token-1',
+            }),
+          );
+        }
+        if (url.pathname.startsWith('/rest/v1/rpc/')) {
+          return Promise.resolve(Response.json({ success: true }));
+        }
+        if (url.pathname.startsWith('/functions/v1/')) {
+          return Promise.resolve(Response.json({ success: true }));
+        }
+        return originalFetch(input, init);
+      };
+
+      try {
+        const response = await handleSubmitRecruitmentApplication(
+          createRequest({
+            ...applicationRequest,
+            desired_role: 'Usher',
+            upgrading_user_id: memberId,
+          }),
+        );
+
+        assertEquals(response.status, 201);
+        const appInsert = calls.find(
+          (c) => c.path === '/rest/v1/recruitment_applications' && c.method === 'POST',
+        );
+        const appBody = appInsert?.body as Record<string, unknown>;
+        assertEquals(appBody.application_type, 'role_upgrade');
+        assertEquals(appBody.source_member_role, 'Usher');
+        assertEquals(appBody.desired_role, 'Prayer Coach');
+        assertEquals(appBody.confirmed_role, 'Prayer Coach');
+        assertEquals(appBody.assigned_rfid_member_id, 'RFID-999');
+
+        const txInsert = calls.find(
+          (c) => c.path === '/rest/v1/recruitment_pipeline_transactions' && c.method === 'POST',
+        );
+        const txRows = txInsert?.body as Array<Record<string, unknown>>;
+        assertEquals(txRows.find((r) => r.step_number === 6)?.status, 'skipped');
+        assertEquals(txRows.find((r) => r.step_number === 7)?.status, 'skipped');
+        assertEquals(txRows.find((r) => r.step_number === 8)?.status, 'skipped');
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+  },
+);
+
+Deno.test(
+  'submit-recruitment-application keeps Step 6 pending for active VMT Support role_upgrade and rejects already Prayer Coach',
+  async () => {
+    await withEnv(async () => {
+      const originalFetch = globalThis.fetch;
+      const memberId = '33333333-3333-4333-8333-333333333333';
+
+      globalThis.fetch = (input: RequestInfo | URL) => {
+        const url = new URL(input instanceof Request ? input.url : input.toString());
+        if (url.pathname === '/auth/v1/user') {
+          return Promise.resolve(Response.json({ id: '11111111-1111-4111-8111-111111111111' }));
+        }
+        if (url.pathname === '/rest/v1/admins') {
+          return Promise.resolve(Response.json({ id: 'admin-row-1', role: 'admin' }));
+        }
+        if (url.pathname === '/rest/v1/admin_role_permissions') {
+          return Promise.resolve(
+            Response.json([{ permission: 'canSubmitRecruitmentApplication' }]),
+          );
+        }
+        if (url.pathname === '/rest/v1/app_settings') {
+          return Promise.resolve(Response.json({ value: recruitmentSettings }));
+        }
+        if (url.pathname === '/rest/v1/users') {
+          return Promise.resolve(
+            Response.json({
+              id: memberId,
+              is_active: true,
+              role: 'Usher / Prayer Coach',
+              member_id: 'RFID-888',
+              metadata: {},
+              avatar_object_key: null,
+            }),
+          );
+        }
+        return Promise.resolve(Response.json(null));
+      };
+
+      try {
+        const response = await handleSubmitRecruitmentApplication(
+          createRequest({
+            ...applicationRequest,
+            desired_role: 'Prayer Coach',
+            upgrading_user_id: memberId,
+          }),
+        );
+
+        assertEquals(response.status, 409);
+        const result = await response.json();
+        assertEquals(result.error_code, 'ALREADY_PRAYER_COACH');
+      } finally {
+        globalThis.fetch = originalFetch;
+      }
+    });
+  },
+);

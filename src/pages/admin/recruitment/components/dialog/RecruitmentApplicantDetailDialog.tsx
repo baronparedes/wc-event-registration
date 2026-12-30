@@ -219,6 +219,9 @@ export function RecruitmentApplicantDetailDialog({
                     {currentApp.application_type === 'reactivation_full' && (
                       <Badge variant="secondary">Reactivation · Full</Badge>
                     )}
+                    {currentApp.application_type === 'role_upgrade' && (
+                      <Badge variant="accent">Dual Role</Badge>
+                    )}
                     <Badge variant="outline">{role}</Badge>
                     {isArchived ? (
                       <Badge variant="destructive">Archived</Badge>

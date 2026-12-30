@@ -33,6 +33,8 @@ type ApplicantApplicationWizardProps = {
   isSubmitting: boolean;
   initialValues?: Partial<DefaultValues<RecruitmentStep1Input>>;
   reactivatingUserId?: string | null;
+  upgradingUserId?: string | null;
+  lockDesiredRole?: boolean;
   existingAvatarObjectKey?: string | null;
   existingAvatarName?: string;
   onBackToGates: () => void;
@@ -207,6 +209,8 @@ export function ApplicantApplicationWizard({
   isSubmitting,
   initialValues,
   reactivatingUserId,
+  upgradingUserId,
+  lockDesiredRole,
   existingAvatarObjectKey,
   existingAvatarName,
   onBackToGates,
@@ -434,6 +438,7 @@ export function ApplicantApplicationWizard({
     onSubmit({
       ...parsedApplication.data,
       ...(reactivatingUserId ? { reactivating_user_id: reactivatingUserId } : {}),
+      ...(upgradingUserId ? { upgrading_user_id: upgradingUserId } : {}),
     });
   };
 
@@ -443,6 +448,7 @@ export function ApplicantApplicationWizard({
         form={applicationForm}
         existingAvatarObjectKey={existingAvatarObjectKey}
         existingAvatarName={existingAvatarName}
+        lockDesiredRole={lockDesiredRole}
       />
       <hr className="border-border" aria-hidden="true" />
       <EmergencyContactSection form={applicationForm} />
