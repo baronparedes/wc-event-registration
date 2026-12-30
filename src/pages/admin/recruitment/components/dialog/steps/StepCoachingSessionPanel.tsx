@@ -307,11 +307,16 @@ export function StepCoachingSessionPanel({
                 </span>
               )}
             </div>
-            {isReadOnly ? (
-              <div>
+            {isReadOnly || application.application_type === 'role_upgrade' ? (
+              <div className="space-y-1">
                 <Badge variant="default" className="font-semibold text-xs">
                   {application.confirmed_role || confirmedRole}
                 </Badge>
+                {application.application_type === 'role_upgrade' && !isReadOnly && (
+                  <p className="text-[11px] text-muted">
+                    Locked to Prayer Coach for dual-role upgrade applications.
+                  </p>
+                )}
               </div>
             ) : (
               <FormSelectField

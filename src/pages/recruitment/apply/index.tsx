@@ -17,13 +17,16 @@ import {
   RECRUITMENT_ROLES,
   type RecruitmentRole,
   type RecruitmentStep1Input,
+  formatDualRoleWithPrayerCoach,
+  hasPrayerCoachRole,
 } from '@/lib/domain/recruitment';
 
 import { ApplicantApplicationWizard } from './components/ApplicantApplicationWizard';
 import { RecruitmentPreGateSection } from './components/RecruitmentPreGateSection';
 
-function mapMemberToReactivationDefaults(
+function mapMemberToPrefillDefaults(
   member: AdminMember,
+  mode: 'reactivation' | 'role_upgrade',
 ): Partial<DefaultValues<RecruitmentStep1Input>> {
   const metadata = member.extra_metadata ?? {};
   const roleParts = (member.role ?? '')
@@ -53,7 +56,7 @@ function mapMemberToReactivationDefaults(
     date_of_birth: member.date_of_birth ?? '',
     gender,
     life_stage: member.category || '',
-    desired_role: matchedRole,
+    desired_role: mode === 'role_upgrade' ? 'Prayer Coach' : matchedRole,
     personal_details: {
       occupation: metadata.occupation ?? '',
       wedding_anniversary: metadata.wedding_anniversary || null,
@@ -62,7 +65,9 @@ function mapMemberToReactivationDefaults(
     application_history: {
       is_first_time_applicant: false,
       previous_application_notes:
-        'Full reactivation application for returning Welcome Center member.',
+        mode === 'role_upgrade'
+          ? `Dual-role Prayer Coach application for active ${member.role || 'Welcome Center'} member.`
+          : 'Full reactivation application for returning Welcome Center member.',
     },
     dgroup_info: {
       is_constant_attendee: true,
@@ -80,17 +85,28 @@ function mapMemberToReactivationDefaults(
 export function RecruitmentApplyPage() {
   const [searchParams] = useSearchParams();
   const reactivateMemberId = searchParams.get('reactivateMemberId')?.trim() || undefined;
+  const upgradeMemberId = searchParams.get('upgradeMemberId')?.trim() || undefined;
+  const targetMemberId = reactivateMemberId || upgradeMemberId;
   const [hasPassedGates, setHasPassedGates] = useState(false);
   const [submittedName, setSubmittedName] = useState<string | null>(null);
   const configQuery = usePublicRecruitmentConfigQuery(true);
-  const reactivatingMemberQuery = useAdminMemberQuery(reactivateMemberId, {
-    includeInactive: true,
+  const targetMemberQuery = useAdminMemberQuery(targetMemberId, {
+    includeInactive: Boolean(reactivateMemberId),
   });
   const submitApplication = useSubmitRecruitmentApplicationMutation();
 
   const reactivatingMember =
-    reactivatingMemberQuery.data && !reactivatingMemberQuery.data.is_active
-      ? reactivatingMemberQuery.data
+    reactivateMemberId && targetMemberQuery.data && !targetMemberQuery.data.is_active
+      ? targetMemberQuery.data
+      : null;
+
+  const upgradingMember =
+    !reactivateMemberId &&
+    upgradeMemberId &&
+    targetMemberQuery.data &&
+    targetMemberQuery.data.is_active &&
+    !hasPrayerCoachRole(targetMemberQuery.data.role)
+      ? targetMemberQuery.data
       : null;
 
   const startNewApplication = () => {
@@ -98,7 +114,7 @@ export function RecruitmentApplyPage() {
     setHasPassedGates(false);
   };
 
-  if (configQuery.isLoading || (Boolean(reactivateMemberId) && reactivatingMemberQuery.isLoading)) {
+  if (configQuery.isLoading || (Boolean(targetMemberId) && targetMemberQuery.isLoading)) {
     return (
       <section className="mx-auto max-w-5xl space-y-6">
         <Skeleton className="h-10 w-2/3" />
@@ -120,7 +136,7 @@ export function RecruitmentApplyPage() {
     );
   }
 
-  if (!configQuery.data.is_recruitment_open) {
+  if (!configQuery.data.is_recruitment_open && !upgradingMember) {
     return (
       <section className="mx-auto max-w-5xl space-y-4">
         <h1 className="text-2xl font-semibold text-text">Applications are closed</h1>
@@ -164,9 +180,15 @@ export function RecruitmentApplyPage() {
     );
   }
 
-  const initialValues = reactivatingMember
-    ? mapMemberToReactivationDefaults(reactivatingMember)
-    : undefined;
+  let initialValues: Partial<DefaultValues<RecruitmentStep1Input>> | undefined;
+  if (reactivatingMember) {
+    initialValues = mapMemberToPrefillDefaults(reactivatingMember, 'reactivation');
+  } else if (upgradingMember) {
+    initialValues = mapMemberToPrefillDefaults(upgradingMember, 'role_upgrade');
+  }
+
+  const prefillMember = reactivatingMember ?? upgradingMember;
+  const showWizard = hasPassedGates || Boolean(upgradingMember);
 
   return (
     <section className="mx-auto max-w-5xl space-y-6">
@@ -177,15 +199,24 @@ export function RecruitmentApplyPage() {
           description={`Pre-filled from ${reactivatingMember.full_name}'s existing member profile. Please review all details, update any outdated fields, and complete the Biblical Survey and DGroup endorsement.`}
         />
       )}
-      {hasPassedGates ? (
+      {upgradingMember && (
+        <AlertBanner
+          variant="info"
+          title="Dual Role Application (Prayer Coach)"
+          description={`Pre-filled from ${upgradingMember.full_name}'s active profile (${upgradingMember.role}). Target dual role: ${formatDualRoleWithPrayerCoach(upgradingMember.role)}. Please review all details and complete the Biblical Survey and DGroup endorsement.`}
+        />
+      )}
+      {showWizard ? (
         <ApplicantApplicationWizard
-          key={reactivatingMember?.id ?? 'new'}
+          key={prefillMember?.id ?? 'new'}
           config={configQuery.data}
           isSubmitting={submitApplication.isPending}
           initialValues={initialValues}
           reactivatingUserId={reactivatingMember?.id ?? null}
-          existingAvatarObjectKey={reactivatingMember?.avatar_object_key ?? null}
-          existingAvatarName={reactivatingMember?.full_name}
+          upgradingUserId={upgradingMember?.id ?? null}
+          lockDesiredRole={Boolean(upgradingMember)}
+          existingAvatarObjectKey={prefillMember?.avatar_object_key ?? null}
+          existingAvatarName={prefillMember?.full_name}
           onBackToGates={() => setHasPassedGates(false)}
           onSubmit={(input) =>
             submitApplication.mutate(input, {

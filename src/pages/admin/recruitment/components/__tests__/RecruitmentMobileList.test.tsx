@@ -191,6 +191,13 @@ describe('RecruitmentMobileList', () => {
             application_type: 'reactivation_full',
             current_step: 2,
           }),
+          createMockApplication({
+            id: 'app-role-upgrade',
+            full_name: 'Test Dual Role Applicant',
+            application_type: 'role_upgrade',
+            source_member_role: 'Usher',
+            current_step: 3,
+          }),
         ]}
         onSelectApplication={vi.fn()}
       />,
@@ -198,6 +205,7 @@ describe('RecruitmentMobileList', () => {
 
     expect(screen.getByText('Reactivation · Orientation')).toBeInTheDocument();
     expect(screen.getByText('Reactivation · Full')).toBeInTheDocument();
+    expect(screen.getByText('Dual Role')).toBeInTheDocument();
     expect(screen.getByText('Not Required')).toBeInTheDocument();
   });
 
@@ -220,5 +228,47 @@ describe('RecruitmentMobileList', () => {
     });
     expect(nameEl).toHaveClass('break-words');
     expect(nameEl).not.toHaveClass('truncate');
+  });
+
+  it('renders on_hold, withdrawn, and declined statuses and invokes onSelectApplication', () => {
+    const onSelectApplication = vi.fn();
+    const apps = [
+      createMockApplication({
+        id: 'app-hold',
+        full_name: 'Test Hold Applicant',
+        status: 'on_hold',
+        dgroup_approval_id: null,
+        dgroup_approval_status: null,
+      }),
+      createMockApplication({
+        id: 'app-withdrawn',
+        full_name: 'Test Withdrawn Applicant',
+        status: 'withdrawn',
+        dgroup_approval_status: 'rejected',
+      }),
+      createMockApplication({
+        id: 'app-declined',
+        full_name: 'Test Declined Applicant',
+        status: 'declined',
+        dgroup_approval_status: 'pending',
+      }),
+    ];
+
+    renderWithClient(
+      <RecruitmentMobileList applications={apps} onSelectApplication={onSelectApplication} />,
+    );
+
+    expect(screen.getByText('on hold')).toBeInTheDocument();
+    expect(screen.getByText('withdrawn')).toBeInTheDocument();
+    expect(screen.getByText('declined')).toBeInTheDocument();
+    expect(screen.getAllByText('Not Endorsed')).toHaveLength(2);
+    expect(screen.getByText('Pending')).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('link', { name: 'test.applicant@example.com' })[0]);
+    const contactWrapper = screen.getAllByTestId('contact-buttons')[0].parentElement;
+    if (contactWrapper) fireEvent.click(contactWrapper);
+
+    fireEvent.click(screen.getAllByRole('button', { name: /Review/i })[0]);
+    expect(onSelectApplication).toHaveBeenCalledWith(apps[0]);
   });
 });

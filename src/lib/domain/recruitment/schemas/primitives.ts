@@ -151,6 +151,7 @@ export const recruitmentApplicationTypeSchema = z.enum([
   'new',
   'reactivation_orientation',
   'reactivation_full',
+  'role_upgrade',
 ]);
 
 export const commitmentsShapeSchema = z.object({

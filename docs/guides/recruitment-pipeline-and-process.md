@@ -16,6 +16,7 @@ Welcome Hub manages prospective and returning Welcome Center volunteers from ini
   - `new` — Standard first-time volunteer applicant following all 9 steps.
   - `reactivation_orientation` — Moderately inactive returning member (`> 13` and `<= 26` Sundays inactive by default); starts directly at **Step 3 (Orientation)** and jumps straight to **Step 9 (Deployment)** upon completion, skipping Steps 1–2, 4–8, and DGroup endorsement.
   - `reactivation_full` — Long-inactive returning member (`> 26` Sundays inactive by default); pre-fills `/recruitment/apply` with existing profile/photo and completes the full 9-step pipeline.
+  - `role_upgrade` — Active Non-Prayer Coach volunteer (`Usher`, `Backroom Support`, `VMT Support`, `IMT Support`) applying for a dual **Prayer Coach** role (initiated from `/admin/members/:id` → `/recruitment/apply?upgradeMemberId=<id>`, allowed even when recruitment is closed, skipping pre-qualification gates). Completes Step 1 (20-Q Survey + fresh DGroup Leader Endorsement) and Steps 2–5 with role locked to `Prayer Coach`, skips **Steps 7 & 8**, and also skips **Step 6** if their existing role (`source_member_role`) includes `Usher` or `Backroom Support` (VMT/IMT still complete Step 6). Step 9 appends `Prayer Coach` (e.g., `Usher / Prayer Coach`) while preserving existing RFID, VMT, and Sunday commitments.
 - **Application Statuses:** `active`, `archived`, `on_hold`, `deployed`, `declined`, `withdrawn`.
 
 ---

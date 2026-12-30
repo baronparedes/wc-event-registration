@@ -125,6 +125,7 @@ export const recruitmentStep1Schema = z
     survey_answers: z.record(z.string(), z.enum(['true', 'false'])),
     applicant_attested: z.literal(true),
     reactivating_user_id: z.string().uuid().optional().nullable(),
+    upgrading_user_id: z.string().uuid().optional().nullable(),
   })
   .superRefine((application, context) => {
     if (

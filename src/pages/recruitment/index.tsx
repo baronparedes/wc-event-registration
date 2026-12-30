@@ -32,10 +32,20 @@ function getStepStatus(
   targetRole: string,
   transactions: Partial<Record<RecruitmentStepNumber, ApplicantRecruitmentTimelineItem>>,
   applicationType?: string | null,
+  sourceMemberRole?: string | null,
 ) {
   if (stepNumber === 1) return 'completed' as const;
-  if (stepNumber > currentStep) return 'locked' as const;
-  if (isStepSkippedForRole(stepNumber, targetRole, applicationType)) return 'skipped' as const;
+  if (stepNumber > currentStep) {
+    if (
+      applicationType === 'role_upgrade' &&
+      isStepSkippedForRole(stepNumber, targetRole, applicationType, sourceMemberRole)
+    ) {
+      return 'skipped' as const;
+    }
+    return 'locked' as const;
+  }
+  if (isStepSkippedForRole(stepNumber, targetRole, applicationType, sourceMemberRole))
+    return 'skipped' as const;
   return transactions[stepNumber]?.status ?? (stepNumber < currentStep ? 'completed' : 'pending');
 }
 
@@ -331,11 +341,20 @@ export function RecruitmentProgressPage() {
               application.current_step,
               targetRole,
               transactions,
+              application.application_type,
+              application.source_member_role,
             );
-            const statusLabel =
-              step.stepNumber === 6 && status === 'skipped'
-                ? `Skipped (Not Required for ${targetRole})`
-                : undefined;
+            let statusLabel: string | undefined;
+            if (status === 'skipped') {
+              if (application.application_type === 'role_upgrade') {
+                statusLabel =
+                  step.stepNumber === 6
+                    ? 'Skipped (Existing Usher / Backroom Support)'
+                    : 'Skipped (Existing Active Member)';
+              } else if (step.stepNumber === 6) {
+                statusLabel = `Skipped (Not Required for ${targetRole})`;
+              }
+            }
             const isCompletedStep = status === 'completed';
             const isPathActive =
               application.status === 'deployed' ||

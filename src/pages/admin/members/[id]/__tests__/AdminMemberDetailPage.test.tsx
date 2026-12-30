@@ -1,6 +1,6 @@
 import { faker } from '@faker-js/faker';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -382,6 +382,110 @@ describe('AdminMemberDetailPage', () => {
     expect(
       screen.getByText(/currently has an active reactivation in the Recruitment Pipeline/i),
     ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'View in Recruitment' }));
+    expect(await screen.findByText('Admin Recruitment Page')).toBeInTheDocument();
+  });
+
+  it('shows Apply for Dual Role button for active non-Prayer Coach members and navigates to apply page', async () => {
+    mockUseMemberActiveReactivationQuery.mockReturnValue({
+      data: null,
+      isLoading: false,
+    });
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: {
+        ...sampleMember,
+        is_active: true,
+        role: 'Usher',
+      },
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    const dualRoleButton = screen.getByRole('button', { name: 'Apply for Dual Role' });
+    fireEvent.click(dualRoleButton);
+    expect(await screen.findByText('Recruitment Apply Page')).toBeInTheDocument();
+  });
+
+  it('opens and closes the File Long Leave modal from the header action', () => {
+    mockUseMemberActiveReactivationQuery.mockReturnValue({
+      data: null,
+      isLoading: false,
+    });
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: {
+        ...sampleMember,
+        is_active: true,
+        role: 'Prayer Coach',
+      },
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(screen.queryByRole('button', { name: 'Apply for Dual Role' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'File Long Leave' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    const contactWrapper = screen.getByTestId('contact-buttons').parentElement;
+    if (contactWrapper) fireEvent.click(contactWrapper);
+
+    fireEvent.change(screen.getByLabelText('Member ID'), { target: { value: 'MEM-002' } });
+    fireEvent.change(screen.getByLabelText('Full Name'), { target: { value: 'Test Name' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByText('Admin Members Page')).toBeInTheDocument();
+  });
+
+  it('shows missing member ID error when route parameter is absent', () => {
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: null,
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={['/admin/members']}>
+          <Routes>
+            <Route path="/admin/members" element={<AdminMemberDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Member ID is missing.')).toBeInTheDocument();
+  });
+
+  it('shows active dual role banner when role_upgrade application is already in progress', async () => {
+    mockUseMemberActiveReactivationQuery.mockReturnValue({
+      data: {
+        id: 'app-upgrade-1',
+        application_type: 'role_upgrade',
+        current_step: 4,
+        status: 'active',
+        created_at: '2026-12-20T00:00:00Z',
+      },
+      isLoading: false,
+    });
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: {
+        ...sampleMember,
+        is_active: true,
+        role: 'Usher',
+      },
+      isLoading: false,
+      refetch: vi.fn(),
+    });
+
+    renderPage();
+
+    expect(screen.getByText('Dual Role Application In Progress')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Apply for Dual Role' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'View in Recruitment' }));
     expect(await screen.findByText('Admin Recruitment Page')).toBeInTheDocument();
   });

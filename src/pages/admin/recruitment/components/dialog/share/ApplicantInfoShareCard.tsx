@@ -256,6 +256,9 @@ export function ApplicantInfoShareCard({
             {application.application_type === 'reactivation_full' && (
               <Badge variant="secondary">Reactivation · Full</Badge>
             )}
+            {application.application_type === 'role_upgrade' && (
+              <Badge variant="accent">Dual Role</Badge>
+            )}
             <Badge variant={statusBadge.variant}>{statusBadge.label}</Badge>
           </div>
           <p className="mt-0.5 text-[10px] text-muted">

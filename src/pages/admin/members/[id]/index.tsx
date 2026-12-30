@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { BadgeCheck, CalendarRange } from 'lucide-react';
+import { BadgeCheck, CalendarRange, UserPlus } from 'lucide-react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -31,7 +31,11 @@ import {
 import { useUserCommitmentHistoryQuery } from '@/hooks/domain/services';
 import type { AdminMember, UpdateMemberInput } from '@/lib/domain/members';
 import { updateMemberSchema } from '@/lib/domain/members';
-import { evaluateMemberReactivationPolicy } from '@/lib/domain/recruitment';
+import {
+  evaluateMemberReactivationPolicy,
+  formatDualRoleWithPrayerCoach,
+  hasPrayerCoachRole,
+} from '@/lib/domain/recruitment';
 import { getLastCommitmentUpdatedAt } from '@/lib/domain/services';
 import { formatDateOnly, formatDateTime } from '@/lib/infrastructure';
 import { MemberNavigationLinks } from '@/pages/admin/members/components/MemberNavigationLinks';
@@ -93,7 +97,7 @@ export function AdminMemberDetailPage() {
 
   const isMemberInactive = Boolean(memberQuery.data && !memberQuery.data.is_active);
   const recruitmentSettingsQuery = useRecruitmentSettingsQuery(isMemberInactive);
-  const activeReactivationQuery = useMemberActiveReactivationQuery(id, isMemberInactive);
+  const activeReactivationQuery = useMemberActiveReactivationQuery(id, Boolean(memberQuery.data));
 
   const lastCommitmentUpdate = getLastCommitmentUpdatedAt(commitmentHistoryQuery.data);
 
@@ -187,6 +191,11 @@ export function AdminMemberDetailPage() {
     navigate(`${ROUTE_PATHS.recruitmentApply}?reactivateMemberId=${encodeURIComponent(id)}`);
   }
 
+  function onStartDualRoleUpgrade() {
+    if (!id) return;
+    navigate(`${ROUTE_PATHS.recruitmentApply}?upgradeMemberId=${encodeURIComponent(id)}`);
+  }
+
   async function onBypassReactivateMember(reason: string) {
     if (!id) return;
 
@@ -244,6 +253,15 @@ export function AdminMemberDetailPage() {
 
   const member = memberQuery.data;
   const isDeletedMember = !member.is_active;
+  const activeRoleUpgrade =
+    !isDeletedMember && activeReactivationQuery.data?.application_type === 'role_upgrade'
+      ? activeReactivationQuery.data
+      : null;
+  const canApplyForDualRole =
+    !isDeletedMember &&
+    !hasPrayerCoachRole(member.role) &&
+    can('canSubmitRecruitmentApplication') &&
+    !activeRoleUpgrade;
   const reactivationPolicy = evaluateMemberReactivationPolicy(
     { last_activity: member.last_activity, created_at: member.created_at },
     recruitmentSettingsQuery.data?.reactivation_rules,
@@ -264,19 +282,51 @@ export function AdminMemberDetailPage() {
             : 'View the member profile, contact details, and admin metadata.'
         }
         actions={
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setIsLongLeaveModalOpen(true)}
-            className="gap-1.5"
-          >
-            <CalendarRange className="h-4 w-4" aria-hidden="true" />
-            File Long Leave
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {canApplyForDualRole && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={onStartDualRoleUpgrade}
+                className="gap-1.5"
+              >
+                <UserPlus className="h-4 w-4" aria-hidden="true" />
+                Apply for Dual Role
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => setIsLongLeaveModalOpen(true)}
+              className="gap-1.5"
+            >
+              <CalendarRange className="h-4 w-4" aria-hidden="true" />
+              File Long Leave
+            </Button>
+          </div>
         }
       />
 
       <AdminPageShell.Content>
+        {activeRoleUpgrade && (
+          <AlertBanner
+            variant="info"
+            title="Dual Role Application In Progress"
+            description={`This member has an active Prayer Coach dual-role application (${formatDualRoleWithPrayerCoach(member.role)}) in the Recruitment Pipeline at Step ${activeRoleUpgrade.current_step}.`}
+            action={
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => navigate(ROUTE_PATHS.adminRecruitment)}
+              >
+                View in Recruitment
+              </Button>
+            }
+            className="mb-4"
+          />
+        )}
         {isDeletedMember &&
           (() => {
             let deactivatedDescription =

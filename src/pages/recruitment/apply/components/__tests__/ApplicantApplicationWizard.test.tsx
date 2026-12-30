@@ -291,4 +291,88 @@ describe('ApplicantApplicationWizard', () => {
     expect(jumpSurveyBtn).toBeInTheDocument();
     fireEvent.click(jumpSurveyBtn);
   });
+
+  it('locks desired role to Prayer Coach and submits upgrading_user_id through all 5 sections', async () => {
+    const onBackToGates = vi.fn();
+    const onSubmit = vi.fn();
+    render(
+      <ApplicantApplicationWizard
+        config={config}
+        isSubmitting={false}
+        initialValues={{ desired_role: 'Prayer Coach' }}
+        upgradingUserId="22222222-2222-4222-8222-222222222222"
+        lockDesiredRole
+        onBackToGates={onBackToGates}
+        onSubmit={onSubmit}
+      />,
+    );
+
+    expect(
+      screen.getByText('Locked to Prayer Coach for dual-role upgrade applications.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(/Desired Role/i)).toBeDisabled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(onBackToGates).toHaveBeenCalledTimes(1);
+
+    changeField('first_name', 'Test Applicant');
+    changeField('last_name', 'Test Member');
+    changeField('nickname', 'Test');
+    changeField('date_of_birth', '1990-01-01');
+    selectOption('Gender *', 'Male');
+    selectOption('Life Stage *', 'Single');
+    changeField('email', 'test.upgrade@example.com');
+    changeField('phone', '09171234567');
+    changeField('personal_details.occupation', 'Engineer');
+    changeField('emergency_contact.name', 'Test Contact');
+    changeField('emergency_contact.phone', '09179876543');
+    selectOption('Relation to the Applicant *', 'Sibling');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: 'Application: Section 2 of 5' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await screen.findByRole('heading', { name: 'Application: Section 1 of 5' });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: 'Application: Section 2 of 5' });
+
+    changeLabeledField(/CCF Member Since/, '2010-01');
+    selectOption('GLC 1 Course Status *', 'Completed');
+    selectOption('GLC 2 Course Status *', 'Completed');
+    selectOption('Constant DGroup Attendee *', 'Yes');
+    changeLabeledField(/DGroup Member Since/, '2010-01');
+    changeField('dgroup_info.leader_name', 'Test Leader');
+    changeField('dgroup_info.leader_email', 'test.leader@example.com');
+    changeField('dgroup_info.leader_phone', '09171112222');
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: 'Application: Section 3 of 5' });
+
+    for (const radio of screen.getAllByRole('radio', { name: 'True' })) {
+      fireEvent.click(radio);
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: 'Application: Section 4 of 5' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await screen.findByRole('heading', { name: 'Application: Section 3 of 5' });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await screen.findByRole('heading', { name: 'Application: Section 4 of 5' });
+
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to Verification' }));
+    await screen.findByRole('heading', { name: 'Application: Section 5 of 5' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    await screen.findByRole('heading', { name: 'Application: Section 4 of 5' });
+    fireEvent.click(screen.getByRole('button', { name: 'Continue to Verification' }));
+    await screen.findByRole('heading', { name: 'Application: Section 5 of 5' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Application' }));
+    await screen.findByRole('button', { name: 'Submit Application' });
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        desired_role: 'Prayer Coach',
+        upgrading_user_id: '22222222-2222-4222-8222-222222222222',
+      }),
+    );
+  });
 });

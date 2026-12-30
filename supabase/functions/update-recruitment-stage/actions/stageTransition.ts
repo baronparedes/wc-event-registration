@@ -66,6 +66,20 @@ export async function handleUpdateStage(context: RecruitmentActionContext): Prom
       corsHeaders,
     );
   }
+  if (
+    application.application_type === 'role_upgrade' &&
+    request.confirmed_role &&
+    request.confirmed_role !== 'Prayer Coach'
+  ) {
+    return response(
+      400,
+      {
+        success: false,
+        error: 'Confirmed role is locked to Prayer Coach for dual-role upgrade applications',
+      },
+      corsHeaders,
+    );
+  }
   if (overrideGate && !canOverrideEndorsementGate) {
     return response(
       403,
@@ -94,6 +108,7 @@ export async function handleUpdateStage(context: RecruitmentActionContext): Prom
           application.current_step,
           orientationAlreadyCompleted,
           application.application_type,
+          application.source_member_role,
         )
       : application.current_step;
 
@@ -328,7 +343,12 @@ export async function handleUpdateStage(context: RecruitmentActionContext): Prom
     ];
 
     for (const cfg of roleConditionalSteps) {
-      const shouldSkip = isStepSkippedForRole(cfg.stepNumber, request.confirmed_role);
+      const shouldSkip = isStepSkippedForRole(
+        cfg.stepNumber,
+        request.confirmed_role,
+        application.application_type,
+        application.source_member_role,
+      );
       const targetStatus = shouldSkip ? 'skipped' : 'pending';
       const targetType = shouldSkip ? 'skipped' : 'scheduled';
 

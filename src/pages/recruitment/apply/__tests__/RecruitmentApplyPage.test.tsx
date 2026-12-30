@@ -24,6 +24,7 @@ vi.mock('@/hooks/domain/recruitment', () => ({
 
 vi.mock('@/hooks/domain/members', () => ({
   useAdminMemberQuery: (...args: unknown[]) => mockUseAdminMemberQuery(...args),
+  useMemberAvatarQuery: () => ({ data: undefined }),
 }));
 
 function renderPage(initialEntry = '/recruitment/apply') {
@@ -202,5 +203,50 @@ describe('RecruitmentApplyPage', () => {
     expect(
       screen.getByText(/Pre-filled from Test Jane Doe's existing member profile/i),
     ).toBeInTheDocument();
+  });
+
+  it('shows dual role banner, skips pre-gate, and allows submission when recruitment is closed for upgradeMemberId', () => {
+    mockUsePublicRecruitmentConfigQuery.mockReturnValue({
+      data: { ...openRecruitmentConfig, is_recruitment_open: false },
+      isLoading: false,
+      isError: false,
+    });
+    mockUseAdminMemberQuery.mockReturnValue({
+      data: {
+        id: 'member-2',
+        member_id: 'WC-202',
+        is_active: true,
+        first_name: 'Test Marco',
+        last_name: 'Test Cruz',
+        full_name: 'Test Marco Cruz',
+        nickname: 'Test Marco',
+        email: 'marco@example.com',
+        phone: '09171234567',
+        date_of_birth: '1992-05-10',
+        role: 'Usher',
+        category: 'Single',
+        avatar_object_key: 'avatars/members/member-2.jpg',
+        extra_metadata: {
+          gender: 'Male',
+          occupation: 'Engineer',
+          dgroup_status: 'member',
+          dgroup_leader: 'Leader Name',
+          dgroup_leader_email: 'leader@example.com',
+          dgroup_leader_contact: '09179999999',
+          dgroup_member_since: '2022 Jan',
+        },
+        created_at: '2022-01-01T00:00:00Z',
+        updated_at: '2026-01-01T00:00:00Z',
+        has_account: true,
+        notes: [],
+      },
+      isLoading: false,
+    });
+
+    renderPage('/recruitment/apply?upgradeMemberId=member-2');
+
+    expect(screen.getByText('Dual Role Application (Prayer Coach)')).toBeInTheDocument();
+    expect(screen.getByText(/Target dual role: Usher \/ Prayer Coach/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Personal and Work Information' })).toBeVisible();
   });
 });

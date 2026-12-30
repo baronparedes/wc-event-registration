@@ -18,6 +18,7 @@ const deploymentResultSchema = z.object({
   application_id: z.string().uuid(),
   user_id: z.string().uuid(),
   member_id: z.string().min(1),
+  deployed_role: z.string().min(1).optional(),
   already_deployed: z.boolean(),
 });
 
@@ -99,7 +100,8 @@ export async function handleDeployRecruitmentApplicant(req: Request): Promise<Re
   }
 
   let notificationsSent = true;
-  const deployedRole = application.confirmed_role ?? application.desired_role;
+  const deployedRole =
+    deployment.data.deployed_role ?? application.confirmed_role ?? application.desired_role;
   const message = `You have been deployed as a ${deployedRole}. Your member ID is ${deployment.data.member_id}.`;
   const profileUrl = toAbsoluteUrl('/profile');
   const emailData = buildRecruitmentDeploymentEmail({

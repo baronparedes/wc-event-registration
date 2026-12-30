@@ -272,7 +272,28 @@ export async function notifyApplicant(
   }
 }
 
-export function isStepSkippedForRole(stepNumber: number, role: string | null | undefined): boolean {
+export function hasUsherOrBackroomRole(sourceMemberRole: string | null | undefined): boolean {
+  if (!sourceMemberRole) return false;
+  return sourceMemberRole
+    .split(/[/,]+/)
+    .map((part) => part.trim().toLowerCase())
+    .some((part) => part === 'usher' || part === 'backroom support');
+}
+
+export function isStepSkippedForRole(
+  stepNumber: number,
+  role: string | null | undefined,
+  applicationType?: string | null,
+  sourceMemberRole?: string | null,
+): boolean {
+  if (applicationType === 'reactivation_orientation') {
+    return stepNumber !== 3 && stepNumber !== 9;
+  }
+  if (applicationType === 'role_upgrade') {
+    if (stepNumber === 7 || stepNumber === 8) return true;
+    if (stepNumber === 6) return hasUsherOrBackroomRole(sourceMemberRole);
+    return false;
+  }
   if (role === 'IMT Support') {
     return stepNumber === 4 || stepNumber === 5 || stepNumber === 6;
   }
@@ -291,7 +312,22 @@ export function nextStepForCompletion(
   currentStep: number,
   orientationAlreadyCompleted: boolean,
   applicationType?: string | null,
+  sourceMemberRole?: string | null,
 ): number {
+  if (applicationType === 'role_upgrade') {
+    if (stepNumber === 2) {
+      return orientationAlreadyCompleted ? 4 : 3;
+    }
+    if (stepNumber === 3) {
+      return currentStep === 2 ? 2 : 4;
+    }
+    if (stepNumber === 4) return 5;
+    if (stepNumber === 5) {
+      return hasUsherOrBackroomRole(sourceMemberRole) ? 9 : 6;
+    }
+    if (stepNumber === 6) return 9;
+    return 9;
+  }
   if (stepNumber === 2) {
     if (!orientationAlreadyCompleted) return 3;
     return confirmedRole === 'IMT Support' ? 7 : 4;

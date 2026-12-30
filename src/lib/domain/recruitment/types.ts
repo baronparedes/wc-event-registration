@@ -31,7 +31,11 @@ export type RecruitmentStageStatus =
   | 'declined';
 export type RecruitmentSurveyAnswer = 'true' | 'false';
 
-export type RecruitmentApplicationType = 'new' | 'reactivation_orientation' | 'reactivation_full';
+export type RecruitmentApplicationType =
+  | 'new'
+  | 'reactivation_orientation'
+  | 'reactivation_full'
+  | 'role_upgrade';
 
 export type RecruitmentReactivationRules = {
   orientation_sundays_threshold: number;
@@ -345,6 +349,7 @@ export type RecruitmentApplicationStatusData = {
   access_token?: string;
   application_type?: RecruitmentApplicationType;
   reactivating_user_id?: string | null;
+  source_member_role?: string | null;
   promoted_user_id: string | null;
   deployed_at: string | null;
   created_at: string;
@@ -407,6 +412,8 @@ export type ApplicantRecruitmentView = Pick<
   | 'current_step'
   | 'status'
   | 'confirmed_role'
+  | 'application_type'
+  | 'source_member_role'
   | 'vmt_registered'
   | 'service_commitments'
 > & {
@@ -527,6 +534,7 @@ export type RecruitmentEdgeResponse = {
 export type DeployRecruitmentApplicantResponse = RecruitmentEdgeResponse & {
   user_id?: string;
   member_id?: string;
+  deployed_role?: string;
   already_deployed?: boolean;
 };
 
@@ -557,7 +565,7 @@ export type StartMemberReactivationResponse = {
 
 export type ActiveMemberReactivationSummary = {
   id: string;
-  application_type: 'new' | 'reactivation_orientation' | 'reactivation_full';
+  application_type: RecruitmentApplicationType;
   current_step: RecruitmentStepNumber;
   status: RecruitmentApplication['status'];
   created_at: string;

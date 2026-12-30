@@ -272,6 +272,7 @@ export function RecruitmentDialogSidebar({
               s.stepNumber,
               effectiveRole,
               application.application_type,
+              application.source_member_role,
             );
             const isStepCurrent = !isDeployed && application.current_step === s.stepNumber;
             const isStepCompleted =

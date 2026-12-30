@@ -150,6 +150,54 @@ describe('RecruitmentDialogSidebar', () => {
     expect(screen.getByText('Declined')).toBeInTheDocument();
   });
 
+  it('marks Steps 6, 7, and 8 as Skipped for role_upgrade when source_member_role is Usher', () => {
+    render(
+      <RecruitmentDialogSidebar
+        application={{
+          ...baseApplication,
+          application_type: 'role_upgrade',
+          source_member_role: 'Usher',
+          desired_role: 'Prayer Coach',
+          confirmed_role: 'Prayer Coach',
+          current_step: 5,
+        }}
+        activeView="pipeline"
+        selectedStep={5}
+        isStep3CompletedInParallel={false}
+        endorsement={{ approval_id: 'appr-1', status: 'approved' }}
+        transactionCount={0}
+        onSelectStep={vi.fn()}
+        onSelectRecord={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText('Skipped')).toHaveLength(3);
+  });
+
+  it('marks only Steps 7 and 8 as Skipped for role_upgrade when source_member_role is VMT Support', () => {
+    render(
+      <RecruitmentDialogSidebar
+        application={{
+          ...baseApplication,
+          application_type: 'role_upgrade',
+          source_member_role: 'VMT Support',
+          desired_role: 'Prayer Coach',
+          confirmed_role: 'Prayer Coach',
+          current_step: 5,
+        }}
+        activeView="pipeline"
+        selectedStep={5}
+        isStep3CompletedInParallel={false}
+        endorsement={{ approval_id: 'appr-1', status: 'approved' }}
+        transactionCount={0}
+        onSelectStep={vi.fn()}
+        onSelectRecord={vi.fn()}
+      />,
+    );
+
+    expect(screen.getAllByText('Skipped')).toHaveLength(2);
+  });
+
   it('marks Steps 4-6 Skipped and hides Evaluation Form for IMT Support', () => {
     render(
       <RecruitmentDialogSidebar

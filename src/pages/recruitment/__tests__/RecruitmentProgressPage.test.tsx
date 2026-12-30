@@ -274,4 +274,31 @@ describe('RecruitmentProgressPage', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /I Have Completed CCF VMT Registration/i }));
   });
+
+  it('marks Steps 6, 7, and 8 as Skipped for role_upgrade when source_member_role is Usher', () => {
+    mockUseRecruitmentApplicationByTokenQuery.mockReturnValue({
+      data: {
+        ...activeApplication,
+        application_type: 'role_upgrade',
+        source_member_role: 'Usher',
+        desired_role: 'Prayer Coach',
+        confirmed_role: 'Prayer Coach',
+        current_step: 3,
+      },
+      isLoading: false,
+      isError: false,
+    });
+
+    renderPage('/recruitment?token=test-token-123');
+
+    expect(
+      screen.getByRole('heading', { name: 'Prayer Coach Onboarding' }).parentElement,
+    ).toHaveTextContent('Skipped (Existing Usher / Backroom Support)');
+    expect(
+      screen.getByRole('heading', { name: 'CCF VMT Registration' }).parentElement,
+    ).toHaveTextContent('Skipped (Existing Active Member)');
+    expect(
+      screen.getByRole('heading', { name: 'RFID and Service Commitments' }).parentElement,
+    ).toHaveTextContent('Skipped (Existing Active Member)');
+  });
 });
