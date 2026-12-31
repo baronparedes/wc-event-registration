@@ -423,6 +423,132 @@ export type Database = {
           },
         ];
       };
+      recruitment_agent_proposals: {
+        Row: {
+          action_type: string;
+          application_id: string | null;
+          category: string;
+          created_at: string;
+          dedupe_key: string;
+          edited_payload: Json | null;
+          execution_error: string | null;
+          execution_result: Json | null;
+          id: string;
+          priority: string;
+          proposed_payload: Json;
+          rationale: string;
+          required_permission: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          run_id: string;
+          status: string;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          action_type: string;
+          application_id?: string | null;
+          category: string;
+          created_at?: string;
+          dedupe_key: string;
+          edited_payload?: Json | null;
+          execution_error?: string | null;
+          execution_result?: Json | null;
+          id?: string;
+          priority?: string;
+          proposed_payload?: Json;
+          rationale: string;
+          required_permission?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          run_id: string;
+          status?: string;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          action_type?: string;
+          application_id?: string | null;
+          category?: string;
+          created_at?: string;
+          dedupe_key?: string;
+          edited_payload?: Json | null;
+          execution_error?: string | null;
+          execution_result?: Json | null;
+          id?: string;
+          priority?: string;
+          proposed_payload?: Json;
+          rationale?: string;
+          required_permission?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          run_id?: string;
+          status?: string;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: 'recruitment_agent_proposals_application_id_fkey';
+            columns: ['application_id'];
+            isOneToOne: false;
+            referencedRelation: 'recruitment_applications';
+            referencedColumns: ['id'];
+          },
+          {
+            foreignKeyName: 'recruitment_agent_proposals_run_id_fkey';
+            columns: ['run_id'];
+            isOneToOne: false;
+            referencedRelation: 'recruitment_agent_runs';
+            referencedColumns: ['id'];
+          },
+        ];
+      };
+      recruitment_agent_runs: {
+        Row: {
+          applicants_scanned: number;
+          completed_at: string | null;
+          created_at: string;
+          error_message: string | null;
+          executive_summary: string | null;
+          id: string;
+          model_name: string | null;
+          proposals_created: number;
+          scope_filters: Json;
+          status: string;
+          trigger_source: string;
+          triggered_by: string | null;
+        };
+        Insert: {
+          applicants_scanned?: number;
+          completed_at?: string | null;
+          created_at?: string;
+          error_message?: string | null;
+          executive_summary?: string | null;
+          id?: string;
+          model_name?: string | null;
+          proposals_created?: number;
+          scope_filters?: Json;
+          status?: string;
+          trigger_source: string;
+          triggered_by?: string | null;
+        };
+        Update: {
+          applicants_scanned?: number;
+          completed_at?: string | null;
+          created_at?: string;
+          error_message?: string | null;
+          executive_summary?: string | null;
+          id?: string;
+          model_name?: string | null;
+          proposals_created?: number;
+          scope_filters?: Json;
+          status?: string;
+          trigger_source?: string;
+          triggered_by?: string | null;
+        };
+        Relationships: [];
+      };
       recruitment_ai_briefs: {
         Row: {
           application_id: string;

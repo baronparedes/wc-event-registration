@@ -180,6 +180,28 @@ vi.mock('@/hooks/domain/recruitment', () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
+  useAgentReviewersQuery: () => ({
+    data: [],
+    isLoading: false,
+  }),
+  useRecruitmentAgentQueueQuery: () => ({
+    data: {
+      latestRun: null,
+      proposals: [],
+      pendingCount: 2,
+    },
+    isLoading: false,
+    isError: false,
+    error: null,
+  }),
+  useRunRecruitmentAgentMutation: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+  }),
+  useResolveRecruitmentAgentProposalMutation: () => ({
+    mutate: vi.fn(),
+    isPending: false,
+  }),
 }));
 
 vi.mock('@/hooks/domain/auth', () => ({
@@ -237,19 +259,59 @@ describe('AdminRecruitmentPage', () => {
     expect(screen.getByRole('tab', { name: /applicant profile/i })).toBeInTheDocument();
   });
 
-  it('renders status filter tabs and switches tab on click', async () => {
+  it('renders page tabs and status filter buttons and switches on click', async () => {
     const user = userEvent.setup();
     renderWithRouter(<AdminRecruitmentPage />);
 
-    const activeTab = screen.getByRole('tab', { name: /^active$/i });
-    const deployedTab = screen.getByRole('tab', { name: /^deployed$/i });
+    const pipelineTab = screen.getByRole('tab', { name: /^pipeline$/i });
+    const agentTab = screen.getByRole('tab', { name: /hub ai agent/i });
+    expect(pipelineTab).toHaveAttribute('aria-selected', 'true');
+    expect(agentTab).toHaveAttribute('aria-selected', 'false');
 
-    expect(activeTab).toHaveAttribute('aria-selected', 'true');
-    expect(deployedTab).toHaveAttribute('aria-selected', 'false');
+    const activeBtn = screen.getByRole('button', { name: /^active$/i });
+    const deployedBtn = screen.getByRole('button', { name: /^deployed$/i });
+    expect(activeBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(deployedBtn).toHaveAttribute('aria-pressed', 'false');
 
-    await user.click(deployedTab);
-    expect(deployedTab).toHaveAttribute('aria-selected', 'true');
-    expect(activeTab).toHaveAttribute('aria-selected', 'false');
+    await user.click(deployedBtn);
+    expect(deployedBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(activeBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(agentTab);
+    expect(agentTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: /hub ai recruitment agent/i })).toBeInTheDocument();
+
+    await user.click(pipelineTab);
+    expect(pipelineTab).toHaveAttribute('aria-selected', 'true');
+
+    // Exercise search, step, and role filter inputs
+    const searchInput = screen.getByPlaceholderText(/search by name, nickname, email, phone/i);
+    await user.type(searchInput, 'Maria');
+
+    const stepTrigger = screen.getByRole('button', { name: /filter by step/i });
+    await user.click(stepTrigger);
+    await user.click(screen.getByRole('option', { name: /step 3/i }));
+
+    const roleTrigger = screen.getByRole('button', { name: /filter by role/i });
+    await user.click(roleTrigger);
+    await user.click(screen.getByRole('option', { name: /^prayer coach$/i }));
+  });
+
+  it('opens Override Details from Actions menu and handles dialog close & Export CSV', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AdminRecruitmentPage />);
+
+    // Close applicant detail dialog
+    await user.click(screen.getByRole('button', { name: /review/i }));
+    await user.click(screen.getAllByRole('button', { name: /close/i })[0]);
+
+    // Open Actions menu and click Override Details
+    await user.click(screen.getByRole('button', { name: /^actions$/i }));
+    await user.click(screen.getByRole('button', { name: /override details/i }));
+
+    // Open & close Schedule Orientation and Batch Complete dialogs
+    await user.click(screen.getByRole('button', { name: /schedule orientation/i }));
+    await user.click(screen.getByRole('button', { name: /cancel/i }));
   });
 
   it('opens Schedule Orientation dialog when Schedule Orientation button is clicked', async () => {

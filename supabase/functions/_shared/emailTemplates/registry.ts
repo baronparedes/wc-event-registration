@@ -18,6 +18,7 @@ export const EMAIL_TEMPLATE_SLUGS = {
   RECRUITMENT_ACTIVITY_REMINDER: 'recruitment-activity-reminder',
   RECRUITMENT_COACH_REMINDER: 'recruitment-coach-reminder',
   RECRUITMENT_UPCOMING_DIGEST: 'recruitment-upcoming-digest',
+  RECRUITMENT_AGENT_FOLLOW_UP: 'recruitment-agent-follow-up',
 } as const;
 
 export type EmailTemplateSlug = (typeof EMAIL_TEMPLATE_SLUGS)[keyof typeof EMAIL_TEMPLATE_SLUGS];
@@ -252,6 +253,20 @@ export const EMAIL_TEMPLATE_CONTRACTS: Record<EmailTemplateSlug, EmailTemplateCo
       'unassigned_notice_html',
       'sessions_table_html',
       'url',
+      'action_url',
+      'action_text',
+    ],
+  },
+  [EMAIL_TEMPLATE_SLUGS.RECRUITMENT_AGENT_FOLLOW_UP]: {
+    slug: EMAIL_TEMPLATE_SLUGS.RECRUITMENT_AGENT_FOLLOW_UP,
+    htmlFile: 'recruitment-agent-follow-up.html',
+    variables: [
+      'target_type',
+      'application_id',
+      'title',
+      'applicant_name',
+      'message',
+      'message_html',
       'action_url',
       'action_text',
     ],

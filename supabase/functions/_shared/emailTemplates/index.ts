@@ -11,3 +11,4 @@ export * from './operationalDispatches.ts';
 export * from './recruitmentActivityReminder.ts';
 export * from './recruitmentCoachReminder.ts';
 export * from './recruitmentUpcomingDigest.ts';
+export * from './recruitmentAgentFollowUp.ts';

@@ -324,6 +324,14 @@ import_map = "./functions/deno.json"
 verify_jwt = true
 import_map = "./functions/deno.json"
 
+[functions.resolve-recruitment-agent-proposal]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.run-recruitment-agent]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
 [functions.search-attendees]
 verify_jwt = true
 import_map = "./functions/deno.json"
