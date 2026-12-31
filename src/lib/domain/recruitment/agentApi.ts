@@ -1,6 +1,7 @@
 import { createEdgeFunctionCaller, supabase } from '@/lib/infrastructure';
 
 import { normalizeNullablePersonName, normalizePersonName } from './nameNormalization';
+import type { ReviewerUserItem } from './types';
 
 export type RecruitmentAgentCategory = 'scheduling' | 'follow_up' | 'progression' | 'screening';
 
@@ -64,6 +65,7 @@ export interface RecruitmentAgentProposalApplicant {
   id: string;
   full_name: string;
   nickname: string | null;
+  gender: 'Male' | 'Female' | null;
   email: string;
   phone: string | null;
   desired_role: string;
@@ -174,6 +176,7 @@ interface RawApplicantSummaryRow {
   id: string;
   full_name: string;
   nickname: string | null;
+  gender: 'Male' | 'Female' | null;
   email: string;
   phone: string | null;
   desired_role: string;
@@ -252,7 +255,7 @@ export async function fetchRecruitmentAgentQueue(
     const { data: apps } = await supabase
       .from('recruitment_applications')
       .select(
-        'id, full_name, nickname, email, phone, desired_role, confirmed_role, current_step, avatar_object_key',
+        'id, full_name, nickname, gender, email, phone, desired_role, confirmed_role, current_step, avatar_object_key',
       )
       .in('id', appIds);
 
@@ -298,6 +301,64 @@ export async function runRecruitmentAgentScan(
   }
 
   return response;
+}
+
+export function extractReviewerGender(
+  metadata: unknown,
+  category?: string | null,
+): 'Male' | 'Female' | null {
+  const parse = (val: unknown): 'Male' | 'Female' | null => {
+    if (typeof val !== 'string') return null;
+    const norm = val.trim().toLowerCase();
+    if (['male', 'man', 'men', 'm'].includes(norm)) return 'Male';
+    if (['female', 'woman', 'women', 'lady', 'ladies', 'f'].includes(norm)) return 'Female';
+    return null;
+  };
+  if (metadata && typeof metadata === 'object' && !Array.isArray(metadata)) {
+    const rec = metadata as Record<string, unknown>;
+    const fromMeta = parse(rec.gender ?? rec.sex);
+    if (fromMeta) return fromMeta;
+  }
+  return parse(category);
+}
+
+interface RawAgentReviewerRow {
+  id: string;
+  full_name: string;
+  nickname: string | null;
+  email: string | null;
+  role: string | null;
+  category: string | null;
+  metadata: Record<string, unknown> | null;
+  avatar_object_key: string | null;
+}
+
+export async function fetchAgentReviewers(): Promise<ReviewerUserItem[]> {
+  const { data, error } = await supabase
+    .from('users')
+    .select('id, full_name, nickname, email, role, category, metadata, avatar_object_key')
+    .eq('is_active', true)
+    .order('full_name', { ascending: true })
+    .limit(200);
+
+  if (error) {
+    throw new Error(`Failed to fetch recruitment reviewers: ${error.message}`);
+  }
+
+  return ((data ?? []) as unknown as RawAgentReviewerRow[]).map((row) => {
+    const fullName = normalizePersonName(row.full_name);
+    const nickname = normalizeNullablePersonName(row.nickname);
+    return {
+      id: row.id,
+      name: nickname ? `${fullName} (${nickname})` : fullName,
+      full_name: fullName,
+      nickname,
+      email: row.email,
+      role: row.role,
+      gender: extractReviewerGender(row.metadata, row.category),
+      avatar_object_key: row.avatar_object_key,
+    };
+  });
 }
 
 export async function resolveRecruitmentAgentProposals(

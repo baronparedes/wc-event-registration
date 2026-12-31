@@ -9,6 +9,7 @@ import {
   type RunRecruitmentAgentPayload,
   type ValidatedProposalRecord,
   agentPlanOutputSchema,
+  isEligibleInterviewer,
 } from './types.ts';
 
 export type GenerateAgentPlanFn = (params: {
@@ -28,7 +29,7 @@ export function buildAgentSystemPrompt(): string {
     '2. Output ONLY valid JSON matching this exact shape (no markdown code fences, no commentary):',
     '   { "executive_summary": string, "proposals": [{ "application_id": uuid | null, "category": "scheduling"|"follow_up"|"progression"|"screening", "action_type": "schedule_session"|"assign_coach"|"batch_schedule_orientation"|"send_follow_up_email"|"resend_endorsement"|"complete_step"|"archive_applicant"|"screening_triage", "priority": "high"|"medium"|"low", "title": string, "rationale": string, "proposed_payload": object }] }',
     '3. Use upcoming Sundays from `upcoming_sundays` in Asia/Manila timezone (+08:00), e.g. "2026-01-04T10:30:00+08:00".',
-    '4. When recommending coaches (`assigned_reviewer_id` + `assigned_reviewer_name`), balance workload by preferring coaches with the fewest `active_assignments`.',
+    '4. When recommending coaches (`assigned_reviewer_id` + `assigned_reviewer_name`), balance workload by preferring coaches with the fewest `active_assignments`. STRICT INTERVIEWER RULE: For Step 2 (Interview) `schedule_session` or `assign_coach` proposals, interviewers MUST be limited to OICs (`is_oic: true`) of the SAME gender as the applicant (Male applicant -> Male OIC, Female applicant -> Female OIC). If no same-gender OIC is available in `coaches`, leave `assigned_reviewer_id` and `assigned_reviewer_name` as null.',
     '5. When 2 or more applicants have `orientation_batch_candidate: true`, prefer ONE `batch_schedule_orientation` proposal with `application_id: null` and `proposed_payload.application_ids` listing those applicants, `step_number: 3`, `scheduled_at`, and a balanced coach.',
     '6. For `send_follow_up_email`, ALWAYS include `subject`, warm pastoral `email_body` (plain text paragraphs), AND a short copyable `viber_sms_text`.',
     '7. For `resend_endorsement`, only propose when `endorsement_status === "pending"` and `dgroup_leader_email` is present.',
@@ -139,14 +140,6 @@ export function validateAndNormalizeProposals(
       continue;
     }
 
-    if (payload.assigned_reviewer_id && !coachMap.has(payload.assigned_reviewer_id)) {
-      payload.assigned_reviewer_id = null;
-      payload.assigned_reviewer_name = null;
-    } else if (payload.assigned_reviewer_id) {
-      payload.assigned_reviewer_name =
-        coachMap.get(payload.assigned_reviewer_id)?.full_name ?? payload.assigned_reviewer_name;
-    }
-
     if (
       (raw.action_type === 'schedule_session' ||
         raw.action_type === 'assign_coach' ||
@@ -154,6 +147,33 @@ export function validateAndNormalizeProposals(
       !payload.step_number
     ) {
       payload.step_number = applicant.current_step;
+    }
+
+    const isStep2InterviewerAction =
+      (raw.action_type === 'schedule_session' || raw.action_type === 'assign_coach') &&
+      payload.step_number === 2;
+
+    if (isStep2InterviewerAction) {
+      const pickedCoach = payload.assigned_reviewer_id
+        ? coachMap.get(payload.assigned_reviewer_id)
+        : undefined;
+
+      if (pickedCoach && isEligibleInterviewer(pickedCoach, applicant.gender)) {
+        payload.assigned_reviewer_name = pickedCoach.full_name;
+      } else {
+        // Deterministically pick the least-loaded eligible same-gender OIC, or leave unassigned
+        const fallbackOic = snapshot.coaches.find((c) =>
+          isEligibleInterviewer(c, applicant.gender),
+        );
+        payload.assigned_reviewer_id = fallbackOic?.id ?? null;
+        payload.assigned_reviewer_name = fallbackOic?.full_name ?? null;
+      }
+    } else if (payload.assigned_reviewer_id && !coachMap.has(payload.assigned_reviewer_id)) {
+      payload.assigned_reviewer_id = null;
+      payload.assigned_reviewer_name = null;
+    } else if (payload.assigned_reviewer_id) {
+      payload.assigned_reviewer_name =
+        coachMap.get(payload.assigned_reviewer_id)?.full_name ?? payload.assigned_reviewer_name;
     }
 
     const stepTag = payload.step_number ?? applicant.current_step;

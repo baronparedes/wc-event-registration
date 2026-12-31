@@ -180,6 +180,10 @@ vi.mock('@/hooks/domain/recruitment', () => ({
     mutateAsync: vi.fn(),
     isPending: false,
   }),
+  useAgentReviewersQuery: () => ({
+    data: [],
+    isLoading: false,
+  }),
   useRecruitmentAgentQueueQuery: () => ({
     data: {
       latestRun: null,

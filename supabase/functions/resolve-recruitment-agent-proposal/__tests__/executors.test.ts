@@ -42,6 +42,7 @@ function makeProposal(
 function createMockSupabase(options: {
   application?: Record<string, unknown> | null;
   latestTx?: Record<string, unknown> | null;
+  reviewerUser?: Record<string, unknown> | null;
   insertedNotes?: Record<string, unknown>[];
 }) {
   const insertedNotes = options.insertedNotes ?? [];
@@ -49,6 +50,21 @@ function createMockSupabase(options: {
 
   const client = {
     from(table: string) {
+      if (table === 'users') {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  maybeSingle() {
+                    return Promise.resolve({ data: options.reviewerUser ?? null, error: null });
+                  },
+                };
+              },
+            };
+          },
+        };
+      }
       if (table === 'recruitment_applications') {
         return {
           select() {
@@ -221,6 +237,75 @@ Deno.test(
         }),
       Error,
       'cannot be completed without an assigned coach',
+    );
+  },
+);
+
+Deno.test(
+  'executeAgentProposal blocks non-OIC and opposite-gender interviewers for Step 2',
+  async () => {
+    const baseApp = {
+      id: '11111111-1111-4111-8111-111111111111',
+      full_name: 'Female Applicant',
+      gender: 'Female',
+      email: 'f@example.com',
+      desired_role: 'Usher',
+      confirmed_role: null,
+      current_step: 2,
+      status: 'active',
+      application_type: 'new',
+      dgroup_approval_id: null,
+      dgroup_info: null,
+    };
+
+    const nonOicMock = createMockSupabase({
+      application: baseApp,
+      reviewerUser: {
+        full_name: 'Prayer Coach Jane',
+        role: 'Prayer Coach',
+        category: 'Ladies',
+        metadata: { gender: 'Female' },
+      },
+    });
+
+    await assertRejects(
+      () =>
+        executeAgentProposal({
+          supabase: nonOicMock.supabase,
+          proposal: makeProposal({ category: 'scheduling', action_type: 'assign_coach' }),
+          effectivePayload: {
+            step_number: 2,
+            assigned_reviewer_id: '33333333-3333-4333-8333-333333333333',
+          },
+          actor: ACTOR,
+        }),
+      Error,
+      'Step 2 interviewers must be OICs only',
+    );
+
+    const oppositeGenderMock = createMockSupabase({
+      application: baseApp,
+      reviewerUser: {
+        full_name: 'OIC Mark',
+        role: 'OIC',
+        category: 'Men',
+        metadata: { gender: 'Male' },
+      },
+    });
+
+    await assertRejects(
+      () =>
+        executeAgentProposal({
+          supabase: oppositeGenderMock.supabase,
+          proposal: makeProposal({ category: 'scheduling', action_type: 'assign_coach' }),
+          effectivePayload: {
+            step_number: 2,
+            assigned_reviewer_id: '44444444-4444-4444-8444-444444444444',
+          },
+          actor: ACTOR,
+        }),
+      Error,
+      'Step 2 interviewer must match the applicant demographic (Male to Male, Female to Female)',
     );
   },
 );

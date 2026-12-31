@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  extractReviewerGender,
+  fetchAgentReviewers,
   fetchRecruitmentAgentQueue,
   resolveRecruitmentAgentProposals,
   runRecruitmentAgentScan,
@@ -234,5 +236,68 @@ describe('recruitment agentApi', () => {
     await expect(
       resolveRecruitmentAgentProposals({ decision: 'dismiss', proposalIds: ['p-1'] }),
     ).rejects.toThrow('Failed to resolve recruitment agent proposal(s)');
+  });
+
+  it('extractReviewerGender and fetchAgentReviewers normalize gender and names', async () => {
+    expect(extractReviewerGender({ gender: 'Male' })).toBe('Male');
+    expect(extractReviewerGender({ sex: 'female' })).toBe('Female');
+    expect(extractReviewerGender(null, 'Men')).toBe('Male');
+    expect(extractReviewerGender(null, 'Ladies')).toBe('Female');
+    expect(extractReviewerGender({}, null)).toBeNull();
+
+    mockFrom.mockImplementationOnce(() => ({
+      select: () => ({
+        eq: () => ({
+          order: () => ({
+            limit: () =>
+              Promise.resolve({
+                data: [
+                  {
+                    id: 'u-1',
+                    full_name: 'Test OIC ONE',
+                    nickname: 'Test Nick',
+                    email: 'oic@example.com',
+                    role: 'OIC',
+                    category: 'Men',
+                    metadata: { gender: 'Male' },
+                    avatar_object_key: null,
+                  },
+                  {
+                    id: 'u-2',
+                    full_name: 'Test OIC TWO',
+                    nickname: null,
+                    email: 'oic2@example.com',
+                    role: 'OIC',
+                    category: 'Ladies',
+                    metadata: null,
+                    avatar_object_key: null,
+                  },
+                ],
+                error: null,
+              }),
+          }),
+        }),
+      }),
+    }));
+
+    const reviewers = await fetchAgentReviewers();
+    expect(reviewers).toHaveLength(2);
+    expect(reviewers[0].gender).toBe('Male');
+    expect(reviewers[0].name).toBe('Test Oic One (Test Nick)');
+    expect(reviewers[1].gender).toBe('Female');
+    expect(reviewers[1].name).toBe('Test Oic Two');
+
+    mockFrom.mockImplementationOnce(() => ({
+      select: () => ({
+        eq: () => ({
+          order: () => ({
+            limit: () => Promise.resolve({ data: null, error: { message: 'boom' } }),
+          }),
+        }),
+      }),
+    }));
+    await expect(fetchAgentReviewers()).rejects.toThrow(
+      'Failed to fetch recruitment reviewers: boom',
+    );
   });
 });

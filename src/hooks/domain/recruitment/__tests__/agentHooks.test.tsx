@@ -6,14 +6,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useResolveRecruitmentAgentProposalMutation } from '../mutations/useResolveRecruitmentAgentProposalMutation';
 import { useRunRecruitmentAgentMutation } from '../mutations/useRunRecruitmentAgentMutation';
+import { useAgentReviewersQuery } from '../queries/useAgentReviewersQuery';
 import { useRecruitmentAgentQueueQuery } from '../queries/useRecruitmentAgentQueueQuery';
 
 const mockFetchQueue = vi.fn();
+const mockFetchReviewers = vi.fn();
 const mockRunScan = vi.fn();
 const mockResolve = vi.fn();
 
 vi.mock('@/lib/domain/recruitment', () => ({
   fetchRecruitmentAgentQueue: (...args: unknown[]) => mockFetchQueue(...args),
+  fetchAgentReviewers: (...args: unknown[]) => mockFetchReviewers(...args),
   runRecruitmentAgentScan: (...args: unknown[]) => mockRunScan(...args),
   resolveRecruitmentAgentProposals: (...args: unknown[]) => mockResolve(...args),
 }));
@@ -73,5 +76,14 @@ describe('recruitment agent domain hooks', () => {
     expect(mockResolve).toHaveBeenCalledWith({ decision: 'approve', proposalIds: ['p-1'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['recruitment-agent-queue'] });
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['admin-recruitment-applications'] });
+  });
+
+  it('useAgentReviewersQuery fetches reviewers with gender metadata', async () => {
+    mockFetchReviewers.mockResolvedValue([{ id: 'oic-1', role: 'OIC', gender: 'Male' }]);
+    const { wrapper } = createWrapper();
+
+    const { result } = renderHook(() => useAgentReviewersQuery(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockFetchReviewers).toHaveBeenCalled();
   });
 });

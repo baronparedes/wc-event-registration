@@ -27,7 +27,7 @@ vi.mock('@/hooks/domain/auth', () => ({
 
 vi.mock('@/hooks/domain/recruitment', () => ({
   useRecruitmentAgentQueueQuery: (params: unknown) => mockUseQueueQuery(params),
-  useReviewerUsersQuery: () => ({
+  useAgentReviewersQuery: () => ({
     data: [
       {
         id: 'coach-1',
@@ -36,6 +36,27 @@ vi.mock('@/hooks/domain/recruitment', () => ({
         nickname: 'Test Coach',
         email: 'coach@example.com',
         role: 'Prayer Coach',
+        gender: 'Male',
+        avatar_object_key: null,
+      },
+      {
+        id: 'oic-male',
+        name: 'Test OIC Male',
+        full_name: 'Test OIC Male',
+        nickname: 'Test OIC M',
+        email: 'oicm@example.com',
+        role: 'OIC',
+        gender: 'Male',
+        avatar_object_key: null,
+      },
+      {
+        id: 'oic-female',
+        name: 'Test OIC Female',
+        full_name: 'Test OIC Female',
+        nickname: 'Test OIC F',
+        email: 'oicf@example.com',
+        role: 'OIC',
+        gender: 'Female',
         avatar_object_key: null,
       },
     ],
@@ -79,6 +100,7 @@ const sampleProposals: RecruitmentAgentProposal[] = [
       id: 'app-1',
       full_name: 'Test Applicant One',
       nickname: 'Test One',
+      gender: 'Male',
       email: 'one@example.com',
       phone: '09171234567',
       desired_role: 'Usher',
@@ -113,6 +135,7 @@ const sampleProposals: RecruitmentAgentProposal[] = [
       id: 'app-2',
       full_name: 'Test Applicant Two',
       nickname: 'Test Two',
+      gender: 'Female',
       email: 'two@example.com',
       phone: null,
       desired_role: 'Prayer Coach',
@@ -178,6 +201,7 @@ const sampleProposals: RecruitmentAgentProposal[] = [
       id: 'app-1',
       full_name: 'Test Applicant One',
       nickname: 'Test One',
+      gender: 'Male',
       email: 'one@example.com',
       phone: '639171234567',
       desired_role: 'Usher',
@@ -210,6 +234,7 @@ const sampleProposals: RecruitmentAgentProposal[] = [
       id: 'app-2',
       full_name: 'Test Applicant Two',
       nickname: 'Test Two',
+      gender: 'Female',
       email: 'two@example.com',
       phone: null,
       desired_role: 'Prayer Coach',
@@ -242,6 +267,7 @@ const sampleProposals: RecruitmentAgentProposal[] = [
       id: 'app-1',
       full_name: 'Test Applicant One',
       nickname: 'Test One',
+      gender: 'Male',
       email: 'one@example.com',
       phone: '09171234567',
       desired_role: 'Usher',
@@ -679,5 +705,43 @@ describe('RecruitmentAgentQueuePanel', () => {
       }),
       expect.any(Object),
     );
+  });
+
+  it('filters Step 2 interviewer options to same-gender OICs only', () => {
+    mockUseQueueQuery.mockReturnValue({
+      data: {
+        latestRun: null,
+        proposals: [
+          {
+            ...sampleProposals[0],
+            id: 'prop-step2',
+            category: 'scheduling',
+            action_type: 'schedule_session',
+            title: 'Schedule Step 2 Interview',
+            proposed_payload: {
+              step_number: 2,
+              scheduled_at: '2027-01-03T10:30:00+08:00',
+              assigned_reviewer_id: null,
+              assigned_reviewer_name: null,
+            },
+          },
+        ],
+        pendingCount: 1,
+      },
+      isLoading: false,
+      isError: false,
+      error: null,
+    });
+
+    renderPanel();
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit Inline/i }));
+    expect(screen.getByText('Assigned Interviewer (Same-Gender OIC)')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Unassigned/i }));
+    // Male applicant -> only Male OIC should appear; Prayer Coach and Female OIC must be excluded
+    expect(screen.getByRole('option', { name: /Test OIC Male/i })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Test Coach One/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Test OIC Female/i })).not.toBeInTheDocument();
   });
 });

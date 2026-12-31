@@ -92,10 +92,47 @@ export const agentPlanOutputSchema = z.object({
 
 export type AgentPlanOutput = z.infer<typeof agentPlanOutputSchema>;
 
+export type NormalizedGender = 'Male' | 'Female';
+
+export function normalizeGenderValue(raw: unknown): NormalizedGender | null {
+  if (typeof raw !== 'string') return null;
+  const normalized = raw.trim().toLowerCase();
+  if (['male', 'man', 'men', 'm'].includes(normalized)) return 'Male';
+  if (['female', 'woman', 'women', 'lady', 'ladies', 'f'].includes(normalized)) return 'Female';
+  return null;
+}
+
+export function extractUserGender(
+  metadata: unknown,
+  category?: string | null,
+): NormalizedGender | null {
+  if (metadata && typeof metadata === 'object' && !Array.isArray(metadata)) {
+    const record = metadata as Record<string, unknown>;
+    const fromMeta = normalizeGenderValue(record.gender ?? record.sex);
+    if (fromMeta) return fromMeta;
+  }
+  return normalizeGenderValue(category);
+}
+
+export function isOicRole(role: string | null | undefined): boolean {
+  if (!role) return false;
+  return /\boic\b/i.test(role);
+}
+
+export function isEligibleInterviewer(
+  coach: { is_oic: boolean; gender: NormalizedGender | null },
+  applicantGender: NormalizedGender | null,
+): boolean {
+  if (!coach.is_oic) return false;
+  if (!applicantGender || !coach.gender) return false;
+  return coach.gender === applicantGender;
+}
+
 export interface CollectedApplicantSignal {
   id: string;
   full_name: string;
   nickname: string | null;
+  gender: NormalizedGender | null;
   email: string;
   phone: string | null;
   desired_role: string;
@@ -132,6 +169,8 @@ export interface CollectedCoachInfo {
   id: string;
   full_name: string;
   role: string;
+  is_oic: boolean;
+  gender: NormalizedGender | null;
   active_assignments: number;
 }
 

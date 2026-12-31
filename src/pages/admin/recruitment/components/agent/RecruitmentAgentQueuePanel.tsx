@@ -6,9 +6,9 @@ import { toast } from 'sonner';
 import { Badge, Button, ButtonGroup, EmptyState, FormSelectField, Spinner } from '@/components/ui';
 import { useAdminAuthQuery } from '@/hooks/domain/auth';
 import {
+  useAgentReviewersQuery,
   useRecruitmentAgentQueueQuery,
   useResolveRecruitmentAgentProposalMutation,
-  useReviewerUsersQuery,
   useRunRecruitmentAgentMutation,
 } from '@/hooks/domain/recruitment';
 import type {
@@ -76,7 +76,7 @@ export function RecruitmentAgentQueuePanel({ onOpenApplicant }: RecruitmentAgent
     category: categoryParam,
   });
 
-  const { data: reviewers = [] } = useReviewerUsersQuery('');
+  const { data: reviewers = [] } = useAgentReviewersQuery();
   const runScanMutation = useRunRecruitmentAgentMutation();
   const resolveMutation = useResolveRecruitmentAgentProposalMutation();
 

@@ -10,6 +10,8 @@ import type { PipelineSnapshot } from '@/shared/recruitmentAgent/types.ts';
 const APP_1 = '11111111-1111-4111-8111-111111111111';
 const APP_2 = '22222222-2222-4222-8222-222222222222';
 const COACH_1 = '33333333-3333-4333-8333-333333333333';
+const OIC_MALE = '44444444-4444-4444-8444-444444444444';
+const OIC_FEMALE = '55555555-5555-4555-8555-555555555555';
 const FAKE_APP = '99999999-9999-4999-8999-999999999999';
 const FAKE_COACH = '88888888-8888-4888-8888-888888888888';
 
@@ -23,6 +25,7 @@ function createSnapshot(): PipelineSnapshot {
         id: APP_1,
         full_name: 'Juan Dela Cruz',
         nickname: 'Juan',
+        gender: 'Male',
         email: 'juan@example.com',
         phone: '09171234567',
         desired_role: 'Usher',
@@ -58,6 +61,7 @@ function createSnapshot(): PipelineSnapshot {
         id: APP_2,
         full_name: 'Maria Clara',
         nickname: 'Maria',
+        gender: 'Female',
         email: 'maria@example.com',
         phone: '09179876543',
         desired_role: 'Prayer Coach',
@@ -95,6 +99,24 @@ function createSnapshot(): PipelineSnapshot {
         id: COACH_1,
         full_name: 'Coach Pedro',
         role: 'Prayer Coach',
+        is_oic: false,
+        gender: 'Male',
+        active_assignments: 1,
+      },
+      {
+        id: OIC_MALE,
+        full_name: 'OIC Mark',
+        role: 'OIC',
+        is_oic: true,
+        gender: 'Male',
+        active_assignments: 0,
+      },
+      {
+        id: OIC_FEMALE,
+        full_name: 'OIC Anna',
+        role: 'OIC / Prayer Coach',
+        is_oic: true,
+        gender: 'Female',
         active_assignments: 1,
       },
     ],
@@ -233,5 +255,56 @@ Deno.test(
 
     assertEquals(called, false);
     assertEquals(result.proposals.length, 0);
+  },
+);
+
+Deno.test(
+  'validateAndNormalizeProposals enforces OIC-only and same-gender interviewers for Step 2',
+  () => {
+    const snapshot = createSnapshot();
+    snapshot.applicants[0].current_step = 2; // Male applicant
+    snapshot.applicants[1].current_step = 2; // Female applicant
+
+    const validated = validateAndNormalizeProposals(
+      {
+        executive_summary: 'Step 2 interview scheduling proposals.',
+        proposals: [
+          {
+            application_id: APP_1,
+            category: 'scheduling',
+            action_type: 'schedule_session',
+            priority: 'high',
+            title: 'Schedule Step 2 Interview for Juan',
+            rationale: 'Unscheduled interview.',
+            proposed_payload: {
+              step_number: 2,
+              scheduled_at: '2027-01-03T10:30:00+08:00',
+              assigned_reviewer_id: COACH_1,
+              assigned_reviewer_name: 'Coach Pedro',
+            },
+          },
+          {
+            application_id: APP_2,
+            category: 'scheduling',
+            action_type: 'assign_coach',
+            priority: 'high',
+            title: 'Assign Step 2 Interviewer for Maria',
+            rationale: 'Missing interviewer.',
+            proposed_payload: {
+              step_number: 2,
+              assigned_reviewer_id: OIC_MALE,
+              assigned_reviewer_name: 'OIC Mark',
+            },
+          },
+        ],
+      },
+      snapshot,
+    );
+
+    assertEquals(validated.length, 2);
+    assertEquals(validated[0].proposed_payload.assigned_reviewer_id, OIC_MALE);
+    assertEquals(validated[0].proposed_payload.assigned_reviewer_name, 'OIC Mark');
+    assertEquals(validated[1].proposed_payload.assigned_reviewer_id, OIC_FEMALE);
+    assertEquals(validated[1].proposed_payload.assigned_reviewer_name, 'OIC Anna');
   },
 );

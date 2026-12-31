@@ -18,6 +18,7 @@ export * from './mutations/useUploadRecruitmentAvatarMutation';
 export * from './queries/useAdminRecruitmentApplicationDetailQuery';
 export * from './queries/useAdminRecruitmentApplicationsInfiniteQuery';
 export * from './queries/useAdminRecruitmentOverridesInfiniteQuery';
+export * from './queries/useAgentReviewersQuery';
 export * from './queries/useBatchCompletableApplicantsQuery';
 export * from './queries/useEligibleOrientationApplicantsQuery';
 export * from './queries/useMemberActiveReactivationQuery';

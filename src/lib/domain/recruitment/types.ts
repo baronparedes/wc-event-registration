@@ -512,6 +512,7 @@ export type ReviewerUserItem = {
   nickname: string | null;
   email: string | null;
   role: string | null;
+  gender?: 'Male' | 'Female' | null;
   avatar_object_key: string | null;
 };
 

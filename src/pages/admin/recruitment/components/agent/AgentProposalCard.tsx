@@ -168,9 +168,22 @@ export function AgentProposalCard({
   const [draftPayload, setDraftPayload] = useState<RecruitmentAgentProposedPayload>(basePayload);
 
   const isPending = proposal.status === 'pending';
+  const effectiveStepNumber = draftPayload.step_number ?? proposal.applicant?.current_step;
+  const isStep2Interview =
+    (proposal.action_type === 'schedule_session' || proposal.action_type === 'assign_coach') &&
+    effectiveStepNumber === 2;
+
+  const eligibleReviewers = isStep2Interview
+    ? reviewers.filter((r) => {
+        const isOic = /\boic\b/i.test(r.role ?? '');
+        const applicantGender = proposal.applicant?.gender ?? null;
+        return isOic && Boolean(applicantGender) && r.gender === applicantGender;
+      })
+    : reviewers;
+
   const coachOptions = [
     { label: 'Unassigned (Assign on service day)', value: '' },
-    ...reviewers.map((r) => ({ label: r.name, value: r.id })),
+    ...eligibleReviewers.map((r) => ({ label: r.name, value: r.id })),
   ];
 
   const handleCopyViberText = async () => {
@@ -390,11 +403,13 @@ export function AgentProposalCard({
                 }
               />
               <FormSelectField
-                label="Assigned Coach"
+                label={
+                  isStep2Interview ? 'Assigned Interviewer (Same-Gender OIC)' : 'Assigned Coach'
+                }
                 placeholder=""
                 value={draftPayload.assigned_reviewer_id ?? ''}
                 onChange={(val) => {
-                  const chosen = reviewers.find((r) => r.id === val);
+                  const chosen = eligibleReviewers.find((r) => r.id === val);
                   setDraftPayload((prev) => ({
                     ...prev,
                     assigned_reviewer_id: val || null,

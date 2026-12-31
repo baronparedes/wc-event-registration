@@ -2,11 +2,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { Database } from '@/shared/database.types.ts';
 
-import type {
-  CollectedApplicantSignal,
-  CollectedCoachInfo,
-  PipelineSnapshot,
-  RunRecruitmentAgentPayload,
+import {
+  type CollectedApplicantSignal,
+  type CollectedCoachInfo,
+  type PipelineSnapshot,
+  type RunRecruitmentAgentPayload,
+  extractUserGender,
+  isOicRole,
+  normalizeGenderValue,
 } from './types.ts';
 
 const COACH_ROLES_PRIORITY = [
@@ -68,7 +71,7 @@ export async function collectPipelineSnapshot(
   let appQuery = supabase
     .from('recruitment_applications')
     .select(
-      'id, full_name, nickname, email, phone, desired_role, confirmed_role, current_step, application_type, status, dgroup_approval_id, dgroup_info, survey_score, survey_total, created_at, updated_at',
+      'id, full_name, nickname, gender, email, phone, desired_role, confirmed_role, current_step, application_type, status, dgroup_approval_id, dgroup_info, survey_score, survey_total, created_at, updated_at',
     )
     .eq('status', 'active')
     .order('updated_at', { ascending: true })
@@ -88,10 +91,10 @@ export async function collectPipelineSnapshot(
     appQuery,
     supabase
       .from('users')
-      .select('id, full_name, role')
+      .select('id, full_name, role, category, metadata')
       .eq('is_active', true)
       .order('full_name', { ascending: true })
-      .limit(100),
+      .limit(200),
   ]);
 
   if (appsResult.error) {
@@ -207,6 +210,7 @@ export async function collectPipelineSnapshot(
       id: app.id,
       full_name: app.full_name,
       nickname: app.nickname,
+      gender: normalizeGenderValue(app.gender),
       email: app.email,
       phone: app.phone,
       desired_role: app.desired_role,
@@ -243,7 +247,7 @@ export async function collectPipelineSnapshot(
     };
   });
 
-  const coaches: CollectedCoachInfo[] = (coachesResult.data ?? [])
+  const allMappedCoaches: CollectedCoachInfo[] = (coachesResult.data ?? [])
     .filter((u) => {
       const r = (u.role ?? '').toLowerCase();
       return COACH_ROLES_PRIORITY.some((allowed) => r.includes(allowed.toLowerCase()));
@@ -252,13 +256,19 @@ export async function collectPipelineSnapshot(
       id: u.id,
       full_name: u.full_name,
       role: u.role ?? 'Volunteer',
+      is_oic: isOicRole(u.role),
+      gender: extractUserGender(u.metadata, u.category),
       active_assignments: coachLoadMap.get(u.id) ?? 0,
     }))
     .sort(
       (a, b) =>
         a.active_assignments - b.active_assignments || a.full_name.localeCompare(b.full_name),
-    )
-    .slice(0, 20);
+    );
+
+  // Always retain all active OICs (for Step 2 same-gender interview matching) plus up to 20 other coaches
+  const oicCoaches = allMappedCoaches.filter((c) => c.is_oic);
+  const otherCoaches = allMappedCoaches.filter((c) => !c.is_oic).slice(0, 20);
+  const coaches: CollectedCoachInfo[] = [...oicCoaches, ...otherCoaches];
 
   return {
     scanned_at_iso: now.toISOString(),

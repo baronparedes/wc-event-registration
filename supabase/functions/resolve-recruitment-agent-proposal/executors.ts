@@ -9,7 +9,13 @@ import {
   buildRecruitmentAgentFollowUpEmail,
   formatFollowUpMessageHtml,
 } from '@/shared/emailTemplates/index.ts';
-import type { AgentActionType, ProposedPayload } from '@/shared/recruitmentAgent/types.ts';
+import {
+  type AgentActionType,
+  type ProposedPayload,
+  extractUserGender,
+  isOicRole,
+  normalizeGenderValue,
+} from '@/shared/recruitmentAgent/types.ts';
 
 export interface ExecutorActor {
   userId: string;
@@ -241,7 +247,7 @@ export async function executeAgentProposal(
   const { data: application, error: appError } = await supabase
     .from('recruitment_applications')
     .select(
-      'id, full_name, email, desired_role, confirmed_role, current_step, status, application_type, dgroup_approval_id, dgroup_info',
+      'id, full_name, gender, email, desired_role, confirmed_role, current_step, status, application_type, dgroup_approval_id, dgroup_info',
     )
     .eq('id', proposal.application_id)
     .maybeSingle();
@@ -270,11 +276,35 @@ export async function executeAgentProposal(
         throw new Error('Please select a session date and time before approving');
       }
 
-      const reviewerName = await resolveReviewerName(
-        supabase,
-        reviewerId,
-        effectivePayload.assigned_reviewer_name,
-      );
+      let reviewerName: string | null;
+      if (stepNumber === 2 && reviewerId) {
+        const { data: reviewerRecord, error: reviewerError } = await supabase
+          .from('users')
+          .select('full_name, role, category, metadata')
+          .eq('id', reviewerId)
+          .maybeSingle();
+
+        if (reviewerError || !reviewerRecord) {
+          throw new Error('Selected interviewer was not found');
+        }
+        if (!isOicRole(reviewerRecord.role)) {
+          throw new Error('Step 2 interviewers must be OICs only');
+        }
+        const applicantGender = normalizeGenderValue(application.gender);
+        const reviewerGender = extractUserGender(reviewerRecord.metadata, reviewerRecord.category);
+        if (!applicantGender || !reviewerGender || reviewerGender !== applicantGender) {
+          throw new Error(
+            'Step 2 interviewer must match the applicant demographic (Male to Male, Female to Female)',
+          );
+        }
+        reviewerName = reviewerRecord.full_name;
+      } else {
+        reviewerName = await resolveReviewerName(
+          supabase,
+          reviewerId,
+          effectivePayload.assigned_reviewer_name,
+        );
+      }
 
       const tx = await upsertScheduledStepTransaction(supabase, {
         applicationId: application.id,
